@@ -31,6 +31,21 @@ export async function NotificationSettings({ userId, crumbs }: { userId: string;
         </ActionForm>
         <p className="text-xs text-muted">عدّادات الرسائل غير المقروءة بتفضل ظاهرة دايمًا. التنبيهات الأمنية (زي تسجيل الدخول وتغيير بيانات استلام الأموال) ليها سياسة منفصلة وبتوصلك في كل الأحوال.</p>
       </section>
+      <section className="card space-y-4 p-4" aria-labelledby="app-prefs">
+        <h2 id="app-prefs" className="font-bold">
+          إشعارات التطبيق
+        </h2>
+        <p className="text-sm text-muted">الإشعارات اللي بتوصلك على الموبايل من تطبيق اضمن، مقسّمة حسب النوع.</p>
+        <ActionForm action={saveNotificationPrefsAction} className="space-y-3" successMessage="تم حفظ إعدادات الإشعارات">
+          <input type="hidden" name="_section" value="app" />
+          <Switch name="ordersPush" defaultChecked={prefs.ordersPush} label="طلباتي (تأكيد الدفع، الشحن، الاستلام، الاسترجاع)" data-testid="pref-orders-push" />
+          <Switch name="dealsPush" defaultChecked={prefs.dealsPush} label="صفقاتي (دعوات الصفقات والنزاعات)" data-testid="pref-deals-push" />
+          <Switch name="walletPush" defaultChecked={prefs.walletPush} label="محفظتي (الشحن، السحب، تحرير الأموال)" data-testid="pref-wallet-push" />
+          <Switch name="staffPush" defaultChecked={prefs.staffPush} label="طلبات الموافقة والبلاغات (للموظفين فقط)" data-testid="pref-staff-push" />
+          <SubmitButton>حفظ</SubmitButton>
+        </ActionForm>
+        <p className="text-xs text-muted">إشعارات الأمان (تسجيل الدخول وتغيير بيانات استلام الأموال) بتوصلك في كل الأحوال.</p>
+      </section>
       <PushOptIn vapidKey={vapidPublicKey()} />
       <section className="card space-y-3 p-4" aria-labelledby="devices">
         <h2 id="devices" className="font-bold">

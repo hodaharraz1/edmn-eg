@@ -6,6 +6,7 @@ import { conflict, forbidden, invalidState, notFound, validation } from '@/serve
 import { db, type DbOrTx } from '@/server/db/client';
 import { financialMovementRequests, users, walletTopups, type MovementKind } from '@/server/db/schema';
 import { notify } from '@/server/modules/notifications/notify';
+import { staffWithPermission } from '@/server/modules/alerts/engine';
 
 /**
  * UNIVERSAL MAKER / CHECKER (owner rule, Batch 1.5): every actual financial movement needs two DIFFERENT
@@ -84,6 +85,18 @@ export async function requestMovement(
       .values({ kind, entityType: ENTITY[kind], entityId: input.entityId, amount: input.amount, params: input.params ?? {}, reason, requestedBy: actor.userId! })
       .returning();
     await audit(tx, actor, { action: 'finance.movement_requested', entityType: ENTITY[kind], entityId: input.entityId, newValues: { requestId: row.id, kind, amount: input.amount }, reason });
+    // PKG-APP-ESSENTIALS-01: tell the checker pool (everyone who sees the approvals queue, minus the maker).
+    // Amounts stay out of the notification body on purpose; the queue shows them after sign-in.
+    const checkers = (await staffWithPermission(tx, 'finance.view')).filter((id) => id !== actor.userId);
+    if (checkers.length > 0) {
+      await notify(tx, {
+        event: 'FINANCE_MOVEMENT_REQUESTED',
+        userIds: checkers,
+        vars: { kind: MOVEMENT_LABELS[kind] },
+        link: '/admin/approvals',
+        dedupeKey: `mreq:${row.id}:requested`,
+      });
+    }
     return row;
   });
 }

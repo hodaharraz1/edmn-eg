@@ -14,6 +14,7 @@ import 'features/auth/splash_onboarding.dart';
 import 'features/cart/cart_providers.dart';
 import 'features/cart/cart_screen.dart';
 import 'features/catalog/browse_screens.dart';
+import 'features/catalog/recently_viewed.dart';
 import 'features/catalog/catalog_home_screen.dart';
 import 'features/checkout/checkout_screen.dart';
 import 'features/deals/deals_screens.dart';
@@ -44,7 +45,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       final mapped = appLocationForWebUri(state.uri);
       if (mapped != null && mapped != state.uri.toString()) return mapped;
       final loc = state.matchedLocation;
-      final needsAuth = _protected.any((p) => loc.startsWith(p));
+      // Recently viewed works signed out: a guest's history is device-only (PKG-APP-ESSENTIALS-01).
+      final needsAuth = loc != '/account/recently-viewed' && _protected.any((p) => loc.startsWith(p));
       if (needsAuth && !ref.read(signedInProvider)) return '/sign-in?next=${Uri.encodeComponent(state.uri.toString())}';
       return null;
     },
@@ -73,6 +75,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/search', builder: (c, s) => SearchScreen(initialQuery: s.uri.queryParameters['q'] ?? '', initialSort: s.uri.queryParameters['sort'])),
       GoRoute(path: '/categories/:id', builder: (c, s) => CategoryProductsScreen(categoryId: s.pathParameters['id']!, category: s.extra as Category?)),
       GoRoute(path: '/products/:slug', builder: (c, s) => ProductScreen(slug: s.pathParameters['slug']!)),
+      GoRoute(path: '/account/recently-viewed', builder: (c, s) => const RecentlyViewedScreen()),
       GoRoute(path: '/stores/:slug', builder: (c, s) => StoreScreen(slug: s.pathParameters['slug']!)),
       GoRoute(path: '/checkout', builder: (c, s) => const CheckoutScreen()),
       GoRoute(path: '/reorder', builder: (c, s) => const ReorderScreen()),

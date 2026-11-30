@@ -72,6 +72,13 @@ export const notificationPreferences = pgTable('notification_preferences', {
   messagesEmail: boolean().notNull().default(true),
   /** Lock-screen privacy: false = generic push text only (default). Attachments are never previewed. */
   pushPreview: boolean().notNull().default(false),
+  /* PKG-APP-ESSENTIALS-01: per-category device-push toggles (the app's notification settings screen).
+     Default true = today's behaviour (every category pushes). Security/account alerts stay mandatory. */
+  ordersPush: boolean().notNull().default(true),
+  dealsPush: boolean().notNull().default(true),
+  walletPush: boolean().notNull().default(true),
+  /** Staff-only: maker/checker approvals and new safety reports. Meaningless for non-staff users. */
+  staffPush: boolean().notNull().default(true),
   updatedAt: updatedAt(),
 });
 

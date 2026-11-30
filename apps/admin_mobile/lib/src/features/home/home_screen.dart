@@ -30,6 +30,8 @@ class AdminHomeScreen extends ConsumerWidget {
           tooltip: t.signOut,
           icon: const Icon(Icons.logout),
           onPressed: () async {
+            // PKG-APP-ESSENTIALS-01: forget this staff device's push token BEFORE the session ends.
+            await ref.read(pushSyncProvider).onSignedOut().catchError((_) {});
             await ref.read(adminApiProvider).logout().catchError((_) {});
             ref.read(adminSessionProvider.notifier).set(AdminSessionState.signedOut);
           },

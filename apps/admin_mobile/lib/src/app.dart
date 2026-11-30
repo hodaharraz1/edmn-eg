@@ -12,7 +12,18 @@ class AdminApp extends ConsumerWidget {
   const AdminApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
+  Widget build(BuildContext context, WidgetRef ref) {
+    // PKG-APP-ESSENTIALS-01: staff push token sync follows the admin session. Registers only when
+    // the OS permission is ALREADY granted (the admin app never prompts by itself).
+    ref.listen(adminSessionProvider, (prev, s) {
+      final sync = ref.read(pushSyncProvider);
+      if (s == AdminSessionState.ready) {
+        sync.onSignedIn();
+      } else if (prev == AdminSessionState.ready) {
+        sync.onSignedOut();
+      }
+    });
+    return MaterialApp.router(
         onGenerateTitle: (c) => EdmnLocalizations.of(c).appNameAdmin,
         locale: ref.watch(localeProvider),
         supportedLocales: EdmnLocales.supported,
@@ -28,6 +39,7 @@ class AdminApp extends ConsumerWidget {
           child: EdmnPrivacyShield(child: _DeviceIntegrityGate(child: child ?? const SizedBox.shrink())),
         ),
       );
+  }
 }
 
 /// MOBILE-REL-01: one-time rooted/jailbroken warning on launch (warning only, never a gate).

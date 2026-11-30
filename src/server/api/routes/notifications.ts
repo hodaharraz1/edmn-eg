@@ -19,7 +19,17 @@ const target = z
 
 const unreadOut = z.object({ unread: z.number().int() });
 const prefs = z
-  .object({ messagesInApp: z.boolean(), messagesSound: z.boolean(), messagesPush: z.boolean(), messagesEmail: z.boolean(), pushPreview: z.boolean() })
+  .object({
+    messagesInApp: z.boolean(),
+    messagesSound: z.boolean(),
+    messagesPush: z.boolean(),
+    messagesEmail: z.boolean(),
+    pushPreview: z.boolean(),
+    ordersPush: z.boolean(),
+    dealsPush: z.boolean(),
+    walletPush: z.boolean(),
+    staffPush: z.boolean(),
+  })
   .meta({ id: 'NotificationPreferences' });
 
 export const listNotifications = defineRoute({
@@ -64,7 +74,17 @@ export const saveNotificationPreferences = defineRoute({
   summary: 'Change my notification preferences (only the fields sent)',
   rate: 'write',
   errors,
-  body: z.object({ messagesInApp: z.boolean().optional(), messagesSound: z.boolean().optional(), messagesPush: z.boolean().optional(), messagesEmail: z.boolean().optional(), pushPreview: z.boolean().optional() }),
+  body: z.object({
+    messagesInApp: z.boolean().optional(),
+    messagesSound: z.boolean().optional(),
+    messagesPush: z.boolean().optional(),
+    messagesEmail: z.boolean().optional(),
+    pushPreview: z.boolean().optional(),
+    ordersPush: z.boolean().optional(),
+    dealsPush: z.boolean().optional(),
+    walletPush: z.boolean().optional(),
+    staffPush: z.boolean().optional(),
+  }),
   response: prefs,
   handler: ({ actor, body }) => saveNotificationPrefs(actor!, body),
 });

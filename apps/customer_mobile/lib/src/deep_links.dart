@@ -14,6 +14,9 @@ String? appLocationForWebUri(Uri uri) {
   // Web product page → app product screen.
   if (segs.length == 2 && segs[0] == 'product') return keepQuery('/products/${segs[1]}');
 
+  // Web store page → app store screen (PKG-APP-ESSENTIALS-01).
+  if (segs.length == 2 && segs[0] == 'store') return keepQuery('/stores/${segs[1]}');
+
   // Web order page (including its /pay sub-page) → the app order screen; it shows the payment state.
   if (segs.length >= 3 && segs[0] == 'account' && segs[1] == 'orders') return keepQuery('/orders/${segs[2]}');
 

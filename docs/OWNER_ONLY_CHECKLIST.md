@@ -11,8 +11,9 @@
 - **التأكد:** الخطوة 5 في نفس الدليل: أرسل OTP لرقمك ← يصل خلال ثوانٍ، وسجل الإرسال بلا أخطاء fallback.
 
 ## 3) مفاتيح Firebase (FCM) وApple Push (APNs)
-- **الخطوات:** `docs/operations/PUSH_SMS_SETUP.md`: أنشئ مشروع Firebase، نزّل مفتاح الخدمة، وحط `FCM_SERVICE_ACCOUNT_B64` (base64)؛ لـiOS: مفتاح APNs من حساب المطور ← `APNS_KEY_B64` + `APNS_KEY_ID` + `APNS_TEAM_ID`.
-- **التأكد:** إشعار تجريبي من لوحة الإدارة يوصل لجهازين (أندرويد + iPhone) مثبت عليهم التطبيق من TestFlight/Play الداخلي.
+- **الخطوات (سيرفر):** `docs/operations/PUSH_SMS_SETUP.md`: أنشئ مشروع Firebase، نزّل مفتاح الخدمة، وحط `FCM_SERVICE_ACCOUNT_B64` (base64)؛ لـiOS: مفتاح APNs من حساب المطور ← `APNS_KEY_B64` + `APNS_KEY_ID` + `APNS_TEAM_ID`.
+- **الخطوات (تطبيقات، PKG-APP-ESSENTIALS-01):** في نفس مشروع Firebase أضف تطبيقين (العميل والإدارة) لكل منصة، ونزّل ملفات الإعداد وحطها كأسرار GitHub بالأسماء دي بالظبط: `GOOGLE_SERVICES_JSON_CUSTOMER` و`GOOGLE_SERVICES_JSON_ADMIN` في بيئة `play`، و`GOOGLE_SERVICE_INFO_PLIST_CUSTOMER` و`GOOGLE_SERVICE_INFO_PLIST_ADMIN` في بيئة `testflight`. الـworkflows بتستخرج القيم من الملفات وقت البناء (`EDMN_PUSH_FIREBASE=1` + متغيرات `FIREBASE_*`)، ومن غير الأسرار التطبيق يتبني من غير إشعارات دفع خالص (وضع آمن، مفيش أي طلب إذن). ملفات الإعداد دي متجاهلة في git وممنوع تتحط في الكود.
+- **التأكد:** إشعار تجريبي من لوحة الإدارة يوصل لجهازين (أندرويد + iPhone) مثبت عليهم التطبيق من TestFlight/Play الداخلي. وبناء staging من غير الأسرار يشتغل عادي بس من غير دفع إشعارات.
 
 ## 4) مفتاح توقيع أندرويد (Upload Key)
 - **الخطوات:** `docs/mobile/ANDROID_PLAY.md`: أنشئ الـkeystore محليًا، ارفعه لـPlay App Signing، وحط `ANDROID_KEYSTORE_B64` و`KEYSTORE_PASSWORD` و`KEY_ALIAS` و`KEY_PASSWORD` في أسرار بيئة `play` المحمية على GitHub.

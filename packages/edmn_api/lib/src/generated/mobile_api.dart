@@ -21,6 +21,7 @@ abstract final class MobileApiPaths {
   static const cancelWalletTopup = (method: 'POST', path: '/api/v1/wallet/topups/{topupId}/cancel');
   static const changePassword = (method: 'POST', path: '/api/v1/me/password');
   static const claimDealInvitation = (method: 'POST', path: '/api/v1/deal-invitations/claim');
+  static const clearRecentlyViewed = (method: 'DELETE', path: '/api/v1/me/recently-viewed');
   static const confirmDealReceipt = (method: 'POST', path: '/api/v1/deals/{dealId}/confirm-receipt');
   static const confirmReceipt = (method: 'POST', path: '/api/v1/seller-orders/{sellerOrderId}/confirm-receipt');
   static const confirmVerificationCode = (method: 'POST', path: '/api/v1/me/verification/confirm');
@@ -62,6 +63,7 @@ abstract final class MobileApiPaths {
   static const getOrder = (method: 'GET', path: '/api/v1/orders/{orderId}');
   static const getPayment = (method: 'GET', path: '/api/v1/payments/{paymentId}');
   static const getProduct = (method: 'GET', path: '/api/v1/catalog/products/{slug}');
+  static const getRecentlyViewed = (method: 'GET', path: '/api/v1/me/recently-viewed');
   static const getReturnOptions = (method: 'GET', path: '/api/v1/seller-orders/{sellerOrderId}/return-options');
   static const getReviewOptions = (method: 'GET', path: '/api/v1/seller-orders/{sellerOrderId}/review-options');
   static const getSellerApplication = (method: 'GET', path: '/api/v1/seller/application');
@@ -125,6 +127,7 @@ abstract final class MobileApiPaths {
   static const previewAccountPayoutRequest = (method: 'POST', path: '/api/v1/wallet/payout-requests/preview');
   static const previewSellerPayoutRequest = (method: 'POST', path: '/api/v1/seller/payout-requests/preview');
   static const rateSupportTicket = (method: 'POST', path: '/api/v1/support/tickets/{ticketId}/rating');
+  static const recordRecentlyViewed = (method: 'PUT', path: '/api/v1/me/recently-viewed/{productId}');
   static const refreshDealInvitation = (method: 'POST', path: '/api/v1/deals/{dealId}/invitation/refresh');
   static const refreshToken = (method: 'POST', path: '/api/v1/auth/token/refresh');
   static const regenerateDealDeliveryCode = (method: 'POST', path: '/api/v1/deals/{dealId}/delivery-code/regenerate');
@@ -3439,9 +3442,9 @@ class MyPushTokenStatusResponse {
 }
 
 class NotificationPreferences {
-  const NotificationPreferences({required this.messagesInApp, required this.messagesSound, required this.messagesPush, required this.messagesEmail, required this.pushPreview});
+  const NotificationPreferences({required this.messagesInApp, required this.messagesSound, required this.messagesPush, required this.messagesEmail, required this.pushPreview, required this.ordersPush, required this.dealsPush, required this.walletPush, required this.staffPush});
 
-  factory NotificationPreferences.fromJson(Map<String, dynamic> json) => NotificationPreferences(messagesInApp: json['messagesInApp'] as bool, messagesSound: json['messagesSound'] as bool, messagesPush: json['messagesPush'] as bool, messagesEmail: json['messagesEmail'] as bool, pushPreview: json['pushPreview'] as bool);
+  factory NotificationPreferences.fromJson(Map<String, dynamic> json) => NotificationPreferences(messagesInApp: json['messagesInApp'] as bool, messagesSound: json['messagesSound'] as bool, messagesPush: json['messagesPush'] as bool, messagesEmail: json['messagesEmail'] as bool, pushPreview: json['pushPreview'] as bool, ordersPush: json['ordersPush'] as bool, dealsPush: json['dealsPush'] as bool, walletPush: json['walletPush'] as bool, staffPush: json['staffPush'] as bool);
 
   final bool messagesInApp;
 
@@ -3453,7 +3456,15 @@ class NotificationPreferences {
 
   final bool pushPreview;
 
-  Map<String, dynamic> toJson() => {'messagesInApp': messagesInApp, 'messagesSound': messagesSound, 'messagesPush': messagesPush, 'messagesEmail': messagesEmail, 'pushPreview': pushPreview};
+  final bool ordersPush;
+
+  final bool dealsPush;
+
+  final bool walletPush;
+
+  final bool staffPush;
+
+  Map<String, dynamic> toJson() => {'messagesInApp': messagesInApp, 'messagesSound': messagesSound, 'messagesPush': messagesPush, 'messagesEmail': messagesEmail, 'pushPreview': pushPreview, 'ordersPush': ordersPush, 'dealsPush': dealsPush, 'walletPush': walletPush, 'staffPush': staffPush};
 }
 
 class Ok {
@@ -4556,6 +4567,20 @@ class RateSupportTicketResponseMessagesItem {
   Map<String, dynamic> toJson() => {'id': id, 'fromStaff': fromStaff, 'mine': mine, 'body': body, 'createdAt': createdAt, 'attachmentFileId': attachmentFileId};
 }
 
+class RecentlyViewed {
+  const RecentlyViewed({required this.items, required this.productIds});
+
+  factory RecentlyViewed.fromJson(Map<String, dynamic> json) => RecentlyViewed(items: (json['items'] as List).map((e) => ProductCard.fromJson(e as Map<String, dynamic>)).toList(), productIds: (json['productIds'] as List).map((e) => e as String).toList());
+
+  /// Recently opened products that are publicly visible now, newest first (max 20).
+  final List<ProductCard> items;
+
+  /// Ids of the items above, in the same order.
+  final List<String> productIds;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList(), 'productIds': productIds.map((e) => e).toList()};
+}
+
 class RefreshDealInvitationResponse {
   const RefreshDealInvitationResponse({required this.link, required this.deal});
 
@@ -5215,9 +5240,9 @@ class SaveMyPushTokenResponse {
 }
 
 class SaveNotificationPreferencesRequest {
-  const SaveNotificationPreferencesRequest({this.messagesInApp, this.messagesSound, this.messagesPush, this.messagesEmail, this.pushPreview});
+  const SaveNotificationPreferencesRequest({this.messagesInApp, this.messagesSound, this.messagesPush, this.messagesEmail, this.pushPreview, this.ordersPush, this.dealsPush, this.walletPush, this.staffPush});
 
-  factory SaveNotificationPreferencesRequest.fromJson(Map<String, dynamic> json) => SaveNotificationPreferencesRequest(messagesInApp: json['messagesInApp'] == null ? null : json['messagesInApp'] as bool, messagesSound: json['messagesSound'] == null ? null : json['messagesSound'] as bool, messagesPush: json['messagesPush'] == null ? null : json['messagesPush'] as bool, messagesEmail: json['messagesEmail'] == null ? null : json['messagesEmail'] as bool, pushPreview: json['pushPreview'] == null ? null : json['pushPreview'] as bool);
+  factory SaveNotificationPreferencesRequest.fromJson(Map<String, dynamic> json) => SaveNotificationPreferencesRequest(messagesInApp: json['messagesInApp'] == null ? null : json['messagesInApp'] as bool, messagesSound: json['messagesSound'] == null ? null : json['messagesSound'] as bool, messagesPush: json['messagesPush'] == null ? null : json['messagesPush'] as bool, messagesEmail: json['messagesEmail'] == null ? null : json['messagesEmail'] as bool, pushPreview: json['pushPreview'] == null ? null : json['pushPreview'] as bool, ordersPush: json['ordersPush'] == null ? null : json['ordersPush'] as bool, dealsPush: json['dealsPush'] == null ? null : json['dealsPush'] as bool, walletPush: json['walletPush'] == null ? null : json['walletPush'] as bool, staffPush: json['staffPush'] == null ? null : json['staffPush'] as bool);
 
   final bool? messagesInApp;
 
@@ -5229,7 +5254,15 @@ class SaveNotificationPreferencesRequest {
 
   final bool? pushPreview;
 
-  Map<String, dynamic> toJson() => {if (messagesInApp != null) 'messagesInApp': messagesInApp, if (messagesSound != null) 'messagesSound': messagesSound, if (messagesPush != null) 'messagesPush': messagesPush, if (messagesEmail != null) 'messagesEmail': messagesEmail, if (pushPreview != null) 'pushPreview': pushPreview};
+  final bool? ordersPush;
+
+  final bool? dealsPush;
+
+  final bool? walletPush;
+
+  final bool? staffPush;
+
+  Map<String, dynamic> toJson() => {if (messagesInApp != null) 'messagesInApp': messagesInApp, if (messagesSound != null) 'messagesSound': messagesSound, if (messagesPush != null) 'messagesPush': messagesPush, if (messagesEmail != null) 'messagesEmail': messagesEmail, if (pushPreview != null) 'pushPreview': pushPreview, if (ordersPush != null) 'ordersPush': ordersPush, if (dealsPush != null) 'dealsPush': dealsPush, if (walletPush != null) 'walletPush': walletPush, if (staffPush != null) 'staffPush': staffPush};
 }
 
 class SaveSellerApplicationBusinessRequest {

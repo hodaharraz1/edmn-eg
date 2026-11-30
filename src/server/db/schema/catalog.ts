@@ -406,3 +406,19 @@ export const wishlistItems = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.productId] })],
 );
+
+/* PKG-APP-ESSENTIALS-01: «شوفتها مؤخراً» for the app. One row per (user, product); re-opening bumps
+   viewedAt. The web records product views in localStorage only — this table serves the signed-in app. */
+export const recentlyViewed = pgTable(
+  'recently_viewed',
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    viewedAt: ts().notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.productId] }), index('recently_viewed_user_idx').on(t.userId, t.viewedAt)],
+);

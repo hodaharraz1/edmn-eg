@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/file_pick.dart';
+import '../../common/photo_pick.dart';
 import '../../common/status.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
@@ -96,7 +97,7 @@ class _Evidence extends ConsumerWidget {
           label: t.evidenceLabel(max),
           hint: t.attachmentHint,
           onPick: () async {
-            final f = await ref.read(filePickerProvider).pick();
+            final f = await pickPhoto(context, ref, allowPdf: true);
             if (f != null) onChanged([...files, f]);
           },
         ),
@@ -767,7 +768,7 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
               EdmnTextField(key: const Key('dsp-reply'), controller: _reply, hint: t.writeReply, maxLines: 4, maxLength: 4000),
               const SizedBox(height: EdmnSpacing.xs),
               EdmnUploadField(label: t.addEvidenceFile, hint: t.attachmentHint, fileName: _file?.name, onPick: () async {
-                final f = await ref.read(filePickerProvider).pick();
+                final f = await pickPhoto(context, ref, allowPdf: true);
                 if (f != null) setState(() => _file = f);
               }, onClear: () => setState(() => _file = null)),
               const SizedBox(height: EdmnSpacing.xs),

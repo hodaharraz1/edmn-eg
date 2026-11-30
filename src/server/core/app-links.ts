@@ -8,14 +8,16 @@ import { env } from './env';
  * (apps/customer_mobile/lib/src/deep_links.dart); anything unmapped stays on the website.
  *
  * Real signing fingerprints / Apple Team ID are injected AT PUBLISH TIME through the environment — never
- * hardcoded, never a sample. While they are unset the payloads are deliberately EMPTY: the platforms then
- * keep opening the website (safe) instead of the app claiming links it cannot prove ownership of.
+ * hardcoded, never a sample. While they are unset the payloads are empty AND the routes answer 404
+ * (PKG-APP-ESSENTIALS-01, per the owner spec): the platforms then keep opening the website (safe)
+ * instead of the app claiming links it cannot prove ownership of.
  * Publish steps: docs/mobile/DEEP_LINKS.md.
  */
 
 /** Web paths the customer app opens directly. Shared by assetlinks.json and the AASA file. */
 export const APP_LINK_PATHS = [
   '/product/*', // web product page → app /products/:slug
+  '/store/*', // web store page → app /stores/:slug
   '/account/orders/*', // web order page (incl. /pay) → app /orders/:id
   '/deal/invite/*', // protected-deal invitation → app /deals/join?token=
   '/deal-invite/*', // legacy invitation path (the web redirects it; the app maps it too)

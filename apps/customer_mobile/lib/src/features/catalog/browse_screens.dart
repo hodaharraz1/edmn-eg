@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/category_images.dart';
+import '../../common/share.dart';
 import '../../common/ui.dart';
 import '../cart/cart_providers.dart';
 import 'catalog_home_screen.dart';
 import 'catalog_providers.dart';
+import 'recently_viewed.dart';
 import '../safety/safety_screens.dart';
 import '../wishlist/wishlist_screens.dart' show toggleWishlist, wishlistIdsProvider;
 
@@ -331,6 +333,21 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
   @override
   Widget build(BuildContext context) {
     final t = EdmnLocalizations.of(context);
+    // PKG-APP-ESSENTIALS-01: opening a product records it in the recently-viewed history.
+    ref.listen(productProvider(widget.slug), (prev, next) {
+      final p = next.value;
+      if (p == null || prev?.value?.id == p.id) return;
+      recordProductView(
+        ref,
+        ViewedProduct(
+          id: p.id,
+          slug: widget.slug,
+          title: languageOf(context) == 'en' && p.titleEn != null ? p.titleEn! : p.titleAr,
+          pricePiastres: p.variants.isEmpty ? 0 : p.variants.first.pricePiastres,
+          imageUrl: p.images.isEmpty ? null : p.images.first.url,
+        ),
+      );
+    });
     final product = ref.watch(productProvider(widget.slug));
     final p = product.value;
     final variant = p == null || p.variants.isEmpty
@@ -409,7 +426,16 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
           Padding(
             padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(languageOf(context) == 'en' && p.titleEn != null ? p.titleEn! : p.titleAr, style: EdmnType.section.copyWith(color: EdmnColors.textPrimary, fontWeight: FontWeight.w800)),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: Text(languageOf(context) == 'en' && p.titleEn != null ? p.titleEn! : p.titleAr, style: EdmnType.section.copyWith(color: EdmnColors.textPrimary, fontWeight: FontWeight.w800))),
+                IconButton(
+                  key: const Key('product-share'),
+                  tooltip: t.share,
+                  color: EdmnColors.primary,
+                  icon: const Icon(Icons.share_rounded),
+                  onPressed: () => ref.read(shareServiceProvider).share(productShareText(t, name: languageOf(context) == 'en' && p.titleEn != null ? p.titleEn! : p.titleAr, pricePiastres: variant?.pricePiastres ?? (p.variants.isEmpty ? 0 : p.variants.first.pricePiastres), slug: widget.slug)),
+                ),
+              ]),
               if (p.brand != null) Text(t.brandLabel(languageOf(context) == 'en' ? p.brand!.name : (p.brand!.nameAr ?? p.brand!.name)), style: EdmnType.body.copyWith(color: EdmnColors.textSecondary)),
               if (p.ratingCount > 0) ...[
                 const SizedBox(height: EdmnSpacing.xxs),
@@ -573,7 +599,17 @@ class StoreScreen extends ConsumerWidget {
     final store = ref.watch(storeProvider(slug));
     return EdmnAppScaffold(
       title: store.value?.name ?? '',
-      actions: [SafetyMenuButton(target: SafetyTarget(kind: SafetyKind.store, targetId: null, storeSlug: slug, blockType: 'SELLER'))],
+      actions: [
+        if (store.value != null)
+          IconButton(
+            key: const Key('store-share'),
+            tooltip: t.share,
+            color: EdmnColors.onPrimary,
+            icon: const Icon(Icons.share_rounded),
+            onPressed: () => ref.read(shareServiceProvider).share(storeShareText(t, name: store.value!.name, slug: slug)),
+          ),
+        SafetyMenuButton(target: SafetyTarget(kind: SafetyKind.store, targetId: null, storeSlug: slug, blockType: 'SELLER')),
+      ],
       body: AsyncView(
         value: store,
         onRetry: () => ref.invalidate(storeProvider(slug)),

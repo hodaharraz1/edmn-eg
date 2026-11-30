@@ -17,6 +17,8 @@ import {
   type ContentReportStatus,
 } from '@/server/db/schema';
 import { moderateProduct } from '@/server/modules/catalog/products';
+import { notify } from '@/server/modules/notifications/notify';
+import { staffWithPermission } from '@/server/modules/alerts/engine';
 
 /** Arabic (Egyptian) labels for the report reasons: the single source for web, mobile and the admin queue. */
 export { CONTENT_REPORT_REASONS, CONTENT_REPORT_STATUSES, CONTENT_REPORT_TARGETS } from '@/server/db/schema';
@@ -72,6 +74,18 @@ export async function fileReport(actor: Actor, target: ReportTargetInput, input:
     const [r] = await tx.insert(contentReports).values(values).onConflictDoNothing().returning();
     if (!r) throw conflict('بلّغت عن ده قبل كده، وفريق اضمن بيراجعه');
     await audit(tx, actor, { action: 'safety.report_filed', entityType: 'content_report', entityId: r.id, newValues: { targetType: target.type, targetId: target.id, reason: input.reason } });
+    // PKG-APP-ESSENTIALS-01: tell the safety review team (minus the reporter). The body names the
+    // target TYPE only — never the person or content reported.
+    const reviewers = (await staffWithPermission(tx, 'safety.review')).filter((id) => id !== uid);
+    if (reviewers.length > 0) {
+      await notify(tx, {
+        event: 'SAFETY_REPORT_FILED',
+        userIds: reviewers,
+        vars: { target: target.type === 'PRODUCT' ? 'إعلان' : target.type === 'SELLER' ? 'متجر' : 'مستخدم' },
+        link: '/admin/safety',
+        dedupeKey: `report:${r.id}:filed`,
+      });
+    }
     return r;
   });
 }

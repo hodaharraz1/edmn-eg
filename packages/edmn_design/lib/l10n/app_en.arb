@@ -1009,7 +1009,7 @@
   "activityMoneyModeUnknown": "The money mode for this legacy activity is unavailable. Contact support to confirm.",
   "payoutNetAmount": "Expected amount to receive",
   "confirmPasswordHint": "Confirm the new password",
-  "devicePushNote": "Mobile push is not enabled in the app yet; these settings apply to in-app and email alerts, and to push once it is enabled.",
+  "devicePushNote": "Mobile push works once you allow it for the app in your device settings.",
   "haveResetLink": "I have the reset link",
   "markAllRead": "Mark all as read",
   "messageNotifications": "Message alerts",
@@ -1027,13 +1027,31 @@
   "prefPushHint": "On devices where you enabled them",
   "prefPushPreview": "Show message text in the notification",
   "prefPushPreviewHint": "Off by default for your privacy",
+  "appPushSection": "App notifications",
+  "prefOrdersPush": "My orders",
+  "prefOrdersPushHint": "Payment confirmation, shipping, delivery, returns",
+  "prefDealsPush": "My deals",
+  "prefDealsPushHint": "Deal invitations and disputes",
+  "prefWalletPush": "My wallet",
+  "prefWalletPushHint": "Top-ups, withdrawals, released funds",
+  "prefStaffPush": "Approvals and reports",
+  "prefStaffPushHint": "Staff only",
+  "pushBannerView": "View",
+  "pushExplainerTitle": "Let EDMN keep you posted",
+  "pushExplainerBody": "To tell you about your order status and your money as it happens, enable mobile notifications.",
+  "pushExplainerEnable": "Enable notifications",
+  "pushExplainerLater": "Not now",
+  "pushEnableFromSettings": "Enable mobile notifications on this device",
+  "photoCaptureNow": "📷 Take a photo now",
+  "photoPickFromGallery": "🖼️ Choose from photos",
+  "photoPickFile": "📄 Choose a file",
   "prefSound": "Alert sound",
   "requestNewResetLink": "Request a new link",
   "resetLinkInvalid": "This link is not valid. Paste the full link you received.",
   "resetPasswordBody": "Choose a new password. The link works once and expires.",
   "resetPasswordTitle": "Reset password",
   "saveNewPassword": "Save new password",
-  "securityNotificationsNote": "Security, order and payment notices always reach you and cannot be turned off here.",
+  "securityNotificationsNote": "Security notices always reach you and cannot be turned off here.",
   "unreadCount": "Unread ({n})",
   "@unreadCount": {
     "placeholders": {
@@ -1457,5 +1475,45 @@
   "addressUnknown": "Move the map until the address shows",
   "deliveryEgyptOnly": "Delivery is within Egypt only",
   "openSettings": "Open settings",
-  "locationAutoFillNote": "Filled from the map — add the building, floor and apartment numbers"
+  "locationAutoFillNote": "Filled from the map — add the building, floor and apartment numbers",
+  "shareProductText": "Check this on EDMN: {name} for {price} {link}",
+  "@shareProductText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "shareStoreText": "Check {name} store on EDMN: {link}",
+  "@shareStoreText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "shareDealText": "Check this deal on EDMN: {title} {link}",
+  "@shareDealText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "recentlyViewedTitle": "Recently viewed",
+  "clearHistory": "Clear history",
+  "historyCleared": "Viewing history cleared",
+  "emptyRecentlyViewed": "No viewed products yet"
 }

@@ -9,6 +9,10 @@
 #   variable APPLE_TEAM_ID
 # The API key needs the Admin role so Xcode can create the distribution certificate and profiles (cloud signing).
 # The app records must exist in App Store Connect (bundle IDs below). Steps: docs/mobile/IOS_TESTFLIGHT.md.
+# Push (optional): secrets GOOGLE_SERVICE_INFO_PLIST_CUSTOMER / GOOGLE_SERVICE_INFO_PLIST_ADMIN (the
+# GoogleService-Info.plist contents per app). When set, the build enables the Firebase push driver
+# (EDMN_PUSH_FIREBASE=1 + FIREBASE_* dart-defines extracted from the file); without them the apps
+# build with push OFF and fail closed — no prompts, no tokens.
 name: iOS TestFlight (staging)
 
 on:
@@ -71,16 +75,54 @@ jobs:
           printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_${KEY_ID}.p8"
           chmod 600 "$RUNNER_TEMP/asc/AuthKey_${KEY_ID}.p8"
           echo "KEY_PATH=$RUNNER_TEMP/asc/AuthKey_${KEY_ID}.p8" >> "$GITHUB_ENV"
+      # PKG-APP-ESSENTIALS-01: the push driver compiles in only when the app's GoogleService-Info
+      # secret exists; the values become build-time dart-defines, the file itself is runner-local
+      # and gitignored. Without the secret the build keeps the fail-closed no-push service.
+      - name: Configure Firebase push (optional, from Secrets)
+        working-directory: apps/${{ matrix.app }}
+        env:
+          GS_PLIST: ${{ matrix.app == 'customer_mobile' && secrets.GOOGLE_SERVICE_INFO_PLIST_CUSTOMER || secrets.GOOGLE_SERVICE_INFO_PLIST_ADMIN }}
+        run: |
+          if [ -z "$GS_PLIST" ]; then
+            echo "No GoogleService-Info secret for ${{ matrix.app }} — building with push OFF (fail closed)."
+            exit 0
+          fi
+          printf '%s\n' "$GS_PLIST" > ios/Runner/GoogleService-Info.plist
+          chmod 600 ios/Runner/GoogleService-Info.plist
+          PB=/usr/libexec/PlistBuddy
+          PLIST=ios/Runner/GoogleService-Info.plist
+          echo "EDMN_PUSH_FIREBASE=1" >> "$GITHUB_ENV"
+          echo "FIREBASE_PROJECT_ID=$("$PB" -c 'Print :PROJECT_ID' "$PLIST")" >> "$GITHUB_ENV"
+          echo "FIREBASE_SENDER_ID=$("$PB" -c 'Print :GCM_SENDER_ID' "$PLIST")" >> "$GITHUB_ENV"
+          echo "FIREBASE_APP_ID=$("$PB" -c 'Print :GOOGLE_APP_ID' "$PLIST")" >> "$GITHUB_ENV"
+          echo "FIREBASE_API_KEY=$("$PB" -c 'Print :API_KEY' "$PLIST")" >> "$GITHUB_ENV"
       - name: Configure the Flutter build (staging API, run-numbered build)
         working-directory: apps/${{ matrix.app }}
         run: |
           flutter pub get
+          DEFINES=(
+            --dart-define=EDMN_ENV=staging
+            --dart-define=EDMN_API_BASE_URL=https://edmn-staging.vercel.app
+            --dart-define=EDMN_WEB_ORIGIN=https://edmn-staging.vercel.app
+            --dart-define=EDMN_APP_VERSION=1.0.0-${GITHUB_SHA::7}
+          )
+          if [ "${EDMN_PUSH_FIREBASE:-0}" = "1" ]; then
+            DEFINES+=(
+              --dart-define=EDMN_PUSH_FIREBASE=1
+              --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID"
+              --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
+              --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID"
+              --dart-define=FIREBASE_SENDER_ID="$FIREBASE_SENDER_ID"
+            )
+          fi
           # --no-codesign: this step only generates the Xcode configuration; the archive step signs with the API key.
           flutter build ios --release --config-only --no-codesign \
             --build-number=${{ github.run_number }} \
-            --dart-define=EDMN_ENV=staging \
-            --dart-define=EDMN_API_BASE_URL=https://edmn-staging.vercel.app \
-            --dart-define=EDMN_APP_VERSION=1.0.0-${GITHUB_SHA::7}
+            "${DEFINES[@]}"
+      - name: Remove the runner-local Firebase config
+        if: always()
+        working-directory: apps/${{ matrix.app }}
+        run: rm -f ios/Runner/GoogleService-Info.plist
       - name: Archive (unsigned; signed at export)
         # Archive UNSIGNED; the export step signs for App Store distribution with a cloud-managed certificate (Admin API
         # key). Signing here would need a development certificate whose private key exists only on the machine that made it.

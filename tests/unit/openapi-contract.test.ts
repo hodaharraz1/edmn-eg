@@ -53,6 +53,9 @@ const BUYER_POSTPURCHASE_WRITES = new Set(['createReturn', 'shipBackReturn', 'es
 const STORE_POSTPURCHASE_WRITES = new Set(['runStoreReturnStep', 'escalateStoreReturn', 'replyStoreDispute']);
 /** Notification center writes: mark my notifications read, change my own preferences. Naturally idempotent. */
 const NOTIFICATION_WRITES = new Set(['markNotificationsRead', 'saveNotificationPreferences']);
+// PKG-APP-ESSENTIALS-01: per-user viewing history — upsert bump + clear, both idempotent and scoped to the
+// session user; the body carries only the product id in the path, no identity, no money.
+const RECENTLY_VIEWED_WRITES = new Set(['recordRecentlyViewed', 'clearRecentlyViewed']);
 /** Admin App (Batch 3): the only staff actions on mobile. Workflow-only, audited, no financial or KYC decision. */
 const ADMIN_SAFE_WRITES = new Set(['adminAssignDispute', 'adminAddDisputeNote', 'adminReplySupportTicket']); // PKG-I02-06: owner-approved support reply added after review — body carries only `body`, no amount/decision/status
 const WALLET_WRITES = new Set(['previewAccountPayoutRequest', 'createAccountPayoutRequest', 'cancelAccountPayoutRequest', 'addReceivingAccount', 'archiveReceivingAccount']);
@@ -140,6 +143,7 @@ describe('mobile API contract (OpenAPI 3.1)', () => {
       ...BUYER_POSTPURCHASE_WRITES,
       ...STORE_POSTPURCHASE_WRITES,
       ...NOTIFICATION_WRITES,
+      ...RECENTLY_VIEWED_WRITES,
       ...ADMIN_SAFE_WRITES,
       ...SAFETY_WRITES,
       // PKG-LOCATION-01: reverse-geocoding a map pin returns address text only — it writes nothing but the

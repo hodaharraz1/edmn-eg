@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { APP_LINK_PATHS, androidAssetLinks, appLinksConfig, appleAppSiteAssociation, type AppLinksEnv } from '@/server/core/app-links';
-import { GET as assetlinksGET } from '@/app/.well-known/assetlinks.json/route';
-import { GET as aasaGET } from '@/app/.well-known/apple-app-site-association/route';
+import { GET as assetlinksGET, assetLinksResponse } from '@/app/.well-known/assetlinks.json/route';
+import { GET as aasaGET, aasaResponse } from '@/app/.well-known/apple-app-site-association/route';
 
 /**
- * PKG-LINKS-01 guardrails: the verification files fail SAFE (empty) until real publish fingerprints /
- * Team ID are configured, and never invent a value.
+ * PKG-LINKS-01 guardrails, updated by PKG-APP-ESSENTIALS-01 per the owner spec: the verification files
+ * fail SAFE until real publish fingerprints / Team ID are configured — empty payloads AND a 404 from the
+ * routes — and never invent a value.
  */
 
 const base: AppLinksEnv = {
@@ -56,13 +57,35 @@ describe('apple-app-site-association (Universal Links)', () => {
 });
 
 describe('route handlers', () => {
-  it('serve JSON (AASA requires an unsigned application/json body)', async () => {
-    for (const get of [assetlinksGET, aasaGET]) {
-      const res = await get();
+  const configured = appLinksConfig({ ...base, APP_LINKS_ANDROID_SHA256: 'AA:BB', APP_LINKS_IOS_TEAM_ID: 'TEAM123456' });
+
+  it('404 while the publish values are unset (the app never claims links it cannot prove)', () => {
+    const unset = appLinksConfig(base);
+    expect(assetLinksResponse(unset).status).toBe(404);
+    expect(aasaResponse(unset).status).toBe(404);
+  });
+
+  it('the routes themselves 404 in the default test environment (nothing configured)', async () => {
+    expect((await assetlinksGET()).status).toBe(404);
+    expect((await aasaGET()).status).toBe(404);
+  });
+
+  it('serve valid JSON once configured (AASA requires an unsigned application/json body)', async () => {
+    for (const res of [assetLinksResponse(configured), aasaResponse(configured)]) {
       expect(res.status).toBe(200);
       expect(res.headers.get('content-type')).toContain('application/json');
       expect(res.headers.get('cache-control')).toContain('max-age=300');
       await expect(res.json()).resolves.toBeDefined();
     }
+  });
+
+  it('assetlinks carries the fingerprint and package; AASA carries TeamID.BundleID and the shared paths (incl. store)', async () => {
+    const al = await assetLinksResponse(configured).json();
+    expect(al[0].target.package_name).toBe('com.edmneg.edmn_customer');
+    expect(al[0].target.sha256_cert_fingerprints).toEqual(['AA:BB']);
+    const aasa = await aasaResponse(configured).json();
+    expect(aasa.applinks.details[0].appID).toBe('TEAM123456.com.edmneg.edmnCustomer');
+    expect(aasa.applinks.details[0].paths).toContain('/store/*');
+    expect(aasa.applinks.details[0].paths).toContain('/product/*');
   });
 });

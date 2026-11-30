@@ -4,7 +4,7 @@ import { requirePermission, requireStepUp, requireUser, type Actor } from '@/ser
 import { decrypt, decryptJson, encrypt, encryptJson } from '@/server/core/crypto';
 import { validation } from '@/server/core/errors';
 import { db, type DbOrTx } from '@/server/db/client';
-import { devicePushCredentials, devicePushTokens, mobileDevices, users } from '@/server/db/schema';
+import { devicePushCredentials, devicePushTokens, mobileDevices, notificationPreferences, users } from '@/server/db/schema';
 import { getSetting } from '@/server/modules/settings';
 import { logger } from '@/server/core/logger';
 import { env } from '@/server/core/env';
@@ -278,4 +278,68 @@ export async function pushDeviceCounts(actor: Actor) {
     total: rows.reduce((a, r) => a + r.n, 0),
     byPlatform: rows.map((r) => ({ platform: r.platform as string, app: r.app as string, count: r.n })),
   };
+}
+
+/* ---------- PKG-APP-ESSENTIALS-01: per-category fan-out from notify() ---------- */
+
+export type PushCategory = 'orders' | 'deals' | 'wallet' | 'staff' | 'messages';
+
+const CATEGORY_EVENTS: Record<Exclude<PushCategory, 'messages'>, readonly string[]> = {
+  orders: [
+    'ORDER_CREATED', 'PAYMENT_SUBMITTED', 'PAYMENT_CONFIRMED', 'PAYMENT_REJECTED',
+    'SELLER_NEW_ORDER', 'SELLER_ORDER_CONFIRMED', 'SELLER_ORDER_CANCELLED', 'ORDER_SHIPPED',
+    'BUYER_RECEIPT_CONFIRMED', 'SELLER_DELIVERY_REPORT_DUE', 'BUYER_RESPONSE_WINDOW_OPENED',
+    'SHIPMENT_EXCEPTION', 'SELLER_RESPONSE_OVERDUE', 'SHIPMENT_OVERDUE',
+    'REFUND_UPDATED', 'REFUND_PAID', 'RETURN_REQUESTED', 'RETURN_UPDATED',
+    'CANCELLATION_REQUESTED', 'DELIVERY_FOLLOW_UP',
+  ],
+  deals: ['DEAL_ENTITLED', 'EXTERNAL_DEAL_INVITED', 'EXTERNAL_DEAL_COMPLETED', 'DISPUTE_OPENED', 'DISPUTE_UPDATED', 'DISPUTE_RESOLVED'],
+  wallet: [
+    'WITHDRAWAL_REQUESTED', 'WITHDRAWAL_UPDATED', 'PAYOUT_METHOD_CHANGED', 'SELLER_FUNDS_RELEASED',
+    'WALLET_TOPUP_SUBMITTED', 'WALLET_TOPUP_CREDITED', 'WALLET_TOPUP_REJECTED',
+    'RECEIVING_DESTINATION_UPDATED', 'TIMEOUT_ENTITLEMENT',
+  ],
+  staff: ['FINANCE_MOVEMENT_DECIDED', 'FINANCE_MOVEMENT_REQUESTED', 'SAFETY_REPORT_FILED', 'OPS_ALERT'],
+};
+
+const EVENT_CATEGORY = new Map<string, Exclude<PushCategory, 'messages'>>(
+  (Object.entries(CATEGORY_EVENTS) as [Exclude<PushCategory, 'messages'>, readonly string[]][]).flatMap(([cat, evs]) => evs.map((e) => [e, cat] as const)),
+);
+
+/**
+ * The preference toggle an event falls under, or null when no toggle governs it
+ * (account/security/seller-approval events always push; MESSAGE_* events are governed by
+ * messagesPush but arrive through the message-alerts path, not notify()).
+ */
+export function pushCategoryForEvent(event: string): PushCategory | null {
+  if (event.startsWith('MESSAGE_')) return 'messages';
+  return EVENT_CATEGORY.get(event) ?? null;
+}
+
+const CATEGORY_PREF_KEY = { orders: 'ordersPush', deals: 'dealsPush', wallet: 'walletPush', staff: 'staffPush', messages: 'messagesPush' } as const;
+
+/**
+ * Worker handler for the 'notify.device-push' job: re-reads each recipient's preferences and the
+ * master switch (inside sendPushToUser) and pushes only what the user still allows. Runs outside
+ * the business transaction, so a pref flipped between commit and delivery is honoured.
+ */
+export async function deliverDevicePush(conn: DbOrTx, payload: { event: string; userIds: string[]; title: string; body: string; link: string | null }) {
+  const category = pushCategoryForEvent(payload.event);
+  const data: Record<string, string> = { event: payload.event };
+  if (payload.link) data.link = payload.link;
+  let sent = 0;
+  let skipped = 0;
+  for (const userId of payload.userIds) {
+    if (category) {
+      const [p] = await conn.select().from(notificationPreferences).where(eq(notificationPreferences.userId, userId));
+      const allowed = p ? (p[CATEGORY_PREF_KEY[category]] as boolean) : true;
+      if (!allowed) {
+        skipped++;
+        continue;
+      }
+    }
+    const r = await sendPushToUser(conn, userId, { title: payload.title, body: payload.body, data });
+    sent += r.sent;
+  }
+  return { sent, skipped };
 }

@@ -482,4 +482,10 @@ class MobileApi {
       await client.sendJson('PUT', fillPath(MobileApiPaths.addWishlistItem.path, {'productId': productId}), idempotencyKey: idempotencyKey));
   Future<Wishlist> removeFromWishlist(String productId, {required String idempotencyKey}) async => Wishlist.fromJson(
       await client.sendJson('DELETE', fillPath(MobileApiPaths.removeWishlistItem.path, {'productId': productId}), idempotencyKey: idempotencyKey));
+
+  // ── Recently viewed (PKG-APP-ESSENTIALS-01: per-user last 20; upsert is idempotent, the server prunes) ──────
+  Future<RecentlyViewed> recentlyViewed() async => RecentlyViewed.fromJson(await client.getJson(MobileApiPaths.getRecentlyViewed.path));
+  Future<RecentlyViewed> recordRecentlyViewed(String productId) async =>
+      RecentlyViewed.fromJson(await client.sendJson('PUT', fillPath(MobileApiPaths.recordRecentlyViewed.path, {'productId': productId})));
+  Future<RecentlyViewed> clearRecentlyViewed() async => RecentlyViewed.fromJson(await client.sendJson('DELETE', MobileApiPaths.clearRecentlyViewed.path));
 }

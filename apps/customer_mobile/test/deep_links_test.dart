@@ -20,6 +20,11 @@ void main() {
     expect(appLocationForWebUri(u('/deal-invite/AbC123_-x')), '/deals/join?token=AbC123_-x');
   });
 
+  test('store page opens the app store screen (PKG-APP-ESSENTIALS-01)', () {
+    expect(appLocationForWebUri(u('/store/some-shop')), '/stores/some-shop');
+    expect(appLocationForWebUri(u('/store/some-shop?sort=new')), '/stores/some-shop?sort=new');
+  });
+
   test('app-native paths and unrelated pages are left alone', () {
     for (final p in ['/products/x', '/orders/5', '/deals/9', '/deals/join?token=t', '/', '/stores/some-shop', '/legal/privacy']) {
       expect(appLocationForWebUri(u(p)), isNull, reason: p);

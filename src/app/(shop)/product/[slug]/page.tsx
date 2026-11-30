@@ -31,12 +31,14 @@ export async function generateMetadata(props: PageProps<'/product/[slug]'>): Pro
   const d = await productDetailBySlug(decodeURIComponent((await props.params).slug));
   if (!d || !d.visible) return { title: d?.product.publishedAt ? 'منتج غير متاح' : 'غير موجود', robots: { index: false } };
   const img = d.images[0] ? mediaUrl(d.images[0].key, 'md') : undefined;
+  const description = d.product.seoDescription || (d.product.description ?? '').slice(0, 155);
   return {
     title: d.product.seoTitle || d.product.titleAr,
-    description: d.product.seoDescription || (d.product.description ?? '').slice(0, 155),
+    description,
     alternates: { canonical: `/product/${d.product.slug}` },
-    // Nested openGraph replaces the root one: repeat site name and locale.
-    openGraph: { title: d.product.titleAr, images: img ? [img] : undefined, type: 'website', siteName: 'اضمن | EDMN', locale: 'ar_EG' },
+    // Nested openGraph replaces the root one: repeat site name and locale. og:description added for
+    // messenger previews (WhatsApp) per PKG-APP-ESSENTIALS-01.
+    openGraph: { title: d.product.titleAr, description, images: img ? [img] : undefined, type: 'website', siteName: 'اضمن | EDMN', locale: 'ar_EG' },
   };
 }
 

@@ -1174,7 +1174,7 @@
   "activityMoneyModeUnknown": "نوع الأموال لهذه العملية القديمة غير متاح. راجع الدعم للتأكد.",
   "payoutNetAmount": "صافي المبلغ المتوقع استلامه",
   "confirmPasswordHint": "أكّد كلمة المرور الجديدة",
-  "devicePushNote": "إشعارات الموبايل الفورية (Push) لسه مش مفعّلة في التطبيق؛ الإعدادات دي بتتطبق على الإشعارات داخل التطبيق والإيميل، وعلى Push لما يتفعّل.",
+  "devicePushNote": "إشعارات الموبايل (Push) بتشتغل لما تسمح للتطبيق بيها من إعدادات جهازك.",
   "haveResetLink": "معايا رابط إعادة التعيين",
   "markAllRead": "تعليم الكل كمقروء",
   "messageNotifications": "تنبيهات الرسائل",
@@ -1192,13 +1192,31 @@
   "prefPushHint": "على الأجهزة اللي فعّلتها",
   "prefPushPreview": "عرض نص الرسالة في الإشعار",
   "prefPushPreviewHint": "مقفول افتراضيًا لحماية خصوصيتك",
+  "appPushSection": "إشعارات التطبيق",
+  "prefOrdersPush": "طلباتي",
+  "prefOrdersPushHint": "تأكيد الدفع، الشحن، الاستلام، الاسترجاع",
+  "prefDealsPush": "صفقاتي",
+  "prefDealsPushHint": "دعوات الصفقات والنزاعات",
+  "prefWalletPush": "محفظتي",
+  "prefWalletPushHint": "الشحن، السحب، تحرير الأموال",
+  "prefStaffPush": "طلبات الموافقة والبلاغات",
+  "prefStaffPushHint": "للموظفين فقط",
+  "pushBannerView": "عرض",
+  "pushExplainerTitle": "خلي أضمن يبلّغك",
+  "pushExplainerBody": "علشان نبلغك بحالة طلبك وفلوسك لحظة بلحظة، فعّل إشعارات الموبايل.",
+  "pushExplainerEnable": "فعّل الإشعارات",
+  "pushExplainerLater": "مش دلوقتي",
+  "pushEnableFromSettings": "تفعيل إشعارات الموبايل على الجهاز ده",
+  "photoCaptureNow": "📷 صوّر دلوقتي",
+  "photoPickFromGallery": "🖼️ اختار من الصور",
+  "photoPickFile": "📄 اختار ملف",
   "prefSound": "صوت التنبيه",
   "requestNewResetLink": "اطلب رابط جديد",
   "resetLinkInvalid": "الرابط ده مش صحيح. الصق الرابط كامل زي ما وصلك.",
   "resetPasswordBody": "اختار كلمة مرور جديدة. الرابط بيستخدم مرة واحدة وليه مدة صلاحية.",
   "resetPasswordTitle": "إعادة تعيين كلمة المرور",
   "saveNewPassword": "حفظ كلمة المرور الجديدة",
-  "securityNotificationsNote": "إشعارات الأمان والطلبات والمدفوعات بتوصلك دايمًا ومش بتتقفل من هنا.",
+  "securityNotificationsNote": "إشعارات الأمان بتوصلك دايمًا ومش بتتقفل من هنا.",
   "unreadCount": "غير مقروءة ({n})",
   "@unreadCount": {
     "placeholders": {
@@ -1622,5 +1640,45 @@
   "addressUnknown": "حرّك الخريطة لحد ما العنوان يظهر",
   "deliveryEgyptOnly": "التوصيل داخل مصر بس",
   "openSettings": "افتح الإعدادات",
-  "locationAutoFillNote": "اتملت من الخريطة — كمّل رقم العمارة والدور والشقة"
+  "locationAutoFillNote": "اتملت من الخريطة — كمّل رقم العمارة والدور والشقة",
+  "shareProductText": "شوف ده على أضمن: {name} بـ {price} {link}",
+  "@shareProductText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "shareStoreText": "شوف متجر {name} على أضمن: {link}",
+  "@shareStoreText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "shareDealText": "شوف الصفقة دي على أضمن: {title} {link}",
+  "@shareDealText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "recentlyViewedTitle": "شفتها قبل كده",
+  "clearHistory": "مسح السجل",
+  "historyCleared": "اتمسح سجل المشاهدة",
+  "emptyRecentlyViewed": "لسه مشفتش منتجات"
 }

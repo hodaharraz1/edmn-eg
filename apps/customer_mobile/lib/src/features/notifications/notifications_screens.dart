@@ -2,6 +2,8 @@ import 'package:edmn_api/mobile.dart';
 import 'package:edmn_design/edmn_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'push_host.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/ui.dart';
@@ -227,6 +229,23 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 sw('messagesPush', t.prefPush, t.prefPushHint, p.messagesPush),
                 sw('pushPreview', t.prefPushPreview, t.prefPushPreviewHint, p.pushPreview),
               ]),
+            ),
+            const SizedBox(height: EdmnSpacing.sm),
+            EdmnCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(t.appPushSection, style: EdmnType.cardTitle.copyWith(color: EdmnColors.primaryDark, fontWeight: FontWeight.w800)),
+                sw('ordersPush', t.prefOrdersPush, t.prefOrdersPushHint, p.ordersPush),
+                sw('dealsPush', t.prefDealsPush, t.prefDealsPushHint, p.dealsPush),
+                sw('walletPush', t.prefWalletPush, t.prefWalletPushHint, p.walletPush),
+                sw('staffPush', t.prefStaffPush, t.prefStaffPushHint, p.staffPush),
+              ]),
+            ),
+            const SizedBox(height: EdmnSpacing.sm),
+            OutlinedButton.icon(
+              key: const Key('push-enable-settings'),
+              onPressed: () => maybeShowPushExplainer(context, ref, fromSettings: true),
+              icon: const Icon(Icons.notifications_active_outlined),
+              label: Text(t.pushEnableFromSettings),
             ),
             const SizedBox(height: EdmnSpacing.sm),
             EdmnNotice(key: const Key('push-note'), message: t.devicePushNote, icon: Icons.info_outline_rounded),

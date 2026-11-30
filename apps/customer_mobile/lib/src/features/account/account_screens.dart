@@ -34,6 +34,7 @@ class AccountScreen extends ConsumerWidget {
               EdmnEmptyState(icon: Icons.person_outline_rounded, title: t.signInPromptTitle, message: t.signInPromptBody, actionLabel: t.signIn, onAction: () => context.push('/sign-in?next=/account')),
               EdmnMenuGroup(children: [
                 languageRow(),
+                EdmnMenuItem(key: const Key('menu-recently-viewed-guest'), icon: Icons.history_rounded, title: t.recentlyViewedTitle, onTap: () => context.push('/account/recently-viewed')),
                 EdmnMenuItem(icon: Icons.info_outline_rounded, title: t.aboutEdmn, onTap: () => context.push('/pages/about')),
                 EdmnMenuItem(icon: Icons.gavel_rounded, title: t.legal, onTap: () => context.push('/legal/terms')),
                 EdmnMenuItem(key: const Key('menu-privacy-signed-out'), icon: Icons.privacy_tip_outlined, title: t.privacyPolicy, onTap: () => context.push('/legal/privacy')),
@@ -58,6 +59,7 @@ class AccountScreen extends ConsumerWidget {
                 const SizedBox(height: EdmnSpacing.md),
                 EdmnMenuGroup(children: [
                   EdmnMenuItem(key: const Key('menu-profile'), icon: Icons.person_outline_rounded, title: t.personalInfo, onTap: () => context.push('/account/profile')),
+                  EdmnMenuItem(key: const Key('menu-recently-viewed'), icon: Icons.history_rounded, title: t.recentlyViewedTitle, onTap: () => context.push('/account/recently-viewed')),
                   EdmnMenuItem(key: const Key('menu-addresses'), icon: Icons.location_on_outlined, title: t.addressesTitle, onTap: () => context.push('/account/addresses')),
                   EdmnMenuItem(key: const Key('menu-payment-methods'), icon: Icons.credit_card_outlined, title: t.paymentMethods, onTap: () => context.push('/account/payment-methods')),
                   EdmnMenuItem(key: const Key('menu-wishlist'), icon: Icons.favorite_border_rounded, title: t.wishlistTitle, onTap: () => context.push('/account/wishlist')),

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/file_pick.dart';
+import '../../common/share.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
 import '../messages/messages_screens.dart' show openConversation;
@@ -447,7 +448,18 @@ class _DealScreenState extends ConsumerState<DealScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Text(t.inviteLinkReady, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary)),
                     SelectableText(_link!, textDirection: TextDirection.ltr, style: EdmnType.secondary.copyWith(color: EdmnColors.primary)),
-                    EdmnSecondaryButton(label: t.copyLink, icon: Icons.copy_rounded, onPressed: () => Clipboard.setData(ClipboardData(text: _link!))),
+                    Row(children: [
+                      Expanded(child: EdmnSecondaryButton(label: t.copyLink, icon: Icons.copy_rounded, onPressed: () => Clipboard.setData(ClipboardData(text: _link!)))),
+                      const SizedBox(width: EdmnSpacing.sm),
+                      Expanded(
+                        child: EdmnSecondaryButton(
+                          key: const Key('deal-share'),
+                          label: t.share,
+                          icon: Icons.share_rounded,
+                          onPressed: () => ref.read(shareServiceProvider).share(dealShareText(t, title: d.title, inviteLink: _link!)),
+                        ),
+                      ),
+                    ]),
                   ]),
                 ),
               ],

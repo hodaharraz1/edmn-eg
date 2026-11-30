@@ -67,6 +67,8 @@ export const EVENT_TEMPLATES = {
   WALLET_TOPUP_CREDITED: { title: 'اتضاف لرصيد محفظتك', body: 'اتضاف {{amount}} لرصيد محفظتك في أضمن بعد مراجعة الإيصال.', sms: true },
   WALLET_TOPUP_REJECTED: { title: 'إيصال الإيداع اترفض', body: 'مقدرناش نضيف إيداع {{amount}} لمحفظتك. السبب: {{reason}}', sms: true },
   FINANCE_MOVEMENT_DECIDED: { title: 'قرار على طلب حركة مالية', body: '{{kind}}: {{decision}}', sms: false },
+  FINANCE_MOVEMENT_REQUESTED: { title: 'طلب حركة مالية بانتظار الاعتماد', body: '{{kind}} — فيه طلب جديد محتاج معتمد (Checker).', sms: false },
+  SAFETY_REPORT_FILED: { title: 'بلاغ جديد بانتظار المراجعة', body: 'وصل بلاغ جديد ({{target}}) وهيظهر في قائمة مراجعة السلامة.', sms: false },
   SUPPORT_TICKET_REOPENED: { title: 'تمت إعادة فتح تذكرة الدعم', body: 'التذكرة #{{ticket}} اتفتحت تاني وبدأت دورة متابعة جديدة.', sms: false },
   /** Proactive alerts (deadline / SLA / aging / stock). Body is built from safe references only. */
   OPS_ALERT: { title: '{{title}}', body: '{{body}}', sms: false },

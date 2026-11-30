@@ -2832,7 +2832,7 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get devicePushNote =>
-      'Mobile push is not enabled in the app yet; these settings apply to in-app and email alerts, and to push once it is enabled.';
+      'Mobile push works once you allow it for the app in your device settings.';
 
   @override
   String get haveResetLink => 'I have the reset link';
@@ -2888,6 +2888,63 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get prefPushPreviewHint => 'Off by default for your privacy';
 
   @override
+  String get appPushSection => 'App notifications';
+
+  @override
+  String get prefOrdersPush => 'My orders';
+
+  @override
+  String get prefOrdersPushHint =>
+      'Payment confirmation, shipping, delivery, returns';
+
+  @override
+  String get prefDealsPush => 'My deals';
+
+  @override
+  String get prefDealsPushHint => 'Deal invitations and disputes';
+
+  @override
+  String get prefWalletPush => 'My wallet';
+
+  @override
+  String get prefWalletPushHint => 'Top-ups, withdrawals, released funds';
+
+  @override
+  String get prefStaffPush => 'Approvals and reports';
+
+  @override
+  String get prefStaffPushHint => 'Staff only';
+
+  @override
+  String get pushBannerView => 'View';
+
+  @override
+  String get pushExplainerTitle => 'Let EDMN keep you posted';
+
+  @override
+  String get pushExplainerBody =>
+      'To tell you about your order status and your money as it happens, enable mobile notifications.';
+
+  @override
+  String get pushExplainerEnable => 'Enable notifications';
+
+  @override
+  String get pushExplainerLater => 'Not now';
+
+  @override
+  String get pushEnableFromSettings =>
+      'Enable mobile notifications on this device';
+
+  @override
+  String get photoCaptureNow => '📷 Take a photo now';
+
+  @override
+  String get photoPickFromGallery => '🖼️ Choose from photos';
+
+  @override
+  String get photoPickFile => '📄 Choose a file';
+
+  @override
   String get prefSound => 'Alert sound';
 
   @override
@@ -2909,7 +2966,7 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get securityNotificationsNote =>
-      'Security, order and payment notices always reach you and cannot be turned off here.';
+      'Security notices always reach you and cannot be turned off here.';
 
   @override
   String unreadCount(int n) {
@@ -4062,4 +4119,31 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   @override
   String get locationAutoFillNote =>
       'Filled from the map — add the building, floor and apartment numbers';
+
+  @override
+  String shareProductText(String name, String price, String link) {
+    return 'Check this on EDMN: $name for $price $link';
+  }
+
+  @override
+  String shareStoreText(String name, String link) {
+    return 'Check $name store on EDMN: $link';
+  }
+
+  @override
+  String shareDealText(String title, String link) {
+    return 'Check this deal on EDMN: $title $link';
+  }
+
+  @override
+  String get recentlyViewedTitle => 'Recently viewed';
+
+  @override
+  String get clearHistory => 'Clear history';
+
+  @override
+  String get historyCleared => 'Viewing history cleared';
+
+  @override
+  String get emptyRecentlyViewed => 'No viewed products yet';
 }

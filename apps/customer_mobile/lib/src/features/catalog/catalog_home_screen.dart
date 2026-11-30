@@ -14,6 +14,7 @@ import '../cart/cart_providers.dart';
 import '../safety/safety_screens.dart' show blockedStoreSlugsProvider;
 import 'catalog_providers.dart';
 import '../wishlist/wishlist_screens.dart' show toggleWishlist, wishlistIdsProvider;
+import 'recently_viewed.dart';
 
 /// PKG-UI-01 home (reference video, 2026-11-26): a yellow-sunburst screen — pinned header (location pill, wishlist /
 /// account / cart shortcuts, search bar), category chips, a large hero carousel of the featured products, the Protected
@@ -83,6 +84,7 @@ class CatalogHomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  const SliverToBoxAdapter(child: Padding(padding: EdgeInsetsDirectional.only(top: EdmnSpacing.md), child: RecentlyViewedRail())),
                   SliverToBoxAdapter(
                     child: EdmnSectionHeader(
                       title: t.latestProducts,

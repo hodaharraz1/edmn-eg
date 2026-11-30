@@ -2802,7 +2802,7 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get devicePushNote =>
-      'إشعارات الموبايل الفورية (Push) لسه مش مفعّلة في التطبيق؛ الإعدادات دي بتتطبق على الإشعارات داخل التطبيق والإيميل، وعلى Push لما يتفعّل.';
+      'إشعارات الموبايل (Push) بتشتغل لما تسمح للتطبيق بيها من إعدادات جهازك.';
 
   @override
   String get haveResetLink => 'معايا رابط إعادة التعيين';
@@ -2857,6 +2857,61 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get prefPushPreviewHint => 'مقفول افتراضيًا لحماية خصوصيتك';
 
   @override
+  String get appPushSection => 'إشعارات التطبيق';
+
+  @override
+  String get prefOrdersPush => 'طلباتي';
+
+  @override
+  String get prefOrdersPushHint => 'تأكيد الدفع، الشحن، الاستلام، الاسترجاع';
+
+  @override
+  String get prefDealsPush => 'صفقاتي';
+
+  @override
+  String get prefDealsPushHint => 'دعوات الصفقات والنزاعات';
+
+  @override
+  String get prefWalletPush => 'محفظتي';
+
+  @override
+  String get prefWalletPushHint => 'الشحن، السحب، تحرير الأموال';
+
+  @override
+  String get prefStaffPush => 'طلبات الموافقة والبلاغات';
+
+  @override
+  String get prefStaffPushHint => 'للموظفين فقط';
+
+  @override
+  String get pushBannerView => 'عرض';
+
+  @override
+  String get pushExplainerTitle => 'خلي أضمن يبلّغك';
+
+  @override
+  String get pushExplainerBody =>
+      'علشان نبلغك بحالة طلبك وفلوسك لحظة بلحظة، فعّل إشعارات الموبايل.';
+
+  @override
+  String get pushExplainerEnable => 'فعّل الإشعارات';
+
+  @override
+  String get pushExplainerLater => 'مش دلوقتي';
+
+  @override
+  String get pushEnableFromSettings => 'تفعيل إشعارات الموبايل على الجهاز ده';
+
+  @override
+  String get photoCaptureNow => '📷 صوّر دلوقتي';
+
+  @override
+  String get photoPickFromGallery => '🖼️ اختار من الصور';
+
+  @override
+  String get photoPickFile => '📄 اختار ملف';
+
+  @override
   String get prefSound => 'صوت التنبيه';
 
   @override
@@ -2878,7 +2933,7 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get securityNotificationsNote =>
-      'إشعارات الأمان والطلبات والمدفوعات بتوصلك دايمًا ومش بتتقفل من هنا.';
+      'إشعارات الأمان بتوصلك دايمًا ومش بتتقفل من هنا.';
 
   @override
   String unreadCount(int n) {
@@ -4024,4 +4079,31 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   @override
   String get locationAutoFillNote =>
       'اتملت من الخريطة — كمّل رقم العمارة والدور والشقة';
+
+  @override
+  String shareProductText(String name, String price, String link) {
+    return 'شوف ده على أضمن: $name بـ $price $link';
+  }
+
+  @override
+  String shareStoreText(String name, String link) {
+    return 'شوف متجر $name على أضمن: $link';
+  }
+
+  @override
+  String shareDealText(String title, String link) {
+    return 'شوف الصفقة دي على أضمن: $title $link';
+  }
+
+  @override
+  String get recentlyViewedTitle => 'شفتها قبل كده';
+
+  @override
+  String get clearHistory => 'مسح السجل';
+
+  @override
+  String get historyCleared => 'اتمسح سجل المشاهدة';
+
+  @override
+  String get emptyRecentlyViewed => 'لسه مشفتش منتجات';
 }

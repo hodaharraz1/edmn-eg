@@ -4,6 +4,8 @@ import 'package:edmn_design/edmn_design.dart';
 import 'package:flutter/widgets.dart';
 
 import 'net/cert_pins.dart';
+import 'push/firebase_push_service.dart';
+import 'push/push_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final buildConfigProvider = Provider<BuildConfig>((ref) => BuildConfig.fromDefines());
@@ -29,6 +31,28 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 });
 
 final adminApiProvider = Provider<AdminApi>((ref) => AdminApi(ref.watch(apiClientProvider)));
+
+/// PKG-APP-ESSENTIALS-01: staff device push. Builds without Firebase credentials get the
+/// unavailable service (fails closed — no prompt, no token). The Firebase impl is selected at
+/// build time by the EDMN_PUSH_FIREBASE dart-define (CI sets it only when the google-services
+/// files exist, passing the ADMIN app's Firebase values).
+final devicePushServiceProvider = Provider<DevicePushService>((_) => _devicePushService);
+
+/// Resolved once at startup. Set before runApp in main().
+DevicePushService _devicePushService = const UnavailableDevicePushService();
+
+/// Called from main() before runApp. Without the define this is a no-op.
+Future<void> initDevicePushService() async {
+  const enabled = bool.fromEnvironment('EDMN_PUSH_FIREBASE');
+  if (!enabled) return;
+  _devicePushService = await FirebaseDevicePushService.create() ?? const UnavailableDevicePushService();
+}
+
+final pushSyncProvider = Provider<PushSync>((ref) {
+  final sync = PushSync(api: ref.watch(adminApiProvider), service: ref.watch(devicePushServiceProvider), idempotencyKey: newIdempotencyKey);
+  ref.onDispose(sync.dispose);
+  return sync;
+});
 
 class LocaleController extends Notifier<Locale> {
   @override

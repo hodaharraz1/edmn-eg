@@ -5351,7 +5351,7 @@ abstract class EdmnLocalizations {
   /// No description provided for @devicePushNote.
   ///
   /// In ar, this message translates to:
-  /// **'إشعارات الموبايل الفورية (Push) لسه مش مفعّلة في التطبيق؛ الإعدادات دي بتتطبق على الإشعارات داخل التطبيق والإيميل، وعلى Push لما يتفعّل.'**
+  /// **'إشعارات الموبايل (Push) بتشتغل لما تسمح للتطبيق بيها من إعدادات جهازك.'**
   String get devicePushNote;
 
   /// No description provided for @haveResetLink.
@@ -5456,6 +5456,114 @@ abstract class EdmnLocalizations {
   /// **'مقفول افتراضيًا لحماية خصوصيتك'**
   String get prefPushPreviewHint;
 
+  /// No description provided for @appPushSection.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشعارات التطبيق'**
+  String get appPushSection;
+
+  /// No description provided for @prefOrdersPush.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلباتي'**
+  String get prefOrdersPush;
+
+  /// No description provided for @prefOrdersPushHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الدفع، الشحن، الاستلام، الاسترجاع'**
+  String get prefOrdersPushHint;
+
+  /// No description provided for @prefDealsPush.
+  ///
+  /// In ar, this message translates to:
+  /// **'صفقاتي'**
+  String get prefDealsPush;
+
+  /// No description provided for @prefDealsPushHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'دعوات الصفقات والنزاعات'**
+  String get prefDealsPushHint;
+
+  /// No description provided for @prefWalletPush.
+  ///
+  /// In ar, this message translates to:
+  /// **'محفظتي'**
+  String get prefWalletPush;
+
+  /// No description provided for @prefWalletPushHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشحن، السحب، تحرير الأموال'**
+  String get prefWalletPushHint;
+
+  /// No description provided for @prefStaffPush.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات الموافقة والبلاغات'**
+  String get prefStaffPush;
+
+  /// No description provided for @prefStaffPushHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'للموظفين فقط'**
+  String get prefStaffPushHint;
+
+  /// No description provided for @pushBannerView.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض'**
+  String get pushBannerView;
+
+  /// No description provided for @pushExplainerTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خلي أضمن يبلّغك'**
+  String get pushExplainerTitle;
+
+  /// No description provided for @pushExplainerBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'علشان نبلغك بحالة طلبك وفلوسك لحظة بلحظة، فعّل إشعارات الموبايل.'**
+  String get pushExplainerBody;
+
+  /// No description provided for @pushExplainerEnable.
+  ///
+  /// In ar, this message translates to:
+  /// **'فعّل الإشعارات'**
+  String get pushExplainerEnable;
+
+  /// No description provided for @pushExplainerLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش دلوقتي'**
+  String get pushExplainerLater;
+
+  /// No description provided for @pushEnableFromSettings.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفعيل إشعارات الموبايل على الجهاز ده'**
+  String get pushEnableFromSettings;
+
+  /// No description provided for @photoCaptureNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'📷 صوّر دلوقتي'**
+  String get photoCaptureNow;
+
+  /// No description provided for @photoPickFromGallery.
+  ///
+  /// In ar, this message translates to:
+  /// **'🖼️ اختار من الصور'**
+  String get photoPickFromGallery;
+
+  /// No description provided for @photoPickFile.
+  ///
+  /// In ar, this message translates to:
+  /// **'📄 اختار ملف'**
+  String get photoPickFile;
+
   /// No description provided for @prefSound.
   ///
   /// In ar, this message translates to:
@@ -5495,7 +5603,7 @@ abstract class EdmnLocalizations {
   /// No description provided for @securityNotificationsNote.
   ///
   /// In ar, this message translates to:
-  /// **'إشعارات الأمان والطلبات والمدفوعات بتوصلك دايمًا ومش بتتقفل من هنا.'**
+  /// **'إشعارات الأمان بتوصلك دايمًا ومش بتتقفل من هنا.'**
   String get securityNotificationsNote;
 
   /// No description provided for @unreadCount.
@@ -7669,6 +7777,48 @@ abstract class EdmnLocalizations {
   /// In ar, this message translates to:
   /// **'اتملت من الخريطة — كمّل رقم العمارة والدور والشقة'**
   String get locationAutoFillNote;
+
+  /// No description provided for @shareProductText.
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف ده على أضمن: {name} بـ {price} {link}'**
+  String shareProductText(String name, String price, String link);
+
+  /// No description provided for @shareStoreText.
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف متجر {name} على أضمن: {link}'**
+  String shareStoreText(String name, String link);
+
+  /// No description provided for @shareDealText.
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف الصفقة دي على أضمن: {title} {link}'**
+  String shareDealText(String title, String link);
+
+  /// No description provided for @recentlyViewedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'شفتها قبل كده'**
+  String get recentlyViewedTitle;
+
+  /// No description provided for @clearHistory.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح السجل'**
+  String get clearHistory;
+
+  /// No description provided for @historyCleared.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتمسح سجل المشاهدة'**
+  String get historyCleared;
+
+  /// No description provided for @emptyRecentlyViewed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه مشفتش منتجات'**
+  String get emptyRecentlyViewed;
 }
 
 class _EdmnLocalizationsDelegate

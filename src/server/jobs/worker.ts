@@ -17,6 +17,7 @@ import { scanPendingFiles } from '@/server/storage/scanning';
 import { reconcilePrivateOrphans } from '@/server/storage/reconcile';
 import type { ScheduledJob } from './scheduler';
 import { dispatchDeliveries } from '@/server/modules/notifications/message-alerts';
+import { deliverDevicePush } from '@/server/modules/notifications/device-push';
 
 type Handler = (payload: Record<string, unknown>) => Promise<unknown>;
 
@@ -27,6 +28,7 @@ export const HANDLERS: Record<string, Handler> = {
   'outbound.flush': () => flushOutbound(),
   'orders.expire': (p) => expireOrder(String(p.orderId)),
   'notify.dispatch': () => dispatchDeliveries(),
+  'notify.device-push': (p) => deliverDevicePush(db, p as { event: string; userIds: string[]; title: string; body: string; link: string | null }),
   'files.scan': () => scanPendingFiles(),
 };
 

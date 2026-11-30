@@ -295,6 +295,20 @@
       "when": 1796398819676,
       "tag": "0041_geo_reverse_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796398819677,
+      "tag": "0042_notification_pref_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796398819678,
+      "tag": "0043_recently_viewed",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/file_pick.dart';
+import '../../common/photo_pick.dart';
 import '../../common/governorate_field.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
@@ -144,7 +145,7 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
   }
 
   Future<void> _set(void Function(PickedFile) assign) async {
-    final f = await ref.read(filePickerProvider).pick(allowPdf: false);
+    final f = await pickPhoto(context, ref);
     if (f != null) setState(() => assign(f));
   }
 }
@@ -708,7 +709,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                     onTap: _busy
                         ? null
                         : () async {
-                            final f = await ref.read(filePickerProvider).pick(allowPdf: false);
+                            final f = await pickPhoto(context, ref);
                             if (f == null) return;
                             await _run(() => api.addProductImages(e.id, [(f.bytes, f.name)], actualItem: e.condition == 'USED', idempotencyKey: _imgIntent.value));
                             _imgIntent.reset();

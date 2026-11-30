@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/status.dart';
+import '../notifications/push_host.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
 import '../messages/messages_screens.dart' show openConversation;
@@ -105,6 +106,10 @@ class OrderScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (justPlaced) {
+      // PKG-APP-ESSENTIALS-01: the first-order moment is one of the two times the push explainer shows.
+      WidgetsBinding.instance.addPostFrameCallback((_) => maybeShowPushExplainer(context, ref, fromSettings: false));
+    }
     final t = EdmnLocalizations.of(context);
     final order = ref.watch(orderProvider(orderId));
     return EdmnAppScaffold(
