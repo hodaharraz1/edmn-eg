@@ -48,6 +48,10 @@ export default async function ProductEditor(props: PageProps<'/seller/products/[
     db.select().from(stores).where(eq(stores.sellerId, p.sellerId)),
   ]);
   const problems = await submissionProblems(db, p);
+  // PKG-CATEGORIES-02: which categories forbid used items, inherited down the tree (parents come first: ordered by depth).
+  const usedProhibitedByCat = new Map<string, boolean>();
+  for (const c of cats) usedProhibitedByCat.set(c.id, c.usedPolicy === 'PROHIBITED' || (c.parentId ? (usedProhibitedByCat.get(c.parentId) ?? false) : false));
+  const usedBlockedHere = p.categoryId ? (usedProhibitedByCat.get(p.categoryId) ?? false) : false;
   // Trusted Used Commerce: used listings in a covered category are documented in a Product Passport.
   const usedPolicy = p.condition === 'USED' ? await policyForCategory(p.categoryId) : null;
   const usedReport = usedPolicy ? await reportForProduct(p.id) : null;
@@ -111,7 +115,12 @@ export default async function ProductEditor(props: PageProps<'/seller/products/[
                 <Select id="brandId" name="brandId" defaultValue={p.brandId ?? ''}><option value="">بدون علامة / أخرى</option>{brandList.map((b) => <option key={b.id} value={b.id}>{b.nameAr || b.name}</option>)}</Select>
               </Field>
             </div>
-            <Field label="الحالة" htmlFor="condition"><Select id="condition" name="condition" defaultValue={p.condition}><option value="NEW">جديد</option><option value="USED">مستعمل</option></Select></Field>
+            <Field label="الحالة" htmlFor="condition" hint={usedBlockedHere ? 'هذا القسم لا يقبل منتجات مستعملة' : undefined}>
+              <Select id="condition" name="condition" defaultValue={usedBlockedHere ? 'NEW' : p.condition}>
+                <option value="NEW">جديد</option>
+                <option value="USED" disabled={usedBlockedHere}>مستعمل{usedBlockedHere ? ' (غير متاح في هذا القسم)' : ''}</option>
+              </Select>
+            </Field>
             {p.condition === 'USED' && (
               <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <p className="text-sm font-bold text-amber-900">إفصاح المنتج المستعمل (إلزامي)</p>

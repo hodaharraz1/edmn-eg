@@ -1934,6 +1934,39 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "suggestion": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "slug": {
+                              "type": "string"
+                            },
+                            "nameAr": {
+                              "type": "string"
+                            },
+                            "nameEn": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "slug",
+                            "nameAr",
+                            "nameEn"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "PKG-CATEGORIES-02 addendum: when the query matched nothing, the coverage dictionary maps it to this category and its products are returned."
                     }
                   },
                   "required": [
@@ -1942,7 +1975,8 @@
                     "pageSize",
                     "total",
                     "pages",
-                    "nextCursor"
+                    "nextCursor",
+                    "suggestion"
                   ]
                 }
               }
@@ -34744,6 +34778,13 @@
               "null"
             ]
           },
+          "descriptionAr": {
+            "description": "What is sold in this category (Arabic), shown on web + app category pages.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "children": {
             "type": "array",
             "items": {
@@ -34757,6 +34798,7 @@
           "nameAr",
           "nameEn",
           "icon",
+          "descriptionAr",
           "children"
         ]
       },

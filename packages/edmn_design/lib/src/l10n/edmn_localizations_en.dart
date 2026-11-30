@@ -4020,4 +4020,15 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get adminSafetyReasonOTHER => 'Other';
+
+  @override
+  String get showAllProducts => 'Show all products';
+
+  @override
+  String searchSuggestion(String query, String category) {
+    return 'No exact results for \'$query\', but your search belongs to the \'$category\' category';
+  }
+
+  @override
+  String get browseCategory => 'Browse category';
 }

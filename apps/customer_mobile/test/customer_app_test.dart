@@ -467,7 +467,7 @@ class FakeMobileApi extends MobileApi {
 
   @override
   Future<ListCategoriesResponse> categories() async => ListCategoriesResponse(items: [
-        Category(id: 'c1', slug: 'electronics', nameAr: 'إلكترونيات', nameEn: 'Electronics', icon: 'Cpu', children: const []),
+        Category(id: 'c1', slug: 'electronics', nameAr: 'إلكترونيات', nameEn: 'Electronics', icon: 'Cpu', descriptionAr: null, children: const []),
       ]);
 
   @override
@@ -480,7 +480,7 @@ class FakeMobileApi extends MobileApi {
           ProductCard(id: 'p1', slug: 'headphones', titleAr: 'سماعة لاسلكية', condition: 'NEW', usedGrade: null, minPricePiastres: 125050, compareAtPricePiastres: null,
               inStock: true, ratingAvg: 4.5, ratingCount: 3, store: const ProductCardStore(name: 'متجر القاهرة', slug: 'cairo', verified: true), imageUrl: null, defaultVariantId: 'v1', variantCount: 1),
         ],
-        page: 1, pageSize: pageSize, total: 1, pages: 1, nextCursor: null,
+        page: 1, pageSize: pageSize, total: 1, pages: 1, nextCursor: null, suggestion: null,
       );
 
   @override
@@ -723,6 +723,39 @@ Future<void> _go(WidgetTester t, String location) async {
   await t.pumpAndSettle();
 }
 
+/// PKG-CATEGORIES-02: fake API whose «beauty» category has two subcategories.
+class FakeMobileApiWithSubs extends FakeMobileApi {
+  @override
+  Future<ListCategoriesResponse> categories() async => ListCategoriesResponse(items: [
+        Category(id: 'c1', slug: 'electronics', nameAr: 'إلكترونيات', nameEn: 'Electronics', icon: 'Cpu', descriptionAr: null, children: const []),
+        Category(id: 'cb', slug: 'beauty', nameAr: 'الجمال والعناية', nameEn: 'Beauty', icon: 'Sparkles', descriptionAr: null, children: const [
+          Category(id: 'cb1', slug: 'makeup', nameAr: 'ميكب', nameEn: 'Makeup', icon: 'Palette', descriptionAr: null, children: []),
+          Category(id: 'cb2', slug: 'eyewear', nameAr: 'نضارات', nameEn: 'Eyewear', icon: 'Glasses', descriptionAr: null, children: []),
+        ]),
+      ]);
+}
+
+/// PKG-CATEGORIES-02 addendum: «makeup» carries a description, and a text search with no exact
+/// results comes back with the dictionary suggestion (the returned items are that category's).
+class FakeMobileApiWithCoverage extends FakeMobileApiWithSubs {
+  @override
+  Future<ListCategoriesResponse> categories() async => ListCategoriesResponse(items: [
+        Category(id: 'cb', slug: 'beauty', nameAr: 'الجمال والعناية', nameEn: 'Beauty', icon: 'Sparkles', descriptionAr: null, children: const [
+          Category(id: 'cb1', slug: 'makeup', nameAr: 'ميكب', nameEn: 'Makeup', icon: 'Palette', descriptionAr: 'ميكب ومكياج: روج وكحل وفاونديشن', children: []),
+        ]),
+      ]);
+
+  @override
+  Future<SearchProductsResponse> searchProducts({String? q, String? categoryId, String? sort, String? condition, String? storeSlug, bool? inStock, int page = 1, int pageSize = 24}) async {
+    final base = await super.searchProducts(q: q, categoryId: categoryId, sort: sort, condition: condition, storeSlug: storeSlug, page: page, pageSize: pageSize);
+    if (q != null && q.isNotEmpty && categoryId == null) {
+      return SearchProductsResponse(items: base.items, page: base.page, pageSize: base.pageSize, total: base.total, pages: base.pages, nextCursor: base.nextCursor,
+          suggestion: const SearchProductsResponseSuggestion(id: 'cb1', slug: 'makeup', nameAr: 'ميكب', nameEn: 'Makeup'));
+    }
+    return base;
+  }
+}
+
 void main() {
   test('the picker offers only formats the server accepts (no HEIC)', () {
     expect(pickableExtensions(allowPdf: true), ['jpg', 'jpeg', 'png', 'webp', 'pdf']);
@@ -762,6 +795,43 @@ void main() {
     for (final tab in ['الرئيسية', 'الأقسام', 'المحفظة', 'السلة', 'طلباتي']) {
       expect(find.text(tab), findsOneWidget);
     }
+  });
+
+  // PKG-CATEGORIES-02: a category with children opens on a photo grid of its
+  // subcategories (photo where verified, icon tile otherwise); «عرض كل المنتجات»
+  // flips to the full product list in place.
+  testWidgets('category with children shows the subcategory photo grid with icon fallback and an all-products toggle', (t) async {
+    await _start(t, FakeMobileApiWithSubs());
+    await _go(t, '/categories/cb');
+    expect(find.byKey(const Key('subcategory-makeup')), findsOneWidget);
+    expect(find.byKey(const Key('subcategory-eyewear')), findsOneWidget);
+    // makeup has a bundled photo; eyewear keeps the icon tile.
+    final makeupTile = find.descendant(of: find.byKey(const Key('subcategory-makeup')), matching: find.byType(Image));
+    expect(makeupTile, findsOneWidget);
+    final eyewearIcon = find.descendant(of: find.byKey(const Key('subcategory-eyewear')), matching: find.byIcon(Icons.visibility_outlined));
+    expect(eyewearIcon, findsOneWidget);
+    // RTL on a small phone too.
+    expect(Directionality.of(t.element(find.byKey(const Key('subcategory-makeup')))), TextDirection.rtl);
+    await t.tap(find.byKey(const Key('show-all-products')));
+    await t.pumpAndSettle();
+    expect(find.text('سماعة لاسلكية'), findsWidgets);
+  });
+
+  // PKG-CATEGORIES-02 addendum: the category page shows its «what is sold here» description under the title.
+  testWidgets('a category page shows its Arabic description under the title', (t) async {
+    await _start(t, FakeMobileApiWithCoverage());
+    await _go(t, '/categories/cb1');
+    expect(find.text('ميكب ومكياج: روج وكحل وفاونديشن'), findsOneWidget);
+  });
+
+  // PKG-CATEGORIES-02 addendum: an unmatched search shows the dictionary suggestion banner with the
+  // category's products instead of a dead empty page.
+  testWidgets('search with no exact results shows the coverage suggestion banner', (t) async {
+    await _start(t, FakeMobileApiWithCoverage());
+    await _go(t, '/search?q=روج');
+    expect(find.textContaining('ملقيناش'), findsOneWidget);
+    expect(find.byKey(const Key('search-suggestion-link')), findsOneWidget);
+    expect(find.text('سماعة لاسلكية'), findsWidgets); // the suggested category's products are shown
   });
 
   testWidgets('the TEST notice appears inside the payment step while Real Money is OFF', (t) async {

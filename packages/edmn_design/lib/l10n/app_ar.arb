@@ -1599,5 +1599,18 @@
   "adminSafetyReasonINAPPROPRIATE": "محتوى مش لائق",
   "adminSafetyReasonHARASSMENT": "إزعاج أو إساءة",
   "adminSafetyReasonWRONG_INFO": "بيانات أو صور مضللة",
-  "adminSafetyReasonOTHER": "سبب تاني"
+  "adminSafetyReasonOTHER": "سبب تاني",
+  "showAllProducts": "عرض كل المنتجات",
+  "searchSuggestion": "ملقيناش «{query}» بالظبط، بس دي منتجات قسم «{category}»",
+  "@searchSuggestion": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "browseCategory": "تصفّح القسم"
 }

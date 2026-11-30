@@ -2,6 +2,7 @@
 
 import { ChevronDown, LayoutGrid } from 'lucide-react';
 import Link from '@/ui/link';
+import { categoryImageSrc } from '@/lib/category-images';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
@@ -112,7 +113,8 @@ export function CategoryMenu({ categories, label, triggerClassName, quickLinks }
         )}
         {categories.map((c) => (
           <div key={c.id}>
-            <Link href={`/category/${c.slug}`} className="font-bold text-brand-950 hover:text-brand-700">
+            <Link href={`/category/${c.slug}`} className="flex items-center gap-2 font-bold text-brand-950 hover:text-brand-700">
+              {categoryImageSrc(c.slug) && <img src={categoryImageSrc(c.slug)!} alt="" loading="lazy" className="size-7 rounded-md object-cover" />}
               {c.nameAr}
             </Link>
             <ul className="mt-1 space-y-0.5">

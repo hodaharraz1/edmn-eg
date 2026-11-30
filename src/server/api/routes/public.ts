@@ -97,7 +97,13 @@ export const searchProducts = defineRoute({
     pageSize: int(1, 48).optional(),
     cursor: z.string().max(600).optional().meta({ description: 'Keyset cursor from the previous response nextCursor; preferred over page for page 2+.' }),
   }),
-  response: page(productCard).extend({ nextCursor: z.string().nullable() }),
+  response: page(productCard).extend({
+    nextCursor: z.string().nullable(),
+    suggestion: z
+      .object({ id: z.uuid(), slug: z.string(), nameAr: z.string(), nameEn: z.string() })
+      .nullable()
+      .meta({ description: 'PKG-CATEGORIES-02 addendum: when the query matched nothing, the coverage dictionary maps it to this category and its products are returned.' }),
+  }),
   handler: ({ query }) => publicProductSearch({ ...query, pageSize: query.pageSize ?? 24 }),
 });
 

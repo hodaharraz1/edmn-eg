@@ -54,3 +54,58 @@ provenance only.
 3. Export 640×640 centre-crop JPEG at quality ~74 and overwrite
    `assets/categories/<slug>.jpg`.
 4. Update the row above.
+
+---
+
+PKG-CATEGORIES-02 (owner request 2026-11-30, iMessage): 40 further photos for
+the expanded taxonomy (5 new top-level categories + 35 subcategories), bundled
+at `apps/customer_mobile/assets/categories/<slug>.jpg` (480×360 JPEG, ≤30 KB)
+and shown on subcategory image cards; the same 480×360 files power the web
+category photos under `public/images/categories/` (all 17 top-level
+categories). The 20 remaining new subcategories keep the icon tile until a
+verified photo ships (listed in the package meta). Same licence policy and
+verification method as above; licences re-verified against the source sites on
+2026-11-30.
+
+| Slug | File | Subject | Source page | Licence |
+|---|---|---|---|---|
+| ac-fans | ac-fans.jpg | Electric fan png sticker illustration | https://www.rawpixel.com/image/6290334/png-sticker-public-domain | CC0 1.0 (rawpixel public-domain collection) |
+| art-supplies | art-supplies.jpg | Paint brush, art supplies | https://www.rawpixel.com/image/6020430/photo-image-background-public-domain-arts | CC0 1.0 (rawpixel public-domain collection) |
+| bags | bags.jpg | Free luxurious handbag image | https://www.rawpixel.com/image/5921479/photo-image-public-domain-shadow-black | CC0 1.0 (rawpixel public-domain collection) |
+| bbq-outdoor | bbq-outdoor.jpg | Free beef meat barbecue grill | https://www.rawpixel.com/image/5925364/photo-image-public-domain-leaf-smoke | CC0 1.0 (rawpixel public-domain collection) |
+| bedding-bath | bedding-bath.jpg | Bath towels | https://www.rawpixel.com/image/5921967/bath-towels-free-public-domain-cc0-photo | CC0 1.0 (rawpixel public-domain collection) |
+| carpets-rugs | carpets-rugs.jpg | Lavar Kirman Carpet (last quarter | https://www.rawpixel.com/image/9777724/lavar-kirman-carpet-last-quarter-19th-century | CC0 1.0 (rawpixel public-domain collection) |
+| cleaning-tools | cleaning-tools.jpg | Broom png sticker, cleaning tool | https://www.rawpixel.com/image/6332507/png-sticker-public-domain | CC0 1.0 (rawpixel public-domain collection) |
+| collectibles | collectibles.jpg | Turkey, 5 Piastres, series Coins | https://www.rawpixel.com/image/7906086/image-background-person-art | CC0 1.0 (rawpixel public-domain collection) |
+| craft-materials | craft-materials.jpg | wool-1016722 | https://www.flickr.com/photos/28826830@N00/31054130942 | CC0 1.0 (shown on the photo page) |
+| garden | garden.jpg | Vegetable Garden | https://stocksnap.io/photo/vegetable-garden-LGNABNUOFF | CC0 1.0 (StockSnap site-wide) |
+| gardening-tools | gardening-tools.jpg | Wood handle shovels, garden tool | https://www.rawpixel.com/image/9648702/wood-handle-shovels-garden-tool | CC0 1.0 (rawpixel public-domain collection) |
+| groceries | groceries.jpg | — | https://www.rawpixel.com/image/5957769/free-public-domain-cc0-photo | CC0 1.0 (rawpixel public-domain collection) |
+| hand-tools | hand-tools.jpg | Breeuw- of kalfaatijzer met rond handvat knop, anonymous, c. 1590 - c. 1596 | https://www.rijksmuseum.nl/en/collection/NG-NM-7772-1 | CC0 1.0 |
+| hobbies-crafts | hobbies-crafts.jpg | Accessories Button | https://stocksnap.io/photo/accessories-button-QTCIRVEBNA | CC0 1.0 (StockSnap site-wide) |
+| jewelry-accessories | jewelry-accessories.jpg | Crown Tiara | https://stocksnap.io/photo/crown-tiara-K1FZDLH906 | CC0 1.0 (StockSnap site-wide) |
+| lighting | lighting.jpg | Light bulbs background | https://www.rawpixel.com/image/5905648/photo-image-background-light-public-domain | CC0 1.0 (rawpixel public-domain collection) |
+| luggage | luggage.jpg | Still Items | https://stocksnap.io/photo/still-items-FLI26W5VXU | CC0 1.0 (StockSnap site-wide) |
+| makeup | makeup.jpg | Makeup Brush | https://stocksnap.io/photo/makeup-brush-PZ0Z7K0JRR | CC0 1.0 (StockSnap site-wide) |
+| mens-grooming | mens-grooming.jpg | Scissors Comb | https://stocksnap.io/photo/scissors-comb-A5M4RVGZKE | CC0 1.0 (StockSnap site-wide) |
+| musical-instruments | musical-instruments.jpg | Guitar Music | https://stocksnap.io/photo/guitar-music-8N3NW8ZGRT | CC0 1.0 (StockSnap site-wide) |
+| networking | networking.jpg | Free cable modem image | https://www.rawpixel.com/image/5914194/image-public-domain-black-technology | CC0 1.0 (rawpixel public-domain collection) |
+| office-furniture | office-furniture.jpg | Office Desk | https://stocksnap.io/photo/office-desk-N7FUTW0RY5 | CC0 1.0 (StockSnap site-wide) |
+| office-school | office-school.jpg | Laptop on a work desk | https://www.rawpixel.com/image/432084/free-photo-image-office-home-digital | CC0 1.0 (rawpixel public-domain collection) |
+| office-supplies | office-supplies.jpg | Stapler image | https://www.rawpixel.com/image/6031877/stapler-image-free-public-domain-cc0-photo | CC0 1.0 (rawpixel public-domain collection) |
+| oils-fluids | oils-fluids.jpg | Olive oil bottles | https://www.rawpixel.com/image/6037430/photo-image-public-domain-free-olive | CC0 1.0 (rawpixel public-domain collection) |
+| outdoor-furniture | outdoor-furniture.jpg | Vajrasattva (holding a vajra and bell) statue, glass lantern, under the sea foam green umbrella, mosquito net, patio furniture, staying cool on a hot summer day, A Garden for the Buddha, Seattle, Washington, USA | https://www.flickr.com/photos/71401718@N00/9463106570 | CC0 1.0 (shown on the photo page) |
+| paints | paints.jpg | Paint Brushes | https://stocksnap.io/photo/paint-brushes-AQ051P63XP | CC0 1.0 (StockSnap site-wide) |
+| pc-components | pc-components.jpg | Sempron 64 2600+ | https://www.flickr.com/photos/51314820@N00/132223879 | CC0 1.0 (shown on the photo page) |
+| personal-care | personal-care.jpg | Bath Soap | https://stocksnap.io/photo/bath-soap-BAP2TUBT3D | CC0 1.0 (StockSnap site-wide) |
+| personal-care-appliances | personal-care-appliances.jpg | Free electric shaver image | https://www.rawpixel.com/image/5902320/photo-image-background-public-domain-free | CC0 1.0 (rawpixel public-domain collection) |
+| plumbing | plumbing.jpg | Pipes Industrial | https://www.rawpixel.com/image/5967119/pipes-industrial | CC0 1.0 (rawpixel public-domain collection) |
+| pots-artificial-plants | pots-artificial-plants.jpg | Rosie enjoying A Garden for the Buddha in her own way, munching spring grass, potted plants, lotus fountain, shells, Statue of Lord Buddha, bamboo fence, tulips, lights, Seattle, Washington, USA | https://www.flickr.com/photos/71401718@N00/8673438907 | CC0 1.0 (shown on the photo page) |
+| power-tools | power-tools.jpg | Electric drill clipart, object drawing | https://www.rawpixel.com/image/6286312/image-public-domain-black-illustrations | CC0 1.0 (rawpixel public-domain collection) |
+| printers-ink | printers-ink.jpg | Free compatible printer ink cartridges | https://www.rawpixel.com/image/5920531/photo-image-public-domain-free-ink | CC0 1.0 (rawpixel public-domain collection) |
+| school-bags | school-bags.jpg | Backpack Bag | https://stocksnap.io/photo/backpack-bag-7VXPY1OCJK | CC0 1.0 (StockSnap site-wide) |
+| school-supplies | school-supplies.jpg | Math Equation | https://stocksnap.io/photo/math-equation-GQ1ZPF01BL | CC0 1.0 (StockSnap site-wide) |
+| snacks-sweets | snacks-sweets.jpg | Baklava | https://www.flickr.com/photos/40369546@N00/35861810165 | Public Domain Mark 1.0 (shown on the photo page) |
+| storage-devices | storage-devices.jpg | USB stick png sticker, transparent | https://www.rawpixel.com/image/7267945/png-sticker-public-domain | CC0 1.0 (rawpixel public-domain collection) |
+| swimming | swimming.jpg | Swimming Pool | https://stocksnap.io/photo/swimming-pool-HQ87QXHCZ6 | CC0 1.0 (StockSnap site-wide) |
+| tools-diy | tools-diy.jpg | Screwdriver tool png sticker illustration | https://www.rawpixel.com/image/6290270/png-sticker-public-domain | CC0 1.0 (rawpixel public-domain collection) |

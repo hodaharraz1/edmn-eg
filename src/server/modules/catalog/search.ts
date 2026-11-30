@@ -3,6 +3,8 @@ import { validation } from '@/server/core/errors';
 import { normalizeSearch } from '@/server/core/text';
 import { db, type DbOrTx } from '@/server/db/client';
 import { cachedCount, countCacheKey, storeCount } from './count-cache';
+import { matchCategoryByKeyword } from './coverage-keywords';
+import { categoryBySlug } from './taxonomy';
 import { cursorKeysFromRow, decodeCursor, encodeCursor, keysetCondition, searchOrderBy, cursorKeySelect, type DecodedCursor } from './search-cursor';
 import {
   attributeOptions,
@@ -178,6 +180,31 @@ export async function searchProducts(query: SearchQuery, conn: DbOrTx = db) {
   const last = rows.length > pageSize ? rows[pageSize - 1] : null;
   const nextCursor = last ? encodeCursor(fh, cursorKeysFromRow(last as unknown as Record<string, unknown>), String(last.id)) : null;
   return { items, total, page, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)), nextCursor };
+}
+
+/** PKG-CATEGORIES-02 addendum: the category search falls back to when the dictionary maps the query to one. */
+export interface CategorySuggestion {
+  id: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+/**
+ * Search, then the coverage dictionary (addendum item 3): when a text query matches nothing, its words are
+ * mapped to the catalog subcategory they belong to and that category's products come back with a suggestion
+ * the UI shows as a banner + category link, instead of a dead empty page. Only kicks in for a plain text
+ * search (no category or other narrowing filters already applied by the visitor).
+ */
+export async function searchWithCoverage(query: SearchQuery, conn: DbOrTx = db): Promise<Awaited<ReturnType<typeof searchProducts>> & { suggestion: CategorySuggestion | null }> {
+  const r = await searchProducts(query, conn);
+  if (r.total > 0 || !query.q || query.categoryId) return { ...r, suggestion: null };
+  const slug = matchCategoryByKeyword(query.q);
+  if (!slug) return { ...r, suggestion: null };
+  const cat = await categoryBySlug(slug, conn);
+  if (!cat) return { ...r, suggestion: null };
+  const items = await searchProducts({ ...query, q: undefined, categoryId: cat.id, page: 1, cursor: undefined }, conn);
+  return { ...items, suggestion: { id: cat.id, slug: cat.slug, nameAr: cat.nameAr, nameEn: cat.nameEn } };
 }
 
 /** Brand facet: counts within the current result set (every active filter except the brand selection itself). */

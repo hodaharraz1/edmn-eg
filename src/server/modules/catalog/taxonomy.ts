@@ -26,6 +26,7 @@ export const categorySchema = z.object({
   seoDescription: z.string().trim().max(300).optional().default(''),
   isRestricted: z.boolean().default(false),
   isProhibited: z.boolean().default(false),
+  usedPolicy: z.enum(['ALLOWED', 'PROHIBITED']).default('ALLOWED'),
 });
 
 export async function saveCategory(actor: Actor, id: string | null, input: z.input<typeof categorySchema>, image?: { data: Buffer; name: string } | null) {
@@ -56,6 +57,7 @@ export async function saveCategory(actor: Actor, id: string | null, input: z.inp
       seoDescription: d.seoDescription || null,
       isRestricted: d.isRestricted,
       isProhibited: d.isProhibited,
+      usedPolicy: d.usedPolicy,
       ...(img ? { imageFileId: img.id } : {}),
     };
     if (id) {
@@ -102,6 +104,24 @@ export async function categoryTree(conn: DbOrTx = db, opts: { activeOnly?: boole
 export async function categoryBySlug(slug: string, conn: DbOrTx = db) {
   const [c] = await conn.select().from(categories).where(eq(categories.slug, slug));
   return c ?? null;
+}
+
+/** PKG-CATEGORIES-02: true when the category or any ancestor forbids used listings (usedPolicy = PROHIBITED). */
+export async function categoryProhibitsUsed(categoryId: string, conn: DbOrTx = db): Promise<boolean> {
+  const [cat] = await conn.select({ path: categories.path }).from(categories).where(eq(categories.id, categoryId));
+  if (!cat) return false;
+  const path = (cat.path as string[] | null)?.length ? (cat.path as string[]) : [categoryId];
+  const chain = await conn.select({ usedPolicy: categories.usedPolicy }).from(categories).where(inArray(categories.id, path));
+  return chain.some((c) => c.usedPolicy === 'PROHIBITED');
+}
+
+/** PKG-CATEGORIES-02: true when the category belongs to the groceries subtree (mandatory brand + expiry rules). */
+export async function isGroceryCategory(categoryId: string, conn: DbOrTx = db): Promise<boolean> {
+  const [cat] = await conn.select({ path: categories.path }).from(categories).where(eq(categories.id, categoryId));
+  if (!cat) return false;
+  const path = (cat.path as string[] | null)?.length ? (cat.path as string[]) : [categoryId];
+  const chain = await conn.select({ slug: categories.slug }).from(categories).where(inArray(categories.id, path));
+  return chain.some((c) => c.slug === 'groceries');
 }
 
 export async function categoryAncestors(conn: DbOrTx, cat: Category) {
@@ -223,11 +243,13 @@ export interface PolicyVerdict {
   review: { reasonCode: string; pattern: string }[];
 }
 
-export async function evaluateListingPolicy(conn: DbOrTx, text: string, categoryId: string | null): Promise<PolicyVerdict> {
+export async function evaluateListingPolicy(conn: DbOrTx, text: string, categoryId: string | null, opts: { condition?: 'NEW' | 'USED' } = {}): Promise<PolicyVerdict> {
   const normalized = ` ${normalizeSearch(text)} `;
   const rules = await conn.select().from(listingPolicyRules).where(eq(listingPolicyRules.isActive, true));
   const verdict: PolicyVerdict = { blocked: [], review: [] };
   for (const r of rules) {
+    // PKG-CATEGORIES-02: USED_ONLY rules only apply to used listings.
+    if (r.scope === 'USED_ONLY' && opts.condition !== 'USED') continue;
     const p = normalizeSearch(r.pattern);
     if (p && normalized.includes(` ${p} `)) (r.kind === 'BLOCK_KEYWORD' ? verdict.blocked : verdict.review).push({ reasonCode: r.reasonCode, pattern: r.pattern });
   }

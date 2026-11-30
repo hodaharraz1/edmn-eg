@@ -4,6 +4,7 @@ import * as Icons from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { db } from '@/server/db/client';
 import { categoryTree } from '@/server/modules/catalog/taxonomy';
+import { categoryImageSrc } from '@/lib/category-images';
 import { Breadcrumbs, PageHeader } from '@/ui/data';
 
 export const metadata: Metadata = { title: 'كل التصنيفات', description: 'تصفّح كل تصنيفات المنتجات على اضمن.', alternates: { canonical: '/categories' } };
@@ -16,12 +17,17 @@ export default async function CategoriesPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {tree.filter((c) => !c.isProhibited).map((c) => {
           const Icon = ((c.icon && (Icons as unknown as Record<string, LucideIcon>)[c.icon]) || Icons.Tag) as LucideIcon;
+          const photo = categoryImageSrc(c.slug);
           return (
             <section key={c.id} className="card p-4">
               <Link href={`/category/${c.slug}`} className="flex items-center gap-3 font-bold hover:text-brand-700">
-                <span className="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-700">
-                  <Icon className="size-6" aria-hidden />
-                </span>
+                {photo ? (
+                  <img src={photo} alt="" loading="lazy" className="size-14 rounded-xl object-cover" />
+                ) : (
+                  <span className="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-700">
+                    <Icon className="size-6" aria-hidden />
+                  </span>
+                )}
                 {c.nameAr}
               </Link>
               {c.children.length > 0 && (

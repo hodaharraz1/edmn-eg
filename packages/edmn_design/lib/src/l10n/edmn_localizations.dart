@@ -7591,6 +7591,24 @@ abstract class EdmnLocalizations {
   /// In ar, this message translates to:
   /// **'سبب تاني'**
   String get adminSafetyReasonOTHER;
+
+  /// No description provided for @showAllProducts.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض كل المنتجات'**
+  String get showAllProducts;
+
+  /// No description provided for @searchSuggestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملقيناش «{query}» بالظبط، بس دي منتجات قسم «{category}»'**
+  String searchSuggestion(String query, String category);
+
+  /// No description provided for @browseCategory.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصفّح القسم'**
+  String get browseCategory;
 }
 
 class _EdmnLocalizationsDelegate

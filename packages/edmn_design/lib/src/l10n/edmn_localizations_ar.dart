@@ -3982,4 +3982,15 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get adminSafetyReasonOTHER => 'سبب تاني';
+
+  @override
+  String get showAllProducts => 'عرض كل المنتجات';
+
+  @override
+  String searchSuggestion(String query, String category) {
+    return 'ملقيناش «$query» بالظبط، بس دي منتجات قسم «$category»';
+  }
+
+  @override
+  String get browseCategory => 'تصفّح القسم';
 }

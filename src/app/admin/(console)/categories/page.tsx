@@ -1,8 +1,8 @@
-import { asc, desc, eq, isNull } from 'drizzle-orm';
+import { asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { categoryAction, categoryAttributeAction } from '@/app/_actions/admin';
 import { adminWith, Forbidden } from '@/app/_components/admin-guard';
 import { db } from '@/server/db/client';
-import { attributes, categories, categoryAttributes, commissionRules } from '@/server/db/schema';
+import { attributes, categories, categoryAttributes, commissionRules, products } from '@/server/db/schema';
 import { bpsToPercentString } from '@/server/core/money';
 import { ActionForm, SubmitButton } from '@/ui/action-form';
 import { PageHeader } from '@/ui/data';
@@ -25,11 +25,47 @@ export default async function CategoriesAdmin(props: PageProps<'/admin/categorie
   const add = (parent: string | null) => all.filter((c) => c.parentId === parent).forEach((c) => { ordered.push(c); add(c.id); });
   add(null);
   const attrs = await db.select().from(attributes).orderBy(asc(attributes.nameAr));
+  // PKG-CATEGORIES-02 addendum: placements in «أخرى في …» buckets. Each row means the catalog is missing a
+  // real subcategory for those products — review and add it, then sellers recategorize.
+  const otherBuckets = await db
+    .select({ id: categories.id, nameAr: categories.nameAr, slug: categories.slug, count: sql<number>`count(*)::int` })
+    .from(products)
+    .innerJoin(categories, eq(categories.id, products.categoryId))
+    .where(sql`${categories.slug} like '%-other'`)
+    .groupBy(categories.id, categories.nameAr, categories.slug)
+    .orderBy(desc(sql`count(*)`));
+  const otherSamples = otherBuckets.length
+    ? await db.execute(sql`
+        select c.slug as slug, p.title_ar as title from (
+          select category_id, title_ar, row_number() over (partition by category_id order by created_at desc) as rn from products
+        ) p join categories c on c.id = p.category_id
+        where c.slug like '%-other' and p.rn <= 5`)
+    : { rows: [] as { slug: string; title: string }[] };
   const linked = editing ? await db.select({ ca: categoryAttributes, a: attributes }).from(categoryAttributes).innerJoin(attributes, eq(attributes.id, categoryAttributes.attributeId)).where(eq(categoryAttributes.categoryId, editing.id)) : [];
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div>
         <PageHeader title="التصنيفات" description={`التغيير هنا لا يحتاج نشر كود. العمولة القديمة الافتراضية (أرشيف — لا تُستخدم في التسعير): ${defRule ? bpsToPercentString(defRule.percentBps) : '—'}%. الرسوم الفعلية من إصدار التسعير المنشور (المالية ← التسعير).`} />
+        <div className="card mb-4 p-4" data-testid="other-buckets-report">
+          <p className="mb-1 font-bold">منتجات مصنّفة تحت «أخرى في …»</p>
+          <p className="mb-3 text-sm text-muted">منتجات لم تجد تصنيفاً مناسباً. راجع عناوينها — لو تكرر نوع منتج معيّن، أضف له قسماً حقيقياً.</p>
+          {otherBuckets.length === 0 ? (
+            <p className="text-sm text-muted">لا توجد منتجات تحت أقسام «أخرى» حالياً.</p>
+          ) : (
+            <div className="space-y-2">
+              {otherBuckets.map((b) => (
+                <div key={b.id} className="rounded-lg border border-line p-3 text-sm">
+                  <p className="font-semibold">
+                    {b.nameAr} <Badge tone="warning">{b.count} منتج</Badge>
+                  </p>
+                  <p className="mt-1 text-xs text-muted">
+                    {(otherSamples.rows as { slug: string; title: string }[]).filter((r) => r.slug === b.slug).map((r) => r.title).join(' · ')}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="card divide-y divide-line">
           {ordered.map((c) => {
             const rule = rules.find((r) => r.categoryId === c.id);

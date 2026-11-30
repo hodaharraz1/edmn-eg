@@ -1,6 +1,6 @@
 import { SlidersHorizontal, SearchX } from 'lucide-react';
 import Link from '@/ui/link';
-import { brandFacets, brandsByIds, filterableAttributes, searchProducts, SORTS, type SearchQuery, type Sort } from '@/server/modules/catalog/search';
+import { brandFacets, brandsByIds, filterableAttributes, searchWithCoverage, SORTS, type SearchQuery, type Sort } from '@/server/modules/catalog/search';
 import { parseEgp } from '@/server/core/money';
 import { Drawer } from '@/ui/client';
 import { ProductGrid } from '@/ui/commerce';
@@ -150,7 +150,7 @@ async function Filters({ path, sp, query, hideBrand }: { path: string; sp: SP; q
 export async function Listing({ path, sp, base = {}, hideBrand, emptyHint }: { path: string; sp: SP; base?: Partial<SearchQuery>; hideBrand?: boolean; emptyHint?: string }) {
   const query = queryFromParams(sp, base);
   const gov = await deliveryGovernorate();
-  const result = await searchProducts(query);
+  const result = await searchWithCoverage(query);
   const filters = <Filters path={path} sp={sp} query={query} hideBrand={hideBrand} />;
   return (
     <div className="grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
@@ -186,6 +186,16 @@ export async function Listing({ path, sp, base = {}, hideBrand, emptyHint }: { p
             </nav>
           </div>
         </div>
+        {result.suggestion && (
+          <div className="card flex flex-wrap items-center justify-between gap-2 border-brand-200 bg-brand-50/60 p-4 text-sm" data-testid="search-suggestion">
+            <p>
+              ملقيناش «{query.q}» بالظبط، بس كلمات البحث بتاعتك بتخص قسم <span className="font-bold">{result.suggestion.nameAr}</span> — دي منتجاته.
+            </p>
+            <Link href={`/category/${result.suggestion.slug}`} className={buttonClass('outline')}>
+              تصفّح قسم {result.suggestion.nameAr}
+            </Link>
+          </div>
+        )}
         {result.items.length ? (
           <>
             <ProductGrid>

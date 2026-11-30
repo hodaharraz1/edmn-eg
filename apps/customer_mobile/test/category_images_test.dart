@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// PKG-CATEGORIES-01: every top-level category from the seed
 /// (src/server/db/seed/reference.ts) has a bundled, licence-verified photo
 /// (docs/CATEGORY_IMAGES.md); anything else falls back to the icon tile.
+/// PKG-CATEGORIES-02: the 5 new top-level categories and the sourced
+/// subcategories have photos too; subcategories without a verified photo
+/// keep the icon tile until the follow-up package lands.
 void main() {
   const seedTopLevel = [
     'electronics',
@@ -21,6 +24,12 @@ void main() {
     'books',
     'pet-supplies',
     'health',
+    // PKG-CATEGORIES-02
+    'groceries',
+    'tools-diy',
+    'office-school',
+    'hobbies-crafts',
+    'garden',
   ];
 
   test('every seed top-level category has a photo asset that exists on disk', () {
@@ -31,13 +40,44 @@ void main() {
       expect(path, 'assets/categories/$slug.jpg');
       expect(File(path).existsSync(), isTrue, reason: '$path must be bundled');
     }
-    expect(categoryImageSlugs.length, seedTopLevel.length,
-        reason: 'no extra photos beyond the seed top-level categories');
+  });
+
+  test('every mapped photo asset exists and every bundled asset is mapped', () {
+    for (final slug in categoryImageSlugs) {
+      expect(File('assets/categories/$slug.jpg').existsSync(), isTrue,
+          reason: '$slug mapped but not bundled');
+    }
+    final dir = Directory('assets/categories');
+    final files = dir
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.uri.pathSegments.last.replaceAll('.jpg', ''))
+        .toSet();
+    expect(files, categoryImageSlugs.toSet(),
+        reason: 'bundled assets and the slug map must match exactly');
+    for (final slug in categoryImageSlugs) {
+      final size = File('assets/categories/$slug.jpg').lengthSync();
+      final isTopLevel = seedTopLevel.contains(slug);
+      if (!isTopLevel) {
+        expect(size, lessThanOrEqualTo(30 * 1024),
+            reason: '$slug exceeds the 30KB budget for subcategory photos');
+      }
+    }
   });
 
   test('unknown slugs and null keep the icon tile', () {
     expect(categoryImage('gaming'), isNull);
-    expect(categoryImage('kitchen-appliances'), isNull); // subcategory: icon tile
     expect(categoryImage(null), isNull);
+  });
+
+  test('PKG-CATEGORIES-02 subcategories without a verified photo keep the icon tile', () {
+    // Sourced categories with no CC0/PD-verified photo yet (package meta lists
+    // them by name); the icon tile renders until the follow-up package lands.
+    for (final slug in ['beverages', 'maternity', 'smart-home', 'eyewear']) {
+      expect(categoryImage(slug), isNull, reason: '$slug should keep the icon tile');
+    }
+    // Sourced subcategories with a verified photo.
+    expect(categoryImage('makeup'), isA<AssetImage>());
+    expect(categoryImage('spare-parts'), isNull); // no verified photo in this package
   });
 }

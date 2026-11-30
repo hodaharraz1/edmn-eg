@@ -281,6 +281,13 @@
       "when": 1796398817676,
       "tag": "0039_safety_reports_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796398818676,
+      "tag": "0040_category_used_policy",
+      "breakpoints": true
     }
   ]
 }

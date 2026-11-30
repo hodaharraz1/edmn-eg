@@ -686,9 +686,9 @@ class CartGroupsItemStore {
 }
 
 class Category {
-  const Category({required this.id, required this.slug, required this.nameAr, required this.nameEn, required this.icon, required this.children});
+  const Category({required this.id, required this.slug, required this.nameAr, required this.nameEn, required this.icon, required this.descriptionAr, required this.children});
 
-  factory Category.fromJson(Map<String, dynamic> json) => Category(id: json['id'] as String, slug: json['slug'] as String, nameAr: json['nameAr'] as String, nameEn: json['nameEn'] as String, icon: json['icon'] as String?, children: (json['children'] as List).map((e) => Category.fromJson(e as Map<String, dynamic>)).toList());
+  factory Category.fromJson(Map<String, dynamic> json) => Category(id: json['id'] as String, slug: json['slug'] as String, nameAr: json['nameAr'] as String, nameEn: json['nameEn'] as String, icon: json['icon'] as String?, descriptionAr: json['descriptionAr'] as String?, children: (json['children'] as List).map((e) => Category.fromJson(e as Map<String, dynamic>)).toList());
 
   final String id;
 
@@ -700,9 +700,12 @@ class Category {
 
   final String? icon;
 
+  /// What is sold in this category (Arabic), shown on web + app category pages.
+  final String? descriptionAr;
+
   final List<Category> children;
 
-  Map<String, dynamic> toJson() => {'id': id, 'slug': slug, 'nameAr': nameAr, 'nameEn': nameEn, 'icon': icon, 'children': children.map((e) => e.toJson()).toList()};
+  Map<String, dynamic> toJson() => {'id': id, 'slug': slug, 'nameAr': nameAr, 'nameEn': nameEn, 'icon': icon, 'descriptionAr': descriptionAr, 'children': children.map((e) => e.toJson()).toList()};
 }
 
 class ChangePasswordRequest {
@@ -5393,9 +5396,9 @@ class SaveSellerStoreSettingsRequest {
 }
 
 class SearchProductsResponse {
-  const SearchProductsResponse({required this.items, required this.page, required this.pageSize, required this.total, required this.pages, required this.nextCursor});
+  const SearchProductsResponse({required this.items, required this.page, required this.pageSize, required this.total, required this.pages, required this.nextCursor, required this.suggestion});
 
-  factory SearchProductsResponse.fromJson(Map<String, dynamic> json) => SearchProductsResponse(items: (json['items'] as List).map((e) => ProductCard.fromJson(e as Map<String, dynamic>)).toList(), page: (json['page'] as num).toInt(), pageSize: (json['pageSize'] as num).toInt(), total: (json['total'] as num).toInt(), pages: (json['pages'] as num).toInt(), nextCursor: json['nextCursor'] as String?);
+  factory SearchProductsResponse.fromJson(Map<String, dynamic> json) => SearchProductsResponse(items: (json['items'] as List).map((e) => ProductCard.fromJson(e as Map<String, dynamic>)).toList(), page: (json['page'] as num).toInt(), pageSize: (json['pageSize'] as num).toInt(), total: (json['total'] as num).toInt(), pages: (json['pages'] as num).toInt(), nextCursor: json['nextCursor'] as String?, suggestion: json['suggestion'] == null ? null : SearchProductsResponseSuggestion.fromJson(json['suggestion'] as Map<String, dynamic>));
 
   final List<ProductCard> items;
 
@@ -5409,7 +5412,26 @@ class SearchProductsResponse {
 
   final String? nextCursor;
 
-  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList(), 'page': page, 'pageSize': pageSize, 'total': total, 'pages': pages, 'nextCursor': nextCursor};
+  /// PKG-CATEGORIES-02 addendum: when the query matched nothing, the coverage dictionary maps it to this category and its products are returned.
+  final SearchProductsResponseSuggestion? suggestion;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList(), 'page': page, 'pageSize': pageSize, 'total': total, 'pages': pages, 'nextCursor': nextCursor, 'suggestion': suggestion?.toJson()};
+}
+
+class SearchProductsResponseSuggestion {
+  const SearchProductsResponseSuggestion({required this.id, required this.slug, required this.nameAr, required this.nameEn});
+
+  factory SearchProductsResponseSuggestion.fromJson(Map<String, dynamic> json) => SearchProductsResponseSuggestion(id: json['id'] as String, slug: json['slug'] as String, nameAr: json['nameAr'] as String, nameEn: json['nameEn'] as String);
+
+  final String id;
+
+  final String slug;
+
+  final String nameAr;
+
+  final String nameEn;
+
+  Map<String, dynamic> toJson() => {'id': id, 'slug': slug, 'nameAr': nameAr, 'nameEn': nameEn};
 }
 
 class SellerApplication {

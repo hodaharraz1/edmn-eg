@@ -3,7 +3,7 @@ import { absoluteUrl } from '@/server/core/urls';
 import { db, type DbOrTx } from '@/server/db/client';
 import { categories, files, governorates, products, sellers, stores } from '@/server/db/schema';
 import { productReviewsPublic, reviewerDisplayName, sellerReviewsPublic } from '@/server/modules/reviews/service';
-import { productDetailBySlug, productsByIds, searchProducts, type SearchQuery } from './search';
+import { productDetailBySlug, productsByIds, searchProducts, searchWithCoverage, type SearchQuery } from './search';
 import { categoryTree } from './taxonomy';
 
 /**
@@ -28,12 +28,13 @@ export interface PublicCategoryNode {
   nameAr: string;
   nameEn: string;
   icon: string | null;
+  descriptionAr: string | null;
   children: PublicCategoryNode[];
 }
 
 export async function publicCategoryTree(conn: DbOrTx = db): Promise<PublicCategoryNode[]> {
   type Node = Awaited<ReturnType<typeof categoryTree>>[number];
-  const map = (n: Node): PublicCategoryNode => ({ id: n.id, slug: n.slug, nameAr: n.nameAr, nameEn: n.nameEn, icon: n.icon ?? null, children: (n.children as Node[]).map(map) });
+  const map = (n: Node): PublicCategoryNode => ({ id: n.id, slug: n.slug, nameAr: n.nameAr, nameEn: n.nameEn, icon: n.icon ?? null, descriptionAr: n.descriptionAr ?? null, children: (n.children as Node[]).map(map) });
   return (await categoryTree(conn, { activeOnly: true })).filter((c) => !c.isProhibited).map(map);
 }
 
@@ -77,12 +78,12 @@ export async function publicProductSearch(query: SearchQuery & { storeSlug?: str
   // A store filter only ever narrows to a publicly visible store; an unknown or hidden store is an empty page.
   if (storeSlug) {
     const store = await publicStoreBySlug(storeSlug);
-    if (!store) return { items: [], page: 1, pageSize: rest.pageSize ?? 24, total: 0, pages: 0, nextCursor: null };
+    if (!store) return { items: [], page: 1, pageSize: rest.pageSize ?? 24, total: 0, pages: 0, nextCursor: null, suggestion: null };
     rest.sellerId = store.seller.id;
   } else {
     delete rest.sellerId;
   }
-  const r = await searchProducts(rest);
+  const r = await searchWithCoverage(rest);
   return {
     items: r.items.map(publicProductCard),
     page: r.page,
@@ -90,6 +91,7 @@ export async function publicProductSearch(query: SearchQuery & { storeSlug?: str
     total: r.total,
     pages: r.pages,
     nextCursor: r.nextCursor,
+    suggestion: r.suggestion,
   };
 }
 

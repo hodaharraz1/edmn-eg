@@ -47,6 +47,12 @@ export const categories = pgTable(
     isRestricted: boolean().notNull().default(false),
     /** Prohibited categories cannot receive listings at all. */
     isProhibited: boolean().notNull().default(false),
+    /**
+     * Used-listing policy: ALLOWED (default) or PROHIBITED (the API rejects condition=USED and the
+     * forms hide «مستعمل»). Inherited down the tree: a PROHIBITED ancestor forbids used listings in
+     * the whole subtree. Values constrained in the app layer (CATEGORY_USED_POLICIES), no DB CHECK.
+     */
+    usedPolicy: text().notNull().default('ALLOWED'),
     /** Path of ancestor ids incl. self, maintained by the catalog module (for subtree queries). */
     path: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     depth: integer().notNull().default(0),
@@ -327,6 +333,8 @@ export const productModerationEvents = pgTable(
 
 /** Configurable prohibited / restricted listing policy. */
 export const POLICY_RULE_KINDS = ['BLOCK_KEYWORD', 'REVIEW_KEYWORD'] as const;
+/** Rule scope: ALL (default, every listing) or USED_ONLY (evaluated only for condition=USED). App-level, no DB CHECK. */
+export const POLICY_RULE_SCOPES = ['ALL', 'USED_ONLY'] as const;
 export const listingPolicyRules = pgTable(
   'listing_policy_rules',
   {
@@ -334,6 +342,8 @@ export const listingPolicyRules = pgTable(
     kind: text({ enum: POLICY_RULE_KINDS }).notNull(),
     pattern: text().notNull(), // normalized keyword/phrase
     reasonCode: text().notNull(),
+    /** ALL or USED_ONLY (PKG-CATEGORIES-02: used-only exclusions like inks and filter cartridges). */
+    scope: text().notNull().default('ALL'),
     description: text(),
     isActive: boolean().notNull().default(true),
     createdBy: uuid().references(() => users.id),

@@ -1,4 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
+import { expandSynonyms } from '@/server/core/text';
 import { products } from '@/server/db/schema';
 import type { SearchQuery } from './search';
 
@@ -52,10 +53,18 @@ function keySpecs(query: SearchQuery, q: string, rank: SQL | null): KeySpec[] {
 }
 
 // search.ts owns the canonical tsquery builder; duplicated here as a pure function so the cursor module stays
-// import-cycle-free (search.ts imports this module for the WHERE builder).
+// import-cycle-free (search.ts imports this module for the WHERE builder). Synonym expansion shared via core/text.
 function searchTsQueryForCursor(q: string) {
   const terms = q.split(' ').filter(Boolean).map((t) => t.replace(/[':&|!()*\\]/g, '')).filter(Boolean);
-  return terms.map((t) => `${t}:*`).join(' & ');
+  return terms
+    .map((t) => {
+      const alts = expandSynonyms(t).map((a) => {
+        const words = a.split(' ').filter(Boolean);
+        return words.length > 1 ? `(${words.join(' <-> ')})` : `${a}:*`;
+      });
+      return alts.length > 1 ? `(${alts.join(' | ')})` : alts[0];
+    })
+    .join(' & ');
 }
 
 export interface DecodedCursor {

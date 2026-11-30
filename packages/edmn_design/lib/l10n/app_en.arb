@@ -1434,5 +1434,18 @@
   "adminSafetyReasonINAPPROPRIATE": "Inappropriate",
   "adminSafetyReasonHARASSMENT": "Harassment",
   "adminSafetyReasonWRONG_INFO": "Misleading info",
-  "adminSafetyReasonOTHER": "Other"
+  "adminSafetyReasonOTHER": "Other",
+  "showAllProducts": "Show all products",
+  "searchSuggestion": "No exact results for '{query}', but your search belongs to the '{category}' category",
+  "@searchSuggestion": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "browseCategory": "Browse category"
 }

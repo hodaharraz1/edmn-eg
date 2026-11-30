@@ -87,6 +87,9 @@ class CategoryProductsScreen extends ConsumerStatefulWidget {
 
 class _CategoryProductsScreenState extends ConsumerState<CategoryProductsScreen> {
   late ProductQuery _q = ProductQuery(categoryId: widget.categoryId);
+  // PKG-CATEGORIES-02: a category with children opens on a photo grid of its
+  // subcategories; the shopper can flip to the full product list in place.
+  bool _showAll = false;
 
   Category? _find(List<Category> list, String id) {
     for (final c in list) {
@@ -99,31 +102,75 @@ class _CategoryProductsScreenState extends ConsumerState<CategoryProductsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final t = EdmnLocalizations.of(context);
     final cats = ref.watch(categoriesProvider).value ?? const [];
     final cat = widget.category ?? _find(cats, widget.categoryId);
     final en = languageOf(context) == 'en';
+    final children = cat?.children ?? const <Category>[];
     return EdmnAppScaffold(
-      title: cat == null ? EdmnLocalizations.of(context).categories : (en ? cat.nameEn : cat.nameAr),
-      actions: [IconButton(tooltip: EdmnLocalizations.of(context).searchTitle, color: EdmnColors.onPrimary, icon: Icon(Icons.search_rounded, semanticLabel: EdmnLocalizations.of(context).searchTitle), onPressed: () => context.push('/search'))],
-      body: ProductListView(
-        query: _q,
-        onQuery: (q) => setState(() => _q = q),
-        header: cat == null || cat.children.isEmpty
-            ? null
-            : SizedBox(
-                height: 48,
-                child: ListView.separated(
+      title: cat == null ? t.categories : (en ? cat.nameEn : cat.nameAr),
+      actions: [IconButton(tooltip: t.searchTitle, color: EdmnColors.onPrimary, icon: Icon(Icons.search_rounded, semanticLabel: t.searchTitle), onPressed: () => context.push('/search'))],
+      body: Column(children: [
+        // PKG-CATEGORIES-02 addendum: what is sold in this category, under its name.
+        if (cat?.descriptionAr != null && cat!.descriptionAr!.isNotEmpty)
+          Container(
+            width: double.infinity,
+            color: EdmnColors.subtle,
+            padding: const EdgeInsetsDirectional.fromSTEB(EdmnSpacing.screen, EdmnSpacing.xs, EdmnSpacing.screen, EdmnSpacing.xs),
+            child: Text(cat.descriptionAr!, style: EdmnType.caption.copyWith(color: EdmnColors.textSecondary)),
+          ),
+        Expanded(child: children.isEmpty || _showAll
+          ? ProductListView(
+              query: _q,
+              onQuery: (q) => setState(() => _q = q),
+              header: children.isEmpty
+                  ? null
+                  : SizedBox(
+                      height: 48,
+                      child: ListView.separated(
+                        padding: const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.screen),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: children.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: EdmnSpacing.xs),
+                        itemBuilder: (_, i) => ActionChip(
+                          label: Text(en ? children[i].nameEn : children[i].nameAr),
+                          onPressed: () => context.push('/categories/${children[i].id}', extra: children[i]),
+                        ),
+                      ),
+                    ),
+            )
+          : Column(children: [
+              const SizedBox(height: EdmnSpacing.sm),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
                   padding: const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.screen),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: cat.children.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: EdmnSpacing.xs),
-                  itemBuilder: (_, i) => ActionChip(
-                    label: Text(en ? cat.children[i].nameEn : cat.children[i].nameAr),
-                    onPressed: () => context.push('/categories/${cat.children[i].id}', extra: cat.children[i]),
+                  child: TextButton.icon(
+                    key: const Key('show-all-products'),
+                    onPressed: () => setState(() => _showAll = true),
+                    icon: const Icon(Icons.grid_view_outlined),
+                    label: Text(t.showAllProducts),
                   ),
                 ),
               ),
-      ),
+              Expanded(
+                child: GridView.builder(
+                  key: const PageStorageKey('subcategories'),
+                  padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: EdmnSpacing.sm, crossAxisSpacing: EdmnSpacing.sm, childAspectRatio: 0.82),
+                  itemCount: children.length,
+                  itemBuilder: (_, i) => EdmnCategoryItem(
+                    key: Key('subcategory-${children[i].slug}'),
+                    label: en ? children[i].nameEn : children[i].nameAr,
+                    icon: categoryIcon(children[i].icon),
+                    image: categoryImage(children[i].slug),
+                    onTap: () => context.push('/categories/${children[i].id}', extra: children[i]),
+                  ),
+                ),
+              ),
+            ]),
+        ),
+      ]),
     );
   }
 }
@@ -160,10 +207,32 @@ class ProductListView extends ConsumerWidget {
               if (n.metrics.pixels > n.metrics.maxScrollExtent - 400) ref.read(productListProvider(query).notifier).loadMore();
               return false;
             },
-            child: ProductGrid(
-              items: s.items,
-              footer: EdmnPagination(hasMore: s.hasMore, loading: s.loadingMore, error: s.error, onLoadMore: () => ref.read(productListProvider(query).notifier).loadMore()),
-            ),
+            child: Column(children: [
+              if (s.suggestion != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(EdmnSpacing.screen, EdmnSpacing.xs, EdmnSpacing.screen, 0),
+                  child: Card(
+                    color: EdmnColors.primaryLight,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.all(EdmnSpacing.sm),
+                      child: Row(children: [
+                        Expanded(child: Text(t.searchSuggestion(query.q, languageOf(context) == 'en' ? s.suggestion!.nameEn : s.suggestion!.nameAr), style: EdmnType.body.copyWith(color: EdmnColors.textPrimary))),
+                        TextButton(
+                          key: const Key('search-suggestion-link'),
+                          onPressed: () => context.push('/categories/${s.suggestion!.id}'),
+                          child: Text(t.browseCategory),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: ProductGrid(
+                  items: s.items,
+                  footer: EdmnPagination(hasMore: s.hasMore, loading: s.loadingMore, error: s.error, onLoadMore: () => ref.read(productListProvider(query).notifier).loadMore()),
+                ),
+              ),
+            ]),
           ),
         ),
       ),
