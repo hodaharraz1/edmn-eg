@@ -40,7 +40,7 @@ describe('staff push events (PKG-APP-ESSENTIALS-01)', () => {
     expect(mine!.body).toContain('مستخدم');
 
     const pushes = await pushJobsFor('SAFETY_REPORT_FILED');
-    expect(pushes.some((j) => (j.payload as { userIds: string[] }).userIds.includes(staff.userId))).toBe(true);
+    expect(pushes.some((j) => (j.payload as { userIds: string[] }).userIds.includes(staff.userId!))).toBe(true);
     expect(pushes.some((j) => (j.payload as { userIds: string[] }).userIds.includes(reporter.user.id))).toBe(false);
   });
 
@@ -70,8 +70,8 @@ describe('staff push events (PKG-APP-ESSENTIALS-01)', () => {
     expect(mine!.body).not.toContain('125000');
 
     const pushes = await pushJobsFor('FINANCE_MOVEMENT_REQUESTED');
-    expect(pushes.some((j) => (j.payload as { userIds: string[] }).userIds.includes(checker.userId))).toBe(true);
-    expect(pushes.some((j) => (j.payload as { userIds: string[] }).userIds.includes(maker.userId))).toBe(false);
+    expect(pushes.some((j) => (j.payload as { userIds: string[] }).userIds.includes(checker.userId!))).toBe(true);
+    expect(pushes.some((j) => (j.payload as { userIds: string[] }).userIds.includes(maker.userId!))).toBe(false);
     expect(req.status).toBe('PENDING');
   });
 
