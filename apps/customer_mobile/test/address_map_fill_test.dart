@@ -60,8 +60,8 @@ void main() {
         localizationsDelegates: EdmnLocalizations.localizationsDelegates,
         supportedLocales: EdmnLocalizations.supportedLocales,
         routerConfig: GoRouter(routes: [
-          GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('home'))),
-          GoRoute(path: '/new', builder: (_, __) => const AddressFormScreen(prefill: pick)),
+          GoRoute(path: '/', builder: (_, _) => const Scaffold(body: Text('home'))),
+          GoRoute(path: '/new', builder: (_, _) => const AddressFormScreen(prefill: pick)),
         ]),
       ),
     ));
@@ -111,8 +111,8 @@ void main() {
         localizationsDelegates: EdmnLocalizations.localizationsDelegates,
         supportedLocales: EdmnLocalizations.supportedLocales,
         routerConfig: GoRouter(routes: [
-          GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('home'))),
-          GoRoute(path: '/new', builder: (_, __) => const AddressFormScreen()),
+          GoRoute(path: '/', builder: (_, _) => const Scaffold(body: Text('home'))),
+          GoRoute(path: '/new', builder: (_, _) => const AddressFormScreen()),
         ]),
       ),
     ));

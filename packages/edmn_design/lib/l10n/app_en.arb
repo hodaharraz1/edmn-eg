@@ -1447,5 +1447,15 @@
       }
     }
   },
-  "browseCategory": "Browse category"
+  "browseCategory": "Browse category",
+  "pickOnMap": "📍 Pick my location on the map",
+  "mapPickerTitle": "Pick the address on the map",
+  "mapSearchHint": "Search for an area or a street",
+  "myLocation": "My location",
+  "confirmLocation": "Confirm location",
+  "locatingAddress": "Locating the address…",
+  "addressUnknown": "Move the map until the address shows",
+  "deliveryEgyptOnly": "Delivery is within Egypt only",
+  "openSettings": "Open settings",
+  "locationAutoFillNote": "Filled from the map — add the building, floor and apartment numbers"
 }

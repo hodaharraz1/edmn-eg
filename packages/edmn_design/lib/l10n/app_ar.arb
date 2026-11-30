@@ -1612,5 +1612,15 @@
       }
     }
   },
-  "browseCategory": "تصفّح القسم"
+  "browseCategory": "تصفّح القسم",
+  "pickOnMap": "📍 حدد موقعي على الخريطة",
+  "mapPickerTitle": "حدد العنوان على الخريطة",
+  "mapSearchHint": "دوّر على منطقة أو شارع",
+  "myLocation": "موقعي الحالي",
+  "confirmLocation": "تأكيد الموقع",
+  "locatingAddress": "بنحدد العنوان…",
+  "addressUnknown": "حرّك الخريطة لحد ما العنوان يظهر",
+  "deliveryEgyptOnly": "التوصيل داخل مصر بس",
+  "openSettings": "افتح الإعدادات",
+  "locationAutoFillNote": "اتملت من الخريطة — كمّل رقم العمارة والدور والشقة"
 }

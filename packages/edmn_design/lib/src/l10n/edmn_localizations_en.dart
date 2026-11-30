@@ -644,36 +644,6 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get cityHint => 'City / area';
 
   @override
-  String get pickOnMap => '📍 Pick my location on the map';
-
-  @override
-  String get mapPickerTitle => 'Pick the address on the map';
-
-  @override
-  String get mapSearchHint => 'Search for an area or a street';
-
-  @override
-  String get myLocation => 'My location';
-
-  @override
-  String get confirmLocation => 'Confirm location';
-
-  @override
-  String get locatingAddress => 'Locating the address…';
-
-  @override
-  String get addressUnknown => 'Move the map until the address shows';
-
-  @override
-  String get deliveryEgyptOnly => 'Delivery is within Egypt only';
-
-  @override
-  String get openSettings => 'Open settings';
-
-  @override
-  String get locationAutoFillNote => 'Filled from the map — add the building, floor and apartment numbers';
-
-  @override
   String get districtHint => 'District (optional)';
 
   @override
@@ -4061,4 +4031,35 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get browseCategory => 'Browse category';
+
+  @override
+  String get pickOnMap => '📍 Pick my location on the map';
+
+  @override
+  String get mapPickerTitle => 'Pick the address on the map';
+
+  @override
+  String get mapSearchHint => 'Search for an area or a street';
+
+  @override
+  String get myLocation => 'My location';
+
+  @override
+  String get confirmLocation => 'Confirm location';
+
+  @override
+  String get locatingAddress => 'Locating the address…';
+
+  @override
+  String get addressUnknown => 'Move the map until the address shows';
+
+  @override
+  String get deliveryEgyptOnly => 'Delivery is within Egypt only';
+
+  @override
+  String get openSettings => 'Open settings';
+
+  @override
+  String get locationAutoFillNote =>
+      'Filled from the map — add the building, floor and apartment numbers';
 }
