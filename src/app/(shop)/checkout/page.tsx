@@ -211,9 +211,12 @@ function StepTitle({ n, icon: Icon, children }: { n: number; icon: LucideIcon; c
 
 /** Visual progress: address → delivery → payment → review (the page itself is one calm form). */
 function CheckoutSteps({ current }: { current: number }) {
-  const steps = ['العنوان', 'التوصيل', 'الدفع', 'المراجعة'];
+  // PKG-WEB-APPLOOK-01: the app's three steps — التوصيل ← الدفع ← تأكيد (owner feedback 2026-11-27
+  // merged the address into التوصيل). The address, shipping and payment/payment-confirm sections stay
+  // on the page exactly as before; only the stepper labels change.
+  const steps = ['التوصيل', 'الدفع', 'تأكيد'];
   return (
-    <ol aria-label="خطوات إتمام الشراء" className="mb-6 grid grid-cols-4 gap-2">
+    <ol aria-label="خطوات إتمام الشراء" className="mb-6 grid grid-cols-3 gap-2">
       {steps.map((t, i) => {
         const n = i + 1;
         const done = n < current || (current === 2 && n === 1);

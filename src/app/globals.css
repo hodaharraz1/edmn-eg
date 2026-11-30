@@ -5,49 +5,12 @@
    (pages, cards, surfaces) · Acid Lime #D6FF3D (touches only; text on it is always navy #0B1340, never white).
    Semantic colours only: green = protected/verified/success, amber = warning, red = danger/dispute and the
    protected-deal CTA. Yellow is never a brand/navigation colour. */
-@theme {
-  --font-sans: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, sans-serif;
-
-  --color-brand-950: #0b1340;
-  --color-brand-900: #15207a;
-  --color-brand-800: #1c2a95;
-  --color-brand-700: #2233b7;
-  --color-brand-600: #2b3fe5;
-  --color-brand-500: #4a5cec;
-  --color-brand-400: #7381f0;
-  --color-brand-200: #c6ccf8;
-  --color-brand-100: #e8ebfc;
-  --color-brand-50: #f3f4fe;
-
-  --color-accent-700: #b3122a;
-  --color-accent-600: #d7263d;
-  --color-accent-100: #fde6e9;
-  --color-accent-50: #fff4f5;
-
-  --color-deal-600: #c2410c;
-  --color-deal-100: #ffedd5;
-
-  --color-lime: #d6ff3d; /* Acid Lime accent: touches only, never a page background */
-  --color-on-lime: #0b1340; /* text on lime: navy, never white */
-
-  --color-ink: #0b1340;
-  --color-muted: #5b6474;
-  --color-line: #dde2f2;
-  --color-page: #f7f8fc; /* commerce content background */
-  --color-soft: #edeff8; /* secondary sections (soft blue-gray) */
-  --color-navy: #1c2a95; /* = brand-800 (primaryDeep): header, hero, protection areas */
-
-  --radius-card: 1rem;
-  --radius-control: 0.75rem;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 6px 16px -10px rgb(11 19 64 / 0.18);
-  --shadow-pop: 0 16px 36px -14px rgb(11 19 64 / 0.32);
-  --shadow-lift: 0 24px 60px -20px rgb(11 19 64 / 0.45), 0 8px 24px -12px rgb(11 19 64 / 0.25);
-  --shadow-cta: 0 10px 24px -12px rgb(43 63 229 / 0.85);
-
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
-
-  --breakpoint-xs: 26rem;
-}
+/* ───────────────────────── EDMN design tokens ─────────────────────────
+   PKG-WEB-APPLOOK-01: tokens are GENERATED from packages/edmn_design (the app's single source of truth)
+   by scripts/generate-web-tokens.ts into src/ui/generated/edmn-tokens.css — edit the app tokens and re-run
+   the script; CI fails on drift. The 60/30/10 system itself: Cobalt Blue #2B3FE5 (header, actions, links,
+   focus) · Snow White #F7F8FC (surfaces) · Acid Lime #D6FF3D (touches only; text on it is always navy). */
+@import '../ui/generated/edmn-tokens.css';
 
 @layer base {
   html {

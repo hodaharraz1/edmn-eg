@@ -1,52 +1,89 @@
 'use client';
 
-import { Home, LayoutGrid, Package, ShieldCheck, User } from 'lucide-react';
+import { Home, LayoutGrid, ShoppingBag, ShoppingCart, Wallet } from 'lucide-react';
 import Link from '@/ui/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 
 /**
- * Mobile bottom navigation (hidden on desktop), thumb-reachable: الرئيسية · التصنيفات · الضمان · طلباتي · حسابي.
- * «الضمان» (protected deals) keeps the emphasised centre position. Messages and notifications live in the
- * header with live badges on every page; search is the near-full-width field under the header.
+ * PKG-WEB-APPLOOK-01: the mobile bottom bar mirrors the Customer App's floating nav exactly —
+ * same five tabs in the app's order (الرئيسية، الأقسام، المحفظة، السلة، طلباتي), the same icons,
+ * the cart-count badge, the frosted floating pill, the active tab as a Cobalt circle carrying a
+ * lime icon (owner decision in PKG-THEME-01: lime on frosted white is 1.09:1), and the same
+ * hide-on-scroll-down / show-on-scroll-up behaviour at the app's speed (EdmnMotion.normal =
+ * 250 ms, ease-out-cubic). Mobile only: from lg up the header navigation takes over.
  */
 const items = [
   { href: '/', label: 'الرئيسية', icon: Home, match: (p: string) => p === '/' },
-  { href: '/categories', label: 'التصنيفات', icon: LayoutGrid, match: (p: string) => p.startsWith('/categories') || p.startsWith('/category/') },
-  { href: '/protected-deal', label: 'الضمان', icon: ShieldCheck, match: (p: string) => p.startsWith('/protected-deal') || p.startsWith('/account/deals'), accent: true },
-  { href: '/account/orders', label: 'طلباتي', icon: Package, match: (p: string) => p.startsWith('/account/orders') },
-  {
-    href: '/account',
-    label: 'حسابي',
-    icon: User,
-    match: (p: string) => p === '/account' || (p.startsWith('/account') && !['/account/orders', '/account/deals'].some((x) => p.startsWith(x))),
-  },
-];
+  { href: '/categories', label: 'الأقسام', icon: LayoutGrid, match: (p: string) => p.startsWith('/categories') || p.startsWith('/category/') },
+  { href: '/account/wallet', label: 'المحفظة', icon: Wallet, match: (p: string) => p.startsWith('/account/wallet') },
+  { href: '/cart', label: 'السلة', icon: ShoppingCart, match: (p: string) => p.startsWith('/cart'), badge: true },
+  { href: '/account/orders', label: 'طلباتي', icon: ShoppingBag, match: (p: string) => p.startsWith('/account/orders') },
+] as const;
 
-export function BottomNav(_: { signedIn?: boolean; unreadMessages?: number }) {
+
+export function BottomNav({ cartCount = 0 }: { signedIn?: boolean; unreadMessages?: number; cartCount?: number }) {
   const path = usePathname();
+  const [hidden, setHidden] = useState(false);
+  const lastY = useRef(0);
+
+  // Hide while scrolling down, return while scrolling up — same behaviour and speed as the app.
+  useEffect(() => {
+    lastY.current = window.scrollY;
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        if (y > lastY.current + 4 && y > 120) setHidden(true);
+        else if (y < lastY.current - 4) setHidden(false);
+        lastY.current = y;
+        ticking = false;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-18px_rgb(6_26_61/0.4)] backdrop-blur lg:hidden" aria-label="التنقل السفلي" data-testid="bottom-nav">
-      <ul className="grid grid-cols-5">
+    <nav
+      className={cn(
+        'fixed inset-x-3 bottom-3 z-40 lg:hidden',
+        'transition-transform duration-[250ms] [transition-timing-function:cubic-bezier(0.2,0.7,0.2,1)]',
+        hidden ? 'translate-y-[140%]' : 'translate-y-0',
+      )}
+      aria-label="التنقل السفلي"
+      data-testid="bottom-nav"
+    >
+      {/* The frosted floating pill (app: surface at 82% + blur 18, chip radius, 64px tall). */}
+      <ul className="grid h-16 grid-cols-5 rounded-full border border-white/90 bg-[#f7f8fc]/80 shadow-[var(--shadow-pop)] backdrop-blur-[18px] pb-[env(safe-area-inset-bottom)]">
         {items.map((it) => {
           const active = it.match(path);
           const Icon = it.icon;
+          const badge = 'badge' in it && it.badge ? cartCount : 0;
           return (
-            <li key={it.href}>
+            <li key={it.href} className="min-w-0">
               <Link
                 href={it.href}
                 aria-current={active ? 'page' : undefined}
-                className={cn('relative flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px]', active ? 'font-bold text-brand-700' : 'font-medium text-muted')}
+                className="flex h-full min-w-0 flex-col items-center justify-center gap-0.5 text-[11px]"
               >
-                {active && !it.accent && <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-brand-600" aria-hidden />}
-                {it.accent ? (
-                  <span className={cn('-mt-5 grid size-12 place-items-center rounded-full border-4 border-white bg-gradient-to-b from-brand-500 to-brand-800 shadow-[0_8px_18px_-6px_rgb(20_82_179/0.8)]', active && 'from-brand-600 to-brand-950')}>
-                    <Icon className="size-5 text-white" aria-hidden />
-                  </span>
-                ) : (
-                  <Icon className="size-5" aria-hidden />
-                )}
-                <span>{it.label}</span>
+                <span
+                  className={cn(
+                    'relative grid size-11 place-items-center rounded-full transition-colors duration-[250ms]',
+                    active && 'bg-brand-600 shadow-[0_4px_12px_rgb(43_63_229/0.45)]',
+                  )}
+                >
+                  <Icon className={cn('size-[22px]', active ? 'text-lime' : 'text-brand-950')} aria-hidden />
+                  {badge > 0 && (
+                    <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white" data-testid="cart-badge">
+                      {badge}
+                    </span>
+                  )}
+                </span>
+                <span className={cn('max-w-full truncate', active ? 'font-bold text-brand-950' : 'font-medium text-brand-950/70')}>{it.label}</span>
               </Link>
             </li>
           );

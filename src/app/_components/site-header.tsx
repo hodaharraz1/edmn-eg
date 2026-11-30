@@ -26,7 +26,7 @@ const ICON_BTN = 'grid size-11 place-items-center rounded-xl text-white hover:bg
 export async function SiteHeader() {
   const [{ user, cartCount, unread, unreadMessages }, cats, gov, govs] = await Promise.all([headerState(), navCategories(), deliveryGovernorate(), allGovernorates()]);
   return (
-    <header className="sticky top-0 z-40 bg-brand-950 pt-[env(safe-area-inset-top)] text-white shadow-[0_8px_24px_-16px_rgb(0_0_0/0.6)]">
+    <header className="sticky top-0 z-40 bg-gradient-to-bl from-brand-800 via-brand-700 to-brand-600 pt-[env(safe-area-inset-top)] text-white shadow-[0_8px_24px_-16px_rgb(0_0_0/0.6)]">
       <div className="container-page grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-1 gap-y-2 pb-3 pt-2 [grid-template-areas:'menu_logo_loc_actions''search_search_search_search'] sm:gap-x-2 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:gap-x-4 lg:pb-4 lg:pt-3 lg:[grid-template-areas:'logo_nav_loc_actions''search_search_search_search']">
         <div className="[grid-area:menu] lg:hidden">
           <ShopMenuDrawer cats={cats} triggerClassName="size-11 text-white hover:bg-white/10" />
@@ -43,6 +43,7 @@ export async function SiteHeader() {
         </Link>
 
         <SiteNav
+          signedIn={!!user}
           productsMenu={
             <CategoryMenu
               label="المنتجات"

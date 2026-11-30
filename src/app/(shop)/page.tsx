@@ -7,6 +7,7 @@ import { activeBlocks } from '@/server/modules/cms/service';
 import { getAllSettings } from '@/server/modules/settings';
 import { JsonLd, siteJsonLd } from '@/app/_components/seo';
 import { HomeBanners } from './_home/banners';
+import { LatestProducts } from './_home/latest';
 import { CategoryBrowser, type HomeCategory } from './_home/categories';
 import { EscrowHowItWorks } from './_home/escrow';
 import { FeaturedProducts } from './_home/featured';
@@ -35,20 +36,29 @@ async function homeProducts() {
   return [...items.filter((p) => p.imageKey), ...items.filter((p) => !p.imageKey)].slice(0, 6);
 }
 
+/** «أحدث المنتجات»: the app's latest-products grid (newest first). */
+async function homeLatest() {
+  const { items } = await searchProducts({ sort: 'newest', pageSize: 10, inStock: true });
+  return items;
+}
+
 export default async function HomePage() {
-  const [s, cats, featured] = await Promise.all([getAllSettings(), homeCategories(), homeProducts()]);
+  const [s, cats, featured, latest] = await Promise.all([getAllSettings(), homeCategories(), homeProducts(), homeLatest()]);
   return (
     <>
       <JsonLd data={siteJsonLd({ legalName: s['company.legalName'] || undefined, email: s['marketplace.supportEmail'] || undefined, phone: s['marketplace.supportPhone'] || undefined, sameAs: s['company.socialLinks'].map((l) => l.href) })} />
       <HomeHero />
       <TrustStrip />
       <div className="container-page space-y-10 py-8 sm:space-y-12 sm:py-10">
+        {/* PKG-WEB-APPLOOK-01: the app order — categories, banners, featured, latest — first;
+            the web-only trust/how-it-works/metrics sections keep their spot below. */}
         <CategoryBrowser categories={cats} />
+        <HomeBanners products={featured.map((p) => ({ imageKey: p.imageKey }))} />
         <FeaturedProducts products={featured} />
+        <LatestProducts products={latest} />
         <UsedTrustedSection />
         <EscrowHowItWorks />
         <MetricsStrip />
-        <HomeBanners products={featured.map((p) => ({ imageKey: p.imageKey }))} />
       </div>
     </>
   );
