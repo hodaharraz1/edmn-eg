@@ -52,8 +52,12 @@ test('buyer creates a request without seller details, shares a secure link (GPS 
   await next(page);
   await page.waitForURL(/step=5/);
   await expect(page.getByTestId('seller-optional-note')).toContainText('مش لازم تكون عارف بيانات البائع كاملة');
-  await page.getByRole('button', { name: 'استخدم موقعي الحالي' }).click();
-  await expect(page.getByTestId('location-ok')).toBeVisible();
+  // PKG-LOCATION-01: the map picker replaced the GPS-only button. Open it, centre on the granted position, confirm.
+  await page.getByRole('button', { name: /حدد موقعي على الخريطة/ }).click();
+  await expect(page.getByTestId('map-dialog')).toBeVisible();
+  await page.getByTestId('map-my-location').click();
+  await page.getByTestId('map-confirm').click();
+  await expect(page.getByTestId('map-fill-note')).toBeVisible();
   await page.locator('select[name=loc_governorateId]').selectOption({ index: 1 });
   await page.locator('input[name=loc_city]').fill('مدينة نصر');
   await page.locator('input[name=loc_street]').fill('شارع عباس العقاد');
@@ -153,8 +157,11 @@ test('seller verifies phone, location denied → manual address, offers with "no
   await page.waitForLoadState('networkidle'); // hydrated before interacting (slow serverless cold starts)
 
   const form = page.getByTestId('seller-offer-form');
-  await form.getByRole('button', { name: 'استخدم موقعي الحالي' }).click(); // permission not granted
-  await expect(form.getByTestId('location-error')).toContainText('ما سمحتش بالوصول لموقعك');
+  await form.getByRole('button', { name: /حدد موقعي على الخريطة/ }).click();
+  await page.getByTestId('map-my-location').click(); // permission not granted
+  await expect(page.getByTestId('map-notice')).toContainText('ما سمحتش بالوصول لموقعك');
+  await page.keyboard.press('Escape'); // back to the written address, which always works
+  await expect(page.getByTestId('map-dialog')).toBeHidden();
   await form.locator('select[name=loc_governorateId]').selectOption({ index: 2 });
   await form.locator('input[name=loc_city]').fill('الهرم');
   await form.locator('input[name=loc_street]').fill('شارع فيصل الرئيسي');
