@@ -1,4 +1,5 @@
 import { saveAddressAction } from '@/app/_actions/checkout';
+import { MapAddressPicker } from '@/app/_components/map-address-picker';
 import { allGovernorates } from '@/server/web/context';
 import { ActionForm, FieldError, SubmitButton } from '@/ui/action-form';
 import { Checkbox, Field, Input, Select } from '@/ui/form';
@@ -10,6 +11,9 @@ export async function AddressForm({ back, address, defaultName, defaultPhone }: 
     <ActionForm action={saveAddressAction} className="grid gap-3 sm:grid-cols-2" successMessage="العنوان اتحفظ">
       {back && <input type="hidden" name="back" value={back} />}
       {address && <input type="hidden" name="id" value={address.id} />}
+      {/* PKG-LOCATION-01 (owner spec): the map button sits above the form, fills the recognized
+          fields (never auto-submits) and carries the pin in hidden fields; encrypted server-side. */}
+      <div className="sm:col-span-2"><MapAddressPicker fieldPrefix="" coordsNamePrefix="" /></div>
       <Field label="اسم المستلم" htmlFor="recipientName" required>
         <Input id="recipientName" name="recipientName" defaultValue={address?.recipientName ?? defaultName} required />
         <FieldError name="recipientName" />
@@ -37,9 +41,10 @@ export async function AddressForm({ back, address, defaultName, defaultPhone }: 
         <Input id="street" name="street" defaultValue={address?.street} required />
       </Field>
       <div className="grid grid-cols-3 gap-2 sm:col-span-2">
-        <Field label="رقم العقار" htmlFor="building"><Input id="building" name="building" defaultValue={address?.building ?? ''} /></Field>
-        <Field label="الدور" htmlFor="floor"><Input id="floor" name="floor" defaultValue={address?.floor ?? ''} /></Field>
-        <Field label="الشقة" htmlFor="apartment"><Input id="apartment" name="apartment" defaultValue={address?.apartment ?? ''} /></Field>
+        {/* PKG-LOCATION-01 (owner spec): marked required to the customer; the server keeps them optional. */}
+        <Field label="رقم العقار *" htmlFor="building"><Input id="building" name="building" defaultValue={address?.building ?? ''} /></Field>
+        <Field label="الدور *" htmlFor="floor"><Input id="floor" name="floor" defaultValue={address?.floor ?? ''} /></Field>
+        <Field label="الشقة *" htmlFor="apartment"><Input id="apartment" name="apartment" defaultValue={address?.apartment ?? ''} /></Field>
       </div>
       <Field label="علامة مميزة" htmlFor="landmark" className="sm:col-span-2"><Input id="landmark" name="landmark" defaultValue={address?.landmark ?? ''} /></Field>
       <Field label="اسم العنوان (اختياري)" htmlFor="label"><Input id="label" name="label" placeholder="البيت / الشغل" defaultValue={address?.label ?? ''} /></Field>

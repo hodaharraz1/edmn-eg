@@ -12,7 +12,7 @@ import { ApiError } from './errors';
  * Credential-guessing protection is NOT relaxed: login keeps its per-identifier limit and lockout in the auth service;
  * these tiers sit in front of it. All counters live in PostgreSQL (shared by every app instance).
  */
-export type RateTier = 'read' | 'write' | 'auth' | 'sensitive';
+export type RateTier = 'read' | 'write' | 'auth' | 'sensitive' | 'geo';
 
 interface TierLimits {
   user: [limit: number, windowSeconds: number];
@@ -25,6 +25,8 @@ export const RATE_TIERS: Record<RateTier, TierLimits> = {
   write: { user: [60, 60], installation: [20, 60], ip: [300, 60] },
   auth: { user: [20, 300], installation: [20, 300], ip: [300, 300] },
   sensitive: { user: [10, 900], installation: [5, 900], ip: [100, 900] },
+  // PKG-LOCATION-01: reverse geocoding + map search, 30 requests/minute per signed-in user.
+  geo: { user: [30, 60], installation: [15, 60], ip: [120, 60] },
 };
 
 const INSTALLATION_RE = /^[A-Za-z0-9_-]{16,128}$/;

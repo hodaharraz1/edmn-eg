@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { requireUser, type Actor } from '@/server/core/actor';
+import { encrypt } from '@/server/core/crypto';
 import { forbidden, notFound, validation } from '@/server/core/errors';
 import { normalizeEgyptMobile } from '@/server/core/text';
 import { db } from '@/server/db/client';
@@ -19,6 +20,10 @@ export const addressSchema = z.object({
   floor: z.string().trim().max(20).optional().default(''),
   apartment: z.string().trim().max(20).optional().default(''),
   landmark: z.string().trim().max(200).optional().default(''),
+  // PKG-LOCATION-01: optional map pin {lat,lng,accuracy}, stored AES-GCM encrypted in locationEnc.
+  location: z
+    .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy: z.number().min(0).max(100_000) })
+    .optional(),
   isDefault: z.boolean().default(false),
 });
 
@@ -32,7 +37,20 @@ export async function saveAddress(actor: Actor, id: string | null, input: z.inpu
     if (!id && existing.length >= 20) throw validation('تقدر تحفظ 20 عنوان بالكتير');
     const makeDefault = d.isDefault || existing.length === 0;
     if (makeDefault) await tx.update(addresses).set({ isDefault: false }).where(eq(addresses.userId, userId));
-    const values = { ...d, phone, label: d.label || null, district: d.district || null, building: d.building || null, floor: d.floor || null, apartment: d.apartment || null, landmark: d.landmark || null, isDefault: makeDefault };
+    const { location, ...rest } = d;
+    const values = {
+      ...rest,
+      phone,
+      label: d.label || null,
+      district: d.district || null,
+      building: d.building || null,
+      floor: d.floor || null,
+      apartment: d.apartment || null,
+      landmark: d.landmark || null,
+      // The pin is stored encrypted (AES-GCM); coordinates never touch logs or telemetry.
+      locationEnc: location ? encrypt(JSON.stringify({ lat: location.lat, lng: location.lng, accuracy: location.accuracy })) : null,
+      isDefault: makeDefault,
+    };
     if (id) {
       const [a] = await tx.select().from(addresses).where(eq(addresses.id, id));
       if (!a) throw notFound('العنوان');

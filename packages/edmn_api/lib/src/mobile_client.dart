@@ -110,6 +110,12 @@ class MobileApi {
   Future<void> deleteAddress(String id, {required String idempotencyKey}) =>
       client.sendJson('DELETE', fillPath(MobileApiPaths.deleteAddress.path, {'addressId': id}), idempotencyKey: idempotencyKey);
 
+  // ── Geo (map address picker) ────────────────────────────────────────────────────────────────────────────────
+  Future<GeoReverse> geoReverse(double lat, double lng) async =>
+      GeoReverse.fromJson(await client.sendJson('POST', MobileApiPaths.geoReverse.path, body: {'lat': lat, 'lng': lng}));
+  Future<List<GeoSearchResponseItemsItem>> geoSearch(String q) async =>
+      GeoSearchResponse.fromJson(await client.getJson(MobileApiPaths.geoSearch.path, query: {'q': q})).items;
+
   // ── Cart (server-priced) ───────────────────────────────────────────────────────────────────────────────────
   Future<Cart> cart({int? governorateId}) async => Cart.fromJson(await client.getJson(MobileApiPaths.getCart.path, query: {'governorateId': ?governorateId}));
   Future<int> addToCart(String variantId, int quantity, {required String idempotencyKey}) async => AddCartItemResponse.fromJson(await client

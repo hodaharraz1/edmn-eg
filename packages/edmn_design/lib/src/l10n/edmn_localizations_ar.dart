@@ -637,6 +637,36 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get cityHint => 'المدينة / المنطقة';
 
   @override
+  String get pickOnMap => '📍 حدد موقعي على الخريطة';
+
+  @override
+  String get mapPickerTitle => 'حدد العنوان على الخريطة';
+
+  @override
+  String get mapSearchHint => 'دوّر على منطقة أو شارع';
+
+  @override
+  String get myLocation => 'موقعي الحالي';
+
+  @override
+  String get confirmLocation => 'تأكيد الموقع';
+
+  @override
+  String get locatingAddress => 'بنحدد العنوان…';
+
+  @override
+  String get addressUnknown => 'حرّك الخريطة لحد ما العنوان يظهر';
+
+  @override
+  String get deliveryEgyptOnly => 'التوصيل داخل مصر بس';
+
+  @override
+  String get openSettings => 'افتح الإعدادات';
+
+  @override
+  String get locationAutoFillNote => 'اتملت من الخريطة — كمّل رقم العمارة والدور والشقة';
+
+  @override
   String get districtHint => 'الحي (اختياري)';
 
   @override

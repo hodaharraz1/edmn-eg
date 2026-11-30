@@ -32,7 +32,9 @@
 		     public hosts still require HTTPS, and staging/production builds refuse a non-HTTPS API URL. -->
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
-	</dict>
+		<key>NSLocationWhenInUseUsageDescription</key>
+	<string>أضمن محتاج موقعك علشان نملالك عنوان التوصيل بدل ما تكتبه. موقعك مش هيتشارك مع حد غير المندوب اللي هيوصلك الطلب.</string>
+</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>يحتاج التطبيق للوصول للشبكة المحلية للاتصال بخادم الاختبار.</string>
 	<key>UIApplicationSceneManifest</key>
@@ -52,10 +54,16 @@
 					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
 					<key>UISceneStoryboardFile</key>
 					<string>Main</string>
-				</dict>
+					<key>NSLocationWhenInUseUsageDescription</key>
+	<string>أضمن محتاج موقعك علشان نملالك عنوان التوصيل بدل ما تكتبه. موقعك مش هيتشارك مع حد غير المندوب اللي هيوصلك الطلب.</string>
+</dict>
 			</array>
-		</dict>
-	</dict>
+			<key>NSLocationWhenInUseUsageDescription</key>
+	<string>أضمن محتاج موقعك علشان نملالك عنوان التوصيل بدل ما تكتبه. موقعك مش هيتشارك مع حد غير المندوب اللي هيوصلك الطلب.</string>
+</dict>
+		<key>NSLocationWhenInUseUsageDescription</key>
+	<string>أضمن محتاج موقعك علشان نملالك عنوان التوصيل بدل ما تكتبه. موقعك مش هيتشارك مع حد غير المندوب اللي هيوصلك الطلب.</string>
+</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -77,5 +85,7 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>أضمن محتاج موقعك علشان نملالك عنوان التوصيل بدل ما تكتبه. موقعك مش هيتشارك مع حد غير المندوب اللي هيوصلك الطلب.</string>
 </dict>
 </plist>

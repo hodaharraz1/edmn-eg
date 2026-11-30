@@ -39,6 +39,8 @@ abstract final class MobileApiPaths {
   static const escalateMyReturn = (method: 'POST', path: '/api/v1/returns/{returnId}/escalate');
   static const escalateStoreReturn = (method: 'POST', path: '/api/v1/seller/returns/{returnId}/escalate');
   static const forgotPassword = (method: 'POST', path: '/api/v1/auth/password/forgot');
+  static const geoReverse = (method: 'POST', path: '/api/v1/geo/reverse');
+  static const geoSearch = (method: 'GET', path: '/api/v1/geo/search');
   static const getAccountDeletionRequest = (method: 'GET', path: '/api/v1/me/deletion-request');
   static const getAppConfig = (method: 'GET', path: '/api/v1/app/config');
   static const getCart = (method: 'GET', path: '/api/v1/cart');
@@ -871,9 +873,9 @@ class CreateAccountPayoutRequestResponseRequestSourcesItem {
 }
 
 class CreateAddressRequest {
-  const CreateAddressRequest({this.label, required this.recipientName, required this.phone, required this.governorateId, required this.city, this.district, required this.street, this.building, this.floor, this.apartment, this.landmark, this.isDefault});
+  const CreateAddressRequest({this.label, required this.recipientName, required this.phone, required this.governorateId, required this.city, this.district, required this.street, this.building, this.floor, this.apartment, this.landmark, this.location, this.isDefault});
 
-  factory CreateAddressRequest.fromJson(Map<String, dynamic> json) => CreateAddressRequest(label: json['label'] == null ? null : json['label'] as String, recipientName: json['recipientName'] as String, phone: json['phone'] as String, governorateId: (json['governorateId'] as num).toInt(), city: json['city'] as String, district: json['district'] == null ? null : json['district'] as String, street: json['street'] as String, building: json['building'] == null ? null : json['building'] as String, floor: json['floor'] == null ? null : json['floor'] as String, apartment: json['apartment'] == null ? null : json['apartment'] as String, landmark: json['landmark'] == null ? null : json['landmark'] as String, isDefault: json['isDefault'] == null ? null : json['isDefault'] as bool);
+  factory CreateAddressRequest.fromJson(Map<String, dynamic> json) => CreateAddressRequest(label: json['label'] == null ? null : json['label'] as String, recipientName: json['recipientName'] as String, phone: json['phone'] as String, governorateId: (json['governorateId'] as num).toInt(), city: json['city'] as String, district: json['district'] == null ? null : json['district'] as String, street: json['street'] as String, building: json['building'] == null ? null : json['building'] as String, floor: json['floor'] == null ? null : json['floor'] as String, apartment: json['apartment'] == null ? null : json['apartment'] as String, landmark: json['landmark'] == null ? null : json['landmark'] as String, location: json['location'] == null ? null : CreateAddressRequestLocation.fromJson(json['location'] as Map<String, dynamic>), isDefault: json['isDefault'] == null ? null : json['isDefault'] as bool);
 
   final String? label;
 
@@ -897,9 +899,27 @@ class CreateAddressRequest {
 
   final String? landmark;
 
+  /// Optional map pin (PKG-LOCATION-01); stored encrypted, never returned by the API.
+  final CreateAddressRequestLocation? location;
+
   final bool? isDefault;
 
-  Map<String, dynamic> toJson() => {if (label != null) 'label': label, 'recipientName': recipientName, 'phone': phone, 'governorateId': governorateId, 'city': city, if (district != null) 'district': district, 'street': street, if (building != null) 'building': building, if (floor != null) 'floor': floor, if (apartment != null) 'apartment': apartment, if (landmark != null) 'landmark': landmark, if (isDefault != null) 'isDefault': isDefault};
+  Map<String, dynamic> toJson() => {if (label != null) 'label': label, 'recipientName': recipientName, 'phone': phone, 'governorateId': governorateId, 'city': city, if (district != null) 'district': district, 'street': street, if (building != null) 'building': building, if (floor != null) 'floor': floor, if (apartment != null) 'apartment': apartment, if (landmark != null) 'landmark': landmark, if (location != null) 'location': location?.toJson(), if (isDefault != null) 'isDefault': isDefault};
+}
+
+/// Optional map pin (PKG-LOCATION-01); stored encrypted, never returned by the API.
+class CreateAddressRequestLocation {
+  const CreateAddressRequestLocation({required this.lat, required this.lng, required this.accuracy});
+
+  factory CreateAddressRequestLocation.fromJson(Map<String, dynamic> json) => CreateAddressRequestLocation(lat: (json['lat'] as num).toDouble(), lng: (json['lng'] as num).toDouble(), accuracy: (json['accuracy'] as num).toDouble());
+
+  final double lat;
+
+  final double lng;
+
+  final double accuracy;
+
+  Map<String, dynamic> toJson() => {'lat': lat, 'lng': lng, 'accuracy': accuracy};
 }
 
 class CreateAddressResponse {
@@ -1384,6 +1404,65 @@ class ForgotPasswordRequest {
   final String identifier;
 
   Map<String, dynamic> toJson() => {'identifier': identifier};
+}
+
+class GeoReverse {
+  const GeoReverse({required this.governorateId, required this.city, required this.district, required this.street, required this.landmark, required this.formatted, required this.precision});
+
+  factory GeoReverse.fromJson(Map<String, dynamic> json) => GeoReverse(governorateId: (json['governorateId'] as num?)?.toInt(), city: json['city'] as String?, district: json['district'] as String?, street: json['street'] as String?, landmark: json['landmark'] as String?, formatted: json['formatted'] as String?, precision: json['precision'] as String);
+
+  final int? governorateId;
+
+  final String? city;
+
+  final String? district;
+
+  final String? street;
+
+  final String? landmark;
+
+  final String? formatted;
+
+  /// One of: rooftop, approx, none (kept as String for forward compatibility).
+  final String precision;
+
+  Map<String, dynamic> toJson() => {'governorateId': governorateId, 'city': city, 'district': district, 'street': street, 'landmark': landmark, 'formatted': formatted, 'precision': precision};
+}
+
+class GeoReverseRequest {
+  const GeoReverseRequest({required this.lat, required this.lng});
+
+  factory GeoReverseRequest.fromJson(Map<String, dynamic> json) => GeoReverseRequest(lat: (json['lat'] as num).toDouble(), lng: (json['lng'] as num).toDouble());
+
+  final double lat;
+
+  final double lng;
+
+  Map<String, dynamic> toJson() => {'lat': lat, 'lng': lng};
+}
+
+class GeoSearchResponse {
+  const GeoSearchResponse({required this.items});
+
+  factory GeoSearchResponse.fromJson(Map<String, dynamic> json) => GeoSearchResponse(items: (json['items'] as List).map((e) => GeoSearchResponseItemsItem.fromJson(e as Map<String, dynamic>)).toList());
+
+  final List<GeoSearchResponseItemsItem> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
+}
+
+class GeoSearchResponseItemsItem {
+  const GeoSearchResponseItemsItem({required this.label, required this.lat, required this.lng});
+
+  factory GeoSearchResponseItemsItem.fromJson(Map<String, dynamic> json) => GeoSearchResponseItemsItem(label: json['label'] as String, lat: (json['lat'] as num).toDouble(), lng: (json['lng'] as num).toDouble());
+
+  final String label;
+
+  final double lat;
+
+  final double lng;
+
+  Map<String, dynamic> toJson() => {'label': label, 'lat': lat, 'lng': lng};
 }
 
 class GetAccountDeletionRequestResponse {
@@ -6100,9 +6179,9 @@ class TokenPair {
 }
 
 class UpdateAddressRequest {
-  const UpdateAddressRequest({this.label, required this.recipientName, required this.phone, required this.governorateId, required this.city, this.district, required this.street, this.building, this.floor, this.apartment, this.landmark, this.isDefault});
+  const UpdateAddressRequest({this.label, required this.recipientName, required this.phone, required this.governorateId, required this.city, this.district, required this.street, this.building, this.floor, this.apartment, this.landmark, this.location, this.isDefault});
 
-  factory UpdateAddressRequest.fromJson(Map<String, dynamic> json) => UpdateAddressRequest(label: json['label'] == null ? null : json['label'] as String, recipientName: json['recipientName'] as String, phone: json['phone'] as String, governorateId: (json['governorateId'] as num).toInt(), city: json['city'] as String, district: json['district'] == null ? null : json['district'] as String, street: json['street'] as String, building: json['building'] == null ? null : json['building'] as String, floor: json['floor'] == null ? null : json['floor'] as String, apartment: json['apartment'] == null ? null : json['apartment'] as String, landmark: json['landmark'] == null ? null : json['landmark'] as String, isDefault: json['isDefault'] == null ? null : json['isDefault'] as bool);
+  factory UpdateAddressRequest.fromJson(Map<String, dynamic> json) => UpdateAddressRequest(label: json['label'] == null ? null : json['label'] as String, recipientName: json['recipientName'] as String, phone: json['phone'] as String, governorateId: (json['governorateId'] as num).toInt(), city: json['city'] as String, district: json['district'] == null ? null : json['district'] as String, street: json['street'] as String, building: json['building'] == null ? null : json['building'] as String, floor: json['floor'] == null ? null : json['floor'] as String, apartment: json['apartment'] == null ? null : json['apartment'] as String, landmark: json['landmark'] == null ? null : json['landmark'] as String, location: json['location'] == null ? null : UpdateAddressRequestLocation.fromJson(json['location'] as Map<String, dynamic>), isDefault: json['isDefault'] == null ? null : json['isDefault'] as bool);
 
   final String? label;
 
@@ -6126,9 +6205,27 @@ class UpdateAddressRequest {
 
   final String? landmark;
 
+  /// Optional map pin (PKG-LOCATION-01); stored encrypted, never returned by the API.
+  final UpdateAddressRequestLocation? location;
+
   final bool? isDefault;
 
-  Map<String, dynamic> toJson() => {if (label != null) 'label': label, 'recipientName': recipientName, 'phone': phone, 'governorateId': governorateId, 'city': city, if (district != null) 'district': district, 'street': street, if (building != null) 'building': building, if (floor != null) 'floor': floor, if (apartment != null) 'apartment': apartment, if (landmark != null) 'landmark': landmark, if (isDefault != null) 'isDefault': isDefault};
+  Map<String, dynamic> toJson() => {if (label != null) 'label': label, 'recipientName': recipientName, 'phone': phone, 'governorateId': governorateId, 'city': city, if (district != null) 'district': district, 'street': street, if (building != null) 'building': building, if (floor != null) 'floor': floor, if (apartment != null) 'apartment': apartment, if (landmark != null) 'landmark': landmark, if (location != null) 'location': location?.toJson(), if (isDefault != null) 'isDefault': isDefault};
+}
+
+/// Optional map pin (PKG-LOCATION-01); stored encrypted, never returned by the API.
+class UpdateAddressRequestLocation {
+  const UpdateAddressRequestLocation({required this.lat, required this.lng, required this.accuracy});
+
+  factory UpdateAddressRequestLocation.fromJson(Map<String, dynamic> json) => UpdateAddressRequestLocation(lat: (json['lat'] as num).toDouble(), lng: (json['lng'] as num).toDouble(), accuracy: (json['accuracy'] as num).toDouble());
+
+  final double lat;
+
+  final double lng;
+
+  final double accuracy;
+
+  Map<String, dynamic> toJson() => {'lat': lat, 'lng': lng, 'accuracy': accuracy};
 }
 
 class UpdateAddressResponse {

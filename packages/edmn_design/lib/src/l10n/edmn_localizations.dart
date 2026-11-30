@@ -1274,6 +1274,36 @@ abstract class EdmnLocalizations {
   /// **'المدينة / المنطقة'**
   String get cityHint;
 
+  /// No description provided for @pickOnMap.
+  String get pickOnMap;
+
+  /// No description provided for @mapPickerTitle.
+  String get mapPickerTitle;
+
+  /// No description provided for @mapSearchHint.
+  String get mapSearchHint;
+
+  /// No description provided for @myLocation.
+  String get myLocation;
+
+  /// No description provided for @confirmLocation.
+  String get confirmLocation;
+
+  /// No description provided for @locatingAddress.
+  String get locatingAddress;
+
+  /// No description provided for @addressUnknown.
+  String get addressUnknown;
+
+  /// No description provided for @deliveryEgyptOnly.
+  String get deliveryEgyptOnly;
+
+  /// No description provided for @openSettings.
+  String get openSettings;
+
+  /// No description provided for @locationAutoFillNote.
+  String get locationAutoFillNote;
+
   /// No description provided for @districtHint.
   ///
   /// In ar, this message translates to:

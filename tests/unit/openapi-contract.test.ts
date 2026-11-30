@@ -142,6 +142,9 @@ describe('mobile API contract (OpenAPI 3.1)', () => {
       ...NOTIFICATION_WRITES,
       ...ADMIN_SAFE_WRITES,
       ...SAFETY_WRITES,
+      // PKG-LOCATION-01: reverse-geocoding a map pin returns address text only — it writes nothing but the
+      // anonymous shared coordinate cache (no user id, no money, no identity from the client).
+      'geoReverse',
     ]);
     // App Store 1.2 user safety: report and block (customer) and the staff reports queue. None touches money; the queue
     // decision is a moderation decision (REMOVED / REJECTED) with a written reason, needs `safety.review`, and is audited.

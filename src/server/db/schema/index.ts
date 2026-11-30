@@ -16,3 +16,4 @@ export * from './infra';
 export * from './used';
 export * from './wallet';
 export * from './safety';
+export * from './geo';

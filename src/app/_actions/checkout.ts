@@ -22,8 +22,17 @@ function addressInput(fd: FormData) {
     floor: str(fd, 'floor'),
     apartment: str(fd, 'apartment'),
     landmark: str(fd, 'landmark'),
+    // PKG-LOCATION-01: the map pin, when the customer used the picker (encrypted by the module).
+    location: locationFromForm(fd),
     isDefault: bool(fd, 'isDefault'),
   };
+}
+
+function locationFromForm(fd: FormData) {
+  const lat = Number(str(fd, 'lat'));
+  const lng = Number(str(fd, 'lng'));
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || str(fd, 'lat') === '' || str(fd, 'lng') === '') return undefined;
+  return { lat, lng, accuracy: Number(str(fd, 'accuracy')) || 0 };
 }
 
 export async function saveAddressAction(_p: ActionState, fd: FormData): Promise<ActionState> {

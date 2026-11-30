@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../common/ui.dart';
 import '../../providers.dart';
+import '../account/account_screens.dart';
 import '../cart/cart_providers.dart';
+import '../location/map_picker_screen.dart';
 import '../orders/order_providers.dart';
 
 final checkoutProvider = FutureProvider.family<Checkout, String?>((ref, addressId) => ref.watch(mobileApiProvider).checkout(addressId: addressId));
@@ -126,6 +128,27 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         icon: Icons.add_location_alt_outlined,
         onPressed: () async {
           final id = await context.push<String>('/account/addresses/new');
+          if (id != null) setState(() => _addressId = id);
+          ref.invalidate(checkoutProvider);
+        },
+      ),
+      const SizedBox(height: EdmnSpacing.xs),
+      // PKG-LOCATION-01 (owner spec): the same «📍 حدد موقعي على الخريطة» in checkout —
+      // pick the pin, then complete the form (building/floor/apartment stay manual).
+      EdmnSecondaryButton(
+        key: const Key('pick-on-map'),
+        label: t.pickOnMap,
+        icon: Icons.map_outlined,
+        onPressed: () async {
+          final api = ref.read(mobileApiProvider);
+          final r = await Navigator.of(context).push<MapPickResult>(MaterialPageRoute(
+            builder: (_) => MapPickerScreen(
+              reverseFn: api.geoReverse,
+              searchFn: (q) async => [for (final i in await api.geoSearch(q)) (label: i.label, lat: i.lat, lng: i.lng)],
+            ),
+          ));
+          if (r == null || !mounted) return;
+          final id = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => AddressFormScreen(prefill: r)));
           if (id != null) setState(() => _addressId = id);
           ref.invalidate(checkoutProvider);
         },

@@ -36,7 +36,9 @@ export function proxy(req: NextRequest) {
   // Every page (marketplace, account, Seller Center, admin) runs under a strict per-request nonce CSP: no inline
   // script executes unless Next.js stamped it with this request's nonce (Next reads it from the request CSP header).
   // All pages render per request already (root layout), so the nonce costs no static caching.
-  const csp = shared ? null : pageCsp(btoa(crypto.randomUUID()), captchaCspFor(pathname, process.env));
+  // PKG-LOCATION-01: pages embedding the map picker load OpenFreeMap raster tiles; only they get the tile origin.
+  const mapPage = MAP_CSP_PAGES.test(pathname);
+  const csp = shared ? null : pageCsp(btoa(crypto.randomUUID()), captchaCspFor(pathname, process.env), mapPage);
   if (csp) headers.set('content-security-policy', csp);
   // The page the visitor actually asked for, so a login wall can send them back to it (validated by safeNext on
   // use). Always overwritten/removed here — a client-supplied value never reaches the app.
@@ -78,15 +80,20 @@ export function proxy(req: NextRequest) {
  * (aspect ratios, computed positions, CSS custom properties) and style attributes cannot carry a nonce.
  * Scripts — the actual XSS vector — are nonce-only.
  */
-export function pageCsp(nonce: string, captcha: CaptchaCsp | null = null): string {
+/** PKG-LOCATION-01: the only pages embedding the map picker (account addresses, checkout, deal location). */
+export const MAP_CSP_PAGES = /^\/(account\/addresses|checkout|account\/deals)(\/|$)/;
+const MAP_TILE_ORIGIN = 'https://tiles.openfreemap.org';
+
+export function pageCsp(nonce: string, captcha: CaptchaCsp | null = null, map = false): string {
   const more = (base: string, extra: string[] | undefined) => [base, ...(extra ?? [])].join(' ');
+  const mapImg = map ? [MAP_TILE_ORIGIN] : undefined;
   return [
     "default-src 'self'",
     more(`script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`, captcha?.scriptSrc) + (process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''),
     more("style-src 'self' 'unsafe-inline'", captcha?.styleSrc),
     "font-src 'self'",
-    "img-src 'self' data: blob:",
-    more("connect-src 'self'", captcha?.connectSrc),
+    more("img-src 'self' data: blob:", mapImg),
+    more("connect-src 'self'", [...(captcha?.connectSrc ?? []), ...(map ? [MAP_TILE_ORIGIN] : [])]),
     "worker-src 'self'",
     "manifest-src 'self'",
     "frame-ancestors 'none'",

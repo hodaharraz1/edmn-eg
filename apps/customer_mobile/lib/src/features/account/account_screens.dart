@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
 import '../cart/cart_providers.dart';
+import '../location/map_picker_screen.dart';
 import '../orders/order_providers.dart';
 
 /// Board "حسابي": profile header and the grouped menu. Signed-out users see the sign-in prompt.
@@ -305,8 +306,10 @@ class AddressesScreen extends ConsumerWidget {
 
 /// Create / edit an address. Governorates come from the database. Returns the new id when created.
 class AddressFormScreen extends ConsumerStatefulWidget {
-  const AddressFormScreen({super.key, this.address});
+  const AddressFormScreen({super.key, this.address, this.prefill});
   final Address? address;
+  /// PKG-LOCATION-01: seed from the map picker (checkout «📍 حدد موقعي على الخريطة» flow).
+  final MapPickResult? prefill;
   @override
   ConsumerState<AddressFormScreen> createState() => _AddressFormScreenState();
 }
@@ -319,6 +322,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
   int? _gov;
   bool _default = false;
   bool _busy = false;
+  CreateAddressRequestLocation? _pin;
   final _intent = IntentKey();
 
   @override
@@ -339,6 +343,43 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
       _gov = a.governorateId;
       _default = a.isDefault;
     }
+    final p = widget.prefill;
+    if (p != null) {
+      _pin = CreateAddressRequestLocation(lat: p.lat, lng: p.lng, accuracy: p.accuracy);
+      final a = p.address;
+      if (a != null) {
+        _gov = a.governorateId;
+        if (a.city != null) _c['city']!.text = a.city!;
+        if (a.district != null) _c['district']!.text = a.district!;
+        if (a.street != null) _c['street']!.text = a.street!;
+        if (a.landmark != null) _c['landmark']!.text = a.landmark!;
+      }
+    }
+  }
+
+  /// PKG-LOCATION-01: «📍 حدد موقعي على الخريطة» — fills the governorate, city,
+  /// district, street and landmark from the pin and keeps the encrypted
+  /// coordinates for the save; building/floor/apartment always stay manual.
+  Future<void> _pickOnMap() async {
+    final api = ref.read(mobileApiProvider);
+    final r = await Navigator.of(context).push<MapPickResult>(MaterialPageRoute(
+      builder: (_) => MapPickerScreen(
+        reverseFn: api.geoReverse,
+        searchFn: (q) async => [for (final i in await api.geoSearch(q)) (label: i.label, lat: i.lat, lng: i.lng)],
+      ),
+    ));
+    if (r == null || !mounted) return;
+    setState(() {
+      _pin = CreateAddressRequestLocation(lat: r.lat, lng: r.lng, accuracy: r.accuracy);
+      final a = r.address;
+      if (a != null) {
+        if (a.governorateId != null) _gov = a.governorateId;
+        if (a.city != null) _c['city']!.text = a.city!;
+        if (a.district != null) _c['district']!.text = a.district!;
+        if (a.street != null) _c['street']!.text = a.street!;
+        if (a.landmark != null) _c['landmark']!.text = a.landmark!;
+      }
+    });
   }
 
   @override
@@ -398,6 +439,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
             floor: _opt('floor'),
             apartment: _opt('apartment'),
             landmark: _opt('landmark'),
+            location: _pin,
             isDefault: _default,
           );
           String? id;
@@ -417,6 +459,15 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen), children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: EdmnSpacing.sm),
+            child: EdmnSecondaryButton(key: const Key('pick-on-map'), label: t.pickOnMap, icon: Icons.map_outlined, onPressed: _pickOnMap),
+          ),
+          if (_pin != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(bottom: EdmnSpacing.sm),
+              child: Text(t.locationAutoFillNote, key: const Key('map-fill-note'), style: EdmnType.secondary),
+            ),
           field('label', t.addressLabelHint, icon: Icons.bookmark_border_rounded),
           field('recipient', t.recipientHint, icon: Icons.person_outline_rounded, v: req),
           field('phone', t.phoneOnlyHint, icon: Icons.phone_outlined, type: TextInputType.phone, dir: TextDirection.ltr, v: (v) => RegExp(r'^01[0125]\d{8}$').hasMatch((v ?? '').trim()) ? null : t.invalidPhone),
@@ -439,19 +490,25 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
           field('city', t.cityHint, icon: Icons.location_city_outlined, v: req),
           field('district', t.districtHint),
           field('street', t.streetHint, icon: Icons.signpost_outlined, v: (v) => (v ?? '').trim().length < 3 ? t.fieldRequired : null),
+          // PKG-LOCATION-01 (owner spec): building/floor/apartment are always typed by hand
+          // and marked required to the customer; the server keeps them optional.
           Row(children: [
-            Expanded(child: field('building', t.buildingHint)),
+            Expanded(child: field('building', '\${t.buildingHint} *')),
             const SizedBox(width: EdmnSpacing.xs),
-            Expanded(child: field('floor', t.floorHint)),
+            Expanded(child: field('floor', '\${t.floorHint} *')),
             const SizedBox(width: EdmnSpacing.xs),
-            Expanded(child: field('apartment', t.apartmentHint)),
+            Expanded(child: field('apartment', '\${t.apartmentHint} *')),
           ]),
           field('landmark', t.landmarkHint),
-          SwitchListTile(
+          // Wrapped in a Material so the ListTile ink has somewhere to paint (debug assertion).
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: _default,
             title: Text(t.defaultAddress, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary)),
             onChanged: (v) => setState(() => _default = v),
+          ),
           ),
         ]),
       ),

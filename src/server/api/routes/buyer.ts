@@ -100,6 +100,10 @@ const addressInput = z.object({
   floor: z.string().max(20).optional(),
   apartment: z.string().max(20).optional(),
   landmark: z.string().max(200).optional(),
+  location: z
+    .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy: z.number().min(0).max(100_000) })
+    .optional()
+    .meta({ description: 'Optional map pin (PKG-LOCATION-01); stored encrypted, never returned by the API.' }),
   isDefault: z.boolean().optional(),
 });
 
