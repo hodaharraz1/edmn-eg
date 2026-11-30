@@ -7,6 +7,7 @@ abstract final class AdminApiPaths {
   static const adminAssignDispute = (method: 'POST', path: '/api/v1/admin/disputes/{disputeId}/assign');
   static const adminCodMonitor = (method: 'GET', path: '/api/v1/admin/cod');
   static const adminCustomerDetail = (method: 'GET', path: '/api/v1/admin/customers/{userId}');
+  static const adminDecideSafetyReport = (method: 'POST', path: '/api/v1/admin/safety/reports/{reportId}/decision');
   static const adminDeleteMyPushToken = (method: 'DELETE', path: '/api/v1/admin/me/devices/push-token');
   static const adminGetDashboard = (method: 'GET', path: '/api/v1/admin/dashboard');
   static const adminGetDeal = (method: 'GET', path: '/api/v1/admin/deals/{dealId}');
@@ -26,6 +27,7 @@ abstract final class AdminApiPaths {
   static const adminListMySessions = (method: 'GET', path: '/api/v1/admin/me/sessions');
   static const adminListOrders = (method: 'GET', path: '/api/v1/admin/orders');
   static const adminListReturns = (method: 'GET', path: '/api/v1/admin/returns');
+  static const adminListSafetyReports = (method: 'GET', path: '/api/v1/admin/safety/reports');
   static const adminListSellerApplications = (method: 'GET', path: '/api/v1/admin/sellers/applications');
   static const adminListSupportTickets = (method: 'GET', path: '/api/v1/admin/support/tickets');
   static const adminLogin = (method: 'POST', path: '/api/v1/admin/auth/login');
@@ -40,6 +42,7 @@ abstract final class AdminApiPaths {
   static const adminRevokeMySession = (method: 'DELETE', path: '/api/v1/admin/me/sessions/{sessionId}');
   static const adminRevokeUserSessions = (method: 'POST', path: '/api/v1/admin/users/{userId}/sessions/revoke');
   static const adminSaveMyPushToken = (method: 'POST', path: '/api/v1/admin/me/devices/push-token');
+  static const adminStartSafetyReview = (method: 'POST', path: '/api/v1/admin/safety/reports/{reportId}/review');
   static const adminStepUp = (method: 'POST', path: '/api/v1/admin/auth/step-up');
   static const adminSupportTicketDetail = (method: 'GET', path: '/api/v1/admin/support/tickets/{ticketId}');
 }
@@ -177,6 +180,19 @@ class AdminCustomerDetailResponseRecentOrdersItem {
   final String? placedAt;
 
   Map<String, dynamic> toJson() => {'id': id, 'number': number, 'status': status, 'grandTotal': grandTotal, 'placedAt': placedAt};
+}
+
+class AdminDecideSafetyReportRequest {
+  const AdminDecideSafetyReportRequest({required this.decision, required this.note});
+
+  factory AdminDecideSafetyReportRequest.fromJson(Map<String, dynamic> json) => AdminDecideSafetyReportRequest(decision: json['decision'] as String, note: json['note'] as String);
+
+  /// One of: REMOVED, REJECTED (kept as String for forward compatibility).
+  final String decision;
+
+  final String note;
+
+  Map<String, dynamic> toJson() => {'decision': decision, 'note': note};
 }
 
 class AdminDeleteMyPushTokenResponse {
@@ -1200,6 +1216,71 @@ class AdminListReturnsResponseItemsItem {
   final String? createdAt;
 
   Map<String, dynamic> toJson() => {'id': id, 'number': number, 'status': status, 'nextAction': nextAction, 'reason': reason, 'store': store, 'customer': customer, 'refundAmount': refundAmount, 'createdAt': createdAt};
+}
+
+class AdminListSafetyReportsResponse {
+  const AdminListSafetyReportsResponse({required this.items, required this.counts});
+
+  factory AdminListSafetyReportsResponse.fromJson(Map<String, dynamic> json) => AdminListSafetyReportsResponse(items: (json['items'] as List).map((e) => AdminListSafetyReportsResponseItemsItem.fromJson(e as Map<String, dynamic>)).toList(), counts: AdminListSafetyReportsResponseCounts.fromJson(json['counts'] as Map<String, dynamic>));
+
+  final List<AdminListSafetyReportsResponseItemsItem> items;
+
+  final AdminListSafetyReportsResponseCounts counts;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList(), 'counts': counts.toJson()};
+}
+
+class AdminListSafetyReportsResponseCounts {
+  const AdminListSafetyReportsResponseCounts({required this.NEW, required this.UNDER_REVIEW, required this.REMOVED, required this.REJECTED});
+
+  factory AdminListSafetyReportsResponseCounts.fromJson(Map<String, dynamic> json) => AdminListSafetyReportsResponseCounts(NEW: (json['NEW'] as num).toInt(), UNDER_REVIEW: (json['UNDER_REVIEW'] as num).toInt(), REMOVED: (json['REMOVED'] as num).toInt(), REJECTED: (json['REJECTED'] as num).toInt());
+
+  final int NEW;
+
+  final int UNDER_REVIEW;
+
+  final int REMOVED;
+
+  final int REJECTED;
+
+  Map<String, dynamic> toJson() => {'NEW': NEW, 'UNDER_REVIEW': UNDER_REVIEW, 'REMOVED': REMOVED, 'REJECTED': REJECTED};
+}
+
+class AdminListSafetyReportsResponseItemsItem {
+  const AdminListSafetyReportsResponseItemsItem({required this.id, required this.targetType, required this.targetLabel, required this.productId, required this.sellerId, required this.targetUserId, required this.reason, required this.note, required this.status, required this.reporterName, required this.resolutionNote, required this.createdAt, required this.handledAt});
+
+  factory AdminListSafetyReportsResponseItemsItem.fromJson(Map<String, dynamic> json) => AdminListSafetyReportsResponseItemsItem(id: json['id'] as String, targetType: json['targetType'] as String, targetLabel: json['targetLabel'] as String, productId: json['productId'] as String?, sellerId: json['sellerId'] as String?, targetUserId: json['targetUserId'] as String?, reason: json['reason'] as String, note: json['note'] as String?, status: json['status'] as String, reporterName: json['reporterName'] as String, resolutionNote: json['resolutionNote'] as String?, createdAt: json['createdAt'] as String, handledAt: json['handledAt'] as String?);
+
+  final String id;
+
+  /// One of: PRODUCT, SELLER, USER (kept as String for forward compatibility).
+  final String targetType;
+
+  final String targetLabel;
+
+  final String? productId;
+
+  final String? sellerId;
+
+  final String? targetUserId;
+
+  /// One of: SCAM, PROHIBITED_ITEM, COUNTERFEIT, INAPPROPRIATE, HARASSMENT, WRONG_INFO, OTHER (kept as String for forward compatibility).
+  final String reason;
+
+  final String? note;
+
+  /// One of: NEW, UNDER_REVIEW, REMOVED, REJECTED (kept as String for forward compatibility).
+  final String status;
+
+  final String reporterName;
+
+  final String? resolutionNote;
+
+  final String createdAt;
+
+  final String? handledAt;
+
+  Map<String, dynamic> toJson() => {'id': id, 'targetType': targetType, 'targetLabel': targetLabel, 'productId': productId, 'sellerId': sellerId, 'targetUserId': targetUserId, 'reason': reason, 'note': note, 'status': status, 'reporterName': reporterName, 'resolutionNote': resolutionNote, 'createdAt': createdAt, 'handledAt': handledAt};
 }
 
 class AdminListSellerApplicationsResponse {

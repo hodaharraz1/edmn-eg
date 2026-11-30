@@ -61,6 +61,8 @@ export interface CardProduct {
   storeName: string;
   storeVerified: boolean;
   imageKey: string | null;
+  /** Present on search rows: lets signed-in pages hide stores the viewer blocked. */
+  storeSlug?: string | null;
 }
 
 export function mediaUrl(key: string | null | undefined, size?: 'thumb' | 'md') {

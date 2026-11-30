@@ -3,7 +3,7 @@
 import Link from '@/ui/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { Bell, CreditCard, Heart, IdCard, Landmark, LayoutDashboard, LifeBuoy, Lock, type LucideIcon, MapPin, MessageCircle, Package, Scale, ShieldCheck, Star, Undo2, User, Wallet } from 'lucide-react';
+import { Ban, Bell, CreditCard, Heart, IdCard, Landmark, LayoutDashboard, LifeBuoy, Lock, type LucideIcon, MapPin, MessageCircle, Package, Scale, ShieldCheck, Star, Undo2, User, Wallet } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { CountBadge, messagesLabel, useCount } from './live/live-provider';
 
@@ -44,6 +44,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       ['/account/addresses', 'العناوين', MapPin],
       ['/account/profile', 'الملف الشخصي', User],
       ['/account/security', 'الأمان', Lock],
+      ['/account/blocked', 'المحظورين', Ban],
     ],
   },
 ];

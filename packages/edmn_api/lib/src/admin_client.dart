@@ -104,4 +104,12 @@ class AdminApi {
   Future<int> revokeUserSessions(String userId, {required String reason, required String idempotencyKey}) async => AdminRevokeUserSessionsResponse.fromJson(
           await client.sendJson('POST', fillPath(AdminApiPaths.adminRevokeUserSessions.path, {'userId': userId}), body: AdminRevokeUserSessionsRequest(reason: reason).toJson(), idempotencyKey: idempotencyKey))
       .revoked;
+
+  // ── Safety reports queue (safety.review) ────────────────────────────────────────────────────────────────────
+  Future<AdminListSafetyReportsResponse> safetyReports({String? status}) async =>
+      AdminListSafetyReportsResponse.fromJson(await client.getJson(AdminApiPaths.adminListSafetyReports.path, query: {'status': ?status}));
+  Future<void> startSafetyReview(String reportId, {required String idempotencyKey}) =>
+      client.sendJson('POST', fillPath(AdminApiPaths.adminStartSafetyReview.path, {'reportId': reportId}), idempotencyKey: idempotencyKey);
+  Future<void> decideSafetyReport(String reportId, {required String decision, required String note, required String idempotencyKey}) => client.sendJson(
+      'POST', fillPath(AdminApiPaths.adminDecideSafetyReport.path, {'reportId': reportId}), body: AdminDecideSafetyReportRequest(decision: decision, note: note).toJson(), idempotencyKey: idempotencyKey);
 }

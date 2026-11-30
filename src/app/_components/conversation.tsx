@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, Info, Lock, MessagesSquare, Paperclip, ShieldAlert } from 'lucide-react';
 import Link from '@/ui/link';
+import { SafetyMenu, type SafetyTarget } from '@/app/_components/safety-menu';
 import { LiveThread } from '@/app/_components/live/live-thread';
 import { formatDate, formatRelative } from '@/lib/format';
 import type { MessageDTO } from '@/lib/messaging';
@@ -69,6 +70,7 @@ export function ParticipantConversation({
   cursor,
   write,
   backHref,
+  parties,
 }: {
   conversationId: string;
   context: 'SELLER_ORDER' | 'DEAL';
@@ -79,7 +81,18 @@ export function ParticipantConversation({
   cursor: string | null;
   write: { canWrite: boolean; reason: string | null };
   backHref: string;
+  /** The conversation's parties, to offer Report / Block on the OTHER side (App Store 1.2). */
+  parties?: { buyerUserId: string; sellerId: string | null; sellerUserId: string | null };
 }) {
+  const other: (SafetyTarget & { type: 'SELLER' | 'USER' }) | null = !parties
+    ? null
+    : side === 'SELLER'
+      ? { type: 'USER', id: parties.buyerUserId, label: 'المشتري' }
+      : parties.sellerId
+        ? { type: 'SELLER', id: parties.sellerId, label: 'المتجر' }
+        : parties.sellerUserId
+          ? { type: 'USER', id: parties.sellerUserId, label: 'البائع' }
+          : null;
   const partyName: Record<Side, string> = { BUYER: ctx.buyerName || 'المشتري', SELLER: ctx.sellerName || 'البائع' };
   const detailsHref = side === 'BUYER' ? ctx.buyerHref : ctx.sellerHref;
   const crumbs =
@@ -112,6 +125,7 @@ export function ParticipantConversation({
       </div>
       <ConversationContextCard ctx={ctx} side={side} context={context} href={detailsHref} />
       <ConversationNotices context={context} />
+      {other && <SafetyMenu report={other} block={other} back={`${surface === 'seller' ? '/seller' : '/account'}/messages/${conversationId}`} />}
       <LiveThread
         conversationId={conversationId}
         surface={surface}

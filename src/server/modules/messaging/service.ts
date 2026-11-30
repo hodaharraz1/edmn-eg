@@ -1,3 +1,4 @@
+import { BLOCKED_CONVERSATION_MESSAGE, isConversationBlocked } from '@/server/modules/safety/service';
 import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { audit } from '@/server/audit/audit';
 import { sha256 } from '@/server/core/crypto';
@@ -170,6 +171,7 @@ export interface WriteState {
  */
 export async function writeState(conv: Conversation, side: Side | null, conn: DbOrTx = db): Promise<WriteState> {
   if (conv.status === 'LOCKED') return { canWrite: false, reason: 'المحادثة دي اتقفلت من فريق اضمن.' };
+  if (await isConversationBlocked(conn, conv)) return { canWrite: false, reason: BLOCKED_CONVERSATION_MESSAGE };
   const windowDays = await getSetting('messaging.postCloseWriteDays', conn);
   if (conv.context === 'SELLER_ORDER') {
     const [so] = await conn.select().from(sellerOrders).where(eq(sellerOrders.id, conv.sellerOrderId!));

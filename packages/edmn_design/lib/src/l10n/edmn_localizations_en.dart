@@ -3902,4 +3902,122 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   @override
   String get captchaLoadFailed =>
       'The check could not load. Check your connection and try again.';
+
+  @override
+  String get safetyMenu => 'Safety options';
+
+  @override
+  String get reportListing => 'Report this listing';
+
+  @override
+  String get reportStore => 'Report this store';
+
+  @override
+  String get reportUser => 'Report this user';
+
+  @override
+  String get reportContentBody =>
+      'The report goes to the EDMN team for review. Nobody is penalised automatically.';
+
+  @override
+  String get reportReasonLoadFailed =>
+      'Could not load the report reasons. Try again.';
+
+  @override
+  String get blockStore => 'Block store';
+
+  @override
+  String get blockUser => 'Block user';
+
+  @override
+  String get blockConfirmBody =>
+      'You will no longer see this party\'s listings and they cannot message you. Orders and money already in progress are not affected.';
+
+  @override
+  String get blockDone => 'Blocked';
+
+  @override
+  String get unblock => 'Unblock';
+
+  @override
+  String get unblockDone => 'Unblocked';
+
+  @override
+  String get blockedListTitle => 'Blocked';
+
+  @override
+  String get blockedListEmpty => 'Nobody is blocked';
+
+  @override
+  String get blockedListEmptyBody =>
+      'Stores or users you block appear here and you can unblock them at any time.';
+
+  @override
+  String get blockedKindStore => 'Store';
+
+  @override
+  String get blockedKindUser => 'User';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get supportContact => 'Support and contact';
+
+  @override
+  String get adminSafetyReports => 'Safety reports';
+
+  @override
+  String get adminSafetyEmpty => 'No reports in this state';
+
+  @override
+  String get adminSafetyStatusNew => 'New';
+
+  @override
+  String get adminSafetyStatusReview => 'Under review';
+
+  @override
+  String get adminSafetyStatusRemoved => 'Removed';
+
+  @override
+  String get adminSafetyStatusRejected => 'Rejected';
+
+  @override
+  String get adminSafetyStartReview => 'Start review';
+
+  @override
+  String get adminSafetyRemove => 'Remove';
+
+  @override
+  String get adminSafetyReject => 'Reject report';
+
+  @override
+  String get adminSafetyNoteHint => 'Reason for the decision (required)';
+
+  @override
+  String get adminSafetyDecided => 'Decision recorded';
+
+  @override
+  String get adminSafetyReviewStarted => 'Review started';
+
+  @override
+  String get adminSafetyReasonSCAM => 'Scam or fraud';
+
+  @override
+  String get adminSafetyReasonPROHIBITED_ITEM => 'Prohibited item';
+
+  @override
+  String get adminSafetyReasonCOUNTERFEIT => 'Counterfeit';
+
+  @override
+  String get adminSafetyReasonINAPPROPRIATE => 'Inappropriate';
+
+  @override
+  String get adminSafetyReasonHARASSMENT => 'Harassment';
+
+  @override
+  String get adminSafetyReasonWRONG_INFO => 'Misleading info';
+
+  @override
+  String get adminSafetyReasonOTHER => 'Other';
 }

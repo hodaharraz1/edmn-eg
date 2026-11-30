@@ -66,6 +66,8 @@ export async function thread(actor: Actor, conversationId: string) {
     otherParty: t.side === 'BUYER' ? t.context.sellerName : t.context.buyerName,
     /** Where the app opens the order / deal this conversation belongs to. */
     link: t.conv.context === 'DEAL' ? { kind: 'DEAL' as const, id: t.conv.dealId! } : t.side === 'BUYER' ? { kind: 'ORDER' as const, id: t.conv.orderId! } : { kind: 'SELLER_ORDER' as const, id: t.conv.sellerOrderId! },
+    /** The OTHER party, for Report / Block in the app. A store is blocked as a store; a deal party as a user. */
+    blockTarget: (t.side === 'BUYER' ? (t.conv.sellerId ? { type: 'SELLER' as const, id: t.conv.sellerId } : t.conv.sellerUserId ? { type: 'USER' as const, id: t.conv.sellerUserId } : null) : { type: 'USER' as const, id: t.conv.buyerUserId }),
     canWrite: t.write.canWrite,
     readOnlyReason: t.write.reason,
     messages: t.messages.map((m) => ({

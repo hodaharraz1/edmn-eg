@@ -11,6 +11,7 @@ import 'features/monitoring/detail_screens.dart';
 import 'features/monitoring/monitoring_screens.dart';
 import 'features/security/revoke_user_sessions_screen.dart';
 import 'providers.dart';
+import 'features/safety/safety_reports_screen.dart';
 
 /// The session state machine drives navigation: nothing past sign-in is reachable before TOTP verification.
 final routerProvider = Provider<GoRouter>((ref) {
@@ -42,6 +43,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/monitor/returns/:id', builder: (c, s) => ReturnDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/monitor/customers/:id', builder: (c, s) => CustomerDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/monitor/support/:id', builder: (c, s) => SupportTicketDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/safety', builder: (c, s) => const SafetyReportsScreen()),
       GoRoute(path: '/security/revoke-sessions', builder: (c, s) => const RevokeUserSessionsScreen()),
     ],
   );

@@ -61,6 +61,14 @@ class AdminHomeScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(spec.path),
                 ),
+            if (p.permissions.contains('safety.review'))
+              ListTile(
+                key: const Key('open-safety'),
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(t.adminSafetyReports),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/safety'),
+              ),
             if (canRevoke)
               ListTile(
                 key: const Key('revoke-user-sessions'),

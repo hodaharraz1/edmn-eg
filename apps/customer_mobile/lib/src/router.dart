@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'features/account/account_screens.dart';
 import 'features/account/deletion_screen.dart';
 import 'features/account/devices_screen.dart';
+import 'features/safety/safety_screens.dart';
 import 'features/auth/reset_password_screen.dart';
 import 'features/auth/sign_in_screen.dart';
 import 'features/auth/splash_onboarding.dart';
@@ -82,6 +83,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/account/profile', builder: (c, s) => const ProfileScreen()),
       GoRoute(path: '/account/security', builder: (c, s) => const SecurityScreen()),
       GoRoute(path: '/account/devices', builder: (c, s) => const DevicesScreen()),
+      GoRoute(path: '/account/blocked', builder: (c, s) => const BlockedScreen()),
       GoRoute(path: '/account/deletion', builder: (c, s) => const AccountDeletionScreen()),
       GoRoute(path: '/account/payment-methods', builder: (c, s) => const PaymentMethodsScreen()),
       GoRoute(path: '/account/addresses', builder: (c, s) => const AddressesScreen()),

@@ -332,6 +332,17 @@ class MobileApi {
   Future<int> markConversationSeen(String id, {String? upToMessageId, bool store = false}) async => MarkConversationSeenResponse.fromJson(await client.sendJson(
           'POST', _cv(store, fillPath(MobileApiPaths.markConversationSeen.path, {'conversationId': id})), body: {'upToMessageId': ?upToMessageId}))
       .unread;
+  // ── Safety: report and block (App Store 1.2) ────────────────────────────────────────────────────────────────
+  Future<List<ListReportReasonsResponseItemsItem>> reportReasons() async =>
+      ListReportReasonsResponse.fromJson(await client.getJson(MobileApiPaths.listReportReasons.path)).items;
+  Future<void> createReport({required String targetType, String? targetId, String? storeSlug, required String reason, String? note, required String idempotencyKey}) async => client.sendJson(
+      'POST', MobileApiPaths.createReport.path, body: {'targetType': targetType, 'targetId': ?targetId, 'storeSlug': ?storeSlug, 'reason': reason, if (note != null && note.isNotEmpty) 'note': note}, idempotencyKey: idempotencyKey);
+  Future<MyBlocks> myBlocks() async => MyBlocks.fromJson(await client.getJson(MobileApiPaths.getMyBlocks.path));
+  /// Block a store by its public slug (`SELLER`) or by id (`SELLER` / `USER`).
+  Future<MyBlocks> addBlock({required String targetType, String? targetId, String? storeSlug, required String idempotencyKey}) async =>
+      MyBlocks.fromJson(await client.sendJson('POST', MobileApiPaths.addBlock.path, body: AddBlockRequest(targetType: targetType, targetId: targetId, storeSlug: storeSlug).toJson(), idempotencyKey: idempotencyKey));
+  Future<MyBlocks> removeBlock({required String targetType, required String targetId, required String idempotencyKey}) async => MyBlocks.fromJson(
+      await client.sendJson('DELETE', fillPath(MobileApiPaths.removeBlock.path, {'targetType': targetType, 'targetId': targetId}), idempotencyKey: idempotencyKey));
   Future<void> reportMessage(String messageId, String reason, {String? note, bool store = false}) async => client.sendJson(
       'POST', _cv(store, fillPath(MobileApiPaths.reportMessage.path, {'messageId': messageId})), body: {'reason': reason, if (note != null && note.isNotEmpty) 'note': note});
   Future<String> openOrderConversation(String sellerOrderId, {bool store = false}) async => OpenOrderConversationResponse.fromJson(await client.sendJson('POST',

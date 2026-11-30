@@ -3865,4 +3865,121 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   @override
   String get captchaLoadFailed =>
       'تعذّر تحميل التحقق. اتأكد من الاتصال وحاول تاني.';
+
+  @override
+  String get safetyMenu => 'خيارات الأمان';
+
+  @override
+  String get reportListing => 'الإبلاغ عن الإعلان';
+
+  @override
+  String get reportStore => 'الإبلاغ عن المتجر';
+
+  @override
+  String get reportUser => 'الإبلاغ عن المستخدم';
+
+  @override
+  String get reportContentBody =>
+      'البلاغ بيوصل لفريق أضمن للمراجعة. محدش بيتعاقب تلقائيًا.';
+
+  @override
+  String get reportReasonLoadFailed => 'تعذّر تحميل أسباب البلاغ. حاول تاني.';
+
+  @override
+  String get blockStore => 'حظر المتجر';
+
+  @override
+  String get blockUser => 'حظر المستخدم';
+
+  @override
+  String get blockConfirmBody =>
+      'مش هتشوف منتجات الطرف ده ومش هيقدر يبعتلك رسائل. الطلبات والفلوس الجارية ما بتتأثرش.';
+
+  @override
+  String get blockDone => 'تم الحظر';
+
+  @override
+  String get unblock => 'فك الحظر';
+
+  @override
+  String get unblockDone => 'تم فك الحظر';
+
+  @override
+  String get blockedListTitle => 'المحظورون';
+
+  @override
+  String get blockedListEmpty => 'مفيش حد محظور';
+
+  @override
+  String get blockedListEmptyBody =>
+      'لو حظرت متجر أو مستخدم هيظهر هنا وتقدر تفك الحظر في أي وقت.';
+
+  @override
+  String get blockedKindStore => 'متجر';
+
+  @override
+  String get blockedKindUser => 'مستخدم';
+
+  @override
+  String get privacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get supportContact => 'الدعم والتواصل';
+
+  @override
+  String get adminSafetyReports => 'بلاغات السلامة';
+
+  @override
+  String get adminSafetyEmpty => 'مفيش بلاغات في الحالة دي';
+
+  @override
+  String get adminSafetyStatusNew => 'جديد';
+
+  @override
+  String get adminSafetyStatusReview => 'قيد المراجعة';
+
+  @override
+  String get adminSafetyStatusRemoved => 'تمت الإزالة';
+
+  @override
+  String get adminSafetyStatusRejected => 'مرفوض';
+
+  @override
+  String get adminSafetyStartReview => 'ابدأ المراجعة';
+
+  @override
+  String get adminSafetyRemove => 'إزالة';
+
+  @override
+  String get adminSafetyReject => 'رفض البلاغ';
+
+  @override
+  String get adminSafetyNoteHint => 'سبب القرار (مطلوب)';
+
+  @override
+  String get adminSafetyDecided => 'تم تسجيل القرار';
+
+  @override
+  String get adminSafetyReviewStarted => 'بدأت المراجعة';
+
+  @override
+  String get adminSafetyReasonSCAM => 'نصب أو احتيال';
+
+  @override
+  String get adminSafetyReasonPROHIBITED_ITEM => 'منتج ممنوع بيعه';
+
+  @override
+  String get adminSafetyReasonCOUNTERFEIT => 'منتج مقلّد أو مش أصلي';
+
+  @override
+  String get adminSafetyReasonINAPPROPRIATE => 'محتوى مش لائق';
+
+  @override
+  String get adminSafetyReasonHARASSMENT => 'إزعاج أو إساءة';
+
+  @override
+  String get adminSafetyReasonWRONG_INFO => 'بيانات أو صور مضللة';
+
+  @override
+  String get adminSafetyReasonOTHER => 'سبب تاني';
 }

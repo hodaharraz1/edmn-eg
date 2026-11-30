@@ -8,6 +8,7 @@ import '../../common/ui.dart';
 import '../cart/cart_providers.dart';
 import 'catalog_home_screen.dart';
 import 'catalog_providers.dart';
+import '../safety/safety_screens.dart';
 import '../wishlist/wishlist_screens.dart' show toggleWishlist, wishlistIdsProvider;
 
 /// Board "الأقسام": search field and the category grid (from the database — no invented categories).
@@ -285,6 +286,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
             padding: const EdgeInsetsDirectional.only(end: EdmnSpacing.xs),
             child: Center(child: EdmnSaveButton(key: const Key('product-save'), saved: saved, label: saved ? t.wishlistRemove : t.wishlistAdd, onPressed: () => toggleWishlist(context, ref, p.id))),
           ),
+        if (p != null) SafetyMenuButton(target: SafetyTarget(kind: SafetyKind.product, targetId: p.id, storeSlug: p.store.slug, blockType: 'SELLER')),
       ],
       bottomBar: variant == null
           ? null
@@ -499,6 +501,7 @@ class StoreScreen extends ConsumerWidget {
     final store = ref.watch(storeProvider(slug));
     return EdmnAppScaffold(
       title: store.value?.name ?? '',
+      actions: [SafetyMenuButton(target: SafetyTarget(kind: SafetyKind.store, targetId: null, storeSlug: slug, blockType: 'SELLER'))],
       body: AsyncView(
         value: store,
         onRetry: () => ref.invalidate(storeProvider(slug)),

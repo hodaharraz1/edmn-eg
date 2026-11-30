@@ -11,6 +11,7 @@ import '../../common/ui.dart';
 import '../../providers.dart';
 import '../account/account_screens.dart' show addressesProvider;
 import '../cart/cart_providers.dart';
+import '../safety/safety_screens.dart' show blockedStoreSlugsProvider;
 import 'catalog_providers.dart';
 import '../wishlist/wishlist_screens.dart' show toggleWishlist, wishlistIdsProvider;
 
@@ -647,7 +648,7 @@ class _ProductCardTileState extends ConsumerState<ProductCardTile> {
   }
 }
 
-class ProductGrid extends StatelessWidget {
+class ProductGrid extends ConsumerWidget {
   const ProductGrid({super.key, required this.items, this.shrinkWrap = false, this.footer, this.controller});
   final List<ProductCard> items;
   final bool shrinkWrap;
@@ -655,8 +656,11 @@ class ProductGrid extends StatelessWidget {
   final ScrollController? controller;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = EdmnLocalizations.of(context);
+    // Stores I blocked never show in lists (the server enforces it too; this keeps the page consistent right after a block).
+    final blocked = ref.watch(blockedStoreSlugsProvider);
+    final items = blocked.isEmpty ? this.items : this.items.where((p) => !blocked.contains(p.store.slug)).toList();
     if (items.isEmpty) return EdmnEmptyState(icon: Icons.search_off_rounded, title: t.noProductsTitle, message: t.noProductsBody);
     return LayoutBuilder(builder: (context, c) {
       final columns = c.maxWidth >= 600 ? 3 : 2;

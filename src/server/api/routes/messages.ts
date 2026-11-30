@@ -41,6 +41,7 @@ const threadOut = z.object({
   status: z.string(),
   otherParty: z.string(),
   link: z.object({ kind: z.enum(['ORDER', 'SELLER_ORDER', 'DEAL']), id: uuid }),
+  blockTarget: z.object({ type: z.enum(['SELLER', 'USER']), id: uuid }).nullable(),
   canWrite: z.boolean(),
   readOnlyReason: z.string().nullable(),
   messages: z.array(

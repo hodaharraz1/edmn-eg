@@ -42,7 +42,7 @@ export default async function ProfilePage() {
           <SubmitButton variant="outline">حفظ الاختيار</SubmitButton>
         </ActionForm>
       </FormSection>
-      <p className="text-xs leading-6 text-muted">عشان تطلب حذف حسابك وبياناتك، راجع <Link href="/legal/data-deletion" className="font-semibold text-brand-700 underline underline-offset-4">سياسة حذف البيانات</Link> وبعدين افتح تذكرة دعم من نوع «الحساب».</p>
+      <p className="text-xs leading-6 text-muted">عشان تطلب حذف حسابك وبياناتك، راجع <Link href="/legal/data-deletion" className="font-semibold text-brand-700 underline underline-offset-4">سياسة حذف البيانات</Link> وبعدين اطلب الحذف من صفحة <Link href="/account/security" className="font-semibold text-brand-700 underline underline-offset-4">الأمان</Link>.</p>
     </div>
   );
 }

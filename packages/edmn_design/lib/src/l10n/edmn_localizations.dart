@@ -7363,6 +7363,234 @@ abstract class EdmnLocalizations {
   /// In ar, this message translates to:
   /// **'تعذّر تحميل التحقق. اتأكد من الاتصال وحاول تاني.'**
   String get captchaLoadFailed;
+
+  /// No description provided for @safetyMenu.
+  ///
+  /// In ar, this message translates to:
+  /// **'خيارات الأمان'**
+  String get safetyMenu;
+
+  /// No description provided for @reportListing.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإبلاغ عن الإعلان'**
+  String get reportListing;
+
+  /// No description provided for @reportStore.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإبلاغ عن المتجر'**
+  String get reportStore;
+
+  /// No description provided for @reportUser.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإبلاغ عن المستخدم'**
+  String get reportUser;
+
+  /// No description provided for @reportContentBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'البلاغ بيوصل لفريق أضمن للمراجعة. محدش بيتعاقب تلقائيًا.'**
+  String get reportContentBody;
+
+  /// No description provided for @reportReasonLoadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل أسباب البلاغ. حاول تاني.'**
+  String get reportReasonLoadFailed;
+
+  /// No description provided for @blockStore.
+  ///
+  /// In ar, this message translates to:
+  /// **'حظر المتجر'**
+  String get blockStore;
+
+  /// No description provided for @blockUser.
+  ///
+  /// In ar, this message translates to:
+  /// **'حظر المستخدم'**
+  String get blockUser;
+
+  /// No description provided for @blockConfirmBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش هتشوف منتجات الطرف ده ومش هيقدر يبعتلك رسائل. الطلبات والفلوس الجارية ما بتتأثرش.'**
+  String get blockConfirmBody;
+
+  /// No description provided for @blockDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الحظر'**
+  String get blockDone;
+
+  /// No description provided for @unblock.
+  ///
+  /// In ar, this message translates to:
+  /// **'فك الحظر'**
+  String get unblock;
+
+  /// No description provided for @unblockDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم فك الحظر'**
+  String get unblockDone;
+
+  /// No description provided for @blockedListTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحظورون'**
+  String get blockedListTitle;
+
+  /// No description provided for @blockedListEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش حد محظور'**
+  String get blockedListEmpty;
+
+  /// No description provided for @blockedListEmptyBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'لو حظرت متجر أو مستخدم هيظهر هنا وتقدر تفك الحظر في أي وقت.'**
+  String get blockedListEmptyBody;
+
+  /// No description provided for @blockedKindStore.
+  ///
+  /// In ar, this message translates to:
+  /// **'متجر'**
+  String get blockedKindStore;
+
+  /// No description provided for @blockedKindUser.
+  ///
+  /// In ar, this message translates to:
+  /// **'مستخدم'**
+  String get blockedKindUser;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In ar, this message translates to:
+  /// **'سياسة الخصوصية'**
+  String get privacyPolicy;
+
+  /// No description provided for @supportContact.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدعم والتواصل'**
+  String get supportContact;
+
+  /// No description provided for @adminSafetyReports.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلاغات السلامة'**
+  String get adminSafetyReports;
+
+  /// No description provided for @adminSafetyEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش بلاغات في الحالة دي'**
+  String get adminSafetyEmpty;
+
+  /// No description provided for @adminSafetyStatusNew.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد'**
+  String get adminSafetyStatusNew;
+
+  /// No description provided for @adminSafetyStatusReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد المراجعة'**
+  String get adminSafetyStatusReview;
+
+  /// No description provided for @adminSafetyStatusRemoved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت الإزالة'**
+  String get adminSafetyStatusRemoved;
+
+  /// No description provided for @adminSafetyStatusRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرفوض'**
+  String get adminSafetyStatusRejected;
+
+  /// No description provided for @adminSafetyStartReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ المراجعة'**
+  String get adminSafetyStartReview;
+
+  /// No description provided for @adminSafetyRemove.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة'**
+  String get adminSafetyRemove;
+
+  /// No description provided for @adminSafetyReject.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفض البلاغ'**
+  String get adminSafetyReject;
+
+  /// No description provided for @adminSafetyNoteHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب القرار (مطلوب)'**
+  String get adminSafetyNoteHint;
+
+  /// No description provided for @adminSafetyDecided.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تسجيل القرار'**
+  String get adminSafetyDecided;
+
+  /// No description provided for @adminSafetyReviewStarted.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدأت المراجعة'**
+  String get adminSafetyReviewStarted;
+
+  /// No description provided for @adminSafetyReasonSCAM.
+  ///
+  /// In ar, this message translates to:
+  /// **'نصب أو احتيال'**
+  String get adminSafetyReasonSCAM;
+
+  /// No description provided for @adminSafetyReasonPROHIBITED_ITEM.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتج ممنوع بيعه'**
+  String get adminSafetyReasonPROHIBITED_ITEM;
+
+  /// No description provided for @adminSafetyReasonCOUNTERFEIT.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتج مقلّد أو مش أصلي'**
+  String get adminSafetyReasonCOUNTERFEIT;
+
+  /// No description provided for @adminSafetyReasonINAPPROPRIATE.
+  ///
+  /// In ar, this message translates to:
+  /// **'محتوى مش لائق'**
+  String get adminSafetyReasonINAPPROPRIATE;
+
+  /// No description provided for @adminSafetyReasonHARASSMENT.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزعاج أو إساءة'**
+  String get adminSafetyReasonHARASSMENT;
+
+  /// No description provided for @adminSafetyReasonWRONG_INFO.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات أو صور مضللة'**
+  String get adminSafetyReasonWRONG_INFO;
+
+  /// No description provided for @adminSafetyReasonOTHER.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب تاني'**
+  String get adminSafetyReasonOTHER;
 }
 
 class _EdmnLocalizationsDelegate

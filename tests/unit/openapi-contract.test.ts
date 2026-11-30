@@ -123,6 +123,7 @@ describe('mobile API contract (OpenAPI 3.1)', () => {
     // Every state-changing operation is listed here BY ID: a new write route fails this test until it is reviewed
     // and added on purpose. None of them moves money: proof upload only queues a TEST payment for staff review,
     // confirm-receipt only records the buyer's confirmation (release stays Maker/Checker in the admin console).
+    const SAFETY_WRITES = new Set(['createReport', 'addBlock', 'removeBlock', 'adminStartSafetyReview', 'adminDecideSafetyReport']);
     const ALLOWED_WRITES = new Set([
       // auth / account / security (Phase 1)
       ...ALL_API_ROUTES.filter((r) => r.method !== 'GET' && /Auth|Account|Security/.test(r.tags.join(' ')) && !BUYER_WRITES.has(r.id)).map((r) => r.id),
@@ -140,8 +141,17 @@ describe('mobile API contract (OpenAPI 3.1)', () => {
       ...STORE_POSTPURCHASE_WRITES,
       ...NOTIFICATION_WRITES,
       ...ADMIN_SAFE_WRITES,
+      ...SAFETY_WRITES,
     ]);
+    // App Store 1.2 user safety: report and block (customer) and the staff reports queue. None touches money; the queue
+    // decision is a moderation decision (REMOVED / REJECTED) with a written reason, needs `safety.review`, and is audited.
     const writes = ALL_API_ROUTES.filter((r) => r.method !== 'GET');
+    for (const r of writes.filter((w) => SAFETY_WRITES.has(w.id))) {
+      expect(r.idempotency, r.id).toBe('required');
+      expect(r.auth, r.id).toBe(r.api === 'admin' ? 'admin' : 'customer');
+      const body = r.body as { shape?: Record<string, unknown> } | undefined;
+      for (const f of Object.keys(body?.shape ?? {})) expect(f, `${r.id} accepts a client-supplied identity or amount`).not.toMatch(/^(userId|customerId|sellerId|buyerId|ownerId|actorId|reporterId|blockerId)$|amount|refund|release/i);
+    }
     for (const r of writes) expect(ALLOWED_WRITES.has(r.id), `unreviewed write route ${r.id}`).toBe(true);
     for (const r of writes.filter((w) => BUYER_WRITES.has(w.id))) {
       expect(r.api, r.id).toBe('mobile');
@@ -160,7 +170,7 @@ describe('mobile API contract (OpenAPI 3.1)', () => {
       for (const f of Object.keys(body?.shape ?? {})) expect(f, `${r.id} body field`).not.toMatch(/amount|decision|status|refund|release|internal|visibility/i);
     }
     // Admin writes outside that list do not exist on mobile (approvals, payments, refunds, KYC decisions stay on the web).
-    for (const r of writes.filter((w) => w.api === 'admin' && !/Auth|Account|Security/.test(w.tags.join(' ')))) expect(ADMIN_SAFE_WRITES.has(r.id), `unreviewed admin write ${r.id}`).toBe(true);
+    for (const r of writes.filter((w) => w.api === 'admin' && !/Auth|Account|Security/.test(w.tags.join(' ')))) expect(ADMIN_SAFE_WRITES.has(r.id) || SAFETY_WRITES.has(r.id), `unreviewed admin write ${r.id}`).toBe(true);
     for (const r of writes.filter((w) => SELLER_WRITES.has(w.id))) {
       // Seller writes act for the session user's own store only (auth `seller`), never for a client-named store.
       expect(r.auth, r.id).toBe('seller');

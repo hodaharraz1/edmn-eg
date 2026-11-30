@@ -4,6 +4,7 @@
 /// Operation paths of the Customer App API (method + OpenAPI path template).
 abstract final class MobileApiPaths {
   static const acknowledgeCartPrices = (method: 'POST', path: '/api/v1/cart/acknowledge-prices');
+  static const addBlock = (method: 'POST', path: '/api/v1/me/blocks');
   static const addCartItem = (method: 'POST', path: '/api/v1/cart/items');
   static const addDealPhotos = (method: 'POST', path: '/api/v1/deals/{dealId}/photos');
   static const addReceivingAccount = (method: 'POST', path: '/api/v1/wallet/receiving-accounts');
@@ -26,6 +27,7 @@ abstract final class MobileApiPaths {
   static const createAccountPayoutRequest = (method: 'POST', path: '/api/v1/wallet/payout-requests');
   static const createAddress = (method: 'POST', path: '/api/v1/me/addresses');
   static const createDeal = (method: 'POST', path: '/api/v1/deals');
+  static const createReport = (method: 'POST', path: '/api/v1/reports');
   static const createReturn = (method: 'POST', path: '/api/v1/returns');
   static const createSellerPayoutRequest = (method: 'POST', path: '/api/v1/seller/payout-requests');
   static const createSellerProduct = (method: 'POST', path: '/api/v1/seller/products');
@@ -49,6 +51,7 @@ abstract final class MobileApiPaths {
   static const getFile = (method: 'GET', path: '/api/v1/files/{fileId}');
   static const getLegalDocument = (method: 'GET', path: '/api/v1/content/legal/{slug}');
   static const getMe = (method: 'GET', path: '/api/v1/me');
+  static const getMyBlocks = (method: 'GET', path: '/api/v1/me/blocks');
   static const getMyDispute = (method: 'GET', path: '/api/v1/disputes/{disputeId}');
   static const getMyIdentity = (method: 'GET', path: '/api/v1/me/identity');
   static const getMyReturn = (method: 'GET', path: '/api/v1/returns/{returnId}');
@@ -93,6 +96,7 @@ abstract final class MobileApiPaths {
   static const listOrders = (method: 'GET', path: '/api/v1/orders');
   static const listProductReviews = (method: 'GET', path: '/api/v1/catalog/products/{slug}/reviews');
   static const listReceivingAccounts = (method: 'GET', path: '/api/v1/wallet/receiving-accounts');
+  static const listReportReasons = (method: 'GET', path: '/api/v1/content/report-reasons');
   static const listSellerOrders = (method: 'GET', path: '/api/v1/seller/orders');
   static const listSellerPayoutRequests = (method: 'GET', path: '/api/v1/seller/payout-requests');
   static const listSellerProducts = (method: 'GET', path: '/api/v1/seller/products');
@@ -123,6 +127,7 @@ abstract final class MobileApiPaths {
   static const refreshToken = (method: 'POST', path: '/api/v1/auth/token/refresh');
   static const regenerateDealDeliveryCode = (method: 'POST', path: '/api/v1/deals/{dealId}/delivery-code/regenerate');
   static const register = (method: 'POST', path: '/api/v1/auth/register');
+  static const removeBlock = (method: 'DELETE', path: '/api/v1/me/blocks/{targetType}/{targetId}');
   static const removeWishlistItem = (method: 'DELETE', path: '/api/v1/wishlist/{productId}');
   static const reopenSupportTicket = (method: 'POST', path: '/api/v1/support/tickets/{ticketId}/reopen');
   static const replyDispute = (method: 'POST', path: '/api/v1/disputes/{disputeId}/messages');
@@ -176,6 +181,22 @@ abstract final class MobileApiPaths {
   static const updateMe = (method: 'PATCH', path: '/api/v1/me');
   static const uploadSellerApplicationDocument = (method: 'POST', path: '/api/v1/seller/application/documents');
   static const verifyDealDeliveryCode = (method: 'POST', path: '/api/v1/deals/{dealId}/delivery-code/verify');
+}
+
+class AddBlockRequest {
+  const AddBlockRequest({required this.targetType, this.targetId, this.storeSlug});
+
+  factory AddBlockRequest.fromJson(Map<String, dynamic> json) => AddBlockRequest(targetType: json['targetType'] as String, targetId: json['targetId'] == null ? null : json['targetId'] as String, storeSlug: json['storeSlug'] == null ? null : json['storeSlug'] as String);
+
+  /// One of: USER, SELLER (kept as String for forward compatibility).
+  final String targetType;
+
+  final String? targetId;
+
+  /// SELLER only: the store public slug, when the app does not hold the seller id.
+  final String? storeSlug;
+
+  Map<String, dynamic> toJson() => {'targetType': targetType, if (targetId != null) 'targetId': targetId, if (storeSlug != null) 'storeSlug': storeSlug};
 }
 
 class AddCartItemRequest {
@@ -911,6 +932,39 @@ class CreateDealRequest {
   Map<String, dynamic> toJson() => {'title': title, 'description': description, if (productCategory != null) 'productCategory': productCategory, 'condition': condition, if (sourceUrl != null) 'sourceUrl': sourceUrl, 'categoryId': categoryId, 'quantity': quantity};
 }
 
+class CreateReportRequest {
+  const CreateReportRequest({required this.targetType, this.targetId, this.storeSlug, required this.reason, this.note});
+
+  factory CreateReportRequest.fromJson(Map<String, dynamic> json) => CreateReportRequest(targetType: json['targetType'] as String, targetId: json['targetId'] == null ? null : json['targetId'] as String, storeSlug: json['storeSlug'] == null ? null : json['storeSlug'] as String, reason: json['reason'] as String, note: json['note'] == null ? null : json['note'] as String);
+
+  /// One of: PRODUCT, SELLER, USER (kept as String for forward compatibility).
+  final String targetType;
+
+  final String? targetId;
+
+  /// SELLER only: the store public slug, when the app does not hold the seller id.
+  final String? storeSlug;
+
+  /// One of: SCAM, PROHIBITED_ITEM, COUNTERFEIT, INAPPROPRIATE, HARASSMENT, WRONG_INFO, OTHER (kept as String for forward compatibility).
+  final String reason;
+
+  final String? note;
+
+  Map<String, dynamic> toJson() => {'targetType': targetType, if (targetId != null) 'targetId': targetId, if (storeSlug != null) 'storeSlug': storeSlug, 'reason': reason, if (note != null) 'note': note};
+}
+
+class CreateReportResponse {
+  const CreateReportResponse({required this.id, required this.status});
+
+  factory CreateReportResponse.fromJson(Map<String, dynamic> json) => CreateReportResponse(id: json['id'] as String, status: json['status'] as String);
+
+  final String id;
+
+  final String status;
+
+  Map<String, dynamic> toJson() => {'id': id, 'status': status};
+}
+
 class CreateSellerPayoutRequestRequest {
   const CreateSellerPayoutRequestRequest({required this.amountPiastres, required this.clientKey});
 
@@ -1435,9 +1489,9 @@ class GetContentPageResponse {
 }
 
 class GetConversationResponse {
-  const GetConversationResponse({required this.id, required this.context, required this.side, required this.ref, required this.title, required this.status, required this.otherParty, required this.link, required this.canWrite, required this.readOnlyReason, required this.messages});
+  const GetConversationResponse({required this.id, required this.context, required this.side, required this.ref, required this.title, required this.status, required this.otherParty, required this.link, required this.blockTarget, required this.canWrite, required this.readOnlyReason, required this.messages});
 
-  factory GetConversationResponse.fromJson(Map<String, dynamic> json) => GetConversationResponse(id: json['id'] as String, context: json['context'] as String, side: json['side'] as String, ref: json['ref'] as String, title: json['title'] as String, status: json['status'] as String, otherParty: json['otherParty'] as String, link: GetConversationResponseLink.fromJson(json['link'] as Map<String, dynamic>), canWrite: json['canWrite'] as bool, readOnlyReason: json['readOnlyReason'] as String?, messages: (json['messages'] as List).map((e) => GetConversationResponseMessagesItem.fromJson(e as Map<String, dynamic>)).toList());
+  factory GetConversationResponse.fromJson(Map<String, dynamic> json) => GetConversationResponse(id: json['id'] as String, context: json['context'] as String, side: json['side'] as String, ref: json['ref'] as String, title: json['title'] as String, status: json['status'] as String, otherParty: json['otherParty'] as String, link: GetConversationResponseLink.fromJson(json['link'] as Map<String, dynamic>), blockTarget: json['blockTarget'] == null ? null : GetConversationResponseBlockTarget.fromJson(json['blockTarget'] as Map<String, dynamic>), canWrite: json['canWrite'] as bool, readOnlyReason: json['readOnlyReason'] as String?, messages: (json['messages'] as List).map((e) => GetConversationResponseMessagesItem.fromJson(e as Map<String, dynamic>)).toList());
 
   final String id;
 
@@ -1457,13 +1511,28 @@ class GetConversationResponse {
 
   final GetConversationResponseLink link;
 
+  final GetConversationResponseBlockTarget? blockTarget;
+
   final bool canWrite;
 
   final String? readOnlyReason;
 
   final List<GetConversationResponseMessagesItem> messages;
 
-  Map<String, dynamic> toJson() => {'id': id, 'context': context, 'side': side, 'ref': ref, 'title': title, 'status': status, 'otherParty': otherParty, 'link': link.toJson(), 'canWrite': canWrite, 'readOnlyReason': readOnlyReason, 'messages': messages.map((e) => e.toJson()).toList()};
+  Map<String, dynamic> toJson() => {'id': id, 'context': context, 'side': side, 'ref': ref, 'title': title, 'status': status, 'otherParty': otherParty, 'link': link.toJson(), 'blockTarget': blockTarget?.toJson(), 'canWrite': canWrite, 'readOnlyReason': readOnlyReason, 'messages': messages.map((e) => e.toJson()).toList()};
+}
+
+class GetConversationResponseBlockTarget {
+  const GetConversationResponseBlockTarget({required this.type, required this.id});
+
+  factory GetConversationResponseBlockTarget.fromJson(Map<String, dynamic> json) => GetConversationResponseBlockTarget(type: json['type'] as String, id: json['id'] as String);
+
+  /// One of: SELLER, USER (kept as String for forward compatibility).
+  final String type;
+
+  final String id;
+
+  Map<String, dynamic> toJson() => {'type': type, 'id': id};
 }
 
 class GetConversationResponseLink {
@@ -1964,9 +2033,9 @@ class GetSellerStatementResponseTotals {
 }
 
 class GetStoreConversationResponse {
-  const GetStoreConversationResponse({required this.id, required this.context, required this.side, required this.ref, required this.title, required this.status, required this.otherParty, required this.link, required this.canWrite, required this.readOnlyReason, required this.messages});
+  const GetStoreConversationResponse({required this.id, required this.context, required this.side, required this.ref, required this.title, required this.status, required this.otherParty, required this.link, required this.blockTarget, required this.canWrite, required this.readOnlyReason, required this.messages});
 
-  factory GetStoreConversationResponse.fromJson(Map<String, dynamic> json) => GetStoreConversationResponse(id: json['id'] as String, context: json['context'] as String, side: json['side'] as String, ref: json['ref'] as String, title: json['title'] as String, status: json['status'] as String, otherParty: json['otherParty'] as String, link: GetStoreConversationResponseLink.fromJson(json['link'] as Map<String, dynamic>), canWrite: json['canWrite'] as bool, readOnlyReason: json['readOnlyReason'] as String?, messages: (json['messages'] as List).map((e) => GetStoreConversationResponseMessagesItem.fromJson(e as Map<String, dynamic>)).toList());
+  factory GetStoreConversationResponse.fromJson(Map<String, dynamic> json) => GetStoreConversationResponse(id: json['id'] as String, context: json['context'] as String, side: json['side'] as String, ref: json['ref'] as String, title: json['title'] as String, status: json['status'] as String, otherParty: json['otherParty'] as String, link: GetStoreConversationResponseLink.fromJson(json['link'] as Map<String, dynamic>), blockTarget: json['blockTarget'] == null ? null : GetStoreConversationResponseBlockTarget.fromJson(json['blockTarget'] as Map<String, dynamic>), canWrite: json['canWrite'] as bool, readOnlyReason: json['readOnlyReason'] as String?, messages: (json['messages'] as List).map((e) => GetStoreConversationResponseMessagesItem.fromJson(e as Map<String, dynamic>)).toList());
 
   final String id;
 
@@ -1986,13 +2055,28 @@ class GetStoreConversationResponse {
 
   final GetStoreConversationResponseLink link;
 
+  final GetStoreConversationResponseBlockTarget? blockTarget;
+
   final bool canWrite;
 
   final String? readOnlyReason;
 
   final List<GetStoreConversationResponseMessagesItem> messages;
 
-  Map<String, dynamic> toJson() => {'id': id, 'context': context, 'side': side, 'ref': ref, 'title': title, 'status': status, 'otherParty': otherParty, 'link': link.toJson(), 'canWrite': canWrite, 'readOnlyReason': readOnlyReason, 'messages': messages.map((e) => e.toJson()).toList()};
+  Map<String, dynamic> toJson() => {'id': id, 'context': context, 'side': side, 'ref': ref, 'title': title, 'status': status, 'otherParty': otherParty, 'link': link.toJson(), 'blockTarget': blockTarget?.toJson(), 'canWrite': canWrite, 'readOnlyReason': readOnlyReason, 'messages': messages.map((e) => e.toJson()).toList()};
+}
+
+class GetStoreConversationResponseBlockTarget {
+  const GetStoreConversationResponseBlockTarget({required this.type, required this.id});
+
+  factory GetStoreConversationResponseBlockTarget.fromJson(Map<String, dynamic> json) => GetStoreConversationResponseBlockTarget(type: json['type'] as String, id: json['id'] as String);
+
+  /// One of: SELLER, USER (kept as String for forward compatibility).
+  final String type;
+
+  final String id;
+
+  Map<String, dynamic> toJson() => {'type': type, 'id': id};
 }
 
 class GetStoreConversationResponseLink {
@@ -2739,6 +2823,29 @@ class ListReceivingAccountsResponseItemsItem {
   Map<String, dynamic> toJson() => {'id': id, 'type': type, 'label': label, 'holderName': holderName, 'status': status, 'reviewNote': reviewNote, 'createdAt': createdAt};
 }
 
+class ListReportReasonsResponse {
+  const ListReportReasonsResponse({required this.items});
+
+  factory ListReportReasonsResponse.fromJson(Map<String, dynamic> json) => ListReportReasonsResponse(items: (json['items'] as List).map((e) => ListReportReasonsResponseItemsItem.fromJson(e as Map<String, dynamic>)).toList());
+
+  final List<ListReportReasonsResponseItemsItem> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
+}
+
+class ListReportReasonsResponseItemsItem {
+  const ListReportReasonsResponseItemsItem({required this.code, required this.label});
+
+  factory ListReportReasonsResponseItemsItem.fromJson(Map<String, dynamic> json) => ListReportReasonsResponseItemsItem(code: json['code'] as String, label: json['label'] as String);
+
+  /// One of: SCAM, PROHIBITED_ITEM, COUNTERFEIT, INAPPROPRIATE, HARASSMENT, WRONG_INFO, OTHER (kept as String for forward compatibility).
+  final String code;
+
+  final String label;
+
+  Map<String, dynamic> toJson() => {'code': code, 'label': label};
+}
+
 class ListSellerOrdersResponse {
   const ListSellerOrdersResponse({required this.page, required this.pageSize, required this.items});
 
@@ -3199,6 +3306,42 @@ class MarkStoreConversationSeenResponse {
   final int unread;
 
   Map<String, dynamic> toJson() => {'unread': unread};
+}
+
+class MyBlocks {
+  const MyBlocks({required this.items, required this.sellerIds, required this.userIds});
+
+  factory MyBlocks.fromJson(Map<String, dynamic> json) => MyBlocks(items: (json['items'] as List).map((e) => MyBlocksItemsItem.fromJson(e as Map<String, dynamic>)).toList(), sellerIds: (json['sellerIds'] as List).map((e) => e as String).toList(), userIds: (json['userIds'] as List).map((e) => e as String).toList());
+
+  final List<MyBlocksItemsItem> items;
+
+  /// Blocked stores (seller ids), to hide their listings.
+  final List<String> sellerIds;
+
+  final List<String> userIds;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList(), 'sellerIds': sellerIds.map((e) => e).toList(), 'userIds': userIds.map((e) => e).toList()};
+}
+
+class MyBlocksItemsItem {
+  const MyBlocksItemsItem({required this.id, required this.type, required this.targetId, required this.name, required this.storeSlug, required this.createdAt});
+
+  factory MyBlocksItemsItem.fromJson(Map<String, dynamic> json) => MyBlocksItemsItem(id: json['id'] as String, type: json['type'] as String, targetId: json['targetId'] as String, name: json['name'] as String, storeSlug: json['storeSlug'] as String?, createdAt: json['createdAt'] as String);
+
+  final String id;
+
+  /// One of: USER, SELLER (kept as String for forward compatibility).
+  final String type;
+
+  final String targetId;
+
+  final String name;
+
+  final String? storeSlug;
+
+  final String createdAt;
+
+  Map<String, dynamic> toJson() => {'id': id, 'type': type, 'targetId': targetId, 'name': name, 'storeSlug': storeSlug, 'createdAt': createdAt};
 }
 
 class MyPushTokenStatusResponse {

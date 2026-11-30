@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../../common/file_pick.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
+import '../safety/safety_screens.dart';
 
 /// Buyer ↔ store and deal-party conversations (C01–C08). Every conversation belongs to one paid order or one deal; the
 /// app can open it only from there. Messages are evidence: «استلمت» or a new price in a message changes nothing — only
@@ -247,6 +248,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Wi
     final c = conv.value;
     return EdmnAppScaffold(
       title: c?.otherParty ?? t.messages,
+      actions: [
+        if (c?.blockTarget != null)
+          SafetyMenuButton(
+            target: SafetyTarget(
+              kind: c!.blockTarget!.type == 'SELLER' ? SafetyKind.store : SafetyKind.user,
+              targetId: c.blockTarget!.id,
+              blockType: c.blockTarget!.type,
+              blockId: c.blockTarget!.id,
+            ),
+          ),
+      ],
       body: AsyncView(
         value: conv,
         onRetry: () => ref.invalidate(conversationProvider(_args)),

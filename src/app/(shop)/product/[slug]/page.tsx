@@ -1,3 +1,6 @@
+import { SafetyMenu } from '@/app/_components/safety-menu';
+import { viewerBlocksSeller } from '@/server/modules/safety/service';
+import { getWebSession } from '@/server/web/session';
 import type { Metadata } from 'next';
 import { listingReturnPolicy } from '@/server/modules/catalog/return-policy';
 import { ReturnPolicyView } from '@/app/_components/return-policy-view';
@@ -45,6 +48,8 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
   // listings (later archived/suspended) keep an "unavailable" page so past buyers' links still resolve.
   if (!d || (!d.visible && !d.product.publishedAt)) notFound();
   const p = d.product;
+  // A store the signed-in viewer blocked is not shown to them any more (App Store 1.2).
+  if (await viewerBlocksSeller((await getWebSession())?.user.id, p.sellerId)) notFound();
   const variantId = typeof sp.v === 'string' ? sp.v : undefined;
   const v = d.variants.find((x) => x.id === variantId) ?? d.variants.find((x) => x.stockOnHand - x.reserved > 0) ?? d.variants[0];
   const available = v ? v.stockOnHand - v.reserved : 0;
@@ -108,6 +113,9 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
             <Gallery alt={p.titleAr} images={d.images.map((i) => ({ src: mediaUrl(i.key, 'md')!, full: mediaUrl(i.key)!, actual: i.isActualItem }))} />
             <div className="absolute top-3 end-3">
               <WishlistButton productId={p.id} active={wished.has(p.id)} back={`/product/${p.slug}`} />
+            </div>
+            <div className="mt-3 space-y-1">
+              <SafetyMenu report={{ type: 'PRODUCT', id: p.id, label: 'الإعلان ده' }} block={{ type: 'SELLER', id: p.sellerId, label: 'المتجر' }} back={`/product/${p.slug}`} />
             </div>
           </div>
         </div>

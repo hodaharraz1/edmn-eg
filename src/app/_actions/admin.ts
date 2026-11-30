@@ -1,5 +1,6 @@
 'use server';
 
+import { decideReport, startReview as startSafetyReview } from '@/server/modules/safety/service';
 import { redirect } from 'next/navigation';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { CATEGORY_NAV_TAG } from '@/server/web/context';
@@ -503,4 +504,12 @@ export async function requeueDeadLetterAction(_p: ActionState, fd: FormData) {
     await requeueDeadLetter(a, str(fd, 'id'), str(fd, 'reason'));
     return done('اترجعت للطابور');
   }, ['/admin/ops', '/admin/notifications']);
+}
+
+/* Safety: reports on listings, stores and users (safety.review; every step is audited in the service) */
+export async function startSafetyReviewAction(_p: ActionState, fd: FormData) {
+  return adminRun(fd, async (a) => { await startSafetyReview(a, str(fd, 'reportId')); return done('تم أخذ البلاغ للمراجعة'); }, ['/admin/safety']);
+}
+export async function decideSafetyReportAction(_p: ActionState, fd: FormData) {
+  return adminRun(fd, async (a) => { await decideReport(a, str(fd, 'reportId'), str(fd, 'decision') === 'REMOVED' ? 'REMOVED' : 'REJECTED', str(fd, 'note')); return done('تم تسجيل القرار'); }, ['/admin/safety', '/admin/moderation']);
 }

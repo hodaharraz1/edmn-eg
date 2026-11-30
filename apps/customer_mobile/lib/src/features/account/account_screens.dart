@@ -35,6 +35,7 @@ class AccountScreen extends ConsumerWidget {
                 languageRow(),
                 EdmnMenuItem(icon: Icons.info_outline_rounded, title: t.aboutEdmn, onTap: () => context.push('/pages/about')),
                 EdmnMenuItem(icon: Icons.gavel_rounded, title: t.legal, onTap: () => context.push('/legal/terms')),
+                EdmnMenuItem(key: const Key('menu-privacy-signed-out'), icon: Icons.privacy_tip_outlined, title: t.privacyPolicy, onTap: () => context.push('/legal/privacy')),
               ]),
             ])
           : AsyncView(
@@ -77,7 +78,10 @@ class AccountScreen extends ConsumerWidget {
                   languageRow(),
                   EdmnMenuItem(key: const Key('menu-identity'), icon: Icons.badge_outlined, title: t.identityTitle, onTap: () => context.push('/account/identity')),
                   EdmnMenuItem(key: const Key('menu-security'), icon: Icons.lock_outline_rounded, title: t.security, onTap: () => context.push('/account/security')),
+                  EdmnMenuItem(key: const Key('menu-blocked'), icon: Icons.block_rounded, title: t.blockedListTitle, onTap: () => context.push('/account/blocked')),
                   EdmnMenuItem(icon: Icons.gavel_rounded, title: t.legal, onTap: () => context.push('/legal/terms')),
+                  EdmnMenuItem(key: const Key('menu-privacy'), icon: Icons.privacy_tip_outlined, title: t.privacyPolicy, onTap: () => context.push('/legal/privacy')),
+                  EdmnMenuItem(key: const Key('menu-support'), icon: Icons.support_agent_rounded, title: t.supportContact, onTap: () => context.push('/support')),
                   EdmnMenuItem(key: const Key('menu-account-deletion'), icon: Icons.delete_forever_outlined, title: t.accountDeletion, destructive: true, onTap: () => context.push('/account/deletion')),
                   EdmnMenuItem(
                     key: const Key('menu-sign-out'),

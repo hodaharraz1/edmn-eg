@@ -73,6 +73,8 @@ export const PERMISSIONS = {
   // Buyer ↔ seller conversations (private customer communication — every staff view is audited)
   'messages.view': 'عرض محادثات المشترين والبائعين',
   'messages.moderate': 'إدارة البلاغات وإخفاء الرسائل',
+  /** App Store 1.2: review reports on listings, stores and users (separate from messages.moderate). */
+  'safety.review': 'مراجعة بلاغات الإعلانات والمتاجر والمستخدمين',
   'cms.manage': 'إدارة المحتوى',
   'legal.manage': 'إدارة النصوص القانونية',
   'notifications.manage': 'إدارة قوالب الإشعارات',
@@ -104,7 +106,7 @@ export const DEFAULT_ROLES: Record<string, { nameAr: string; nameEn: string; per
       'sellers.suspend', 'products.view', 'products.moderate', 'orders.view', 'orders.manage', 'shipping.view',
       'delivery.verify', 'payments.view', 'returns.manage', 'disputes.manage', 'deals.view',
       'deals.manage', 'reviews.moderate', 'support.manage', 'cms.manage', 'audit.view', 'finance.view',
-      'withdrawals.view', 'messages.view', 'messages.moderate', 'identity.view', 'support.escalate', 'support.qa',
+      'withdrawals.view', 'messages.view', 'messages.moderate', 'safety.review', 'identity.view', 'support.escalate', 'support.qa',
     ],
   },
   SELLER_REVIEWER: {
@@ -154,7 +156,7 @@ export const DEFAULT_ROLES: Record<string, { nameAr: string; nameEn: string; per
   CUSTOMER_SUPPORT: {
     nameAr: 'خدمة العملاء',
     nameEn: 'Customer support',
-    permissions: ['dashboard.view', 'support.manage', 'customers.view', 'orders.view', 'sellers.view', 'deals.view', 'reviews.moderate', 'messages.view', 'messages.moderate', 'support.escalate', 'identity.view'],
+    permissions: ['dashboard.view', 'support.manage', 'customers.view', 'orders.view', 'sellers.view', 'deals.view', 'reviews.moderate', 'messages.view', 'messages.moderate', 'safety.review', 'support.escalate', 'identity.view'],
   },
 };
 
@@ -170,6 +172,8 @@ export const ADDITIVE_ROLE_GRANTS: { id: string; role: string; permissions: Perm
   { id: 'b15-finance-operator', role: 'FINANCE_OPERATOR', permissions: ['destinations.view_full', 'finance.movement.request', 'deals.view'] },
   { id: 'b15-support', role: 'CUSTOMER_SUPPORT', permissions: ['support.escalate', 'identity.view'] },
   { id: 'b15-dispute-officer', role: 'DISPUTE_OFFICER', permissions: ['support.escalate'] },
+  { id: 'safety-ops', role: 'OPERATIONS_MANAGER', permissions: ['safety.review'] },
+  { id: 'safety-support', role: 'CUSTOMER_SUPPORT', permissions: ['safety.review'] },
 ];
 
 /** Seller-staff permissions inside the Seller Center (scoped to their own seller account). */
