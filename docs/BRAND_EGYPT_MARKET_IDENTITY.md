@@ -75,6 +75,8 @@ Any new photo or illustration must be added here with a one-line justification c
 | `public/brand/home/hero-visual-m-785.avif` | Same, 785px (high-DPI phones) | Same artwork, cropped and resized only |
 | `public/brand/home/hero-visual-m-785.webp` | Same, WebP fallback | Same artwork, cropped and resized only |
 
+Customer-app category photos (PKG-CATEGORIES-01, 2026-11-30): twelve 640×640 JPEGs bundled at `apps/customer_mobile/assets/categories/*.jpg` (mobile asset bundle, not `public/`, so outside the §4 raster guardrail). All CC0 1.0 / Public Domain Mark 1.0, product and object photography only — no people, no Gulf imagery. Full per-image source and licence trail: `docs/CATEGORY_IMAGES.md`.
+
 ## 6. Audit status (2026-10-15)
 - No human imagery anywhere in the product, except the owner-approved Egyptian seller in the homepage seller banner (2026-10-16, listed in §5). Product placeholders are generated abstract icons (`src/server/db/seed/demo-images.ts`).
 - All prices use `formatEGP` (EGP, `ج.م`).

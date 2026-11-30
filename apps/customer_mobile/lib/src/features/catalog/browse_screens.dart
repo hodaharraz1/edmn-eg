@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../common/category_images.dart';
 import '../../common/ui.dart';
 import '../cart/cart_providers.dart';
 import 'catalog_home_screen.dart';
@@ -62,6 +63,8 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                   key: Key('category-${shown[i].slug}'),
                   label: en ? shown[i].nameEn : shown[i].nameAr,
                   icon: categoryIcon(shown[i].icon),
+                  // Real photo when one is bundled for this slug (PKG-CATEGORIES-01); icon tile otherwise.
+                  image: categoryImage(shown[i].slug),
                   onTap: () => context.push('/categories/${shown[i].id}', extra: shown[i]),
                 ),
               );
