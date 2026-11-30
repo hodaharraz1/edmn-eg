@@ -6,7 +6,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../providers.dart';
 
-/// Board "البداية" background: brand gradient with soft light arcs (no imagery).
+/// Board "البداية" background: the plain brand gradient, no decoration (owner decision
+/// 2026-11-30, iMessage: remove the circle shapes, keep it simple).
 class _BrandBackground extends StatelessWidget {
   const _BrandBackground({required this.child});
   final Widget child;
@@ -16,23 +17,8 @@ class _BrandBackground extends StatelessWidget {
         value: SystemUiOverlayStyle.light,
         child: DecoratedBox(
           decoration: const BoxDecoration(gradient: EdmnColors.headerGradient),
-          child: Stack(children: [
-            PositionedDirectional(top: -120, end: -140, child: _Arc(size: 320)),
-            PositionedDirectional(bottom: -160, start: -160, child: _Arc(size: 360)),
-            Positioned.fill(child: child),
-          ]),
+          child: child,
         ),
-      );
-}
-
-class _Arc extends StatelessWidget {
-  const _Arc({required this.size});
-  final double size;
-  @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: EdmnColors.accent.withValues(alpha: 0.08), width: 36)),
       );
 }
 
