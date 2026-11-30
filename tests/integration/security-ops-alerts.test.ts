@@ -15,6 +15,8 @@ import { runAlertSweep } from '@/server/modules/alerts/engine';
 import { ALERT_RULES } from '@/server/modules/alerts/rules';
 import { ADMIN_BURST_MIN_ACTIONS, LOGIN_SPIKE_MIN_ATTEMPTS, spikeEntityId } from '@/server/modules/alerts/security-rules';
 import { makeAdmin, makeUser } from '../helpers/factory';
+import { hit } from '@/server/auth/rate-limit';
+import { MemoryLimitStore, setLimitStore } from '@/server/api/limit-store';
 
 /**
  * PKG-SEC-OPS-01 — security/ops alert rules against a real seeded database.
@@ -110,22 +112,28 @@ describe('SEC_JOB_STALE — a job past its expected run with no live lease alert
 
 describe('SEC_LOGIN_FAILURE_SPIKE — rate-limit hammering alerts without leaking the source', () => {
   it('alerts with a fingerprinted source only', async () => {
-    const s = await staff();
-    const key = 'login-id:pkgsecops-+201000000000';
-    await db.insert(rateLimits).values({ key, windowStart: new Date(), count: LOGIN_SPIKE_MIN_ATTEMPTS + 5 });
-    await runAlertSweep({ only: ['SEC_LOGIN_FAILURE_SPIKE'] });
-    const mine = await alertsTo(s.userId);
-    expect(mine).toHaveLength(1);
-    const body = `${mine[0].title} ${mine[0].body}`;
-    expect(body).not.toContain('+201000000000'); // phone never leaves the database
-    expect(body).not.toContain(key);
-    const [st] = await statesOf('SEC_LOGIN_FAILURE_SPIKE');
-    expect(st.entityId).toBe(spikeEntityId('login', key));
-    // below threshold → no candidate
-    await db.delete(rateLimits).where(eq(rateLimits.key, key));
-    await db.insert(rateLimits).values({ key, windowStart: new Date(), count: LOGIN_SPIKE_MIN_ATTEMPTS - 1 });
-    await runAlertSweep({ only: ['SEC_LOGIN_FAILURE_SPIKE'] });
-    expect((await statesOf('SEC_LOGIN_FAILURE_SPIKE'))[0].stage).toBe('RESOLVED');
+    // PKG-FOLLOWUP-02: the rule reads the live limiter store (Redis or process memory), the same one hit() writes.
+    setLimitStore(new MemoryLimitStore());
+    try {
+      const s = await staff();
+      const key = 'login-id:pkgsecops-+201000000000';
+      for (let i = 0; i < LOGIN_SPIKE_MIN_ATTEMPTS + 5; i++) await hit(key, 10_000, 3600);
+      await runAlertSweep({ only: ['SEC_LOGIN_FAILURE_SPIKE'] });
+      const mine = await alertsTo(s.userId);
+      expect(mine).toHaveLength(1);
+      const body = `${mine[0].title} ${mine[0].body}`;
+      expect(body).not.toContain('+201000000000'); // phone never leaves the server
+      expect(body).not.toContain(key);
+      const [st] = await statesOf('SEC_LOGIN_FAILURE_SPIKE');
+      expect(st.entityId).toBe(spikeEntityId('login', key));
+      // below threshold → no candidate
+      setLimitStore(new MemoryLimitStore());
+      for (let i = 0; i < LOGIN_SPIKE_MIN_ATTEMPTS - 1; i++) await hit(key, 10_000, 3600);
+      await runAlertSweep({ only: ['SEC_LOGIN_FAILURE_SPIKE'] });
+      expect((await statesOf('SEC_LOGIN_FAILURE_SPIKE'))[0].stage).toBe('RESOLVED');
+    } finally {
+      setLimitStore(null);
+    }
   });
 });
 
