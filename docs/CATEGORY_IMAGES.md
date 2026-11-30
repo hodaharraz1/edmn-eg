@@ -109,3 +109,90 @@ verification method as above; licences re-verified against the source sites on
 | storage-devices | storage-devices.jpg | USB stick png sticker, transparent | https://www.rawpixel.com/image/7267945/png-sticker-public-domain | CC0 1.0 (rawpixel public-domain collection) |
 | swimming | swimming.jpg | Swimming Pool | https://stocksnap.io/photo/swimming-pool-HQ87QXHCZ6 | CC0 1.0 (StockSnap site-wide) |
 | tools-diy | tools-diy.jpg | Screwdriver tool png sticker illustration | https://www.rawpixel.com/image/6290270/png-sticker-public-domain | CC0 1.0 (rawpixel public-domain collection) |
+
+
+PKG-CATEGORIES-03 (owner request 2026-11-30, iMessage): 72 further photos —
+the 20 subcategories that still had the icon tile after PKG-CATEGORIES-02
+plus the remaining subcategories that never had photos. Two categories have
+no verified photo and keep the icon tile (named in the package meta):
+skincare, kids-fashion. Bundled at
+`apps/customer_mobile/assets/categories/<slug>.jpg` (480×360 JPEG, ≤30 KB).
+The web category UI renders photos for top-level categories only, so no new
+files under `public/` were needed. Same licence policy and verification
+method as above; licences re-verified against the source sites on
+2026-11-30.
+
+| Slug | File | Subject | Source page | Licence |
+|---|---|---|---|---|
+| arabic-books | arabic-books.jpg | Illuminated Manuscript Koran, The right side of a double-page illumination, W... | https://www.flickr.com/photos/39699193@N03/5257991902 | CC0 1.0 (shown on the photo page) |
+| baby-bath-care | baby-bath-care.jpg | Bathtub png sticker, transparent background | https://www.rawpixel.com/image/6772818/png-sticker-public-domain | CC0 1.0 (rawpixel public-domain collection) |
+| baby-feeding | baby-feeding.jpg | Pumped breastmilk and baby bottle | https://www.flickr.com/photos/184594136@N08/51330190831 | CC0 1.0 (shown on the photo page) |
+| baby-nursery | baby-nursery.jpg | Room Curtain | https://stocksnap.io/photo/room-curtain-AME7OP0H65 | CC0 1.0 (StockSnap site-wide) |
+| beverages | beverages.jpg | Moroccan mint tea | https://wordpress.org/photos/photo/7316225090/ | CC0 1.0 (WordPress Photo Directory photo page) |
+| birds-fish | birds-fish.jpg | Clown fish | https://www.flickr.com/photos/36943025@N07/6318096318 | CC0 1.0 (shown on the photo page) |
+| board-games-puzzles | board-games-puzzles.jpg | Free chess board pieces photo | https://www.rawpixel.com/image/5907429/photo-image-public-domain-free-game | CC0 1.0 (rawpixel public-domain collection) |
+| breakfast-dairy | breakfast-dairy.jpg | Feta cheese | https://www.rawpixel.com/image/6037696/feta-cheese-free-public-domain-cc0-photo | CC0 1.0 (rawpixel public-domain collection) |
+| cameras | cameras.jpg | This is how it started. | https://www.flickr.com/photos/66023318@N06/23706398035 | Public Domain Mark 1.0 (shown on the photo page) |
+| camping | camping.jpg | Night Tent | https://stocksnap.io/photo/night-tent-LW0NKVDQYB | CC0 1.0 (StockSnap site-wide) |
+| canned-sauces | canned-sauces.jpg | Dehydrated fruits and vegetables in labeled mason jars | https://www.flickr.com/photos/93936679@N05/36894110692 | CC0 1.0 (shown on the photo page) |
+| car-accessories | car-accessories.jpg | Car Seat Covers Full Set Protection | https://www.flickr.com/photos/46816514@N06/40258591321 | Public Domain Mark 1.0 (shown on the photo page) |
+| car-care | car-care.jpg | Washed Ashore - Art to Save the Sea Norfolk Botanical Garden | https://www.flickr.com/photos/83985532@N06/51875530733 | Public Domain Mark 1.0 (shown on the photo page) |
+| car-electronics | car-electronics.jpg | Car Dashboard | https://stocksnap.io/photo/car-dashboard-8D1LTELH6N | CC0 1.0 (StockSnap site-wide) |
+| cat-supplies | cat-supplies.jpg | Black cat licking lips, toy mouse, and vaccuum cleaner | https://www.flickr.com/photos/29507259@N02/5523676575 | CC0 1.0 (shown on the photo page) |
+| computers | computers.jpg | Free AirPods laptop wooden desk | https://www.rawpixel.com/image/5915990/photo-image-background-public-domain-wooden | CC0 1.0 (rawpixel public-domain collection) |
+| cycling | cycling.jpg | Rear Wheel of a Red Racing Bike | https://www.flickr.com/photos/136375272@N05/21574211430 | CC0 1.0 (shown on the photo page) |
+| detergents-paper | detergents-paper.jpg | A small yellow flower with green leaves in a glass container is placed next t... | https://wordpress.org/photos/photo/46767c577b/ | CC0 1.0 (WordPress Photo Directory photo page) |
+| diapers | diapers.jpg |  | https://www.rawpixel.com/image/5958360/free-public-domain-cc0-photo | CC0 1.0 (rawpixel public-domain collection) |
+| dog-supplies | dog-supplies.jpg | CAM05803 | https://www.flickr.com/photos/124957377@N03/15788880628 | CC0 1.0 (shown on the photo page) |
+| dolls | dolls.jpg | Cute teddy bear toy background | https://www.rawpixel.com/image/6017419/photo-image-background-cute-public-domain | CC0 1.0 (rawpixel public-domain collection) |
+| educational-books | educational-books.jpg | Apple Textbooks | https://stocksnap.io/photo/apple-textbooks-NAOWFGI5EF | CC0 1.0 (StockSnap site-wide) |
+| educational-toys | educational-toys.jpg | 1981-066 | https://www.flickr.com/photos/94006243@N08/15406570380 | CC0 1.0 (shown on the photo page) |
+| egyptian-handmade | egyptian-handmade.jpg | Copperware | https://www.flickr.com/photos/8212496@N06/35093429971 | CC0 1.0 (shown on the photo page) |
+| electrical-supplies | electrical-supplies.jpg |  | https://www.rawpixel.com/image/6066840/free-public-domain-cc0-photo | CC0 1.0 (rawpixel public-domain collection) |
+| electronics-accessories | electronics-accessories.jpg | 2009/365/246 The $29 Apple Plug | https://www.flickr.com/photos/37996646802@N01/3885641487 | CC0 1.0 (shown on the photo page) |
+| english-books | english-books.jpg | Stack of book | https://www.rawpixel.com/image/8734275/stack-book | CC0 1.0 (rawpixel public-domain collection) |
+| eyewear | eyewear.jpg | Eyeglasses Book | https://stocksnap.io/photo/eyeglasses-book-OU5DSWRBTQ | CC0 1.0 (StockSnap site-wide) |
+| first-aid | first-aid.jpg | Every Dumpster Fire Needs a First Aid Kit | https://www.flickr.com/photos/37996646802@N01/44677686585 | CC0 1.0 (shown on the photo page) |
+| fitness-equipment | fitness-equipment.jpg | Yet another kettlebell - welcome babe #kettlebell #workout #homegym #weights ... | https://www.flickr.com/photos/92854661@N07/24263074682 | Public Domain Mark 1.0 (shown on the photo page) |
+| furniture | furniture.jpg | Free wooden chairs table image | https://www.rawpixel.com/image/5911562/image-public-domain-wooden-room | CC0 1.0 (rawpixel public-domain collection) |
+| game-consoles | game-consoles.jpg | Game Controllers | https://www.flickr.com/photos/49243838@N00/11241518385 | CC0 1.0 (shown on the photo page) |
+| haircare | haircare.jpg | Hairbrush (HDR) | https://www.flickr.com/photos/46244586@N02/4249363707 | CC0 1.0 (shown on the photo page) |
+| home-decor | home-decor.jpg | Flower Arrangement | https://stocksnap.io/photo/flower-arrangement-XA8WQKJEV9 | CC0 1.0 (StockSnap site-wide) |
+| home-entertainment | home-entertainment.jpg | empty home cinema room | https://www.flickr.com/photos/96511847@N04/9203947724 | Public Domain Mark 1.0 (shown on the photo page) |
+| innerwear-sleepwear | innerwear-sleepwear.jpg | Nightgown | https://www.metmuseum.org/art/collection/search/109273 | CC0 1.0 (Met Open Access) |
+| kids-books | kids-books.jpg | Feeling Shelfish | https://www.flickr.com/photos/23408922@N07/45515063892 | Public Domain Mark 1.0 (shown on the photo page) |
+| kitchen | kitchen.jpg | Saucepan (c. 1740) Joseph Richardson | https://www.rawpixel.com/image/9795010/saucepan-c-1740-joseph-richardson | CC0 1.0 (rawpixel public-domain collection) |
+| large-appliances | large-appliances.jpg | Old American washing machine at Crystal Brook Heritage Centre | https://www.flickr.com/photos/59809888@N06/6264989759 | CC0 1.0 (shown on the photo page) |
+| maternity | maternity.jpg | Brown knit dress with blue collar | https://nmaahc.si.edu/object/nmaahc_2007.3.697 | Public domain, no known copyright restrictions (Smithsonian object page) |
+| medical-devices | medical-devices.jpg | Blood Pressure Monitors | https://www.flickr.com/photos/184594136@N08/50666371546 | CC0 1.0 (shown on the photo page) |
+| men | men.jpg | Shirt for a man | https://hdl.handle.net/20.500.11840/804031 | CC0 1.0 (shown on the source page) |
+| mobile-accessories | mobile-accessories.jpg | A collection of coiled green Jetpack USB-C cables, intended as giveaways for ... | https://wordpress.org/photos/photo/479687d08d/ | CC0 1.0 (WordPress Photo Directory photo page) |
+| mobile-phones | mobile-phones.jpg | Workspace Office | https://stocksnap.io/photo/workspace-office-PJN9GAS0FE | CC0 1.0 (StockSnap site-wide) |
+| mobility-aids | mobility-aids.jpg | Cane for Kappa Alpha Psi Fraternity | https://nmaahc.si.edu/object/nmaahc_2014.127.3 | Public domain, no known copyright restrictions (Smithsonian object page) |
+| motorcycles | motorcycles.jpg | A full-face motorcycle helmet with an aerodynamic shell, displayed on a glass... | https://wordpress.org/photos/photo/1706abfb2f/ | CC0 1.0 (WordPress Photo Directory photo page) |
+| outdoor-toys | outdoor-toys.jpg | The Red Bicycle. | https://www.flickr.com/photos/88123769@N02/15655615295 | CC0 1.0 (shown on the photo page) |
+| party-occasions | party-occasions.jpg | Wall Inside | https://stocksnap.io/photo/wall-inside-D7XN8BXAH7 | CC0 1.0 (StockSnap site-wide) |
+| perfumes | perfumes.jpg |  | https://www.rawpixel.com/image/5964836/free-public-domain-cc0-photo | CC0 1.0 (rawpixel public-domain collection) |
+| pet-food | pet-food.jpg | We Both Like Kibbles | https://www.flickr.com/photos/37996646802@N01/52831289399 | CC0 1.0 (shown on the photo page) |
+| rc-toys | rc-toys.jpg | Golden trophy toy racing cars | https://www.rawpixel.com/image/11176036/image-background-golden-public-domain | CC0 1.0 (rawpixel public-domain collection) |
+| rice-pasta-legumes | rice-pasta-legumes.jpg | Free chickpea bowl table image | https://www.rawpixel.com/image/5928374/photo-image-public-domain-food-free | CC0 1.0 (rawpixel public-domain collection) |
+| safety-security | safety-security.jpg | A hallway with glossy gray tiled walls, a white ceiling with a smoke detector... | https://wordpress.org/photos/photo/7676960c53/ | CC0 1.0 (WordPress Photo Directory photo page) |
+| shoes | shoes.jpg | Sneakers Shoes | https://stocksnap.io/photo/sneakers-shoes-U20YIXFQBC | CC0 1.0 (StockSnap site-wide) |
+| small-appliances | small-appliances.jpg | Kitchen hand mixer png sticker | https://www.rawpixel.com/image/6324810/png-sticker-public-domain | CC0 1.0 (rawpixel public-domain collection) |
+| smart-home | smart-home.jpg | iBrightstar Newest 9-30V Super Bright Low Power 3156 3157 3057 4157 LED Bulbs... | https://www.flickr.com/photos/185514373@N06/49060734997 | CC0 1.0 (shown on the photo page) |
+| smart-wearables | smart-wearables.jpg | Montblanc Summit Smartwatch Bi-color Steel | https://www.flickr.com/photos/150219019@N03/33871876285 | Public Domain Mark 1.0 (shown on the photo page) |
+| software | software.jpg | Free Wired! | https://www.flickr.com/photos/37996646802@N01/2913651045 | CC0 1.0 (shown on the photo page) |
+| spare-parts | spare-parts.jpg | Photograph - Crankless Engines (Australia) Pty Ltd, Pair of 8-Cylinder Petrol... | https://collections.museumsvictoria.com.au/items/1770230 | Public Domain Mark (Museums Victoria item page) |
+| sportswear | sportswear.jpg | DRIEQUIP Men's Big & Tall Short Sleeve Moisture Wicking Athletic T-Shirts | https://www.flickr.com/photos/185449710@N03/49091894251 | CC0 1.0 (shown on the photo page) |
+| stationery | stationery.jpg | Pencil writing png sticker stationery | https://www.rawpixel.com/image/6755429/png-sticker-public-domain | CC0 1.0 (rawpixel public-domain collection) |
+| storage-organization | storage-organization.jpg | St John Ambulance Museum, Unley | https://www.flickr.com/photos/59809888@N06/8715829249 | CC0 1.0 (shown on the photo page) |
+| strollers-car-seats | strollers-car-seats.jpg | Vintage baby carriage | https://www.flickr.com/photos/204012681@N06/55018799147 | Public Domain Mark 1.0 (shown on the photo page) |
+| tablets | tablets.jpg | Tablet Computer | https://stocksnap.io/photo/tablet-computer-KCEVT4PCQ1 | CC0 1.0 (StockSnap site-wide) |
+| team-sports | team-sports.jpg | Soccer Ball Blue | https://www.flickr.com/photos/75927009@N05/20952200446 | Public Domain Mark 1.0 (shown on the photo page) |
+| tires-wheels | tires-wheels.jpg | Pile car tyre photo | https://www.rawpixel.com/image/5901638/photo-image-texture-public-domain-free | CC0 1.0 (rawpixel public-domain collection) |
+| tvs | tvs.jpg | Beautiful Living Room in Luxury Home | https://www.flickr.com/photos/96511847@N04/10560383496 | Public Domain Mark 1.0 (shown on the photo page) |
+| video-games | video-games.jpg | Video Game | https://stocksnap.io/photo/video-game-6MQCVSOWVZ | CC0 1.0 (StockSnap site-wide) |
+| watches | watches.jpg | Wristwatch | https://www.flickr.com/photos/148639284@N07/32887704057 | CC0 1.0 (shown on the photo page) |
+| water-filters | water-filters.jpg | GoldTone (TM) Brand Replacement Charcoal Water Filter Cartridges for Keurig C... | https://www.flickr.com/photos/185514373@N06/49062367147 | CC0 1.0 (shown on the photo page) |
+| water-heaters | water-heaters.jpg | 20110419-RD-LSC-0197 | https://www.flickr.com/photos/41284017@N08/5681153620 | Public Domain Mark 1.0 (shown on the photo page) |
+| women | women.jpg | Women clothes in the store | https://www.flickr.com/photos/157635012@N07/48124880907 | CC0 1.0 (shown on the photo page) |

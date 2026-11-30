@@ -731,6 +731,7 @@ class FakeMobileApiWithSubs extends FakeMobileApi {
         Category(id: 'cb', slug: 'beauty', nameAr: 'الجمال والعناية', nameEn: 'Beauty', icon: 'Sparkles', descriptionAr: null, children: const [
           Category(id: 'cb1', slug: 'makeup', nameAr: 'ميكب', nameEn: 'Makeup', icon: 'Palette', descriptionAr: null, children: []),
           Category(id: 'cb2', slug: 'eyewear', nameAr: 'نضارات', nameEn: 'Eyewear', icon: 'Glasses', descriptionAr: null, children: []),
+          Category(id: 'cb3', slug: 'skincare', nameAr: 'العناية بالبشرة', nameEn: 'Skincare', icon: 'Droplets', descriptionAr: null, children: []),
         ]),
       ]);
 }
@@ -798,18 +799,22 @@ void main() {
   });
 
   // PKG-CATEGORIES-02: a category with children opens on a photo grid of its
-  // subcategories (photo where verified, icon tile otherwise); «عرض كل المنتجات»
+  // subcategories (photo where verified — PKG-CATEGORIES-03 for eyewear — icon tile
+  // otherwise, e.g. skincare); «عرض كل المنتجات»
   // flips to the full product list in place.
   testWidgets('category with children shows the subcategory photo grid with icon fallback and an all-products toggle', (t) async {
     await _start(t, FakeMobileApiWithSubs());
     await _go(t, '/categories/cb');
     expect(find.byKey(const Key('subcategory-makeup')), findsOneWidget);
     expect(find.byKey(const Key('subcategory-eyewear')), findsOneWidget);
-    // makeup has a bundled photo; eyewear keeps the icon tile.
+    // makeup and eyewear have bundled photos (PKG-CATEGORIES-03); skincare keeps the icon tile.
     final makeupTile = find.descendant(of: find.byKey(const Key('subcategory-makeup')), matching: find.byType(Image));
     expect(makeupTile, findsOneWidget);
-    final eyewearIcon = find.descendant(of: find.byKey(const Key('subcategory-eyewear')), matching: find.byIcon(Icons.visibility_outlined));
-    expect(eyewearIcon, findsOneWidget);
+    expect(find.byKey(const Key('subcategory-skincare')), findsOneWidget);
+    final eyewearTile = find.descendant(of: find.byKey(const Key('subcategory-eyewear')), matching: find.byType(Image));
+    expect(eyewearTile, findsOneWidget);
+    final skincareIcon = find.descendant(of: find.byKey(const Key('subcategory-skincare')), matching: find.byIcon(Icons.water_drop_outlined));
+    expect(skincareIcon, findsOneWidget);
     // RTL on a small phone too.
     expect(Directionality.of(t.element(find.byKey(const Key('subcategory-makeup')))), TextDirection.rtl);
     await t.tap(find.byKey(const Key('show-all-products')));
