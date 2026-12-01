@@ -525,6 +525,51 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get discount => 'Discount';
 
   @override
+  String get couponCode => 'Promo code';
+
+  @override
+  String get couponHint => 'Got a promo code? Enter it here';
+
+  @override
+  String get applyCoupon => 'Apply';
+
+  @override
+  String get removeCoupon => 'Remove';
+
+  @override
+  String couponApplied(String code) {
+    return 'Code $code applied';
+  }
+
+  @override
+  String get flashDeal => 'Flash deal';
+
+  @override
+  String flashEndsIn(String time) {
+    return 'Ends in $time';
+  }
+
+  @override
+  String get daysShort => 'd';
+
+  @override
+  String get hoursShort => 'h';
+
+  @override
+  String get minutesShort => 'min';
+
+  @override
+  String flashSoldOf(String sold, String total) {
+    return '$sold of $total sold';
+  }
+
+  @override
+  String get todaysDeals => 'Today\'s deals';
+
+  @override
+  String get availableCoupons => 'Coupons for you';
+
+  @override
   String get total => 'Total';
 
   @override
@@ -4146,4 +4191,193 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get emptyRecentlyViewed => 'No viewed products yet';
+
+  @override
+  String get sellerPromotions => 'Coupons & deals';
+
+  @override
+  String get createCoupon => 'Create coupon';
+
+  @override
+  String get myCoupons => 'My store\'s coupons';
+
+  @override
+  String get myFlashDeals => 'My flash deals';
+
+  @override
+  String get dealPrice => 'Deal price (EGP)';
+
+  @override
+  String get dealQuantity => 'Deal quantity';
+
+  @override
+  String get startsAtLabel => 'Starts';
+
+  @override
+  String get endsAtLabel => 'Ends';
+
+  @override
+  String get couponType => 'Discount type';
+
+  @override
+  String get typePercent => 'Percentage';
+
+  @override
+  String get typeFixed => 'Fixed amount';
+
+  @override
+  String get typeFreeShipping => 'Free shipping';
+
+  @override
+  String get percentLabel => 'Percent %';
+
+  @override
+  String get amountLabel => 'Amount (EGP)';
+
+  @override
+  String get maxDiscountLabel => 'Max discount (optional)';
+
+  @override
+  String get minOrderLabel => 'Min order (optional)';
+
+  @override
+  String get usageLimitLabel => 'Total usage limit (optional)';
+
+  @override
+  String get perCustomerLimitLabel => 'Uses per customer';
+
+  @override
+  String get firstOrderOnlyLabel => 'First order only';
+
+  @override
+  String get stackWithFlashLabel => 'Stacks with flash deals';
+
+  @override
+  String get couponCreated => 'Coupon created and live';
+
+  @override
+  String get flashSubmitted =>
+      'Deal submitted for review — you\'ll be notified';
+
+  @override
+  String get noCouponsYet => 'No coupons yet';
+
+  @override
+  String get noFlashDealsYet => 'No deals submitted yet';
+
+  @override
+  String get pauseLabel => 'Pause';
+
+  @override
+  String get resumeLabel => 'Resume';
+
+  @override
+  String get couponStatusDraft => 'Draft';
+
+  @override
+  String get couponStatusPending => 'Pending approval';
+
+  @override
+  String get couponStatusActive => 'Active';
+
+  @override
+  String get couponStatusPaused => 'Paused';
+
+  @override
+  String get couponStatusExpired => 'Expired';
+
+  @override
+  String get flashStatusPending => 'Pending approval';
+
+  @override
+  String get flashStatusActive => 'Live';
+
+  @override
+  String get flashStatusRejected => 'Rejected';
+
+  @override
+  String get flashStatusEnded => 'Ended';
+
+  @override
+  String get flashStatusCancelled => 'Cancelled';
+
+  @override
+  String get flashReviewNote =>
+      'The deal runs after staff approval and must beat the 30-day low price';
+
+  @override
+  String soldOfLabel(String sold, String total) {
+    return '$sold of $total sold';
+  }
+
+  @override
+  String get pickProduct => 'Choose product';
+
+  @override
+  String get pickVariantOptional =>
+      'Variant (optional — without one the deal covers all)';
+
+  @override
+  String get allVariants => 'All variants';
+
+  @override
+  String get conditionLabel => 'Item condition';
+
+  @override
+  String get conditionNewAndUsed => 'New & used';
+
+  @override
+  String get conditionNewOnly => 'New only';
+
+  @override
+  String get adminPromotions => 'Coupons & deals';
+
+  @override
+  String get adminPromotionsReadonlyNote =>
+      'Read-only — creation and approval happen in the web console';
+
+  @override
+  String get adminUsageReport => 'Usage & cost report';
+
+  @override
+  String get adminAppliedCount => 'Applied';
+
+  @override
+  String get adminReservedCount => 'Reserved';
+
+  @override
+  String get adminReleasedCount => 'Released';
+
+  @override
+  String get adminDiscountCost => 'Actual discount cost';
+
+  @override
+  String get adminBudgetCap => 'Budget cap';
+
+  @override
+  String get adminBudgetRemaining => 'Budget remaining';
+
+  @override
+  String get adminNoBudgetCap => 'No cap';
+
+  @override
+  String get adminBaselinePrice => '30-day low';
+
+  @override
+  String get adminTabPaused => 'Paused';
+
+  @override
+  String get adminTabExpired => 'Expired';
+
+  @override
+  String get adminTabEnded => 'Ended';
+
+  @override
+  String get adminTabAll => 'All';
+
+  @override
+  String get adminCoupons => 'Coupons';
+
+  @override
+  String get adminFlashDeals => 'Flash deals';
 }

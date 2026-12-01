@@ -112,4 +112,13 @@ class AdminApi {
       client.sendJson('POST', fillPath(AdminApiPaths.adminStartSafetyReview.path, {'reportId': reportId}), idempotencyKey: idempotencyKey);
   Future<void> decideSafetyReport(String reportId, {required String decision, required String note, required String idempotencyKey}) => client.sendJson(
       'POST', fillPath(AdminApiPaths.adminDecideSafetyReport.path, {'reportId': reportId}), body: AdminDecideSafetyReportRequest(decision: decision, note: note).toJson(), idempotencyKey: idempotencyKey);
+
+  // ── Promotions (PKG-PROMO-01, promo.manage) — READ-ONLY: coupon list, usage/cost report, flash queue. ────────
+  // Creation and maker→checker approval stay on the web console (no financial mutation on this API).
+  Future<AdminListCouponsResponse> adminCoupons({String? status, int page = 1}) async =>
+      AdminListCouponsResponse.fromJson(await client.getJson(AdminApiPaths.adminListCoupons.path, query: {'status': ?status, 'page': page}));
+  Future<AdminCouponUsageResponse> adminCouponUsage(String couponId) async =>
+      AdminCouponUsageResponse.fromJson(await client.getJson(fillPath(AdminApiPaths.adminGetCouponUsage.path, {'couponId': couponId})));
+  Future<AdminListFlashDealsResponse> adminFlashDeals({String? status}) async =>
+      AdminListFlashDealsResponse.fromJson(await client.getJson(AdminApiPaths.adminListFlashDeals.path, query: {'status': ?status}));
 }

@@ -21,6 +21,7 @@ abstract final class MobileApiPaths {
   static const cancelWalletTopup = (method: 'POST', path: '/api/v1/wallet/topups/{topupId}/cancel');
   static const changePassword = (method: 'POST', path: '/api/v1/me/password');
   static const claimDealInvitation = (method: 'POST', path: '/api/v1/deal-invitations/claim');
+  static const clearCartCoupon = (method: 'DELETE', path: '/api/v1/cart/coupon');
   static const clearRecentlyViewed = (method: 'DELETE', path: '/api/v1/me/recently-viewed');
   static const confirmDealReceipt = (method: 'POST', path: '/api/v1/deals/{dealId}/confirm-receipt');
   static const confirmReceipt = (method: 'POST', path: '/api/v1/seller-orders/{sellerOrderId}/confirm-receipt');
@@ -30,6 +31,7 @@ abstract final class MobileApiPaths {
   static const createDeal = (method: 'POST', path: '/api/v1/deals');
   static const createReport = (method: 'POST', path: '/api/v1/reports');
   static const createReturn = (method: 'POST', path: '/api/v1/returns');
+  static const createSellerCoupon = (method: 'POST', path: '/api/v1/seller/coupons');
   static const createSellerPayoutRequest = (method: 'POST', path: '/api/v1/seller/payout-requests');
   static const createSellerProduct = (method: 'POST', path: '/api/v1/seller/products');
   static const createWalletTopup = (method: 'POST', path: '/api/v1/wallet/topups');
@@ -92,6 +94,7 @@ abstract final class MobileApiPaths {
   static const listCategories = (method: 'GET', path: '/api/v1/catalog/categories');
   static const listConversations = (method: 'GET', path: '/api/v1/conversations');
   static const listDeals = (method: 'GET', path: '/api/v1/deals');
+  static const listFlashDeals = (method: 'GET', path: '/api/v1/catalog/flash-deals');
   static const listGovernorates = (method: 'GET', path: '/api/v1/governorates');
   static const listMyDisputes = (method: 'GET', path: '/api/v1/disputes');
   static const listMyReturns = (method: 'GET', path: '/api/v1/returns');
@@ -99,8 +102,11 @@ abstract final class MobileApiPaths {
   static const listNotifications = (method: 'GET', path: '/api/v1/notifications');
   static const listOrders = (method: 'GET', path: '/api/v1/orders');
   static const listProductReviews = (method: 'GET', path: '/api/v1/catalog/products/{slug}/reviews');
+  static const listPublicCoupons = (method: 'GET', path: '/api/v1/catalog/coupons');
   static const listReceivingAccounts = (method: 'GET', path: '/api/v1/wallet/receiving-accounts');
   static const listReportReasons = (method: 'GET', path: '/api/v1/content/report-reasons');
+  static const listSellerCoupons = (method: 'GET', path: '/api/v1/seller/coupons');
+  static const listSellerFlashDeals = (method: 'GET', path: '/api/v1/seller/flash-deals');
   static const listSellerOrders = (method: 'GET', path: '/api/v1/seller/orders');
   static const listSellerPayoutRequests = (method: 'GET', path: '/api/v1/seller/payout-requests');
   static const listSellerProducts = (method: 'GET', path: '/api/v1/seller/products');
@@ -171,7 +177,9 @@ abstract final class MobileApiPaths {
   static const sendMessage = (method: 'POST', path: '/api/v1/conversations/{conversationId}/messages');
   static const sendStoreMessage = (method: 'POST', path: '/api/v1/seller/conversations/{conversationId}/messages');
   static const sendVerificationCode = (method: 'POST', path: '/api/v1/me/verification/send');
+  static const setCartCoupon = (method: 'PUT', path: '/api/v1/cart/coupon');
   static const setCartItemQuantity = (method: 'PUT', path: '/api/v1/cart/items/{variantId}');
+  static const setSellerCouponPaused = (method: 'PUT', path: '/api/v1/seller/coupons/{couponId}/paused');
   static const setSellerProductVisibility = (method: 'POST', path: '/api/v1/seller/products/{productId}/visibility');
   static const setSellerVariantStock = (method: 'PUT', path: '/api/v1/seller/variants/{variantId}/stock');
   static const shipBackReturn = (method: 'POST', path: '/api/v1/returns/{returnId}/ship-back');
@@ -181,6 +189,7 @@ abstract final class MobileApiPaths {
   static const submitMyIdentity = (method: 'POST', path: '/api/v1/me/identity');
   static const submitPaymentProof = (method: 'POST', path: '/api/v1/payments/{paymentId}/proof');
   static const submitSellerApplication = (method: 'POST', path: '/api/v1/seller/application/submit');
+  static const submitSellerFlashDeal = (method: 'POST', path: '/api/v1/seller/flash-deals');
   static const submitSellerProduct = (method: 'POST', path: '/api/v1/seller/products/{productId}/submit');
   static const updateAddress = (method: 'PUT', path: '/api/v1/me/addresses/{addressId}');
   static const updateMe = (method: 'PATCH', path: '/api/v1/me');
@@ -566,9 +575,9 @@ class CancelWalletTopupResponse {
 }
 
 class Cart {
-  const Cart({required this.groups, required this.merchandiseTotalPiastres, required this.shippingTotalPiastres, required this.discountTotalPiastres, required this.buyerFeeTotalPiastres, required this.grandTotalPiastres, required this.itemCount, required this.hasIssues, required this.shippingResolved, required this.pricingVersionId, required this.pricingUnavailableAr, required this.canCheckout});
+  const Cart({required this.groups, required this.merchandiseTotalPiastres, required this.shippingTotalPiastres, required this.discountTotalPiastres, required this.buyerFeeTotalPiastres, required this.grandTotalPiastres, required this.itemCount, required this.hasIssues, required this.shippingResolved, required this.pricingVersionId, required this.pricingUnavailableAr, required this.coupon, required this.couponErrorAr, required this.canCheckout});
 
-  factory Cart.fromJson(Map<String, dynamic> json) => Cart(groups: (json['groups'] as List).map((e) => CartGroupsItem.fromJson(e as Map<String, dynamic>)).toList(), merchandiseTotalPiastres: (json['merchandiseTotalPiastres'] as num).toInt(), shippingTotalPiastres: (json['shippingTotalPiastres'] as num).toInt(), discountTotalPiastres: (json['discountTotalPiastres'] as num).toInt(), buyerFeeTotalPiastres: (json['buyerFeeTotalPiastres'] as num).toInt(), grandTotalPiastres: (json['grandTotalPiastres'] as num).toInt(), itemCount: (json['itemCount'] as num).toInt(), hasIssues: json['hasIssues'] as bool, shippingResolved: json['shippingResolved'] as bool, pricingVersionId: json['pricingVersionId'] as String?, pricingUnavailableAr: json['pricingUnavailableAr'] as String?, canCheckout: json['canCheckout'] as bool);
+  factory Cart.fromJson(Map<String, dynamic> json) => Cart(groups: (json['groups'] as List).map((e) => CartGroupsItem.fromJson(e as Map<String, dynamic>)).toList(), merchandiseTotalPiastres: (json['merchandiseTotalPiastres'] as num).toInt(), shippingTotalPiastres: (json['shippingTotalPiastres'] as num).toInt(), discountTotalPiastres: (json['discountTotalPiastres'] as num).toInt(), buyerFeeTotalPiastres: (json['buyerFeeTotalPiastres'] as num).toInt(), grandTotalPiastres: (json['grandTotalPiastres'] as num).toInt(), itemCount: (json['itemCount'] as num).toInt(), hasIssues: json['hasIssues'] as bool, shippingResolved: json['shippingResolved'] as bool, pricingVersionId: json['pricingVersionId'] as String?, pricingUnavailableAr: json['pricingUnavailableAr'] as String?, coupon: json['coupon'] == null ? null : CartCoupon.fromJson(json['coupon'] as Map<String, dynamic>), couponErrorAr: json['couponErrorAr'] as String?, canCheckout: json['canCheckout'] as bool);
 
   final List<CartGroupsItem> groups;
 
@@ -597,16 +606,44 @@ class Cart {
 
   final String? pricingUnavailableAr;
 
+  /// The applied coupon, server-computed (PKG-PROMO-01). The app displays, never computes.
+  final CartCoupon? coupon;
+
+  /// Generic refusal of the entered code; never reveals which rule failed or whether the code exists
+  final String? couponErrorAr;
+
   /// Server verdict. The app never decides this itself.
   final bool canCheckout;
 
-  Map<String, dynamic> toJson() => {'groups': groups.map((e) => e.toJson()).toList(), 'merchandiseTotalPiastres': merchandiseTotalPiastres, 'shippingTotalPiastres': shippingTotalPiastres, 'discountTotalPiastres': discountTotalPiastres, 'buyerFeeTotalPiastres': buyerFeeTotalPiastres, 'grandTotalPiastres': grandTotalPiastres, 'itemCount': itemCount, 'hasIssues': hasIssues, 'shippingResolved': shippingResolved, 'pricingVersionId': pricingVersionId, 'pricingUnavailableAr': pricingUnavailableAr, 'canCheckout': canCheckout};
+  Map<String, dynamic> toJson() => {'groups': groups.map((e) => e.toJson()).toList(), 'merchandiseTotalPiastres': merchandiseTotalPiastres, 'shippingTotalPiastres': shippingTotalPiastres, 'discountTotalPiastres': discountTotalPiastres, 'buyerFeeTotalPiastres': buyerFeeTotalPiastres, 'grandTotalPiastres': grandTotalPiastres, 'itemCount': itemCount, 'hasIssues': hasIssues, 'shippingResolved': shippingResolved, 'pricingVersionId': pricingVersionId, 'pricingUnavailableAr': pricingUnavailableAr, 'coupon': coupon?.toJson(), 'couponErrorAr': couponErrorAr, 'canCheckout': canCheckout};
+}
+
+class CartCoupon {
+  const CartCoupon({required this.code, required this.type, required this.funder, required this.discountPiastres, required this.customerValuePiastres});
+
+  factory CartCoupon.fromJson(Map<String, dynamic> json) => CartCoupon(code: json['code'] as String, type: json['type'] as String, funder: json['funder'] as String, discountPiastres: (json['discountPiastres'] as num).toInt(), customerValuePiastres: (json['customerValuePiastres'] as num).toInt());
+
+  final String code;
+
+  /// One of: PERCENT, FIXED, FREE_SHIPPING (kept as String for forward compatibility).
+  final String type;
+
+  /// One of: PLATFORM, SELLER (kept as String for forward compatibility).
+  final String funder;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int discountPiastres;
+
+  /// discount + seller-funded waived shipping (what the customer saves)
+  final int customerValuePiastres;
+
+  Map<String, dynamic> toJson() => {'code': code, 'type': type, 'funder': funder, 'discountPiastres': discountPiastres, 'customerValuePiastres': customerValuePiastres};
 }
 
 class CartGroupsItem {
-  const CartGroupsItem({required this.store, required this.lines, required this.merchandiseSubtotalPiastres, required this.shippingFeePiastres, required this.freeShippingApplied, required this.etaMinDays, required this.etaMaxDays, required this.processingDays, required this.buyerFeePiastres, required this.totalPiastres});
+  const CartGroupsItem({required this.store, required this.lines, required this.merchandiseSubtotalPiastres, required this.shippingFeePiastres, required this.freeShippingApplied, required this.discountPiastres, required this.etaMinDays, required this.etaMaxDays, required this.processingDays, required this.buyerFeePiastres, required this.totalPiastres});
 
-  factory CartGroupsItem.fromJson(Map<String, dynamic> json) => CartGroupsItem(store: CartGroupsItemStore.fromJson(json['store'] as Map<String, dynamic>), lines: (json['lines'] as List).map((e) => CartGroupsItemLinesItem.fromJson(e as Map<String, dynamic>)).toList(), merchandiseSubtotalPiastres: (json['merchandiseSubtotalPiastres'] as num).toInt(), shippingFeePiastres: (json['shippingFeePiastres'] as num?)?.toInt(), freeShippingApplied: json['freeShippingApplied'] as bool, etaMinDays: (json['etaMinDays'] as num?)?.toInt(), etaMaxDays: (json['etaMaxDays'] as num?)?.toInt(), processingDays: (json['processingDays'] as num).toInt(), buyerFeePiastres: (json['buyerFeePiastres'] as num).toInt(), totalPiastres: (json['totalPiastres'] as num).toInt());
+  factory CartGroupsItem.fromJson(Map<String, dynamic> json) => CartGroupsItem(store: CartGroupsItemStore.fromJson(json['store'] as Map<String, dynamic>), lines: (json['lines'] as List).map((e) => CartGroupsItemLinesItem.fromJson(e as Map<String, dynamic>)).toList(), merchandiseSubtotalPiastres: (json['merchandiseSubtotalPiastres'] as num).toInt(), shippingFeePiastres: (json['shippingFeePiastres'] as num?)?.toInt(), freeShippingApplied: json['freeShippingApplied'] as bool, discountPiastres: (json['discountPiastres'] as num).toInt(), etaMinDays: (json['etaMinDays'] as num?)?.toInt(), etaMaxDays: (json['etaMaxDays'] as num?)?.toInt(), processingDays: (json['processingDays'] as num).toInt(), buyerFeePiastres: (json['buyerFeePiastres'] as num).toInt(), totalPiastres: (json['totalPiastres'] as num).toInt());
 
   final CartGroupsItemStore store;
 
@@ -615,10 +652,13 @@ class CartGroupsItem {
   /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
   final int merchandiseSubtotalPiastres;
 
-  /// null = not priced yet (no governorate) or the seller does not ship there
+  /// What the BUYER pays for shipping: null = not priced yet (no governorate) or the seller does not ship there; 0 when free (threshold or a FREE_SHIPPING coupon)
   final int? shippingFeePiastres;
 
   final bool freeShippingApplied;
+
+  /// Coupon discount allocated to this seller group (PKG-PROMO-01)
+  final int discountPiastres;
 
   final int? etaMinDays;
 
@@ -632,13 +672,13 @@ class CartGroupsItem {
   /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
   final int totalPiastres;
 
-  Map<String, dynamic> toJson() => {'store': store.toJson(), 'lines': lines.map((e) => e.toJson()).toList(), 'merchandiseSubtotalPiastres': merchandiseSubtotalPiastres, 'shippingFeePiastres': shippingFeePiastres, 'freeShippingApplied': freeShippingApplied, 'etaMinDays': etaMinDays, 'etaMaxDays': etaMaxDays, 'processingDays': processingDays, 'buyerFeePiastres': buyerFeePiastres, 'totalPiastres': totalPiastres};
+  Map<String, dynamic> toJson() => {'store': store.toJson(), 'lines': lines.map((e) => e.toJson()).toList(), 'merchandiseSubtotalPiastres': merchandiseSubtotalPiastres, 'shippingFeePiastres': shippingFeePiastres, 'freeShippingApplied': freeShippingApplied, 'discountPiastres': discountPiastres, 'etaMinDays': etaMinDays, 'etaMaxDays': etaMaxDays, 'processingDays': processingDays, 'buyerFeePiastres': buyerFeePiastres, 'totalPiastres': totalPiastres};
 }
 
 class CartGroupsItemLinesItem {
-  const CartGroupsItemLinesItem({required this.variantId, required this.productSlug, required this.title, required this.variantLabel, required this.condition, required this.imageUrl, required this.unitPricePiastres, required this.compareAtPricePiastres, required this.priceSeenPiastres, required this.quantity, required this.lineTotalPiastres, required this.buyerFeePiastres, required this.issues, required this.returnPolicy});
+  const CartGroupsItemLinesItem({required this.variantId, required this.productSlug, required this.title, required this.variantLabel, required this.condition, required this.imageUrl, required this.unitPricePiastres, required this.compareAtPricePiastres, required this.priceSeenPiastres, required this.quantity, required this.lineTotalPiastres, required this.buyerFeePiastres, required this.issues, required this.returnPolicy, required this.flash});
 
-  factory CartGroupsItemLinesItem.fromJson(Map<String, dynamic> json) => CartGroupsItemLinesItem(variantId: json['variantId'] as String, productSlug: json['productSlug'] as String, title: json['title'] as String, variantLabel: json['variantLabel'] as String, condition: json['condition'] as String, imageUrl: json['imageUrl'] as String?, unitPricePiastres: (json['unitPricePiastres'] as num).toInt(), compareAtPricePiastres: (json['compareAtPricePiastres'] as num?)?.toInt(), priceSeenPiastres: (json['priceSeenPiastres'] as num?)?.toInt(), quantity: (json['quantity'] as num).toInt(), lineTotalPiastres: (json['lineTotalPiastres'] as num).toInt(), buyerFeePiastres: (json['buyerFeePiastres'] as num).toInt(), issues: (json['issues'] as List).map((e) => e as String).toList(), returnPolicy: json['returnPolicy'] == null ? null : ReturnPolicy.fromJson(json['returnPolicy'] as Map<String, dynamic>));
+  factory CartGroupsItemLinesItem.fromJson(Map<String, dynamic> json) => CartGroupsItemLinesItem(variantId: json['variantId'] as String, productSlug: json['productSlug'] as String, title: json['title'] as String, variantLabel: json['variantLabel'] as String, condition: json['condition'] as String, imageUrl: json['imageUrl'] as String?, unitPricePiastres: (json['unitPricePiastres'] as num).toInt(), compareAtPricePiastres: (json['compareAtPricePiastres'] as num?)?.toInt(), priceSeenPiastres: (json['priceSeenPiastres'] as num?)?.toInt(), quantity: (json['quantity'] as num).toInt(), lineTotalPiastres: (json['lineTotalPiastres'] as num).toInt(), buyerFeePiastres: (json['buyerFeePiastres'] as num).toInt(), issues: (json['issues'] as List).map((e) => e as String).toList(), returnPolicy: json['returnPolicy'] == null ? null : ReturnPolicy.fromJson(json['returnPolicy'] as Map<String, dynamic>), flash: json['flash'] == null ? null : CartGroupsItemLinesItemFlash.fromJson(json['flash'] as Map<String, dynamic>));
 
   final String variantId;
 
@@ -673,7 +713,25 @@ class CartGroupsItemLinesItem {
 
   final ReturnPolicy? returnPolicy;
 
-  Map<String, dynamic> toJson() => {'variantId': variantId, 'productSlug': productSlug, 'title': title, 'variantLabel': variantLabel, 'condition': condition, 'imageUrl': imageUrl, 'unitPricePiastres': unitPricePiastres, 'compareAtPricePiastres': compareAtPricePiastres, 'priceSeenPiastres': priceSeenPiastres, 'quantity': quantity, 'lineTotalPiastres': lineTotalPiastres, 'buyerFeePiastres': buyerFeePiastres, 'issues': issues.map((e) => e).toList(), 'returnPolicy': returnPolicy?.toJson()};
+  /// Set when a live flash deal prices this line (PKG-PROMO-01)
+  final CartGroupsItemLinesItemFlash? flash;
+
+  Map<String, dynamic> toJson() => {'variantId': variantId, 'productSlug': productSlug, 'title': title, 'variantLabel': variantLabel, 'condition': condition, 'imageUrl': imageUrl, 'unitPricePiastres': unitPricePiastres, 'compareAtPricePiastres': compareAtPricePiastres, 'priceSeenPiastres': priceSeenPiastres, 'quantity': quantity, 'lineTotalPiastres': lineTotalPiastres, 'buyerFeePiastres': buyerFeePiastres, 'issues': issues.map((e) => e).toList(), 'returnPolicy': returnPolicy?.toJson(), 'flash': flash?.toJson()};
+}
+
+class CartGroupsItemLinesItemFlash {
+  const CartGroupsItemLinesItemFlash({required this.dealId, required this.originalPricePiastres, required this.endsAt});
+
+  factory CartGroupsItemLinesItemFlash.fromJson(Map<String, dynamic> json) => CartGroupsItemLinesItemFlash(dealId: json['dealId'] as String, originalPricePiastres: (json['originalPricePiastres'] as num).toInt(), endsAt: json['endsAt'] as String);
+
+  final String dealId;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int originalPricePiastres;
+
+  final String endsAt;
+
+  Map<String, dynamic> toJson() => {'dealId': dealId, 'originalPricePiastres': originalPricePiastres, 'endsAt': endsAt};
 }
 
 class CartGroupsItemStore {
@@ -989,6 +1047,42 @@ class CreateReportResponse {
   final String status;
 
   Map<String, dynamic> toJson() => {'id': id, 'status': status};
+}
+
+class CreateSellerCouponRequest {
+  const CreateSellerCouponRequest({required this.code, required this.type, required this.percentBps, required this.fixedPiastres, required this.maxDiscountPiastres, this.minOrderPiastres, required this.startsAt, required this.endsAt, required this.usageLimitTotal, this.usageLimitPerCustomer, this.firstOrderOnly, this.condition, this.allowStackWithFlash});
+
+  factory CreateSellerCouponRequest.fromJson(Map<String, dynamic> json) => CreateSellerCouponRequest(code: json['code'] as String, type: json['type'] as String, percentBps: (json['percentBps'] as num?)?.toInt(), fixedPiastres: (json['fixedPiastres'] as num?)?.toInt(), maxDiscountPiastres: (json['maxDiscountPiastres'] as num?)?.toInt(), minOrderPiastres: json['minOrderPiastres'] == null ? null : (json['minOrderPiastres'] as num).toInt(), startsAt: json['startsAt'], endsAt: json['endsAt'], usageLimitTotal: (json['usageLimitTotal'] as num?)?.toInt(), usageLimitPerCustomer: json['usageLimitPerCustomer'] == null ? null : (json['usageLimitPerCustomer'] as num).toInt(), firstOrderOnly: json['firstOrderOnly'] == null ? null : json['firstOrderOnly'] as bool, condition: json['condition'] == null ? null : json['condition'] as String, allowStackWithFlash: json['allowStackWithFlash'] == null ? null : json['allowStackWithFlash'] as bool);
+
+  final String code;
+
+  /// One of: PERCENT, FIXED, FREE_SHIPPING (kept as String for forward compatibility).
+  final String type;
+
+  final int? percentBps;
+
+  final int? fixedPiastres;
+
+  final int? maxDiscountPiastres;
+
+  final int? minOrderPiastres;
+
+  final Object? startsAt;
+
+  final Object? endsAt;
+
+  final int? usageLimitTotal;
+
+  final int? usageLimitPerCustomer;
+
+  final bool? firstOrderOnly;
+
+  /// One of: NEW_ONLY, NEW_AND_USED (kept as String for forward compatibility).
+  final String? condition;
+
+  final bool? allowStackWithFlash;
+
+  Map<String, dynamic> toJson() => {'code': code, 'type': type, 'percentBps': percentBps, 'fixedPiastres': fixedPiastres, 'maxDiscountPiastres': maxDiscountPiastres, if (minOrderPiastres != null) 'minOrderPiastres': minOrderPiastres, 'startsAt': startsAt, 'endsAt': endsAt, 'usageLimitTotal': usageLimitTotal, if (usageLimitPerCustomer != null) 'usageLimitPerCustomer': usageLimitPerCustomer, if (firstOrderOnly != null) 'firstOrderOnly': firstOrderOnly, if (condition != null) 'condition': condition, if (allowStackWithFlash != null) 'allowStackWithFlash': allowStackWithFlash};
 }
 
 class CreateSellerPayoutRequestRequest {
@@ -1397,6 +1491,36 @@ class EscalateStoreReturnRequest {
   final String description;
 
   Map<String, dynamic> toJson() => {'description': description};
+}
+
+class FlashDealCard {
+  const FlashDealCard({required this.dealId, required this.productSlug, required this.variantId, required this.titleAr, required this.imageUrl, required this.dealPricePiastres, required this.originalPricePiastres, required this.quantityTotal, required this.quantitySold, required this.endsAt});
+
+  factory FlashDealCard.fromJson(Map<String, dynamic> json) => FlashDealCard(dealId: json['dealId'] as String, productSlug: json['productSlug'] as String, variantId: json['variantId'] as String?, titleAr: json['titleAr'] as String, imageUrl: json['imageUrl'] as String?, dealPricePiastres: (json['dealPricePiastres'] as num).toInt(), originalPricePiastres: (json['originalPricePiastres'] as num).toInt(), quantityTotal: (json['quantityTotal'] as num).toInt(), quantitySold: (json['quantitySold'] as num).toInt(), endsAt: json['endsAt'] as String);
+
+  final String dealId;
+
+  final String productSlug;
+
+  final String? variantId;
+
+  final String titleAr;
+
+  final String? imageUrl;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int dealPricePiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int originalPricePiastres;
+
+  final int quantityTotal;
+
+  final int quantitySold;
+
+  final String endsAt;
+
+  Map<String, dynamic> toJson() => {'dealId': dealId, 'productSlug': productSlug, 'variantId': variantId, 'titleAr': titleAr, 'imageUrl': imageUrl, 'dealPricePiastres': dealPricePiastres, 'originalPricePiastres': originalPricePiastres, 'quantityTotal': quantityTotal, 'quantitySold': quantitySold, 'endsAt': endsAt};
 }
 
 class ForgotPasswordRequest {
@@ -2718,6 +2842,16 @@ class ListDealsResponseItemsItem {
   Map<String, dynamic> toJson() => {'id': id, 'ref': ref, 'title': title, 'status': status, 'role': role, 'counterparty': counterparty, 'totalPiastres': totalPiastres, 'createdAt': createdAt};
 }
 
+class ListFlashDealsResponse {
+  const ListFlashDealsResponse({required this.items});
+
+  factory ListFlashDealsResponse.fromJson(Map<String, dynamic> json) => ListFlashDealsResponse(items: (json['items'] as List).map((e) => FlashDealCard.fromJson(e as Map<String, dynamic>)).toList());
+
+  final List<FlashDealCard> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
+}
+
 class ListGovernoratesResponse {
   const ListGovernoratesResponse({required this.items});
 
@@ -2876,6 +3010,16 @@ class ListProductReviewsResponse {
   Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
 }
 
+class ListPublicCouponsResponse {
+  const ListPublicCouponsResponse({required this.items});
+
+  factory ListPublicCouponsResponse.fromJson(Map<String, dynamic> json) => ListPublicCouponsResponse(items: (json['items'] as List).map((e) => PublicCoupon.fromJson(e as Map<String, dynamic>)).toList());
+
+  final List<PublicCoupon> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
+}
+
 class ListReceivingAccountsResponse {
   const ListReceivingAccountsResponse({required this.items});
 
@@ -2929,6 +3073,26 @@ class ListReportReasonsResponseItemsItem {
   final String label;
 
   Map<String, dynamic> toJson() => {'code': code, 'label': label};
+}
+
+class ListSellerCouponsResponse {
+  const ListSellerCouponsResponse({required this.items});
+
+  factory ListSellerCouponsResponse.fromJson(Map<String, dynamic> json) => ListSellerCouponsResponse(items: (json['items'] as List).map((e) => SellerCoupon.fromJson(e as Map<String, dynamic>)).toList());
+
+  final List<SellerCoupon> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
+}
+
+class ListSellerFlashDealsResponse {
+  const ListSellerFlashDealsResponse({required this.items});
+
+  factory ListSellerFlashDealsResponse.fromJson(Map<String, dynamic> json) => ListSellerFlashDealsResponse(items: (json['items'] as List).map((e) => SellerFlashDeal.fromJson(e as Map<String, dynamic>)).toList());
+
+  final List<SellerFlashDeal> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
 }
 
 class ListSellerOrdersResponse {
@@ -3870,9 +4034,9 @@ class PaymentSubmissionsItem {
 }
 
 class PlaceOrderRequest {
-  const PlaceOrderRequest({required this.addressId, required this.paymentMethod, required this.checkoutKey, required this.expectedTotalPiastres, this.expectedPricingVersionId, this.note});
+  const PlaceOrderRequest({required this.addressId, required this.paymentMethod, required this.checkoutKey, required this.expectedTotalPiastres, this.expectedPricingVersionId, this.note, this.couponCode});
 
-  factory PlaceOrderRequest.fromJson(Map<String, dynamic> json) => PlaceOrderRequest(addressId: json['addressId'] as String, paymentMethod: json['paymentMethod'] as String, checkoutKey: json['checkoutKey'] as String, expectedTotalPiastres: (json['expectedTotalPiastres'] as num).toInt(), expectedPricingVersionId: json['expectedPricingVersionId'] == null ? null : json['expectedPricingVersionId'] as String, note: json['note'] == null ? null : json['note'] as String);
+  factory PlaceOrderRequest.fromJson(Map<String, dynamic> json) => PlaceOrderRequest(addressId: json['addressId'] as String, paymentMethod: json['paymentMethod'] as String, checkoutKey: json['checkoutKey'] as String, expectedTotalPiastres: (json['expectedTotalPiastres'] as num).toInt(), expectedPricingVersionId: json['expectedPricingVersionId'] == null ? null : json['expectedPricingVersionId'] as String, note: json['note'] == null ? null : json['note'] as String, couponCode: json['couponCode'] == null ? null : json['couponCode'] as String);
 
   final String addressId;
 
@@ -3887,7 +4051,10 @@ class PlaceOrderRequest {
 
   final String? note;
 
-  Map<String, dynamic> toJson() => {'addressId': addressId, 'paymentMethod': paymentMethod, 'checkoutKey': checkoutKey, 'expectedTotalPiastres': expectedTotalPiastres, if (expectedPricingVersionId != null) 'expectedPricingVersionId': expectedPricingVersionId, if (note != null) 'note': note};
+  /// Defaults to the coupon stored on the cart (PKG-PROMO-01)
+  final String? couponCode;
+
+  Map<String, dynamic> toJson() => {'addressId': addressId, 'paymentMethod': paymentMethod, 'checkoutKey': checkoutKey, 'expectedTotalPiastres': expectedTotalPiastres, if (expectedPricingVersionId != null) 'expectedPricingVersionId': expectedPricingVersionId, if (note != null) 'note': note, if (couponCode != null) 'couponCode': couponCode};
 }
 
 class PlaceOrderResponse {
@@ -4233,9 +4400,9 @@ class ProductDetailStore {
 }
 
 class ProductDetailVariantsItem {
-  const ProductDetailVariantsItem({required this.id, required this.label, required this.options, required this.pricePiastres, required this.compareAtPricePiastres, required this.available, required this.specs});
+  const ProductDetailVariantsItem({required this.id, required this.label, required this.options, required this.pricePiastres, required this.flash, required this.compareAtPricePiastres, required this.available, required this.specs});
 
-  factory ProductDetailVariantsItem.fromJson(Map<String, dynamic> json) => ProductDetailVariantsItem(id: json['id'] as String, label: json['label'] as String, options: (json['options'] as Map<String, dynamic>).map((k, e) => MapEntry(k, e as String)), pricePiastres: (json['pricePiastres'] as num).toInt(), compareAtPricePiastres: (json['compareAtPricePiastres'] as num?)?.toInt(), available: json['available'] as bool, specs: (json['specs'] as List).map((e) => ProductDetailVariantsItemSpecsItem.fromJson(e as Map<String, dynamic>)).toList());
+  factory ProductDetailVariantsItem.fromJson(Map<String, dynamic> json) => ProductDetailVariantsItem(id: json['id'] as String, label: json['label'] as String, options: (json['options'] as Map<String, dynamic>).map((k, e) => MapEntry(k, e as String)), pricePiastres: (json['pricePiastres'] as num).toInt(), flash: json['flash'] == null ? null : ProductDetailVariantsItemFlash.fromJson(json['flash'] as Map<String, dynamic>), compareAtPricePiastres: (json['compareAtPricePiastres'] as num?)?.toInt(), available: json['available'] as bool, specs: (json['specs'] as List).map((e) => ProductDetailVariantsItemSpecsItem.fromJson(e as Map<String, dynamic>)).toList());
 
   final String id;
 
@@ -4246,6 +4413,9 @@ class ProductDetailVariantsItem {
   /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
   final int pricePiastres;
 
+  /// PKG-PROMO-01: live flash deal pricing THIS variant (display only; the cart/order quote is authoritative).
+  final ProductDetailVariantsItemFlash? flash;
+
   /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
   final int? compareAtPricePiastres;
 
@@ -4254,7 +4424,25 @@ class ProductDetailVariantsItem {
 
   final List<ProductDetailVariantsItemSpecsItem> specs;
 
-  Map<String, dynamic> toJson() => {'id': id, 'label': label, 'options': options, 'pricePiastres': pricePiastres, 'compareAtPricePiastres': compareAtPricePiastres, 'available': available, 'specs': specs.map((e) => e.toJson()).toList()};
+  Map<String, dynamic> toJson() => {'id': id, 'label': label, 'options': options, 'pricePiastres': pricePiastres, 'flash': flash?.toJson(), 'compareAtPricePiastres': compareAtPricePiastres, 'available': available, 'specs': specs.map((e) => e.toJson()).toList()};
+}
+
+class ProductDetailVariantsItemFlash {
+  const ProductDetailVariantsItemFlash({required this.dealId, required this.dealPricePiastres, required this.remainingQty, required this.endsAt});
+
+  factory ProductDetailVariantsItemFlash.fromJson(Map<String, dynamic> json) => ProductDetailVariantsItemFlash(dealId: json['dealId'] as String, dealPricePiastres: (json['dealPricePiastres'] as num).toInt(), remainingQty: (json['remainingQty'] as num).toInt(), endsAt: json['endsAt'] as String);
+
+  final String dealId;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int dealPricePiastres;
+
+  /// Indicative remaining deal quantity; the order transaction re-checks under lock.
+  final int remainingQty;
+
+  final String endsAt;
+
+  Map<String, dynamic> toJson() => {'dealId': dealId, 'dealPricePiastres': dealPricePiastres, 'remainingQty': remainingQty, 'endsAt': endsAt};
 }
 
 class ProductDetailVariantsItemSpecsItem {
@@ -4501,6 +4689,29 @@ class ProtectedDealTermsHistoryItem {
   final Map<String, Object?> terms;
 
   Map<String, dynamic> toJson() => {'version': version, 'proposedBy': proposedBy, 'status': status, 'message': message, 'createdAt': createdAt, 'terms': terms};
+}
+
+class PublicCoupon {
+  const PublicCoupon({required this.code, required this.type, required this.percentBps, required this.fixedPiastres, required this.minOrderPiastres, required this.endsAt});
+
+  factory PublicCoupon.fromJson(Map<String, dynamic> json) => PublicCoupon(code: json['code'] as String, type: json['type'] as String, percentBps: (json['percentBps'] as num?)?.toInt(), fixedPiastres: (json['fixedPiastres'] as num?)?.toInt(), minOrderPiastres: (json['minOrderPiastres'] as num).toInt(), endsAt: json['endsAt'] as String);
+
+  final String code;
+
+  /// One of: PERCENT, FIXED, FREE_SHIPPING (kept as String for forward compatibility).
+  final String type;
+
+  final int? percentBps;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? fixedPiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int minOrderPiastres;
+
+  final String endsAt;
+
+  Map<String, dynamic> toJson() => {'code': code, 'type': type, 'percentBps': percentBps, 'fixedPiastres': fixedPiastres, 'minOrderPiastres': minOrderPiastres, 'endsAt': endsAt};
 }
 
 class RateSupportTicketRequest {
@@ -5650,6 +5861,77 @@ class SellerApplicationSellerStore {
   Map<String, dynamic> toJson() => {'name': name, 'slug': slug, 'description': description, 'returnAddress': returnAddress, 'returnGovernorateId': returnGovernorateId, 'supportPhone': supportPhone};
 }
 
+class SellerCoupon {
+  const SellerCoupon({required this.id, required this.code, required this.type, required this.percentBps, required this.fixedPiastres, required this.maxDiscountPiastres, required this.minOrderPiastres, required this.startsAt, required this.endsAt, required this.usageLimitTotal, required this.usageLimitPerCustomer, required this.firstOrderOnly, required this.condition, required this.status});
+
+  factory SellerCoupon.fromJson(Map<String, dynamic> json) => SellerCoupon(id: json['id'] as String, code: json['code'] as String, type: json['type'] as String, percentBps: (json['percentBps'] as num?)?.toInt(), fixedPiastres: (json['fixedPiastres'] as num?)?.toInt(), maxDiscountPiastres: (json['maxDiscountPiastres'] as num?)?.toInt(), minOrderPiastres: (json['minOrderPiastres'] as num).toInt(), startsAt: json['startsAt'] as String, endsAt: json['endsAt'] as String, usageLimitTotal: (json['usageLimitTotal'] as num?)?.toInt(), usageLimitPerCustomer: (json['usageLimitPerCustomer'] as num).toInt(), firstOrderOnly: json['firstOrderOnly'] as bool, condition: json['condition'] as String, status: json['status'] as String);
+
+  final String id;
+
+  final String code;
+
+  /// One of: PERCENT, FIXED, FREE_SHIPPING (kept as String for forward compatibility).
+  final String type;
+
+  final int? percentBps;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? fixedPiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? maxDiscountPiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int minOrderPiastres;
+
+  final String startsAt;
+
+  final String endsAt;
+
+  final int? usageLimitTotal;
+
+  final int usageLimitPerCustomer;
+
+  final bool firstOrderOnly;
+
+  final String condition;
+
+  final String status;
+
+  Map<String, dynamic> toJson() => {'id': id, 'code': code, 'type': type, 'percentBps': percentBps, 'fixedPiastres': fixedPiastres, 'maxDiscountPiastres': maxDiscountPiastres, 'minOrderPiastres': minOrderPiastres, 'startsAt': startsAt, 'endsAt': endsAt, 'usageLimitTotal': usageLimitTotal, 'usageLimitPerCustomer': usageLimitPerCustomer, 'firstOrderOnly': firstOrderOnly, 'condition': condition, 'status': status};
+}
+
+class SellerFlashDeal {
+  const SellerFlashDeal({required this.id, required this.status, required this.dealPricePiastres, required this.quantityTotal, required this.quantitySold, required this.startsAt, required this.endsAt, required this.decisionNote, required this.productId, required this.productTitleAr, required this.productSlug});
+
+  factory SellerFlashDeal.fromJson(Map<String, dynamic> json) => SellerFlashDeal(id: json['id'] as String, status: json['status'] as String, dealPricePiastres: (json['dealPricePiastres'] as num).toInt(), quantityTotal: (json['quantityTotal'] as num).toInt(), quantitySold: (json['quantitySold'] as num).toInt(), startsAt: json['startsAt'] as String, endsAt: json['endsAt'] as String, decisionNote: json['decisionNote'] as String?, productId: json['productId'] as String, productTitleAr: json['productTitleAr'] as String, productSlug: json['productSlug'] as String);
+
+  final String id;
+
+  final String status;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int dealPricePiastres;
+
+  final int quantityTotal;
+
+  final int quantitySold;
+
+  final String startsAt;
+
+  final String endsAt;
+
+  final String? decisionNote;
+
+  final String productId;
+
+  final String productTitleAr;
+
+  final String productSlug;
+
+  Map<String, dynamic> toJson() => {'id': id, 'status': status, 'dealPricePiastres': dealPricePiastres, 'quantityTotal': quantityTotal, 'quantitySold': quantitySold, 'startsAt': startsAt, 'endsAt': endsAt, 'decisionNote': decisionNote, 'productId': productId, 'productTitleAr': productTitleAr, 'productSlug': productSlug};
+}
+
 class SellerOrder {
   const SellerOrder({required this.id, required this.number, required this.status, required this.paidAt, required this.processingDays, required this.shipTo, required this.items, required this.merchandiseSubtotalPiastres, required this.shippingFeePiastres, required this.economics, required this.shipment, required this.cancellationRequest, required this.openDispute, required this.allowedActions});
 
@@ -6008,6 +6290,18 @@ class SessionResultUser {
   Map<String, dynamic> toJson() => {'id': id, 'fullName': fullName, 'isStaff': isStaff};
 }
 
+class SetCartCouponRequest {
+  const SetCartCouponRequest({required this.code, this.governorateId});
+
+  factory SetCartCouponRequest.fromJson(Map<String, dynamic> json) => SetCartCouponRequest(code: json['code'] as String, governorateId: json['governorateId'] == null ? null : (json['governorateId'] as num).toInt());
+
+  final String code;
+
+  final int? governorateId;
+
+  Map<String, dynamic> toJson() => {'code': code, if (governorateId != null) 'governorateId': governorateId};
+}
+
 class SetCartItemQuantityRequest {
   const SetCartItemQuantityRequest({required this.quantity});
 
@@ -6016,6 +6310,16 @@ class SetCartItemQuantityRequest {
   final int quantity;
 
   Map<String, dynamic> toJson() => {'quantity': quantity};
+}
+
+class SetSellerCouponPausedRequest {
+  const SetSellerCouponPausedRequest({required this.paused});
+
+  factory SetSellerCouponPausedRequest.fromJson(Map<String, dynamic> json) => SetSellerCouponPausedRequest(paused: json['paused'] as bool);
+
+  final bool paused;
+
+  Map<String, dynamic> toJson() => {'paused': paused};
 }
 
 class SetSellerProductVisibilityRequest {
@@ -6192,6 +6496,57 @@ class SubmitSellerApplicationRequest {
   final bool acceptAgreement;
 
   Map<String, dynamic> toJson() => {'acceptAgreement': acceptAgreement};
+}
+
+class SubmitSellerFlashDealRequest {
+  const SubmitSellerFlashDealRequest({required this.productId, required this.variantId, required this.dealPricePiastres, required this.quantityTotal, required this.startsAt, required this.endsAt});
+
+  factory SubmitSellerFlashDealRequest.fromJson(Map<String, dynamic> json) => SubmitSellerFlashDealRequest(productId: json['productId'] as String, variantId: json['variantId'] as String?, dealPricePiastres: (json['dealPricePiastres'] as num).toInt(), quantityTotal: (json['quantityTotal'] as num).toInt(), startsAt: json['startsAt'], endsAt: json['endsAt']);
+
+  final String productId;
+
+  final String? variantId;
+
+  final int dealPricePiastres;
+
+  final int quantityTotal;
+
+  final Object? startsAt;
+
+  final Object? endsAt;
+
+  Map<String, dynamic> toJson() => {'productId': productId, 'variantId': variantId, 'dealPricePiastres': dealPricePiastres, 'quantityTotal': quantityTotal, 'startsAt': startsAt, 'endsAt': endsAt};
+}
+
+class SubmitSellerFlashDealResponse {
+  const SubmitSellerFlashDealResponse({required this.id, required this.status, required this.dealPricePiastres, required this.quantityTotal, this.quantitySold, required this.startsAt, required this.endsAt, required this.decisionNote, required this.productId, this.productTitleAr, this.productSlug});
+
+  factory SubmitSellerFlashDealResponse.fromJson(Map<String, dynamic> json) => SubmitSellerFlashDealResponse(id: json['id'] as String, status: json['status'] as String, dealPricePiastres: (json['dealPricePiastres'] as num).toInt(), quantityTotal: (json['quantityTotal'] as num).toInt(), quantitySold: json['quantitySold'] == null ? null : (json['quantitySold'] as num).toInt(), startsAt: json['startsAt'] as String, endsAt: json['endsAt'] as String, decisionNote: json['decisionNote'] as String?, productId: json['productId'] as String, productTitleAr: json['productTitleAr'] == null ? null : json['productTitleAr'] as String, productSlug: json['productSlug'] == null ? null : json['productSlug'] as String);
+
+  final String id;
+
+  final String status;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int dealPricePiastres;
+
+  final int quantityTotal;
+
+  final int? quantitySold;
+
+  final String startsAt;
+
+  final String endsAt;
+
+  final String? decisionNote;
+
+  final String productId;
+
+  final String? productTitleAr;
+
+  final String? productSlug;
+
+  Map<String, dynamic> toJson() => {'id': id, 'status': status, 'dealPricePiastres': dealPricePiastres, 'quantityTotal': quantityTotal, if (quantitySold != null) 'quantitySold': quantitySold, 'startsAt': startsAt, 'endsAt': endsAt, 'decisionNote': decisionNote, 'productId': productId, if (productTitleAr != null) 'productTitleAr': productTitleAr, if (productSlug != null) 'productSlug': productSlug};
 }
 
 class TokenPair {

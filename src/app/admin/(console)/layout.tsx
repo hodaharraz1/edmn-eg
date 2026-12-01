@@ -113,6 +113,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: '/admin/roles', label: 'المشرفون', perm: 'roles.manage' },
       { href: '/admin/roles?tab=matrix', label: 'الأدوار والصلاحيات', perm: 'roles.manage' },
       { href: '/admin/payment-settings', label: 'طرق وحسابات الدفع', perm: 'payments.destinations.manage' },
+      { href: '/admin/promotions', label: 'الكوبونات والعروض', perm: 'promo.manage' },
       { href: '/admin/legal', label: 'النصوص القانونية', perm: 'legal.manage' },
       { href: '/admin/settings', label: 'إعدادات النظام', perm: 'settings.manage' },
     ],

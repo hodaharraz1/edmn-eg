@@ -136,6 +136,15 @@ export const productDetail = z
         label: z.string(),
         options: z.record(z.string(), z.string()),
         pricePiastres: piastres,
+        flash: z
+          .object({
+            dealId: uuid,
+            dealPricePiastres: piastres,
+            remainingQty: z.number().int().meta({ description: 'Indicative remaining deal quantity; the order transaction re-checks under lock.' }),
+            endsAt: z.string().meta({ format: 'date-time' }),
+          })
+          .nullable()
+          .meta({ description: 'PKG-PROMO-01: live flash deal pricing THIS variant (display only; the cart/order quote is authoritative).' }),
         compareAtPricePiastres: piastres.nullable(),
         available: z.boolean().meta({ description: 'Availability only; stock counts are never exposed.' }),
         specs: z.array(spec),

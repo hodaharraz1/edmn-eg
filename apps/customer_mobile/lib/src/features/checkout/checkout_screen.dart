@@ -248,6 +248,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             checkoutKey: _checkoutKey.value,
             expectedTotalPiastres: q.cart.grandTotalPiastres + (_method == 'COD' ? q.codFeePiastres : 0),
             expectedPricingVersionId: q.cart.pricingVersionId,
+            couponCode: q.cart.coupon?.code,
           ));
       ref.invalidate(cartProvider);
       ref.invalidate(ordersProvider);

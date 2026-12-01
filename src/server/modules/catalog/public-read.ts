@@ -17,6 +17,8 @@ import { categoryTree } from './taxonomy';
 const VISIBLE_SELLER = ['APPROVED', 'RESTRICTED'] as const;
 
 /** Absolute public media URL (same convention as the web `mediaUrl`). */
+import { activeDealsForVariants } from '@/server/modules/promo/flash';
+
 export function publicMediaUrl(key: string | null | undefined, size?: 'thumb' | 'md'): string | null {
   if (!key) return null;
   return absoluteUrl(`/media/${size ? key.replace(/\.webp$/, `_${size}.webp`) : key}`);
@@ -100,6 +102,7 @@ export async function publicProductDetail(slug: string) {
   const d = await productDetailBySlug(slug);
   if (!d || !d.visible || !VISIBLE_SELLER.includes(d.seller.status as (typeof VISIBLE_SELLER)[number])) return null;
   const p = d.product;
+  const flash = await activeDealsForVariants(db, d.variants.map((v) => v.id));
   return {
     id: p.id,
     slug: p.slug,
@@ -128,6 +131,7 @@ export async function publicProductDetail(slug: string) {
       options: v.options ?? {},
       pricePiastres: v.price,
       compareAtPricePiastres: v.compareAtPrice ?? null,
+      flash: flash.has(v.id) ? { dealId: flash.get(v.id)!.id, dealPricePiastres: flash.get(v.id)!.dealPricePiastres, remainingQty: flash.get(v.id)!.remainingQty, endsAt: flash.get(v.id)!.endsAt.toISOString() } : null,
       // Availability only — never stock counts or reservations.
       available: v.stockOnHand - v.reserved > 0,
       specs: (d.variantSpecs[v.id] ?? []).map((s) => ({ code: s.code, name: s.name, value: s.value })),

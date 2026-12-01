@@ -34,6 +34,7 @@ Map<String, dynamic> _cart({int qty = 1, List<String> issues = const [], bool pr
         'store': {'name': 'متجر القاهرة', 'slug': 'cairo', 'verified': true},
         'lines': [_line(qty: qty, issues: issues)],
         'merchandiseSubtotalPiastres': sub, 'shippingFeePiastres': priced ? ship : null, 'freeShippingApplied': false,
+        'discountPiastres': 0, // PKG-PROMO-01: per-group coupon allocation (required by the API model)
         'etaMinDays': 1, 'etaMaxDays': 3, 'processingDays': 1, 'buyerFeePiastres': 729, 'totalPiastres': sub + ship + 729,
       },
     ],

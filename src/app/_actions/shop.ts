@@ -68,3 +68,18 @@ export async function logoutAction() {
   await clearCookie(WEB_COOKIE);
   redirect('/');
 }
+
+/** PKG-PROMO-01: «عندك كود خصم؟» on the cart. The server validates + computes; failures stay generic. */
+export async function setCartCouponAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ref = await cartRef(false);
+  if (!ref) return { ok: false, error: 'سجّل دخولك الأول' };
+  const res = await runAction(async () => {
+    const { setCartCoupon } = await import('@/server/modules/commerce/cart');
+    const code = str(fd, 'code');
+    await setCartCoupon(ref, code || null);
+    return { message: code ? 'اتطبّق الكود' : 'اتشال الكود' };
+  });
+  revalidatePath('/cart');
+  revalidatePath('/checkout');
+  return res;
+}

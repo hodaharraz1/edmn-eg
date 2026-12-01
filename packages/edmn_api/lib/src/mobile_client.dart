@@ -125,6 +125,27 @@ class MobileApi {
       client.sendJson('PUT', fillPath(MobileApiPaths.setCartItemQuantity.path, {'variantId': variantId}), body: {'quantity': quantity});
   Future<void> acknowledgeCartPrices() => client.sendJson('POST', MobileApiPaths.acknowledgeCartPrices.path);
 
+  // ── Cart coupon (PKG-PROMO-01) ─────────────────────────────────────────────────────────────────────────────
+  /// Attaches a coupon code; the server validates and computes the discount on every cart view.
+  /// Attempts are rate limited and failures are generic — the app displays [Cart.couponErrorAr] as returned.
+  Future<void> setCartCoupon(String code, {int? governorateId}) =>
+      client.sendJson('PUT', MobileApiPaths.setCartCoupon.path, body: {'code': code, 'governorateId': ?governorateId});
+  Future<void> clearCartCoupon() => client.sendJson('DELETE', MobileApiPaths.clearCartCoupon.path);
+
+  // ── Flash deals & public coupons (PKG-PROMO-01) ────────────────────────────────────────────────────────────
+  Future<List<FlashDealCard>> flashDeals() async => ListFlashDealsResponse.fromJson(await client.getJson(MobileApiPaths.listFlashDeals.path)).items;
+  Future<List<PublicCoupon>> publicCoupons() async => ListPublicCouponsResponse.fromJson(await client.getJson(MobileApiPaths.listPublicCoupons.path)).items;
+
+  // ── Seller Center: coupons & flash deals (PKG-PROMO-01; own store only, enforced server-side) ───────────────
+  Future<List<SellerCoupon>> sellerCoupons() async => ListSellerCouponsResponse.fromJson(await client.getJson(MobileApiPaths.listSellerCoupons.path)).items;
+  Future<SellerCoupon> createSellerCoupon(CreateSellerCouponRequest r, {required String idempotencyKey}) async =>
+      SellerCoupon.fromJson(await client.sendJson('POST', MobileApiPaths.createSellerCoupon.path, body: r.toJson(), idempotencyKey: idempotencyKey));
+  Future<SellerCoupon> setSellerCouponPaused(String couponId, bool paused) async =>
+      SellerCoupon.fromJson(await client.sendJson('PUT', fillPath(MobileApiPaths.setSellerCouponPaused.path, {'couponId': couponId}), body: {'paused': paused}));
+  Future<List<SellerFlashDeal>> sellerFlashDeals() async => ListSellerFlashDealsResponse.fromJson(await client.getJson(MobileApiPaths.listSellerFlashDeals.path)).items;
+  Future<void> submitSellerFlashDeal(SubmitSellerFlashDealRequest r, {required String idempotencyKey}) =>
+      client.sendJson('POST', MobileApiPaths.submitSellerFlashDeal.path, body: r.toJson(), idempotencyKey: idempotencyKey);
+
   // ── Checkout and orders ────────────────────────────────────────────────────────────────────────────────────
   Future<Checkout> checkout({String? addressId}) async => Checkout.fromJson(await client.getJson(MobileApiPaths.getCheckout.path, query: {'addressId': ?addressId}));
 

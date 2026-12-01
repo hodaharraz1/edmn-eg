@@ -17,6 +17,12 @@ final searchQueryProvider = NotifierProvider<SearchQueryController, String>(Sear
 final featuredProductsProvider = FutureProvider<SearchProductsResponse>((ref) => ref.watch(mobileApiProvider).searchProducts(sort: 'recommended', pageSize: 10));
 final latestProductsProvider = FutureProvider<SearchProductsResponse>((ref) => ref.watch(mobileApiProvider).searchProducts(sort: 'newest', pageSize: 12));
 
+/// PKG-PROMO-01: live flash deals for the home «عروض اليوم» rail (empty = rail hidden).
+final flashDealsProvider = FutureProvider<List<FlashDealCard>>((ref) => ref.watch(mobileApiProvider).flashDeals());
+
+/// PKG-PROMO-01: publicly advertised platform coupons for the home «كوبونات ليك» row (empty = row hidden).
+final publicCouponsProvider = FutureProvider<List<PublicCoupon>>((ref) => ref.watch(mobileApiProvider).publicCoupons());
+
 /// Search / category listing parameters (kept while navigating back, as the directive requires).
 class ProductQuery {
   const ProductQuery({this.q = '', this.categoryId, this.sort = 'recommended', this.condition, this.storeSlug});

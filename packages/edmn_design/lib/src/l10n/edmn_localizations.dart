@@ -1052,6 +1052,84 @@ abstract class EdmnLocalizations {
   /// **'الخصم'**
   String get discount;
 
+  /// No description provided for @couponCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'كود الخصم'**
+  String get couponCode;
+
+  /// No description provided for @couponHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'لو معاك كود خصم اكتبه هنا'**
+  String get couponHint;
+
+  /// No description provided for @applyCoupon.
+  ///
+  /// In ar, this message translates to:
+  /// **'تطبيق'**
+  String get applyCoupon;
+
+  /// No description provided for @removeCoupon.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة'**
+  String get removeCoupon;
+
+  /// No description provided for @couponApplied.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكوبون {code} شغال'**
+  String couponApplied(String code);
+
+  /// No description provided for @flashDeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض فلاش'**
+  String get flashDeal;
+
+  /// No description provided for @flashEndsIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيخلص خلال {time}'**
+  String flashEndsIn(String time);
+
+  /// No description provided for @daysShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوم'**
+  String get daysShort;
+
+  /// No description provided for @hoursShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'ساعة'**
+  String get hoursShort;
+
+  /// No description provided for @minutesShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'دقيقة'**
+  String get minutesShort;
+
+  /// No description provided for @flashSoldOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتباع {sold} من {total}'**
+  String flashSoldOf(String sold, String total);
+
+  /// No description provided for @todaysDeals.
+  ///
+  /// In ar, this message translates to:
+  /// **'عروض اليوم'**
+  String get todaysDeals;
+
+  /// No description provided for @availableCoupons.
+  ///
+  /// In ar, this message translates to:
+  /// **'كوبونات ليك'**
+  String get availableCoupons;
+
   /// No description provided for @total.
   ///
   /// In ar, this message translates to:
@@ -7819,6 +7897,372 @@ abstract class EdmnLocalizations {
   /// In ar, this message translates to:
   /// **'لسه مشفتش منتجات'**
   String get emptyRecentlyViewed;
+
+  /// No description provided for @sellerPromotions.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكوبونات والعروض'**
+  String get sellerPromotions;
+
+  /// No description provided for @createCoupon.
+  ///
+  /// In ar, this message translates to:
+  /// **'إنشاء كوبون'**
+  String get createCoupon;
+
+  /// No description provided for @myCoupons.
+  ///
+  /// In ar, this message translates to:
+  /// **'كوبونات متجرك'**
+  String get myCoupons;
+
+  /// No description provided for @myFlashDeals.
+  ///
+  /// In ar, this message translates to:
+  /// **'عروض الفلاش بتاعتك'**
+  String get myFlashDeals;
+
+  /// No description provided for @dealPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر العرض بالجنيه'**
+  String get dealPrice;
+
+  /// No description provided for @dealQuantity.
+  ///
+  /// In ar, this message translates to:
+  /// **'كمية العرض'**
+  String get dealQuantity;
+
+  /// No description provided for @startsAtLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'يبدأ'**
+  String get startsAtLabel;
+
+  /// No description provided for @endsAtLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'ينتهي'**
+  String get endsAtLabel;
+
+  /// No description provided for @couponType.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع الخصم'**
+  String get couponType;
+
+  /// No description provided for @typePercent.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسبة مئوية'**
+  String get typePercent;
+
+  /// No description provided for @typeFixed.
+  ///
+  /// In ar, this message translates to:
+  /// **'مبلغ ثابت'**
+  String get typeFixed;
+
+  /// No description provided for @typeFreeShipping.
+  ///
+  /// In ar, this message translates to:
+  /// **'شحن مجاني'**
+  String get typeFreeShipping;
+
+  /// No description provided for @percentLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'النسبة %'**
+  String get percentLabel;
+
+  /// No description provided for @amountLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبلغ بالجنيه'**
+  String get amountLabel;
+
+  /// No description provided for @maxDiscountLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقصى خصم (اختياري)'**
+  String get maxDiscountLabel;
+
+  /// No description provided for @minOrderLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقل قيمة طلب (اختياري)'**
+  String get minOrderLabel;
+
+  /// No description provided for @usageLimitLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد الاستخدامات الكلي (اختياري)'**
+  String get usageLimitLabel;
+
+  /// No description provided for @perCustomerLimitLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرات العميل الواحد'**
+  String get perCustomerLimitLabel;
+
+  /// No description provided for @firstOrderOnlyLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'أول طلب بس'**
+  String get firstOrderOnlyLabel;
+
+  /// No description provided for @stackWithFlashLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'يتجمّع مع عروض الفلاش'**
+  String get stackWithFlashLabel;
+
+  /// No description provided for @couponCreated.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتعمل الكوبون وهو شغال دلوقتي'**
+  String get couponCreated;
+
+  /// No description provided for @flashSubmitted.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتبعت العرض للمراجعة — هيوصلك إشعار لما يتقبل'**
+  String get flashSubmitted;
+
+  /// No description provided for @noCouponsYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه مفيش كوبونات'**
+  String get noCouponsYet;
+
+  /// No description provided for @noFlashDealsYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه مفيش عروض مقدمة'**
+  String get noFlashDealsYet;
+
+  /// No description provided for @pauseLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف'**
+  String get pauseLabel;
+
+  /// No description provided for @resumeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تشغيل'**
+  String get resumeLabel;
+
+  /// No description provided for @couponStatusDraft.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسودة'**
+  String get couponStatusDraft;
+
+  /// No description provided for @couponStatusPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار الاعتماد'**
+  String get couponStatusPending;
+
+  /// No description provided for @couponStatusActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'نشط'**
+  String get couponStatusActive;
+
+  /// No description provided for @couponStatusPaused.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقوف مؤقتًا'**
+  String get couponStatusPaused;
+
+  /// No description provided for @couponStatusExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتهي'**
+  String get couponStatusExpired;
+
+  /// No description provided for @flashStatusPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار الاعتماد'**
+  String get flashStatusPending;
+
+  /// No description provided for @flashStatusActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'شغال'**
+  String get flashStatusActive;
+
+  /// No description provided for @flashStatusRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرفوض'**
+  String get flashStatusRejected;
+
+  /// No description provided for @flashStatusEnded.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى'**
+  String get flashStatusEnded;
+
+  /// No description provided for @flashStatusCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملغي'**
+  String get flashStatusCancelled;
+
+  /// No description provided for @flashReviewNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'العرض بيشتغل بعد اعتماد الإدارة، وسعره لازم يكون أقل من أقل سعر في آخر ٣٠ يوم'**
+  String get flashReviewNote;
+
+  /// No description provided for @soldOfLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتباع {sold} من {total}'**
+  String soldOfLabel(String sold, String total);
+
+  /// No description provided for @pickProduct.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار المنتج'**
+  String get pickProduct;
+
+  /// No description provided for @pickVariantOptional.
+  ///
+  /// In ar, this message translates to:
+  /// **'النسخة (اختياري — بدونها العرض على كل النسخ)'**
+  String get pickVariantOptional;
+
+  /// No description provided for @allVariants.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل النسخ'**
+  String get allVariants;
+
+  /// No description provided for @conditionLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'حالة المنتج'**
+  String get conditionLabel;
+
+  /// No description provided for @conditionNewAndUsed.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد ومستعمل'**
+  String get conditionNewAndUsed;
+
+  /// No description provided for @conditionNewOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد فقط'**
+  String get conditionNewOnly;
+
+  /// No description provided for @adminPromotions.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكوبونات والعروض'**
+  String get adminPromotions;
+
+  /// No description provided for @adminPromotionsReadonlyNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض فقط — الإنشاء والاعتماد من لوحة تحكم الويب'**
+  String get adminPromotionsReadonlyNote;
+
+  /// No description provided for @adminUsageReport.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقرير الاستخدام والتكلفة'**
+  String get adminUsageReport;
+
+  /// No description provided for @adminAppliedCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'مطبّق'**
+  String get adminAppliedCount;
+
+  /// No description provided for @adminReservedCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'محجوز'**
+  String get adminReservedCount;
+
+  /// No description provided for @adminReleasedCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'متحرر'**
+  String get adminReleasedCount;
+
+  /// No description provided for @adminDiscountCost.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكلفة الخصم الفعلية'**
+  String get adminDiscountCost;
+
+  /// No description provided for @adminBudgetCap.
+  ///
+  /// In ar, this message translates to:
+  /// **'سقف الميزانية'**
+  String get adminBudgetCap;
+
+  /// No description provided for @adminBudgetRemaining.
+  ///
+  /// In ar, this message translates to:
+  /// **'المتبقي من الميزانية'**
+  String get adminBudgetRemaining;
+
+  /// No description provided for @adminNoBudgetCap.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدون سقف'**
+  String get adminNoBudgetCap;
+
+  /// No description provided for @adminBaselinePrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقل سعر ٣٠ يوم'**
+  String get adminBaselinePrice;
+
+  /// No description provided for @adminTabPaused.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقوف'**
+  String get adminTabPaused;
+
+  /// No description provided for @adminTabExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتهي'**
+  String get adminTabExpired;
+
+  /// No description provided for @adminTabEnded.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى'**
+  String get adminTabEnded;
+
+  /// No description provided for @adminTabAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكل'**
+  String get adminTabAll;
+
+  /// No description provided for @adminCoupons.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكوبونات'**
+  String get adminCoupons;
+
+  /// No description provided for @adminFlashDeals.
+  ///
+  /// In ar, this message translates to:
+  /// **'عروض الفلاش'**
+  String get adminFlashDeals;
 }
 
 class _EdmnLocalizationsDelegate

@@ -9,6 +9,7 @@ abstract final class AdminApiPaths {
   static const adminCustomerDetail = (method: 'GET', path: '/api/v1/admin/customers/{userId}');
   static const adminDecideSafetyReport = (method: 'POST', path: '/api/v1/admin/safety/reports/{reportId}/decision');
   static const adminDeleteMyPushToken = (method: 'DELETE', path: '/api/v1/admin/me/devices/push-token');
+  static const adminGetCouponUsage = (method: 'GET', path: '/api/v1/admin/promotions/coupons/{couponId}/usage');
   static const adminGetDashboard = (method: 'GET', path: '/api/v1/admin/dashboard');
   static const adminGetDeal = (method: 'GET', path: '/api/v1/admin/deals/{dealId}');
   static const adminGetDispute = (method: 'GET', path: '/api/v1/admin/disputes/{disputeId}');
@@ -19,10 +20,12 @@ abstract final class AdminApiPaths {
   static const adminListAlerts = (method: 'GET', path: '/api/v1/admin/alerts');
   static const adminListAuditLog = (method: 'GET', path: '/api/v1/admin/audit');
   static const adminListClosureRequests = (method: 'GET', path: '/api/v1/admin/closure-requests');
+  static const adminListCoupons = (method: 'GET', path: '/api/v1/admin/promotions/coupons');
   static const adminListCustomers = (method: 'GET', path: '/api/v1/admin/customers');
   static const adminListDeals = (method: 'GET', path: '/api/v1/admin/deals');
   static const adminListDisputeAssignees = (method: 'GET', path: '/api/v1/admin/disputes/assignees');
   static const adminListDisputes = (method: 'GET', path: '/api/v1/admin/disputes');
+  static const adminListFlashDeals = (method: 'GET', path: '/api/v1/admin/promotions/flash-deals');
   static const adminListIdentityReviews = (method: 'GET', path: '/api/v1/admin/identity/reviews');
   static const adminListMySessions = (method: 'GET', path: '/api/v1/admin/me/sessions');
   static const adminListOrders = (method: 'GET', path: '/api/v1/admin/orders');
@@ -110,6 +113,67 @@ class AdminCodMonitorResponseItemsItem {
   final String? at;
 
   Map<String, dynamic> toJson() => {'id': id, 'paymentId': paymentId, 'orderNumber': orderNumber, 'customer': customer, 'status': status, 'expectedAmount': expectedAmount, 'actualAmount': actualAmount, 'shortfallAmount': shortfallAmount, 'statementRef': statementRef, 'at': at};
+}
+
+class AdminCouponUsageResponse {
+  const AdminCouponUsageResponse({required this.coupon, required this.applied, required this.reserved, required this.released, required this.budgetCapPiastres, required this.remainingBudgetPiastres});
+
+  factory AdminCouponUsageResponse.fromJson(Map<String, dynamic> json) => AdminCouponUsageResponse(coupon: (json['coupon'] as Map<String, dynamic>).map((k, e) => MapEntry(k, e)), applied: AdminCouponUsageResponseApplied.fromJson(json['applied'] as Map<String, dynamic>), reserved: AdminCouponUsageResponseReserved.fromJson(json['reserved'] as Map<String, dynamic>), released: AdminCouponUsageResponseReleased.fromJson(json['released'] as Map<String, dynamic>), budgetCapPiastres: (json['budgetCapPiastres'] as num?)?.toInt(), remainingBudgetPiastres: (json['remainingBudgetPiastres'] as num?)?.toInt());
+
+  final Map<String, Object?> coupon;
+
+  final AdminCouponUsageResponseApplied applied;
+
+  final AdminCouponUsageResponseReserved reserved;
+
+  final AdminCouponUsageResponseReleased released;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? budgetCapPiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? remainingBudgetPiastres;
+
+  Map<String, dynamic> toJson() => {'coupon': coupon, 'applied': applied.toJson(), 'reserved': reserved.toJson(), 'released': released.toJson(), 'budgetCapPiastres': budgetCapPiastres, 'remainingBudgetPiastres': remainingBudgetPiastres};
+}
+
+class AdminCouponUsageResponseApplied {
+  const AdminCouponUsageResponseApplied({required this.count, required this.discountPiastres});
+
+  factory AdminCouponUsageResponseApplied.fromJson(Map<String, dynamic> json) => AdminCouponUsageResponseApplied(count: (json['count'] as num).toInt(), discountPiastres: (json['discountPiastres'] as num).toInt());
+
+  final int count;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int discountPiastres;
+
+  Map<String, dynamic> toJson() => {'count': count, 'discountPiastres': discountPiastres};
+}
+
+class AdminCouponUsageResponseReleased {
+  const AdminCouponUsageResponseReleased({required this.count, required this.discountPiastres});
+
+  factory AdminCouponUsageResponseReleased.fromJson(Map<String, dynamic> json) => AdminCouponUsageResponseReleased(count: (json['count'] as num).toInt(), discountPiastres: (json['discountPiastres'] as num).toInt());
+
+  final int count;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int discountPiastres;
+
+  Map<String, dynamic> toJson() => {'count': count, 'discountPiastres': discountPiastres};
+}
+
+class AdminCouponUsageResponseReserved {
+  const AdminCouponUsageResponseReserved({required this.count, required this.discountPiastres});
+
+  factory AdminCouponUsageResponseReserved.fromJson(Map<String, dynamic> json) => AdminCouponUsageResponseReserved(count: (json['count'] as num).toInt(), discountPiastres: (json['discountPiastres'] as num).toInt());
+
+  final int count;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int discountPiastres;
+
+  Map<String, dynamic> toJson() => {'count': count, 'discountPiastres': discountPiastres};
 }
 
 class AdminCustomerDetailResponse {
@@ -203,6 +267,44 @@ class AdminDeleteMyPushTokenResponse {
   final bool registered;
 
   Map<String, dynamic> toJson() => {'registered': registered};
+}
+
+class AdminFlashDealRow {
+  const AdminFlashDealRow({required this.id, required this.status, required this.dealPricePiastres, required this.baselineMinPricePiastres, required this.quantityTotal, required this.quantitySold, required this.startsAt, required this.endsAt, required this.decisionNote, required this.createdAt, required this.productId, required this.productTitleAr, required this.productSlug, required this.storeName});
+
+  factory AdminFlashDealRow.fromJson(Map<String, dynamic> json) => AdminFlashDealRow(id: json['id'] as String, status: json['status'] as String, dealPricePiastres: (json['dealPricePiastres'] as num).toInt(), baselineMinPricePiastres: (json['baselineMinPricePiastres'] as num).toInt(), quantityTotal: (json['quantityTotal'] as num).toInt(), quantitySold: (json['quantitySold'] as num).toInt(), startsAt: json['startsAt'] as String, endsAt: json['endsAt'] as String, decisionNote: json['decisionNote'] as String?, createdAt: json['createdAt'] as String, productId: json['productId'] as String, productTitleAr: json['productTitleAr'] as String, productSlug: json['productSlug'] as String, storeName: json['storeName'] as String);
+
+  final String id;
+
+  final String status;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int dealPricePiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int baselineMinPricePiastres;
+
+  final int quantityTotal;
+
+  final int quantitySold;
+
+  final String startsAt;
+
+  final String endsAt;
+
+  final String? decisionNote;
+
+  final String createdAt;
+
+  final String productId;
+
+  final String productTitleAr;
+
+  final String productSlug;
+
+  final String storeName;
+
+  Map<String, dynamic> toJson() => {'id': id, 'status': status, 'dealPricePiastres': dealPricePiastres, 'baselineMinPricePiastres': baselineMinPricePiastres, 'quantityTotal': quantityTotal, 'quantitySold': quantitySold, 'startsAt': startsAt, 'endsAt': endsAt, 'decisionNote': decisionNote, 'createdAt': createdAt, 'productId': productId, 'productTitleAr': productTitleAr, 'productSlug': productSlug, 'storeName': storeName};
 }
 
 class AdminGetDashboardResponse {
@@ -965,6 +1067,22 @@ class AdminListClosureRequestsResponseItemsItem {
   Map<String, dynamic> toJson() => {'id': id, 'customer': customer, 'status': status, 'createdAt': createdAt};
 }
 
+class AdminListCouponsResponse {
+  const AdminListCouponsResponse({required this.items, required this.total, required this.page, required this.pageSize});
+
+  factory AdminListCouponsResponse.fromJson(Map<String, dynamic> json) => AdminListCouponsResponse(items: (json['items'] as List).map((e) => (e as Map<String, dynamic>).map((k, e) => MapEntry(k, e))).toList(), total: (json['total'] as num).toInt(), page: (json['page'] as num).toInt(), pageSize: (json['pageSize'] as num).toInt());
+
+  final List<Map<String, Object?>> items;
+
+  final int total;
+
+  final int page;
+
+  final int pageSize;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e).toList(), 'total': total, 'page': page, 'pageSize': pageSize};
+}
+
 class AdminListCustomersResponse {
   const AdminListCustomersResponse({required this.items, required this.page, required this.hasMore});
 
@@ -1096,6 +1214,16 @@ class AdminListDisputesResponseItemsItem {
   final String? createdAt;
 
   Map<String, dynamic> toJson() => {'id': id, 'number': number, 'kind': kind, 'claimant': claimant, 'reasonCode': reasonCode, 'claimedAmount': claimedAmount, 'status': status, 'assignedToMe': assignedToMe, 'createdAt': createdAt};
+}
+
+class AdminListFlashDealsResponse {
+  const AdminListFlashDealsResponse({required this.items});
+
+  factory AdminListFlashDealsResponse.fromJson(Map<String, dynamic> json) => AdminListFlashDealsResponse(items: (json['items'] as List).map((e) => AdminFlashDealRow.fromJson(e as Map<String, dynamic>)).toList());
+
+  final List<AdminFlashDealRow> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
 }
 
 class AdminListIdentityReviewsResponse {

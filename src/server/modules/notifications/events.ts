@@ -9,6 +9,8 @@ export const EVENT_TEMPLATES = {
   PRODUCT_APPROVED: { title: 'تمت الموافقة على المنتج', body: 'تمت الموافقة على "{{product}}" وأصبح متاحاً للعملاء.', sms: false },
   PRODUCT_REJECTED: { title: 'المنتج يحتاج تعديلات', body: 'لم تتم الموافقة على "{{product}}".{{#reason}} السبب: {{reason}}{{/reason}}', sms: false },
   PRODUCT_SUSPENDED: { title: 'تم إيقاف منتج', body: 'تم إيقاف "{{product}}".{{#reason}} السبب: {{reason}}{{/reason}}', sms: false },
+  // PKG-PROMO-01: staff decision on a seller-submitted flash deal.
+  FLASH_DEAL_REVIEWED: { title: 'عرض الفلاش بتاعك {{result}}', body: 'عرض "{{product}}" {{result}}.', sms: false },
   ORDER_CREATED: { title: 'طلبك #{{order}} اتسجل', body: 'المبلغ المطلوب {{amount}}. ادفع وارفع إثبات الدفع قبل {{due}}.', sms: true },
   PAYMENT_SUBMITTED: { title: 'إثبات الدفع وصلنا', body: 'إثبات الدفع للطلب #{{order}} وصلنا، وبنراجعه دلوقتي.', sms: false },
   PAYMENT_CONFIRMED: { title: 'الدفع اتأكد', body: 'دفع الطلب #{{order}} اتأكد. البائع هيبدأ يجهّز طلبك.', sms: true },

@@ -17,3 +17,4 @@ export * from './used';
 export * from './wallet';
 export * from './safety';
 export * from './geo';
+export * from './promo';

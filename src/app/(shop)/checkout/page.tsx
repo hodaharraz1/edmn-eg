@@ -179,6 +179,9 @@ export default async function CheckoutPage(props: PageProps<'/checkout'>) {
             <dl className="space-y-2">
               <div className="flex justify-between"><dt className="text-muted">المنتجات ({cart.itemCount})</dt><dd>{formatEGP(cart.merchandiseTotal)}</dd></div>
               <div className="flex justify-between"><dt className="text-muted">الشحن</dt><dd data-testid="checkout-shipping-total">{!chosen ? '—' : cart.shippingResolved ? formatEGP(cart.shippingTotal) : 'غير متاح'}</dd></div>
+              {/* PKG-PROMO-01: the coupon shows as its own line (code + generic refusal when refused). */}
+              {cart.coupon && cart.discountTotal > 0 && <div className="flex justify-between text-emerald-700" data-testid="checkout-discount"><dt>الخصم ({cart.coupon.code})</dt><dd className="font-semibold">-{formatEGP(cart.discountTotal)}</dd></div>}
+              {cart.couponError && <Alert tone="warning">{cart.couponError}</Alert>}
               <div className="flex justify-between"><dt className="text-muted">رسوم خدمة وحماية اضمن</dt><dd data-testid="checkout-buyer-fee">{cart.pricingUnavailable ? '—' : formatEGP(cart.buyerFeeTotal)}</dd></div>
               <p className="text-[11px] text-muted">رسوم خدمة وحماية اضمن تُحسب على قيمة المنتجات فقط (من غير الشحن) حسب نوع المنتج وقيمة الطلب، وتظهر لك قبل التأكيد. الشحن على المشتري. الرسوم المثبتة في طلبك لا تتغير بعد التأكيد.</p>
               {cart.pricingUnavailable && <Alert tone="danger">{cart.pricingUnavailable}</Alert>}

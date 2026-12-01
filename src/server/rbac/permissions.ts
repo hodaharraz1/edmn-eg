@@ -22,6 +22,8 @@ export const PERMISSIONS = {
   'products.view': 'عرض المنتجات',
   'products.moderate': 'مراجعة المنتجات',
   'policy.manage': 'إدارة سياسات المنتجات المحظورة',
+  // PKG-PROMO-01
+  'promo.manage': 'إدارة الكوبونات والعروض المحدودة (إنشاء كوبونات أضمن، اعتمادها بموظف آخر، مراجعة عروض الفلاش)',
   // Orders & fulfilment
   'orders.view': 'عرض الطلبات',
   'orders.manage': 'إدارة الطلبات',

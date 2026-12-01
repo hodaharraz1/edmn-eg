@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:edmn_api/mobile.dart';
+import 'package:edmn_core/edmn_core.dart';
 import 'package:edmn_design/edmn_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -44,6 +45,8 @@ class CatalogHomeScreen extends ConsumerWidget {
                 ref.invalidate(featuredProductsProvider);
                 ref.invalidate(latestProductsProvider);
                 ref.invalidate(categoriesProvider);
+                ref.invalidate(flashDealsProvider);
+                ref.invalidate(publicCouponsProvider);
                 await ref.read(featuredProductsProvider.future).catchError((_) => const SearchProductsResponse(items: [], page: 1, pageSize: 0, total: 0, pages: 0, nextCursor: null, suggestion: null));
               },
               child: CustomScrollView(
@@ -58,6 +61,8 @@ class CatalogHomeScreen extends ConsumerWidget {
                     ),
                   ),
                   const SliverToBoxAdapter(child: Padding(padding: EdgeInsetsDirectional.only(top: EdmnSpacing.md), child: _DealBanner())),
+                  const SliverToBoxAdapter(child: _CouponsRow()),
+                  const SliverToBoxAdapter(child: _FlashDealsRail()),
                   SliverToBoxAdapter(
                     child: EdmnSectionHeader(
                       title: t.featuredProducts,
@@ -684,3 +689,170 @@ class ProductGrid extends ConsumerWidget {
     });
   }
 }
+/// PKG-PROMO-01: «كوبونات ليك» — publicly advertised platform coupons; hidden entirely when none.
+class _CouponsRow extends ConsumerWidget {
+  const _CouponsRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = EdmnLocalizations.of(context);
+    final coupons = ref.watch(publicCouponsProvider).value ?? const <PublicCoupon>[];
+    if (coupons.isEmpty) return const SizedBox.shrink();
+    String headline(PublicCoupon c) => switch (c.type) {
+          'PERCENT' => '${t.discount} ${(c.percentBps ?? 0) / 100}%',
+          'FIXED' => '${t.discount} ${formatEgp(c.fixedPiastres, languageCode: languageOf(context))}',
+          _ => t.freeShipping,
+        };
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      EdmnSectionHeader(title: t.availableCoupons, icon: Icons.local_offer_outlined),
+      SizedBox(
+        height: 84,
+        child: ListView.separated(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.screen),
+          scrollDirection: Axis.horizontal,
+          itemCount: coupons.length,
+          separatorBuilder: (_, _) => const SizedBox(width: EdmnSpacing.sm),
+          itemBuilder: (_, i) {
+            final c = coupons[i];
+            return Container(
+              key: Key('coupon-${c.code}'),
+              width: 220,
+              padding: const EdgeInsetsDirectional.all(EdmnSpacing.sm),
+              decoration: BoxDecoration(
+                color: EdmnColors.surface,
+                borderRadius: BorderRadius.circular(EdmnRadii.card),
+                border: Border.all(color: EdmnColors.primary.withValues(alpha: 0.4)),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(c.code, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.primaryDark, fontWeight: FontWeight.w800, letterSpacing: 1), textDirection: TextDirection.ltr),
+                const SizedBox(height: EdmnSpacing.xxs),
+                Text(headline(c), style: EdmnType.secondary.copyWith(color: EdmnColors.textSecondary)),
+              ]),
+            );
+          },
+        ),
+      ),
+    ]);
+  }
+}
+
+/// PKG-PROMO-01: «عروض اليوم» — live flash deals with sold-progress and countdown; hidden entirely when none.
+class _FlashDealsRail extends ConsumerWidget {
+  const _FlashDealsRail();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = EdmnLocalizations.of(context);
+    final deals = ref.watch(flashDealsProvider).value ?? const <FlashDealCard>[];
+    if (deals.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      EdmnSectionHeader(title: t.todaysDeals, icon: Icons.bolt_outlined),
+      SizedBox(
+        height: 240,
+        child: ListView.separated(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.screen),
+          scrollDirection: Axis.horizontal,
+          itemCount: deals.length,
+          separatorBuilder: (_, _) => const SizedBox(width: EdmnSpacing.sm),
+          itemBuilder: (_, i) => _FlashDealCard(deal: deals[i]),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _FlashDealCard extends StatelessWidget {
+  const _FlashDealCard({required this.deal});
+  final FlashDealCard deal;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EdmnLocalizations.of(context);
+    final d = deal;
+    final pct = d.quantityTotal > 0 ? (d.quantitySold / d.quantityTotal).clamp(0.0, 1.0) : 0.0;
+    return InkWell(
+      key: Key('flash-${d.dealId}'),
+      onTap: () => context.push('/products/${Uri.encodeComponent(d.productSlug)}'),
+      borderRadius: BorderRadius.circular(EdmnRadii.card),
+      child: Container(
+        width: 160,
+        decoration: BoxDecoration(color: EdmnColors.surface, borderRadius: BorderRadius.circular(EdmnRadii.card), boxShadow: EdmnShadows.card),
+        clipBehavior: Clip.antiAlias,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          AspectRatio(aspectRatio: 1.35, child: EdmnNetworkImage(url: d.imageUrl, fit: BoxFit.cover)),
+          Padding(
+            padding: const EdgeInsetsDirectional.all(EdmnSpacing.xs),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(d.titleAr, maxLines: 1, overflow: TextOverflow.ellipsis, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary, fontWeight: FontWeight.w700)),
+              Row(children: [
+                EgpText(d.dealPricePiastres, style: EdmnType.price.copyWith(color: EdmnColors.error)),
+                const SizedBox(width: EdmnSpacing.xxs),
+                if (d.originalPricePiastres > d.dealPricePiastres)
+                  Flexible(
+                    child: Text(
+                      formatEgp(d.originalPricePiastres, languageCode: languageOf(context)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: EdmnType.secondary.copyWith(color: EdmnColors.textSecondary, decoration: TextDecoration.lineThrough),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: EdmnSpacing.xxs),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(EdmnRadii.small),
+                child: LinearProgressIndicator(value: pct, minHeight: 5, backgroundColor: EdmnColors.warmBackground, valueColor: const AlwaysStoppedAnimation(EdmnColors.accent)),
+              ),
+              const SizedBox(height: EdmnSpacing.xxs),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Text(t.flashSoldOf('${d.quantitySold}', '${d.quantityTotal}'), style: EdmnType.caption.copyWith(color: EdmnColors.textSecondary)),
+                _Countdown(endsAt: DateTime.parse(d.endsAt)),
+              ]),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Ticking «بيخلص خلال …» label; rebuilds itself every 30 seconds, cheap and stops with the widget.
+class _Countdown extends StatefulWidget {
+  const _Countdown({required this.endsAt});
+  final DateTime endsAt;
+  @override
+  State<_Countdown> createState() => _CountdownState();
+}
+
+class _CountdownState extends State<_Countdown> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EdmnLocalizations.of(context);
+    final left = widget.endsAt.difference(DateTime.now());
+    if (left.isNegative) return const SizedBox.shrink();
+    final String txt = left.inHours >= 24
+        ? '${left.inDays} ${t.daysShort}'
+        : left.inHours >= 1
+            ? '${left.inHours} ${t.hoursShort}'
+            : '${left.inMinutes + 1} ${t.minutesShort}';
+    return Text(t.flashEndsIn(txt), style: EdmnType.caption.copyWith(color: EdmnColors.error, fontWeight: FontWeight.w700));
+  }
+}
+
+/// Test-only probe (PKG-PROMO-01): render the flash countdown label on its own.
+Widget buildFlashCountdownForTest(DateTime endsAt) => _Countdown(endsAt: endsAt);

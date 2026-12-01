@@ -4,6 +4,7 @@ import { BadgeCheck, ShieldCheck, ShoppingCart, Store, Trash2 } from 'lucide-rea
 import { updateCartAction } from '@/app/_actions/shop';
 import { QtySelect } from '@/app/_components/qty-select';
 import { cartView } from '@/server/modules/commerce/cart';
+import { CouponForm } from './coupon-form';
 import { deliveryGovernorate } from '@/server/web/context';
 import { cartRef, currentUser } from '@/server/web/session';
 import { formatEGP } from '@/lib/format';
@@ -101,6 +102,8 @@ export default async function CartPage() {
           <div className="card sticky top-44 overflow-hidden">
             <h2 className="bg-brand-950 px-5 py-3.5 font-bold text-white">ملخص الطلب</h2>
             <div className="space-y-3 p-5">
+              {/* PKG-PROMO-01: «عندك كود خصم؟» — validated and computed on the server. */}
+              <CouponForm activeCode={cart.coupon?.code ?? null} errorAr={cart.couponError} />
               <dl className="space-y-2.5 text-sm">
                 <div className="flex justify-between"><dt className="text-muted">المنتجات</dt><dd className="font-semibold">{formatEGP(cart.merchandiseTotal)}</dd></div>
                 <div className="flex justify-between"><dt className="text-muted">الشحن ({cart.groups.length} متجر)</dt><dd className="font-semibold">{cart.shippingResolved ? formatEGP(cart.shippingTotal) : 'بيتحدد عند الدفع'}</dd></div>

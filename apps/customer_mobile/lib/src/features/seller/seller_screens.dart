@@ -128,6 +128,8 @@ class _SellerHome extends ConsumerWidget {
           if (p.contains('orders.manage') || p.contains('returns.manage')) EdmnMenuItem(key: const Key('seller-disputes'), icon: Icons.gavel_outlined, title: t.storeDisputes, onTap: () => context.push('/seller/disputes')),
           if (p.contains('finance.view')) EdmnMenuItem(key: const Key('seller-statement'), icon: Icons.receipt_long_outlined, title: t.financialStatement, onTap: () => context.push('/seller/statement')),
           if (p.contains('finance.view')) EdmnMenuItem(key: const Key('seller-payouts'), icon: Icons.outbound_outlined, title: t.payoutRequests, onTap: () => context.push('/seller/payouts')),
+          // PKG-PROMO-01: coupons/deals need no extra store permission — the server scopes everything to the session user's own store.
+          EdmnMenuItem(key: const Key('seller-promotions'), icon: Icons.local_offer_outlined, title: t.sellerPromotions, onTap: () => context.push('/seller/promotions')),
           if (p.contains('store.manage')) EdmnMenuItem(key: const Key('seller-shipping'), icon: Icons.local_shipping_outlined, title: t.shippingRates, onTap: () => context.push('/seller/shipping')),
           if (p.contains('store.manage')) EdmnMenuItem(key: const Key('seller-store'), icon: Icons.settings_outlined, title: t.storeSettings, onTap: () => context.push('/seller/store')),
           if (membership.store != null)

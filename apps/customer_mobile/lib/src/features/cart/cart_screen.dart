@@ -83,6 +83,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                           const SizedBox(height: EdmnSpacing.sm),
                         ],
                         for (final g in c.groups) _SellerGroup(group: g, busy: _busy, onQty: _setQty),
+                        _CouponCard(cart: c),
                         if (!c.shippingResolved)
                           Padding(
                             padding: const EdgeInsetsDirectional.only(bottom: EdmnSpacing.sm),
@@ -215,3 +216,92 @@ class _CartLine extends StatelessWidget {
 }
 
 String formatEgpFor(BuildContext context, int? piastres) => formatEgp(piastres, languageCode: languageOf(context));
+
+/// Coupon entry / applied state (PKG-PROMO-01). The server validates the code and computes the
+/// discount on every cart view; the app only displays [Cart.coupon] and [Cart.couponErrorAr].
+class _CouponCard extends ConsumerStatefulWidget {
+  const _CouponCard({required this.cart});
+  final Cart cart;
+  @override
+  ConsumerState<_CouponCard> createState() => _CouponCardState();
+}
+
+class _CouponCardState extends ConsumerState<_CouponCard> {
+  final TextEditingController _code = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() op) async {
+    setState(() => _busy = true);
+    await runAction(context, op);
+    ref.invalidate(cartProvider);
+    await ref.read(cartProvider.future).catchError((_) => null);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EdmnLocalizations.of(context);
+    final coupon = widget.cart.coupon;
+    return EdmnCard(
+      key: const Key('cart-coupon'),
+      margin: const EdgeInsetsDirectional.only(bottom: EdmnSpacing.sm),
+      padding: const EdgeInsetsDirectional.all(EdmnSpacing.sm),
+      child: coupon == null
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(t.couponHint, style: EdmnType.secondary.copyWith(color: EdmnColors.textSecondary)),
+              const SizedBox(height: EdmnSpacing.xs),
+              Row(children: [
+                Expanded(
+                  child: EdmnTextField(
+                    controller: _code,
+                    hint: t.couponCode,
+                    textDirection: TextDirection.ltr,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                const SizedBox(width: EdmnSpacing.xs),
+                EdmnSecondaryButton(
+                  key: const Key('apply-coupon'),
+                  label: t.applyCoupon,
+                  // compact: the default minimumSize is Size.fromHeight (infinite width), which
+                  // cannot lay out inside this Row — compact sizes to the label.
+                  compact: true,
+                  loading: _busy,
+                  onPressed: _code.text.trim().length < 3
+                      ? null
+                      : () => _run(() => ref.read(mobileApiProvider).setCartCoupon(_code.text.trim(), governorateId: ref.read(governorateProvider))),
+                ),
+              ]),
+              if (widget.cart.couponErrorAr != null) ...[
+                const SizedBox(height: EdmnSpacing.xs),
+                Text(widget.cart.couponErrorAr!, style: EdmnType.secondary.copyWith(color: EdmnColors.error, fontWeight: FontWeight.w700)),
+              ],
+            ])
+          : Row(children: [
+              const Icon(Icons.local_offer_outlined, color: EdmnColors.primary, size: EdmnSizes.iconSm),
+              const SizedBox(width: EdmnSpacing.xs),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t.couponApplied(coupon.code), style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary, fontWeight: FontWeight.w700)),
+                  if (coupon.discountPiastres > 0)
+                    Text('- ${formatEgp(coupon.discountPiastres, languageCode: languageOf(context))}', style: EdmnType.secondary.copyWith(color: EdmnColors.success, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+              TextButton(
+                key: const Key('remove-coupon'),
+                onPressed: _busy ? null : () => _run(() => ref.read(mobileApiProvider).clearCartCoupon()),
+                child: Text(t.removeCoupon),
+              ),
+            ]),
+    );
+  }
+}
+
+/// Test-only probe (PKG-PROMO-01): render the coupon card without the full cart screen.
+Widget buildCartCouponCardForTest(Cart cart) => _CouponCard(cart: cart);

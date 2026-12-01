@@ -42,6 +42,9 @@ export const STATUS: Record<string, { ar: string; tone: Tone }> = {
   COD_COLLECTED: { ar: 'تم التحصيل من العميل — بانتظار تسوية شركة الشحن', tone: 'warning' },
   CONFIRMED: { ar: 'تم تأكيد الدفع', tone: 'success' },
   EXPIRED: { ar: 'منتهي', tone: 'neutral' },
+  // Coupons & flash deals
+  PAUSED: { ar: 'موقوف مؤقتًا', tone: 'warning' },
+  ENDED: { ar: 'انتهى', tone: 'neutral' },
   ACCEPTED: { ar: 'مقبول', tone: 'success' },
   NEW_PROOF_REQUESTED: { ar: 'مطلوب إثبات جديد', tone: 'warning' },
   SUPERSEDED: { ar: 'مستبدل', tone: 'neutral' },

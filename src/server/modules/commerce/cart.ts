@@ -76,8 +76,29 @@ export async function acknowledgePrices(conn: DbOrTx, ref: CartRef) {
 }
 
 export async function cartView(ref: CartRef, governorateId: number | null) {
-  const lines = await cartLines(db, ref);
-  return priceLines(db, lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity, priceSeen: l.priceSeen })), governorateId);
+  const cart = await findCart(db, ref);
+  const lines = cart ? await cartLines(db, ref) : [];
+  return priceLines(
+    db,
+    lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity, priceSeen: l.priceSeen })),
+    governorateId,
+    { couponCode: cart?.couponCode ?? null, customerId: 'userId' in ref ? ref.userId : null },
+  );
+}
+
+/**
+ * PKG-PROMO-01: attach/remove the coupon code on the cart. The discount itself is computed by
+ * priceLines on every view; the authoritative enforcement happens inside the order transaction.
+ * Attempts are rate limited (10/min for signed-in users) and failures stay generic.
+ */
+export async function setCartCoupon(ref: CartRef, code: string | null) {
+  if ('userId' in ref) {
+    const { assertCouponAttemptAllowed } = await import('@/server/modules/promo/coupons');
+    await assertCouponAttemptAllowed(ref.userId);
+  }
+  const cart = await getOrCreateCart(db, ref);
+  const { normalizeCode } = await import('@/server/modules/promo/coupons');
+  await db.update(carts).set({ couponCode: code ? normalizeCode(code) : null }).where(eq(carts.id, cart.id));
 }
 
 export async function cartCount(ref: CartRef): Promise<number> {
@@ -91,6 +112,8 @@ export async function mergeGuestCart(guestToken: string, userId: string) {
     const guest = await findCart(tx, { guestToken });
     if (!guest) return;
     const userCart = await getOrCreateCart(tx, { userId });
+    // PKG-PROMO-01: a coupon entered as a guest survives the merge (unless the user's cart already has one).
+    if (guest.couponCode && !userCart.couponCode) await tx.update(carts).set({ couponCode: guest.couponCode }).where(eq(carts.id, userCart.id));
     const items = await tx.select().from(cartItems).where(eq(cartItems.cartId, guest.id));
     for (const i of items) {
       const [ex] = await tx.select().from(cartItems).where(and(eq(cartItems.cartId, userCart.id), eq(cartItems.variantId, i.variantId)));

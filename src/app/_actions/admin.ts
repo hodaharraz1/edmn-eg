@@ -513,3 +513,49 @@ export async function startSafetyReviewAction(_p: ActionState, fd: FormData) {
 export async function decideSafetyReportAction(_p: ActionState, fd: FormData) {
   return adminRun(fd, async (a) => { await decideReport(a, str(fd, 'reportId'), str(fd, 'decision') === 'REMOVED' ? 'REMOVED' : 'REJECTED', str(fd, 'note')); return done('تم تسجيل القرار'); }, ['/admin/safety', '/admin/moderation']);
 }
+
+/* ─── PKG-PROMO-01: coupons & flash deals ─── */
+function couponInputFrom(fd: FormData) {
+  const type = str(fd, 'type') as 'PERCENT' | 'FIXED' | 'FREE_SHIPPING';
+  return {
+    code: str(fd, 'code'),
+    type,
+    percentBps: type === 'PERCENT' ? parsePercentToBps(str(fd, 'percent')) : null,
+    fixedPiastres: type === 'FIXED' ? parseEgp(str(fd, 'fixedEgp')) : null,
+    maxDiscountPiastres: str(fd, 'maxDiscountEgp') ? parseEgp(str(fd, 'maxDiscountEgp')) : null,
+    minOrderPiastres: str(fd, 'minOrderEgp') ? parseEgp(str(fd, 'minOrderEgp')) : 0,
+    startsAt: new Date(str(fd, 'startsAt')),
+    endsAt: new Date(str(fd, 'endsAt')),
+    usageLimitTotal: str(fd, 'usageLimitTotal') ? Number(str(fd, 'usageLimitTotal')) : null,
+    usageLimitPerCustomer: str(fd, 'usageLimitPerCustomer') ? Number(str(fd, 'usageLimitPerCustomer')) : 1,
+    firstOrderOnly: bool(fd, 'firstOrderOnly'),
+    scope: str(fd, 'scope') as 'PLATFORM' | 'CATEGORIES' | 'STORE' | 'PRODUCTS',
+    storeId: str(fd, 'storeId') || null,
+    categoryIds: fd.getAll('categoryIds').map(String).filter(Boolean),
+    productIds: str(fd, 'productIds') ? str(fd, 'productIds').split(/[\s,]+/).filter(Boolean) : [],
+    condition: str(fd, 'condition') as 'NEW_ONLY' | 'NEW_AND_USED',
+    budgetCapPiastres: str(fd, 'budgetEgp') ? parseEgp(str(fd, 'budgetEgp')) : null,
+    allowStackWithFlash: bool(fd, 'allowStackWithFlash'),
+  };
+}
+
+export async function promoAction(_p: ActionState, fd: FormData) {
+  return adminRun(fd, async (a) => {
+    requirePermission(a, 'promo.manage');
+    const { createPlatformCoupon, approveCoupon, rejectCoupon, setCouponPaused } = await import('@/server/modules/promo/coupons');
+    const { reviewFlashDeal } = await import('@/server/modules/promo/flash');
+    const op = str(fd, 'op');
+    if (op === 'createCoupon') {
+      await createPlatformCoupon(a, couponInputFrom(fd));
+      return done('الكوبون اتسجل — محتاج موظف تاني يعتمدوه');
+    }
+    if (op === 'approveCoupon') await approveCoupon(a, str(fd, 'couponId'));
+    else if (op === 'rejectCoupon') await rejectCoupon(a, str(fd, 'couponId'), str(fd, 'note'));
+    else if (op === 'pauseCoupon') await setCouponPaused(a, str(fd, 'couponId'), true);
+    else if (op === 'resumeCoupon') await setCouponPaused(a, str(fd, 'couponId'), false);
+    else if (op === 'approveFlash') await reviewFlashDeal(a, str(fd, 'dealId'), 'APPROVE', str(fd, 'note'));
+    else if (op === 'rejectFlash') await reviewFlashDeal(a, str(fd, 'dealId'), 'REJECT', str(fd, 'note'));
+    else throw validation('عملية غير معروفة');
+    return done();
+  }, ['/admin/promotions']);
+}

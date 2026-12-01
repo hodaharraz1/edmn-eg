@@ -449,9 +449,19 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
               Row(children: [
                 Expanded(
                   child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: EdmnSpacing.xs, children: [
-                    EgpText(variant?.pricePiastres, style: EdmnType.priceLarge.copyWith(color: EdmnColors.textPrimary)),
-                    if (variant?.compareAtPricePiastres != null && variant!.compareAtPricePiastres! > variant.pricePiastres)
+                    // PKG-PROMO-01: a live flash deal prices this variant — show the deal price with the normal price struck.
+                    EgpText(variant?.flash?.dealPricePiastres ?? variant?.pricePiastres,
+                        style: EdmnType.priceLarge.copyWith(color: variant?.flash != null ? EdmnColors.error : EdmnColors.textPrimary)),
+                    if (variant?.flash != null && variant!.flash!.dealPricePiastres < variant.pricePiastres)
+                      EgpText(variant.pricePiastres, style: EdmnType.body.copyWith(color: EdmnColors.textSecondary, decoration: TextDecoration.lineThrough))
+                    else if (variant?.compareAtPricePiastres != null && variant!.compareAtPricePiastres! > variant.pricePiastres)
                       EgpText(variant.compareAtPricePiastres, style: EdmnType.body.copyWith(color: EdmnColors.textSecondary, decoration: TextDecoration.lineThrough)),
+                    if (variant?.flash != null)
+                      Container(
+                        padding: const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.xs, vertical: EdmnSpacing.xxs),
+                        decoration: BoxDecoration(color: EdmnColors.error, borderRadius: BorderRadius.circular(EdmnRadii.small)),
+                        child: Text(t.flashDeal, style: EdmnType.caption.copyWith(color: EdmnColors.onPrimary, fontWeight: FontWeight.w800)),
+                      ),
                   ]),
                 ),
                 EdmnStatusChip(label: variant?.available == true ? t.available : t.unavailable, tone: variant?.available == true ? EdmnTone.success : EdmnTone.danger),

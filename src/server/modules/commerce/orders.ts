@@ -28,6 +28,8 @@ import { releaseReservation, reserve } from '@/server/modules/catalog/inventory'
 import { transition, parse } from '../_shared';
 import { acknowledgePrices, cartLines, clearVariants } from './cart';
 import { priceLines } from './pricing';
+import { consumeFlashQuantity } from '@/server/modules/promo/flash';
+import { COUPON_INVALID_MESSAGE, releaseRedemption, reserveCoupon } from '@/server/modules/promo/coupons';
 import { offeredDestinations } from '@/server/modules/payments/service';
 import { listingReturnPolicy } from '@/server/modules/catalog/return-policy';
 import { currentLegalVersion } from '@/server/modules/sellers/service';
@@ -41,6 +43,8 @@ export const checkoutSchema = z.object({
   /** Pricing version the buyer was quoted; a different version at commit → re-confirm (stale quote). */
   expectedPricingVersionId: z.string().uuid().optional(),
   note: z.string().trim().max(500).optional().default(''),
+  /** PKG-PROMO-01: coupon code from cart/checkout; re-validated under a row lock inside the transaction. */
+  couponCode: z.string().trim().max(40).optional(),
 });
 
 const SUFFIXES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -140,7 +144,16 @@ async function placeOrderTx(actor: Actor, customerId: string, d: z.infer<typeof 
 
     const lines = await cartLines(tx, { userId: customerId });
     if (!lines.length) throw validation('السلة فاضية');
-    const priced = await priceLines(tx, lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity, priceSeen: l.priceSeen })), address.governorateId);
+    // PKG-PROMO-01: the coupon comes from the request, falling back to the one stored on the cart —
+    // what checkout displayed is what the order applies.
+    let couponCode = d.couponCode;
+    if (couponCode === undefined) {
+      const [cartRow] = await tx.execute(sql`select coupon_code from carts where user_id = ${customerId} limit 1`).then((r) => r.rows as { coupon_code: string | null }[]);
+      couponCode = cartRow?.coupon_code ?? undefined;
+    }
+    const priced = await priceLines(tx, lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity, priceSeen: l.priceSeen })), address.governorateId, { couponCode: couponCode ?? null, customerId });
+    // A coupon that no longer applies must never slip through silently: the customer re-confirms without it.
+    if (couponCode && (priced.couponError || !priced.coupon)) throw new DomainError('CONFLICT', COUPON_INVALID_MESSAGE);
 
     const problems: string[] = [];
     for (const g of priced.groups) {
@@ -223,7 +236,9 @@ async function placeOrderTx(actor: Actor, customerId: string, d: z.infer<typeof 
           shippingPayer: 'BUYER',
           shippingPayee: 'SELLER_FULFILMENT',
           shippingInputs: { governorateId: address.governorateId, perSeller: priced.groups.map((g) => ({ sellerId: g.sellerId, fee: g.shippingFee, free: g.freeShippingApplied })) },
-          discounts: { total: 0, funder: null },
+          discounts: priced.coupon
+            ? { total: priced.coupon.discountTotal, customerValue: priced.coupon.customerValue, funder: priced.coupon.funder, code: priced.coupon.code, couponId: priced.coupon.couponId }
+            : { total: 0, funder: null },
           termsVersions: { buyerTerms: await currentLegalVersion(tx, 'BUYER_TERMS'), feesPolicy: await currentLegalVersion(tx, 'FEES_POLICY'), termsOfUse: await currentLegalVersion(tx, 'TERMS_OF_USE') },
           acceptedAt: new Date().toISOString(),
         },
@@ -277,7 +292,10 @@ async function placeOrderTx(actor: Actor, customerId: string, d: z.infer<typeof 
           returnPolicySnapshot: { ...listingReturnPolicy(policyProducts.find((x) => x.id === l.productId)!, store), legalNoticeVersion },
         });
       }
-      const gross = g.merchandiseSubtotal + (g.shippingFee ?? 0) + buyerFee;
+      // PKG-PROMO-01: gross is what the buyer pays for the sub-order (after the coupon); a
+      // PLATFORM-funded discount is added back to the seller's net (the platform absorbs it).
+      const platformDiscount = priced.coupon?.funder === 'PLATFORM' ? g.discount : 0;
+      const gross = g.merchandiseSubtotal + (g.shippingFee ?? 0) + buyerFee - g.discount;
       const [so] = await tx
         .insert(sellerOrders)
         .values({
@@ -290,10 +308,12 @@ async function placeOrderTx(actor: Actor, customerId: string, d: z.infer<typeof 
           buyerFeeTotal: buyerFee,
           sellerFeeTotal: sellerFee,
           grossTotal: gross,
-          commissionBasis: g.merchandiseSubtotal,
+          discountTotal: g.discount,
+          platformDiscountTotal: platformDiscount,
+          commissionBasis: priced.coupon?.funder === 'SELLER' ? g.merchandiseSubtotal - g.discount : g.merchandiseSubtotal,
           commissionTotal,
           shippingPayee: 'SELLER_FULFILMENT',
-          sellerNet: gross - commissionTotal,
+          sellerNet: gross - commissionTotal + platformDiscount,
           shippingEtaMinDays: g.etaMinDays,
           shippingEtaMaxDays: g.etaMaxDays,
           processingDays: g.processingDays,
@@ -308,6 +328,28 @@ async function placeOrderTx(actor: Actor, customerId: string, d: z.infer<typeof 
         const [item] = await tx.insert(orderItems).values({ ...row, sellerOrderId: so.id }).returning({ id: orderItems.id });
         await reserve(tx, row.variantId, row.quantity, item.id, reservationDueAt);
       }
+    }
+
+    // PKG-PROMO-01: consume flash-deal quantity inside the transaction. A deal that sold out (or
+    // ended) between the quote and here refuses the checkout with a re-confirm conflict — never a
+    // silent reprice. A refused checkout rolls everything back (no reservation, no redemption).
+    for (const g of priced.groups) {
+      for (const l of g.lines) {
+        if (!l.flash) continue;
+        const ok = await consumeFlashQuantity(tx, l.flash.dealId, l.quantity);
+        if (!ok) throw new DomainError('CONFLICT', `عرض "${l.title}" خلص أثناء إتمام الطلب. راجع السعر وأكّد تاني`);
+      }
+    }
+    // PKG-PROMO-01: reserve the coupon under its row lock — limits, first-order rule and budget are
+    // re-checked HERE (authoritative), inside the same commit as the order.
+    if (couponCode && priced.coupon) {
+      await reserveCoupon(tx, {
+        code: couponCode,
+        customerId,
+        orderId: order.id,
+        discountPiastres: Math.max(1, priced.coupon.customerValue),
+        orderMerchTotal: priced.merchandiseTotal,
+      });
     }
 
     // Product Condition Freeze for documented used items (the buyer accepts the listing as documented).
@@ -330,6 +372,8 @@ async function placeOrderTx(actor: Actor, customerId: string, d: z.infer<typeof 
       .returning();
     await transitionNew(tx, actor, 'payment', payment.id, isCod ? 'COD_PENDING' : 'AWAITING_PAYMENT');
     await clearVariants(tx, customerId, lines.map((l) => l.variantId));
+    // PKG-PROMO-01: the applied coupon leaves the cart with the items.
+    if (couponCode) await tx.execute(sql`update carts set coupon_code = null where user_id = ${customerId}`);
     // Cash-on-delivery orders cannot expire unpaid — fulfilment starts at once, below.
     if (!isCod && !isWallet) await enqueueJob(tx, 'orders.expire', { orderId: order.id }, { runAt: new Date(dueAt.getTime() + 60_000) });
     // PKG-WALLET-02: wallet payment settles inside this transaction (fails loudly and rolls back on low balance).
@@ -384,6 +428,8 @@ async function closeUnpaid(tx: DbOrTx, actor: Actor, orderId: string, paymentTo:
   await transition(tx, actor, orderMachine, order.id, order.status, 'CANCELLED', reason);
   await tx.update(orders).set({ status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason }).where(eq(orders.id, order.id));
   const sos = await tx.select().from(sellerOrders).where(eq(sellerOrders.orderId, order.id)).for('update');
+  // PKG-PROMO-01: an unpaid cancellation releases the coupon reservation (the usage goes back).
+  await releaseRedemption(tx, order.id);
   for (const so of sos) {
     await transition(tx, actor, sellerOrderMachine, so.id, so.status, 'CANCELLED', reason);
     await tx

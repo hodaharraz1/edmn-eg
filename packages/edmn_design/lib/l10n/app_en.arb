@@ -159,6 +159,43 @@
   "shippingFee": "Delivery fee",
   "buyerFee": "Service fee",
   "discount": "Discount",
+  "couponCode": "Promo code",
+  "couponHint": "Got a promo code? Enter it here",
+  "applyCoupon": "Apply",
+  "removeCoupon": "Remove",
+  "couponApplied": "Code {code} applied",
+  "@couponApplied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "flashDeal": "Flash deal",
+  "flashEndsIn": "Ends in {time}",
+  "daysShort": "d",
+  "hoursShort": "h",
+  "minutesShort": "min",
+  "@flashEndsIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "flashSoldOf": "{sold} of {total} sold",
+  "@flashSoldOf": {
+    "placeholders": {
+      "sold": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "todaysDeals": "Today's deals",
+  "availableCoupons": "Coupons for you",
   "total": "Total",
   "checkoutCta": "Checkout",
   "shippingNotPriced": "Calculated after choosing the address",
@@ -1515,5 +1552,76 @@
   "recentlyViewedTitle": "Recently viewed",
   "clearHistory": "Clear history",
   "historyCleared": "Viewing history cleared",
-  "emptyRecentlyViewed": "No viewed products yet"
+  "emptyRecentlyViewed": "No viewed products yet",
+  "sellerPromotions": "Coupons & deals",
+  "createCoupon": "Create coupon",
+  "myCoupons": "My store's coupons",
+  "myFlashDeals": "My flash deals",
+  "dealPrice": "Deal price (EGP)",
+  "dealQuantity": "Deal quantity",
+  "startsAtLabel": "Starts",
+  "endsAtLabel": "Ends",
+  "couponType": "Discount type",
+  "typePercent": "Percentage",
+  "typeFixed": "Fixed amount",
+  "typeFreeShipping": "Free shipping",
+  "percentLabel": "Percent %",
+  "amountLabel": "Amount (EGP)",
+  "maxDiscountLabel": "Max discount (optional)",
+  "minOrderLabel": "Min order (optional)",
+  "usageLimitLabel": "Total usage limit (optional)",
+  "perCustomerLimitLabel": "Uses per customer",
+  "firstOrderOnlyLabel": "First order only",
+  "stackWithFlashLabel": "Stacks with flash deals",
+  "couponCreated": "Coupon created and live",
+  "flashSubmitted": "Deal submitted for review — you'll be notified",
+  "noCouponsYet": "No coupons yet",
+  "noFlashDealsYet": "No deals submitted yet",
+  "pauseLabel": "Pause",
+  "resumeLabel": "Resume",
+  "couponStatusDraft": "Draft",
+  "couponStatusPending": "Pending approval",
+  "couponStatusActive": "Active",
+  "couponStatusPaused": "Paused",
+  "couponStatusExpired": "Expired",
+  "flashStatusPending": "Pending approval",
+  "flashStatusActive": "Live",
+  "flashStatusRejected": "Rejected",
+  "flashStatusEnded": "Ended",
+  "flashStatusCancelled": "Cancelled",
+  "flashReviewNote": "The deal runs after staff approval and must beat the 30-day low price",
+  "soldOfLabel": "{sold} of {total} sold",
+  "@soldOfLabel": {
+    "placeholders": {
+      "sold": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "pickProduct": "Choose product",
+  "pickVariantOptional": "Variant (optional — without one the deal covers all)",
+  "allVariants": "All variants",
+  "conditionLabel": "Item condition",
+  "conditionNewAndUsed": "New & used",
+  "conditionNewOnly": "New only",
+  "adminPromotions": "Coupons & deals",
+  "adminPromotionsReadonlyNote": "Read-only — creation and approval happen in the web console",
+  "adminUsageReport": "Usage & cost report",
+  "adminAppliedCount": "Applied",
+  "adminReservedCount": "Reserved",
+  "adminReleasedCount": "Released",
+  "adminDiscountCost": "Actual discount cost",
+  "adminBudgetCap": "Budget cap",
+  "adminBudgetRemaining": "Budget remaining",
+  "adminNoBudgetCap": "No cap",
+  "adminBaselinePrice": "30-day low",
+  "adminTabPaused": "Paused",
+  "adminTabExpired": "Expired",
+  "adminTabEnded": "Ended",
+  "adminTabAll": "All",
+  "adminCoupons": "Coupons",
+  "adminFlashDeals": "Flash deals"
 }

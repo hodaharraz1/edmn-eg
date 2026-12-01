@@ -23,6 +23,7 @@ import 'features/notifications/notifications_screens.dart';
 import 'features/orders/orders_screens.dart';
 import 'features/orders/payment_screen.dart';
 import 'features/postpurchase/postpurchase_screens.dart';
+import 'features/seller/seller_promotions_screens.dart';
 import 'features/seller/seller_screens.dart';
 import 'features/seller/seller_setup_screens.dart';
 import 'features/support/support_screens.dart';
@@ -123,6 +124,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/seller/products/:id/edit', builder: (c, s) => ProductEditorScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/seller/apply', builder: (c, s) => const SellerApplicationScreen()),
       GoRoute(path: '/seller/shipping', builder: (c, s) => const ShippingRatesScreen()),
+      GoRoute(path: '/seller/promotions', builder: (c, s) => const SellerPromotionsScreen()),
       GoRoute(path: '/seller/store', builder: (c, s) => const StoreSettingsScreen()),
       GoRoute(path: '/seller/payouts', builder: (c, s) => const PayoutRequestsScreen()),
       GoRoute(path: '/account/identity', builder: (c, s) => const IdentityScreen()),

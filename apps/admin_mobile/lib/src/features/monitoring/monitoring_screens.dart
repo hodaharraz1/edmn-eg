@@ -181,6 +181,49 @@ Future<MonitorPage> _support(AdminApi api, String tab, {int page = 1}) async {
 }
 
 final monitorSpecs = <MonitorSpec>[
+  // PKG-PROMO-01: promotions oversight (read-only; creation + maker/checker approval stay on the web console).
+  MonitorSpec(
+    path: '/monitor/coupons',
+    permission: 'promo.manage',
+    icon: Icons.local_offer_outlined,
+    title: (t) => t.adminCoupons,
+    tabs: [('all', (t) => t.adminTabAll), ('ACTIVE', (t) => t.adminTabActive), ('PENDING_APPROVAL', (t) => t.adminTabPending), ('PAUSED', (t) => t.adminTabPaused), ('EXPIRED', (t) => t.adminTabExpired)],
+    load: (api, tab, _) async => MonitorPage([
+      for (final c in (await api.adminCoupons(status: tab == 'all' ? null : tab)).items)
+        MonitorRow(
+          id: c['id'] as String,
+          title: c['code'] as String,
+          subtitle: switch (c['type']) {
+            'PERCENT' => '${((c['percentBps'] as num?) ?? 0) / 100}%',
+            'FIXED' => 'FIXED',
+            _ => 'FREE_SHIPPING',
+          },
+          status: c['status'] as String,
+          amount: c['type'] == 'FIXED' ? (c['fixedPiastres'] as num?)?.toInt() : null,
+          at: (c['endsAt'] as String?)?.substring(0, 10),
+        ),
+    ]),
+  ),
+  MonitorSpec(
+    path: '/monitor/flash-deals',
+    permission: 'promo.manage',
+    icon: Icons.bolt_outlined,
+    title: (t) => t.adminFlashDeals,
+    tabs: [('PENDING_APPROVAL', (t) => t.adminTabPending), ('ACTIVE', (t) => t.adminTabActive), ('ENDED', (t) => t.adminTabEnded), ('REJECTED', (t) => t.adminTabRejected)],
+    hasDetail: false,
+    load: (api, tab, _) async => MonitorPage([
+      for (final d in (await api.adminFlashDeals(status: tab)).items)
+        MonitorRow(
+          id: d.id,
+          title: d.productTitleAr,
+          subtitle: '${d.storeName} · ${d.quantitySold}/${d.quantityTotal}',
+          status: d.status,
+          amount: d.dealPricePiastres,
+          at: d.endsAt.substring(0, 10),
+        ),
+    ]),
+  ),
+
   MonitorSpec(
     path: '/monitor/sellers',
     permission: 'sellers.review',

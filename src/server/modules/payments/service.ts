@@ -122,6 +122,11 @@ export async function moveOrderTo(tx: DbOrTx, actor: Actor, orderId: string, to:
   if (o.status !== to) {
     await transition(tx, actor, orderMachine, o.id, o.status, to, reason);
     await tx.update(orders).set({ status: to, ...(to === 'PAID' ? { paidAt: new Date() } : {}) }).where(eq(orders.id, o.id));
+    // PKG-PROMO-01: the coupon reservation becomes an actual redemption when the order is paid.
+    if (to === 'PAID') {
+      const { markRedemptionApplied } = await import('@/server/modules/promo/coupons');
+      await markRedemptionApplied(tx, orderId);
+    }
   }
   const sos = await tx.select().from(sellerOrders).where(and(eq(sellerOrders.orderId, orderId), ne(sellerOrders.status, 'CANCELLED'))).for('update');
   for (const so of sos) {
@@ -176,13 +181,20 @@ export async function confirmPayment(actor: Actor, paymentId: string, submission
     // Pilot safety: a payment made while real money was off can never be confirmed after go-live.
     if (p.isTest && (await realMoneyEnabled(tx))) throw invalidState('هذه دفعة تجريبية (TEST) ولا يمكن تأكيدها بعد تفعيل الأموال الحقيقية');
 
+    // PKG-PROMO-01: a platform-funded coupon discount is posted as MARKETING_DISCOUNTS expense inside
+    // the same payment entry, so the approval must cover amountDue + the order's platform discount.
+    let approvalAmount = p.amountDue;
+    if (p.orderId) {
+      const [d] = (await tx.execute(sql`select coalesce(sum(platform_discount_total), 0)::int as d from seller_orders where order_id = ${p.orderId}`)).rows as { d: number }[];
+      approvalAmount += Number(d.d);
+    }
     // One operation-specific approval: this payment, this exact amount, this proof.
     const approval = await grantApproval(tx, actor, {
       action: p.orderId ? 'PAYMENT_CONFIRMATION' : 'DEAL_PAYMENT_CONFIRMATION',
       entityType: 'payment',
       entityId: p.id,
-      amount: p.amountDue,
-      economicVersion: `amount:${p.amountDue}:submission:${sub.id}`,
+      amount: approvalAmount,
+      economicVersion: `amount:${approvalAmount}:submission:${sub.id}`,
       reason: note?.trim() || 'تأكيد استلام التحويل بعد مراجعة الإثبات',
       idempotencyKey: `payment-confirmation:${p.id}`,
       // Maker = the reviewer who started the review; the Checker is this confirmer (DB-enforced different).
@@ -273,13 +285,16 @@ export async function recordCodRemittance(actor: Actor, paymentId: string, input
       action: 'COD_REMITTANCE',
       entityType: 'payment',
       entityId: p.id,
-      amount: expected,
+      amount: expected + delivered.reduce((a, x) => a + x.platformDiscountTotal, 0), // PKG-PROMO-01: the entry also posts the marketing expense
       economicVersion: `cod-remit:${p.id}:${expected}`,
       reason: why,
       idempotencyKey: `cod-remit:${p.id}`,
     });
     const sellerSum = delivered.reduce((a, x) => a + x.sellerNet, 0);
-    const deferred = expected - sellerSum;
+    // PKG-PROMO-01: the platform-funded coupon discount is marketing expense, never netted against
+    // fees. sellerNet already makes the seller whole for it, so the expense balances the entry.
+    const platformDiscount = delivered.reduce((a, x) => a + x.platformDiscountTotal, 0);
+    const deferred = expected - sellerSum + platformDiscount;
     await postEntry(tx, actor, {
       entryType: 'COD_REMITTANCE',
       sourceType: 'payment',
@@ -290,6 +305,7 @@ export async function recordCodRemittance(actor: Actor, paymentId: string, input
       lines: [
         { account: { code: 'PLATFORM_CASH' }, debit: input.actualAmount, memo: `cash actually remitted per courier statement ${statementRef}` },
         ...(shortfall > 0 ? [{ account: { code: 'COD_SHORTAGE_RECEIVABLE' as const }, debit: shortfall, memo: `courier shortfall still owed, statement ${statementRef}` }] : []),
+        ...(platformDiscount > 0 ? [{ account: { code: 'MARKETING_DISCOUNTS' as const }, debit: platformDiscount, memo: 'platform-funded coupon discount (marketing expense)' }] : []),
         ...delivered.map((x) => ({ account: { code: 'SELLER_PENDING' as const, sellerId: x.sellerId }, credit: x.sellerNet, memo: `seller payable (pending) ${order.number}-${x.suffix}` })),
         ...(deferred > 0 ? [{ account: { code: 'COMMISSION_DEFERRED' as const }, credit: deferred, memo: 'EDMN fees + COD fee (deferred)' }] : []),
       ],

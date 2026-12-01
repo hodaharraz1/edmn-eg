@@ -13,6 +13,7 @@ import { EscrowHowItWorks } from './_home/escrow';
 import { FeaturedProducts } from './_home/featured';
 import { HomeHero, TrustStrip } from './_home/hero';
 import { MetricsStrip } from './_home/metrics';
+import { HomeCoupons, HomeFlashDeals } from './_home/promo';
 import { UsedTrustedSection } from './_home/used';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
@@ -54,6 +55,9 @@ export default async function HomePage() {
             the web-only trust/how-it-works/metrics sections keep their spot below. */}
         <CategoryBrowser categories={cats} />
         <HomeBanners products={featured.map((p) => ({ imageKey: p.imageKey }))} />
+        {/* PKG-PROMO-01: live promo sections; each renders nothing without real live data. */}
+        <HomeFlashDeals />
+        <HomeCoupons />
         <FeaturedProducts products={featured} />
         <LatestProducts products={latest} />
         <UsedTrustedSection />

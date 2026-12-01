@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { mobileChangePassword, updateMyProfile } from '@/server/auth/mobile';
 import { confirmVerificationCode, requestPasswordReset, resetPassword, sendVerificationCode } from '@/server/auth/service';
-import { addToCart, updateCartItem } from '@/server/modules/commerce/cart';
+import { addToCart, setCartCoupon, updateCartItem } from '@/server/modules/commerce/cart';
 import { confirmReceipt, reportOrderProblem, requestCancellation } from '@/server/modules/commerce/fulfilment';
 import { cancelUnpaidOrder, placeOrder } from '@/server/modules/commerce/orders';
 import { archiveAddress, saveAddress } from '@/server/modules/customers/addresses';
@@ -44,11 +44,16 @@ const cart = z
             buyerFeePiastres: piastres,
             issues: z.array(z.enum(['UNAVAILABLE', 'INSUFFICIENT_STOCK', 'PRICE_CHANGED', 'SELLER_UNAVAILABLE', 'NO_SHIPPING'])),
             returnPolicy: returnPolicy.nullable(),
+            flash: z
+              .object({ dealId: uuid, originalPricePiastres: piastres, endsAt: z.string() })
+              .nullable()
+              .meta({ description: 'Set when a live flash deal prices this line (PKG-PROMO-01)' }),
           }),
         ),
         merchandiseSubtotalPiastres: piastres,
-        shippingFeePiastres: piastres.nullable().meta({ description: 'null = not priced yet (no governorate) or the seller does not ship there' }),
+        shippingFeePiastres: piastres.nullable().meta({ description: 'What the BUYER pays for shipping: null = not priced yet (no governorate) or the seller does not ship there; 0 when free (threshold or a FREE_SHIPPING coupon)' }),
         freeShippingApplied: z.boolean(),
+        discountPiastres: piastres.meta({ description: 'Coupon discount allocated to this seller group (PKG-PROMO-01)' }),
         etaMinDays: z.number().int().nullable(),
         etaMaxDays: z.number().int().nullable(),
         processingDays: z.number().int(),
@@ -66,6 +71,17 @@ const cart = z
     shippingResolved: z.boolean(),
     pricingVersionId: uuid.nullable(),
     pricingUnavailableAr: z.string().nullable(),
+    coupon: z
+      .object({
+        code: z.string(),
+        type: z.enum(['PERCENT', 'FIXED', 'FREE_SHIPPING']),
+        funder: z.enum(['PLATFORM', 'SELLER']),
+        discountPiastres: piastres,
+        customerValuePiastres: piastres.meta({ description: 'discount + seller-funded waived shipping (what the customer saves)' }),
+      })
+      .nullable()
+      .meta({ description: 'The applied coupon, server-computed (PKG-PROMO-01). The app displays, never computes.' }),
+    couponErrorAr: z.string().nullable().meta({ description: 'Generic refusal of the entered code; never reveals which rule failed or whether the code exists' }),
     canCheckout: z.boolean().meta({ description: 'Server verdict. The app never decides this itself.' }),
   })
   .meta({ id: 'Cart' });
@@ -482,6 +498,7 @@ export const createOrder = defineRoute({
     expectedTotalPiastres: z.number().int().min(0),
     expectedPricingVersionId: uuid.optional(),
     note: z.string().max(500).optional(),
+    couponCode: z.string().max(40).optional().meta({ description: 'Defaults to the coupon stored on the cart (PKG-PROMO-01)' }),
   }),
   response: z.object({ orderId: uuid, created: z.boolean().meta({ description: 'false = this checkoutKey already produced this order (retry)' }) }),
   handler: async ({ actor, body }) => {
@@ -492,8 +509,46 @@ export const createOrder = defineRoute({
       expectedTotal: body.expectedTotalPiastres,
       expectedPricingVersionId: body.expectedPricingVersionId,
       note: body.note ?? '',
+      couponCode: body.couponCode,
     });
     return { orderId: r.order.id, created: r.created };
+  },
+});
+
+/* ───────── Cart coupon (PKG-PROMO-01) ───────── */
+
+export const setCartCouponRoute = defineRoute({
+  ...base,
+  id: 'setCartCoupon',
+  method: 'PUT',
+  path: '/api/v1/cart/coupon',
+  summary: 'Attach a coupon code to my cart (the server validates + computes the discount on every view)',
+  description: 'Attempts are rate limited (10/minute). Failures return a generic message that never reveals whether the code exists. The discount is computed server-side only; the authoritative enforcement happens inside the order transaction.',
+  tags: ['Cart'],
+  rate: 'write',
+  errors: ['rate_limited'],
+  body: z.object({ code: z.string().min(3).max(40), governorateId: z.coerce.number().int().min(1).max(1000).optional() }),
+  response: cart,
+  handler: async ({ actor, body }) => {
+    await setCartCoupon({ userId: actor!.userId! }, body.code);
+    return buyerCart(actor!, body.governorateId ?? null);
+  },
+});
+
+export const clearCartCouponRoute = defineRoute({
+  ...base,
+  id: 'clearCartCoupon',
+  method: 'DELETE',
+  idempotency: 'required',
+  path: '/api/v1/cart/coupon',
+  summary: 'Remove the coupon from my cart',
+  tags: ['Cart'],
+  rate: 'write',
+  query: z.object({ governorateId: z.coerce.number().int().min(1).max(1000).optional() }),
+  response: cart,
+  handler: async ({ actor, query }) => {
+    await setCartCoupon({ userId: actor!.userId! }, null);
+    return buyerCart(actor!, query.governorateId ?? null);
   },
 });
 
@@ -660,7 +715,7 @@ export const getFile = defineRoute({
 export const buyerRoutes = [
   updateProfile, changePassword, forgotPassword, resetPasswordRoute, sendVerification, confirmVerification,
   listAddresses, createAddress, updateAddress, deleteAddress,
-  getCart, addCartItem, setCartItem, ackCartPrices,
+  getCart, addCartItem, setCartItem, ackCartPrices, setCartCouponRoute, clearCartCouponRoute,
   getCheckout, createOrder, listOrders, getOrder, cancelOrder, confirmSellerOrderReceipt, requestSellerOrderCancellation, reportSellerOrderProblem,
   getPayment, submitPaymentProof, getFile,
 ];

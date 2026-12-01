@@ -15,8 +15,10 @@ import {
 import { adminDashboard, rangeFromPreset } from '@/server/modules/reports/service';
 import { realMoneyEnabled } from '@/server/modules/settings';
 import { pushTokenStatus, registerPushToken, unregisterPushToken } from '@/server/modules/notifications/device-push';
+import { adminCouponList, adminCouponUsage, couponApiRow, COUPON_STATUSES } from '@/server/modules/promo/coupons';
+import { adminFlashDealQueue, FLASH_DEAL_STATUSES } from '@/server/modules/promo/flash';
 import { defineRoute } from '../http';
-import { deviceInfo, isoDateTime, ok, profile, revokedCount, sessionList, sessionResult, tokenPair } from '../schemas';
+import { deviceInfo, isoDateTime, ok, profile, revokedCount, sessionList, sessionResult, tokenPair, uuid, piastres } from '../schemas';
 
 /**
  * Admin App (separate binary, separate audience). Sessions are ADMIN_MOBILE: staff only, mandatory TOTP before any
@@ -284,4 +286,97 @@ export const adminPushTokenStatus = defineRoute({
   handler: async ({ actor }) => pushTokenStatus(actor!),
 });
 
-export const adminRoutes = [adminDashboardRoute, adminLogin, adminRefresh, adminMfaEnroll, adminMfaVerify, adminStepUp, adminLogout, adminMe, adminMySessions, adminRevokeMySession, adminRevokeMyOthers, adminRevokeUser, adminRegisterPushToken, adminUnregisterPushToken, adminPushTokenStatus];
+
+/**
+ * PKG-PROMO-01: READ-ONLY promotions on the Admin App — coupon list, per-coupon usage & cost report, flash queue.
+ * Coupon creation and the maker→checker approval stay on the web admin console: the Admin App API is deliberately
+ * scoped to no financial mutation, and activating a platform coupon commits marketing budget.
+ */
+export const adminListCoupons = defineRoute({
+  id: 'adminListCoupons',
+  api: 'admin',
+  method: 'GET',
+  path: '/api/v1/admin/promotions/coupons',
+  summary: 'All coupons (usage oversight), optional status filter — read-only',
+  tags: ['Admin Operations'],
+  auth: 'admin',
+  rate: 'read',
+  errors: ['forbidden'],
+  query: z.object({ status: z.enum(COUPON_STATUSES).optional(), page: z.coerce.number().int().min(1).max(500).optional() }),
+  response: z.object({ items: z.array(z.record(z.string(), z.unknown())), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() }).meta({ id: 'AdminListCouponsResponse' }),
+  handler: async ({ actor, query }) => {
+    const r = await adminCouponList(actor!, { status: query.status, page: query.page });
+    return { items: r.items.map(couponApiRow), total: r.total, page: r.page, pageSize: r.pageSize };
+  },
+});
+
+export const adminGetCouponUsage = defineRoute({
+  id: 'adminGetCouponUsage',
+  api: 'admin',
+  method: 'GET',
+  path: '/api/v1/admin/promotions/coupons/{couponId}/usage',
+  summary: 'Redemption counts and the actual discount cost of one coupon — read-only',
+  tags: ['Admin Operations'],
+  auth: 'admin',
+  rate: 'read',
+  errors: ['forbidden', 'not_found'],
+  params: z.object({ couponId: uuid }),
+  response: z.object({
+    coupon: z.record(z.string(), z.unknown()),
+    applied: z.object({ count: z.number().int(), discountPiastres: piastres }),
+    reserved: z.object({ count: z.number().int(), discountPiastres: piastres }),
+    released: z.object({ count: z.number().int(), discountPiastres: piastres }),
+    budgetCapPiastres: piastres.nullable(),
+    remainingBudgetPiastres: piastres.nullable(),
+  }).meta({ id: 'AdminCouponUsageResponse' }),
+  handler: async ({ actor, params }) => {
+    const r = await adminCouponUsage(actor!, params.couponId);
+    const spent = r.applied.discountPiastres + r.reserved.discountPiastres;
+    return {
+      coupon: couponApiRow(r.coupon),
+      applied: r.applied,
+      reserved: r.reserved,
+      released: r.released,
+      budgetCapPiastres: r.coupon.budgetCapPiastres,
+      remainingBudgetPiastres: r.coupon.budgetCapPiastres === null ? null : Math.max(0, r.coupon.budgetCapPiastres - spent),
+    };
+  },
+});
+
+export const adminListFlashDeals = defineRoute({
+  id: 'adminListFlashDeals',
+  api: 'admin',
+  method: 'GET',
+  path: '/api/v1/admin/promotions/flash-deals',
+  summary: 'Flash deal submissions queue with product/store context — read-only',
+  tags: ['Admin Operations'],
+  auth: 'admin',
+  rate: 'read',
+  errors: ['forbidden'],
+  query: z.object({ status: z.enum(FLASH_DEAL_STATUSES).optional() }),
+  response: z.object({
+    items: z.array(
+      z.object({
+        id: uuid,
+        status: z.string(),
+        dealPricePiastres: piastres,
+        baselineMinPricePiastres: piastres,
+        quantityTotal: z.number().int(),
+        quantitySold: z.number().int(),
+        startsAt: isoDateTime,
+        endsAt: isoDateTime,
+        decisionNote: z.string().nullable(),
+        createdAt: isoDateTime,
+        productId: uuid,
+        productTitleAr: z.string(),
+        productSlug: z.string(),
+        storeName: z.string(),
+      }).meta({ id: 'AdminFlashDealRow' }),
+    ),
+  }).meta({ id: 'AdminListFlashDealsResponse' }),
+  handler: async ({ actor, query }) => ({
+    items: (await adminFlashDealQueue(actor!, { status: query.status })).map((d) => ({ ...d, startsAt: d.startsAt.toISOString(), endsAt: d.endsAt.toISOString(), createdAt: d.createdAt.toISOString() })),
+  }),
+});
+
+export const adminRoutes = [adminDashboardRoute, adminLogin, adminRefresh, adminMfaEnroll, adminMfaVerify, adminStepUp, adminLogout, adminMe, adminMySessions, adminRevokeMySession, adminRevokeMyOthers, adminRevokeUser, adminRegisterPushToken, adminUnregisterPushToken, adminPushTokenStatus, adminListCoupons, adminGetCouponUsage, adminListFlashDeals];

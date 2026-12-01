@@ -12,6 +12,8 @@ import { addPayoutMethod, inviteStaffMember, removeStaffMember, revokeStaffInvit
 import { openTicket, replyToTicket } from '@/server/modules/support/service';
 import { addDisputeMessage } from '@/server/modules/postpurchase/disputes';
 import { beginTotpEnrollment, verifyTotpForUser } from '@/server/auth/service';
+import { createSellerCoupon, setCouponPaused } from '@/server/modules/promo/coupons';
+import { submitFlashDeal } from '@/server/modules/promo/flash';
 import { parseEgp } from '@/server/core/money';
 import { db } from '@/server/db/client';
 import { users } from '@/server/db/schema';
@@ -404,5 +406,50 @@ export async function sellerTicketAction(_p: ActionState, fd: FormData): Promise
   });
   if (res.ok && id) redirect(`/seller/support?t=${id}`);
   revalidatePath('/seller/support');
+  return res;
+}
+
+/** Seller promotions: coupons (own store, seller-funded, active immediately) and flash deal submissions (staff-approved). */
+export async function sellerPromoAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireSellerActor('/seller/promotions');
+  const intent = str(fd, 'intent');
+  const res = await runAction(async () => {
+    if (intent === 'createCoupon') {
+      const type = str(fd, 'type') as 'PERCENT' | 'FIXED' | 'FREE_SHIPPING';
+      await createSellerCoupon(actor, {
+        code: str(fd, 'code'),
+        type,
+        percentBps: type === 'PERCENT' ? Math.round((Number(str(fd, 'percent')) || 0) * 100) : undefined,
+        fixedPiastres: type === 'FIXED' ? money(str(fd, 'amount'), 'قيمة الخصم') : undefined,
+        maxDiscountPiastres: str(fd, 'maxDiscount') ? money(str(fd, 'maxDiscount'), 'أقصى خصم') : undefined,
+        minOrderPiastres: str(fd, 'minOrder') ? money(str(fd, 'minOrder'), 'أقل قيمة طلب') : 0,
+        startsAt: str(fd, 'startsAt'),
+        endsAt: str(fd, 'endsAt'),
+        usageLimitTotal: int(fd, 'limitTotal'),
+        usageLimitPerCustomer: int(fd, 'limitPerCustomer') ?? 1,
+        firstOrderOnly: bool(fd, 'firstOrderOnly'),
+        condition: str(fd, 'condition') as 'NEW_ONLY' | 'NEW_AND_USED',
+        allowStackWithFlash: bool(fd, 'allowStackWithFlash'),
+      });
+      return { message: 'اتعمل الكوبون وهو شغال دلوقتي' };
+    }
+    if (intent === 'pauseCoupon' || intent === 'resumeCoupon') {
+      await setCouponPaused(actor, str(fd, 'id'), intent === 'pauseCoupon');
+      return { message: intent === 'pauseCoupon' ? 'الكوبون اتوقف مؤقتًا' : 'الكوبون رجع شغال' };
+    }
+    if (intent === 'submitFlash') {
+      await submitFlashDeal(actor, {
+        productId: str(fd, 'productId'),
+        variantId: str(fd, 'variantId') || undefined,
+        dealPricePiastres: money(str(fd, 'dealPrice'), 'سعر العرض'),
+        quantityTotal: int(fd, 'qty') ?? 0,
+        startsAt: str(fd, 'startsAt'),
+        endsAt: str(fd, 'endsAt'),
+      });
+      return { message: 'اتبعت العرض للمراجعة — هيوصلك إشعار لما يتقبل' };
+    }
+    throw validation('عملية غير معروفة');
+  });
+  if (res.ok) revalidatePath('/seller/promotions');
   return res;
 }

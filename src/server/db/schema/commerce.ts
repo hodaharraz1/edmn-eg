@@ -43,6 +43,8 @@ export const carts = pgTable(
     userId: uuid().references(() => users.id, { onDelete: 'cascade' }),
     /** sha256 of the anonymous cart cookie token (guest carts) */
     guestTokenHash: text(),
+    /** PKG-PROMO-01: coupon code entered on this cart (validated server-side at display and again inside the order transaction). */
+    couponCode: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -166,6 +168,8 @@ export const sellerOrders = pgTable(
     merchandiseSubtotal: money().notNull(),
     shippingFee: money().notNull(),
     discountTotal: money().notNull().default(0),
+    /** PKG-PROMO-01: the PLATFORM-funded part of discountTotal — the seller is made whole for it (MARKETING_DISCOUNTS). */
+    platformDiscountTotal: money().notNull().default(0),
     /** Fb: buyer share of the EDMN fee, included in grossTotal (what the buyer pays for this sub-order). */
     buyerFeeTotal: money().notNull().default(0),
     /** Fs: seller share of the EDMN fee. commissionTotal = Fb + Fs (the total fee F). */
@@ -244,7 +248,8 @@ export const sellerOrders = pgTable(
     check(
       'seller_orders_fin_chk',
       sql`${t.grossTotal} = ${t.merchandiseSubtotal} + ${t.shippingFee} + ${t.buyerFeeTotal} - ${t.discountTotal}
-          and ${t.sellerNet} = ${t.grossTotal} - ${t.commissionTotal}
+          and ${t.sellerNet} = ${t.grossTotal} - ${t.commissionTotal} + ${t.platformDiscountTotal}
+          and ${t.platformDiscountTotal} >= 0 and ${t.platformDiscountTotal} <= ${t.discountTotal}
           and ${t.commissionTotal} >= 0 and ${t.refundedTotal} >= 0 and ${t.refundedTotal} <= ${t.grossTotal}`,
     ),
     check('seller_orders_fee_split_chk', sql`${t.buyerFeeTotal} >= 0 and ${t.sellerFeeTotal} >= 0 and (${t.buyerFeeTotal} + ${t.sellerFeeTotal} = ${t.commissionTotal} or (${t.buyerFeeTotal} = 0 and ${t.sellerFeeTotal} = 0))`),

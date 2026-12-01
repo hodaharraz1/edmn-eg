@@ -68,6 +68,9 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
     getSetting('returns.statutoryWindowDays'),
     wishlistSet([p.id]),
   ]);
+  // PKG-PROMO-01: a live flash deal on the SELECTED variant (display only — cart/checkout do the real math).
+  const { activeDealsForVariants } = await import('@/server/modules/promo/flash');
+  const flash = v ? (await activeDealsForVariants(db, [v.id])).get(v.id) ?? null : null;
   const policy = listingReturnPolicy(p, d.store);
   // Trusted Used Commerce: documented used listings carry a Product Passport (null for new or legacy listings).
   const used = p.condition === 'USED' ? await usedListingView(p.id, policy.type) : null;
@@ -171,7 +174,12 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
           {/* Purchase card */}
           <div className="card space-y-4 p-5">
             <div>
-              <div data-testid="product-price" data-variant={v?.id}><Price value={v?.price ?? p.minPrice} compareAt={v?.compareAtPrice} size="lg" className="[&>span:first-child]:text-3xl [&>span:first-child]:text-brand-950" /></div>
+              <div data-testid="product-price" data-variant={v?.id}><Price value={flash?.dealPricePiastres ?? v?.price ?? p.minPrice} compareAt={flash ? (v?.price ?? null) : v?.compareAtPrice} size="lg" className="[&>span:first-child]:text-3xl [&>span:first-child]:text-brand-950" /></div>
+              {flash && (
+                <p className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700" data-testid="product-flash-badge">
+                  عرض اليوم · كمية محدودة · بينتهي {flash.endsAt.toLocaleString('ar-EG-u-nu-latn')}
+                </p>
+              )}
               <p className="mt-1 text-xs text-muted">السعر شامل ضريبة القيمة المضافة لو موجودة. مصاريف الشحن بتتحسب وقت الدفع.</p>
             </div>
 

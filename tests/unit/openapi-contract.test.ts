@@ -12,6 +12,8 @@ const SELLER_WRITES = new Set([
   'runSellerOrderStep', 'saveSellerShipment', 'setSellerVariantStock',
   'createSellerProduct', 'saveSellerProductDetails', 'saveSellerProductLogistics', 'addSellerProductImages', 'deleteSellerProductImage',
   'saveSellerProductVariants', 'submitSellerProduct', 'setSellerProductVisibility', 'saveSellerShippingRates', 'saveSellerStoreSettings', 'saveSellerStoreMedia', 'archiveSellerProduct', 'markSellerProductOutOfStock',
+  // PKG-PROMO-01: seller-funded coupons for the OWN store + flash deal submissions (staff-approved before they run).
+  'createSellerCoupon', 'setSellerCouponPaused', 'submitSellerFlashDeal',
   // Payout REQUESTS only (owner-approved). The request is a claim reviewed by EDMN Maker/Checker; nothing is transferred.
   'previewSellerPayoutRequest', 'createSellerPayoutRequest', 'cancelSellerPayoutRequest',
 ]);
@@ -65,6 +67,8 @@ const BUYER_WRITES = new Set([
   'updateMe', 'changePassword', 'forgotPassword', 'resetPassword', 'sendVerificationCode', 'confirmVerificationCode',
   'createAddress', 'updateAddress', 'deleteAddress',
   'addCartItem', 'setCartItemQuantity', 'acknowledgeCartPrices',
+  // PKG-PROMO-01: cart coupon attach/remove (rate limited, server-computed discount).
+  'setCartCoupon', 'clearCartCoupon',
   'placeOrder', 'cancelUnpaidOrder', 'confirmReceipt', 'requestCancellation', 'reportOrderProblem',
   'submitPaymentProof',
   'addWishlistItem', 'removeWishlistItem',

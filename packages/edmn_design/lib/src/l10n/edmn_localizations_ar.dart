@@ -519,6 +519,51 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get discount => 'الخصم';
 
   @override
+  String get couponCode => 'كود الخصم';
+
+  @override
+  String get couponHint => 'لو معاك كود خصم اكتبه هنا';
+
+  @override
+  String get applyCoupon => 'تطبيق';
+
+  @override
+  String get removeCoupon => 'إزالة';
+
+  @override
+  String couponApplied(String code) {
+    return 'الكوبون $code شغال';
+  }
+
+  @override
+  String get flashDeal => 'عرض فلاش';
+
+  @override
+  String flashEndsIn(String time) {
+    return 'بيخلص خلال $time';
+  }
+
+  @override
+  String get daysShort => 'يوم';
+
+  @override
+  String get hoursShort => 'ساعة';
+
+  @override
+  String get minutesShort => 'دقيقة';
+
+  @override
+  String flashSoldOf(String sold, String total) {
+    return 'اتباع $sold من $total';
+  }
+
+  @override
+  String get todaysDeals => 'عروض اليوم';
+
+  @override
+  String get availableCoupons => 'كوبونات ليك';
+
+  @override
   String get total => 'الإجمالي';
 
   @override
@@ -4106,4 +4151,192 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get emptyRecentlyViewed => 'لسه مشفتش منتجات';
+
+  @override
+  String get sellerPromotions => 'الكوبونات والعروض';
+
+  @override
+  String get createCoupon => 'إنشاء كوبون';
+
+  @override
+  String get myCoupons => 'كوبونات متجرك';
+
+  @override
+  String get myFlashDeals => 'عروض الفلاش بتاعتك';
+
+  @override
+  String get dealPrice => 'سعر العرض بالجنيه';
+
+  @override
+  String get dealQuantity => 'كمية العرض';
+
+  @override
+  String get startsAtLabel => 'يبدأ';
+
+  @override
+  String get endsAtLabel => 'ينتهي';
+
+  @override
+  String get couponType => 'نوع الخصم';
+
+  @override
+  String get typePercent => 'نسبة مئوية';
+
+  @override
+  String get typeFixed => 'مبلغ ثابت';
+
+  @override
+  String get typeFreeShipping => 'شحن مجاني';
+
+  @override
+  String get percentLabel => 'النسبة %';
+
+  @override
+  String get amountLabel => 'المبلغ بالجنيه';
+
+  @override
+  String get maxDiscountLabel => 'أقصى خصم (اختياري)';
+
+  @override
+  String get minOrderLabel => 'أقل قيمة طلب (اختياري)';
+
+  @override
+  String get usageLimitLabel => 'عدد الاستخدامات الكلي (اختياري)';
+
+  @override
+  String get perCustomerLimitLabel => 'مرات العميل الواحد';
+
+  @override
+  String get firstOrderOnlyLabel => 'أول طلب بس';
+
+  @override
+  String get stackWithFlashLabel => 'يتجمّع مع عروض الفلاش';
+
+  @override
+  String get couponCreated => 'اتعمل الكوبون وهو شغال دلوقتي';
+
+  @override
+  String get flashSubmitted => 'اتبعت العرض للمراجعة — هيوصلك إشعار لما يتقبل';
+
+  @override
+  String get noCouponsYet => 'لسه مفيش كوبونات';
+
+  @override
+  String get noFlashDealsYet => 'لسه مفيش عروض مقدمة';
+
+  @override
+  String get pauseLabel => 'إيقاف';
+
+  @override
+  String get resumeLabel => 'تشغيل';
+
+  @override
+  String get couponStatusDraft => 'مسودة';
+
+  @override
+  String get couponStatusPending => 'بانتظار الاعتماد';
+
+  @override
+  String get couponStatusActive => 'نشط';
+
+  @override
+  String get couponStatusPaused => 'موقوف مؤقتًا';
+
+  @override
+  String get couponStatusExpired => 'منتهي';
+
+  @override
+  String get flashStatusPending => 'بانتظار الاعتماد';
+
+  @override
+  String get flashStatusActive => 'شغال';
+
+  @override
+  String get flashStatusRejected => 'مرفوض';
+
+  @override
+  String get flashStatusEnded => 'انتهى';
+
+  @override
+  String get flashStatusCancelled => 'ملغي';
+
+  @override
+  String get flashReviewNote =>
+      'العرض بيشتغل بعد اعتماد الإدارة، وسعره لازم يكون أقل من أقل سعر في آخر ٣٠ يوم';
+
+  @override
+  String soldOfLabel(String sold, String total) {
+    return 'اتباع $sold من $total';
+  }
+
+  @override
+  String get pickProduct => 'اختار المنتج';
+
+  @override
+  String get pickVariantOptional =>
+      'النسخة (اختياري — بدونها العرض على كل النسخ)';
+
+  @override
+  String get allVariants => 'كل النسخ';
+
+  @override
+  String get conditionLabel => 'حالة المنتج';
+
+  @override
+  String get conditionNewAndUsed => 'جديد ومستعمل';
+
+  @override
+  String get conditionNewOnly => 'جديد فقط';
+
+  @override
+  String get adminPromotions => 'الكوبونات والعروض';
+
+  @override
+  String get adminPromotionsReadonlyNote =>
+      'عرض فقط — الإنشاء والاعتماد من لوحة تحكم الويب';
+
+  @override
+  String get adminUsageReport => 'تقرير الاستخدام والتكلفة';
+
+  @override
+  String get adminAppliedCount => 'مطبّق';
+
+  @override
+  String get adminReservedCount => 'محجوز';
+
+  @override
+  String get adminReleasedCount => 'متحرر';
+
+  @override
+  String get adminDiscountCost => 'تكلفة الخصم الفعلية';
+
+  @override
+  String get adminBudgetCap => 'سقف الميزانية';
+
+  @override
+  String get adminBudgetRemaining => 'المتبقي من الميزانية';
+
+  @override
+  String get adminNoBudgetCap => 'بدون سقف';
+
+  @override
+  String get adminBaselinePrice => 'أقل سعر ٣٠ يوم';
+
+  @override
+  String get adminTabPaused => 'موقوف';
+
+  @override
+  String get adminTabExpired => 'منتهي';
+
+  @override
+  String get adminTabEnded => 'انتهى';
+
+  @override
+  String get adminTabAll => 'الكل';
+
+  @override
+  String get adminCoupons => 'الكوبونات';
+
+  @override
+  String get adminFlashDeals => 'عروض الفلاش';
 }

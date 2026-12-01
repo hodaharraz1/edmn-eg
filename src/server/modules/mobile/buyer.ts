@@ -43,10 +43,13 @@ export function cartOut(c: PricedCart) {
         buyerFeePiastres: l.fee?.buyer ?? 0,
         issues: l.issues,
         returnPolicy: policyOut(l.returnPolicy),
+        // PKG-PROMO-01: set when a live flash deal prices this line (show «was/now» + countdown).
+        flash: l.flash ? { dealId: l.flash.dealId, originalPricePiastres: l.flash.originalPrice, endsAt: l.flash.endsAt.toISOString() } : null,
       })),
       merchandiseSubtotalPiastres: g.merchandiseSubtotal,
-      shippingFeePiastres: g.shippingFee,
+      shippingFeePiastres: g.shippingCharged,
       freeShippingApplied: g.freeShippingApplied,
+      discountPiastres: g.discount,
       etaMinDays: g.etaMinDays,
       etaMaxDays: g.etaMaxDays,
       processingDays: g.processingDays,
@@ -63,8 +66,13 @@ export function cartOut(c: PricedCart) {
     shippingResolved: c.shippingResolved,
     pricingVersionId: c.pricingVersionId,
     pricingUnavailableAr: c.pricingUnavailable,
+    // PKG-PROMO-01: the applied coupon (server-computed) or a generic refusal — never which rule failed.
+    coupon: c.coupon
+      ? { code: c.coupon.code, type: c.coupon.type, funder: c.coupon.funder, discountPiastres: c.coupon.discountTotal, customerValuePiastres: c.coupon.customerValue }
+      : null,
+    couponErrorAr: c.couponError,
     /** The server's verdict: every line is purchasable, shipping is priced and fees are available. */
-    canCheckout: c.itemCount > 0 && !c.hasIssues && c.shippingResolved && !!c.pricingVersionId,
+    canCheckout: c.itemCount > 0 && !c.hasIssues && c.shippingResolved && !!c.pricingVersionId && !c.couponError,
   };
 }
 

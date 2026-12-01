@@ -204,6 +204,43 @@
   "shippingFee": "رسوم التوصيل",
   "buyerFee": "رسوم الخدمة",
   "discount": "الخصم",
+  "couponCode": "كود الخصم",
+  "couponHint": "لو معاك كود خصم اكتبه هنا",
+  "applyCoupon": "تطبيق",
+  "removeCoupon": "إزالة",
+  "couponApplied": "الكوبون {code} شغال",
+  "@couponApplied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "flashDeal": "عرض فلاش",
+  "flashEndsIn": "بيخلص خلال {time}",
+  "daysShort": "يوم",
+  "hoursShort": "ساعة",
+  "minutesShort": "دقيقة",
+  "@flashEndsIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "flashSoldOf": "اتباع {sold} من {total}",
+  "@flashSoldOf": {
+    "placeholders": {
+      "sold": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "todaysDeals": "عروض اليوم",
+  "availableCoupons": "كوبونات ليك",
   "total": "الإجمالي",
   "checkoutCta": "إتمام الشراء",
   "shippingNotPriced": "هيتحدد بعد اختيار العنوان",
@@ -1680,5 +1717,76 @@
   "recentlyViewedTitle": "شفتها قبل كده",
   "clearHistory": "مسح السجل",
   "historyCleared": "اتمسح سجل المشاهدة",
-  "emptyRecentlyViewed": "لسه مشفتش منتجات"
+  "emptyRecentlyViewed": "لسه مشفتش منتجات",
+  "sellerPromotions": "الكوبونات والعروض",
+  "createCoupon": "إنشاء كوبون",
+  "myCoupons": "كوبونات متجرك",
+  "myFlashDeals": "عروض الفلاش بتاعتك",
+  "dealPrice": "سعر العرض بالجنيه",
+  "dealQuantity": "كمية العرض",
+  "startsAtLabel": "يبدأ",
+  "endsAtLabel": "ينتهي",
+  "couponType": "نوع الخصم",
+  "typePercent": "نسبة مئوية",
+  "typeFixed": "مبلغ ثابت",
+  "typeFreeShipping": "شحن مجاني",
+  "percentLabel": "النسبة %",
+  "amountLabel": "المبلغ بالجنيه",
+  "maxDiscountLabel": "أقصى خصم (اختياري)",
+  "minOrderLabel": "أقل قيمة طلب (اختياري)",
+  "usageLimitLabel": "عدد الاستخدامات الكلي (اختياري)",
+  "perCustomerLimitLabel": "مرات العميل الواحد",
+  "firstOrderOnlyLabel": "أول طلب بس",
+  "stackWithFlashLabel": "يتجمّع مع عروض الفلاش",
+  "couponCreated": "اتعمل الكوبون وهو شغال دلوقتي",
+  "flashSubmitted": "اتبعت العرض للمراجعة — هيوصلك إشعار لما يتقبل",
+  "noCouponsYet": "لسه مفيش كوبونات",
+  "noFlashDealsYet": "لسه مفيش عروض مقدمة",
+  "pauseLabel": "إيقاف",
+  "resumeLabel": "تشغيل",
+  "couponStatusDraft": "مسودة",
+  "couponStatusPending": "بانتظار الاعتماد",
+  "couponStatusActive": "نشط",
+  "couponStatusPaused": "موقوف مؤقتًا",
+  "couponStatusExpired": "منتهي",
+  "flashStatusPending": "بانتظار الاعتماد",
+  "flashStatusActive": "شغال",
+  "flashStatusRejected": "مرفوض",
+  "flashStatusEnded": "انتهى",
+  "flashStatusCancelled": "ملغي",
+  "flashReviewNote": "العرض بيشتغل بعد اعتماد الإدارة، وسعره لازم يكون أقل من أقل سعر في آخر ٣٠ يوم",
+  "soldOfLabel": "اتباع {sold} من {total}",
+  "@soldOfLabel": {
+    "placeholders": {
+      "sold": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "pickProduct": "اختار المنتج",
+  "pickVariantOptional": "النسخة (اختياري — بدونها العرض على كل النسخ)",
+  "allVariants": "كل النسخ",
+  "conditionLabel": "حالة المنتج",
+  "conditionNewAndUsed": "جديد ومستعمل",
+  "conditionNewOnly": "جديد فقط",
+  "adminPromotions": "الكوبونات والعروض",
+  "adminPromotionsReadonlyNote": "عرض فقط — الإنشاء والاعتماد من لوحة تحكم الويب",
+  "adminUsageReport": "تقرير الاستخدام والتكلفة",
+  "adminAppliedCount": "مطبّق",
+  "adminReservedCount": "محجوز",
+  "adminReleasedCount": "متحرر",
+  "adminDiscountCost": "تكلفة الخصم الفعلية",
+  "adminBudgetCap": "سقف الميزانية",
+  "adminBudgetRemaining": "المتبقي من الميزانية",
+  "adminNoBudgetCap": "بدون سقف",
+  "adminBaselinePrice": "أقل سعر ٣٠ يوم",
+  "adminTabPaused": "موقوف",
+  "adminTabExpired": "منتهي",
+  "adminTabEnded": "انتهى",
+  "adminTabAll": "الكل",
+  "adminCoupons": "الكوبونات",
+  "adminFlashDeals": "عروض الفلاش"
 }
