@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../providers.dart';
+import 'social_sign_in.dart';
 
 DeviceInfo deviceInfo(String installationId, String appVersion) => DeviceInfo(
       installationId: installationId,
@@ -196,8 +197,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           const Expanded(child: Divider()),
         ]),
         const SizedBox(height: EdmnSpacing.md),
-        // Apple / Google sign-in (board) are not offered: the backend has no social login. Recorded in VISUAL_AUDIT.md
-        // instead of showing buttons that cannot work.
+        // PKG-ENGAGE-01: Google / Apple buttons render only for providers the server has configured (and Apple is
+        // always shown with Google on iOS). A hidden button leaves no script, no request, no dead control.
+        SocialSignInButtons(device: () async => deviceInfo(await ref.read(sessionStoreProvider).installationId(), ref.read(buildConfigProvider).appVersion)),
         EdmnSecondaryButton(key: const Key('guest'), label: t.continueAsGuest, onPressed: () => context.go('/')),
         const SizedBox(height: EdmnSpacing.md),
         Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [

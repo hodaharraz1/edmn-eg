@@ -72,6 +72,11 @@ const BUYER_WRITES = new Set([
   'placeOrder', 'cancelUnpaidOrder', 'confirmReceipt', 'requestCancellation', 'reportOrderProblem',
   'submitPaymentProof',
   'addWishlistItem', 'removeWishlistItem',
+  // PKG-ENGAGE-01: price / stock alerts (idempotent set + cancel).
+  'setPriceAlert', 'cancelPriceAlert',
+  // PKG-ENGAGE-01: Google/Apple sign-in. The token is verified server-side; linking an existing account needs its
+  // password on the normal throttled login path; adding my own phone is scoped to the session user.
+  'socialSignIn', 'socialLink', 'setMyPhone',
   // Account deletion REQUEST (C30): records a PENDING request for EDMN to complete; deletes/anonymizes nothing.
   'requestAccountDeletion', 'cancelAccountDeletionRequest',
 ]);

@@ -1626,5 +1626,22 @@
   "adminTabEnded": "Ended",
   "adminTabAll": "All",
   "adminCoupons": "Coupons",
-  "adminFlashDeals": "Flash deals"
+  "adminFlashDeals": "Flash deals",
+  "alertPriceDrop": "Notify me if the price drops",
+  "alertBackInStock": "Notify me when it is back",
+  "alertOn": "Alert on",
+  "alertSetDone": "Done, we'll let you know",
+  "alertCancelledDone": "Alert cancelled",
+  "installmentLine": "Pay over {months} months: {amount} a month",
+  "@installmentLine": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "installmentMockNote": "Test prices for trials only"
 }

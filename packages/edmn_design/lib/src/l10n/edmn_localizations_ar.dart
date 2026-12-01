@@ -4348,4 +4348,27 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get adminFlashDeals => 'عروض الفلاش';
+
+  @override
+  String get alertPriceDrop => 'نبّهني لو السعر نزل';
+
+  @override
+  String get alertBackInStock => 'نبّهني لما يرجع';
+
+  @override
+  String get alertOn => 'التنبيه شغّال';
+
+  @override
+  String get alertSetDone => 'تمام، هنبلغك';
+
+  @override
+  String get alertCancelledDone => 'اتلغى التنبيه';
+
+  @override
+  String installmentLine(int months, String amount) {
+    return 'قسّطها على $months شهر: $amount في الشهر';
+  }
+
+  @override
+  String get installmentMockNote => 'أسعار تجريبية للتجربة بس';
 }

@@ -9,6 +9,9 @@ import { safeNext } from '@/server/web/action';
 import { currentUser } from '@/server/web/session';
 import { loadCaptchaPublic } from '@/server/auth/captcha-public';
 import { LoginCaptcha } from '@/ui/captcha-widget';
+import { socialProviders } from '@/server/auth/social';
+import { env } from '@/server/core/env';
+import { SocialButtons } from './social-buttons';
 
 export const metadata: Metadata = { title: 'تسجيل الدخول', robots: { index: false } };
 
@@ -18,6 +21,9 @@ export default async function LoginPage(props: PageProps<'/login'>) {
   const next = safeNext(typeof sp.next === 'string' ? sp.next : typeof sp.returnTo === 'string' ? sp.returnTo : null, '/');
   if (await currentUser()) redirect(next);
   const captcha = await loadCaptchaPublic();
+  const providers = socialProviders();
+  const googleClientId = providers.google ? env().GOOGLE_OAUTH_WEB_CLIENT_ID : undefined;
+  const appleClientId = providers.apple ? env().APPLE_SIGNIN_CLIENT_IDS?.split(',')[0]?.trim() : undefined;
   return (
     <>
       <h1 className="mb-1 text-xl font-bold">تسجيل الدخول</h1>
@@ -38,6 +44,7 @@ export default async function LoginPage(props: PageProps<'/login'>) {
         </div>
         <SubmitButton className="w-full" size="lg" pendingText="بنسجّل دخولك…">تسجيل الدخول</SubmitButton>
       </ActionForm>
+      <SocialButtons googleClientId={googleClientId} appleClientId={appleClientId} next={next} />
       <p className="mt-6 text-center text-sm">
         معندكش حساب؟{' '}
         <Link href={`/register?next=${encodeURIComponent(next)}`} className="font-semibold text-brand-700 hover:underline">

@@ -1791,5 +1791,22 @@
   "adminTabEnded": "انتهى",
   "adminTabAll": "الكل",
   "adminCoupons": "الكوبونات",
-  "adminFlashDeals": "عروض الفلاش"
+  "adminFlashDeals": "عروض الفلاش",
+  "alertPriceDrop": "نبّهني لو السعر نزل",
+  "alertBackInStock": "نبّهني لما يرجع",
+  "alertOn": "التنبيه شغّال",
+  "alertSetDone": "تمام، هنبلغك",
+  "alertCancelledDone": "اتلغى التنبيه",
+  "installmentLine": "قسّطها على {months} شهر: {amount} في الشهر",
+  "@installmentLine": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "installmentMockNote": "أسعار تجريبية للتجربة بس"
 }

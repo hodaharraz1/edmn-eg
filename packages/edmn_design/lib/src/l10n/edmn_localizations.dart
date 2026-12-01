@@ -8281,6 +8281,48 @@ abstract class EdmnLocalizations {
   /// In ar, this message translates to:
   /// **'عروض الفلاش'**
   String get adminFlashDeals;
+
+  /// No description provided for @alertPriceDrop.
+  ///
+  /// In ar, this message translates to:
+  /// **'نبّهني لو السعر نزل'**
+  String get alertPriceDrop;
+
+  /// No description provided for @alertBackInStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'نبّهني لما يرجع'**
+  String get alertBackInStock;
+
+  /// No description provided for @alertOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'التنبيه شغّال'**
+  String get alertOn;
+
+  /// No description provided for @alertSetDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمام، هنبلغك'**
+  String get alertSetDone;
+
+  /// No description provided for @alertCancelledDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتلغى التنبيه'**
+  String get alertCancelledDone;
+
+  /// No description provided for @installmentLine.
+  ///
+  /// In ar, this message translates to:
+  /// **'قسّطها على {months} شهر: {amount} في الشهر'**
+  String installmentLine(int months, String amount);
+
+  /// No description provided for @installmentMockNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسعار تجريبية للتجربة بس'**
+  String get installmentMockNote;
 }
 
 class _EdmnLocalizationsDelegate

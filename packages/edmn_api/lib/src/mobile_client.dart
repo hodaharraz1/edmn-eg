@@ -66,6 +66,38 @@ class MobileApi {
     return r;
   }
 
+  // ── PKG-ENGAGE-01: Google / Apple sign-in (the server verifies the provider's signed token) ────────────────
+  Future<AuthProviders> authProviders() async => AuthProviders.fromJson(await client.getJson(MobileApiPaths.authProviders.path));
+
+  /// Signs in (or creates an account) with an ID token minted by the provider's native SDK.
+  Future<SocialSignInResult> socialSignIn({required String provider, required String idToken, required DeviceInfo device, String? nonce, String? fullName}) async {
+    final r = SocialSignInResult.fromJson(await client.sendJson('POST', MobileApiPaths.socialSignIn.path, skipAuth: true, body: {
+      'provider': provider,
+      'idToken': idToken,
+      'device': device.toJson(),
+      if (nonce != null) 'nonce': nonce,
+      if (fullName != null) 'fullName': fullName,
+    }));
+    await _adoptIfSignedIn(r);
+    return r;
+  }
+
+  /// Links a provider identity to an EXISTING account, confirmed by that account's password.
+  Future<SocialSignInResult> socialLink({required String linkToken, required String password, required DeviceInfo device}) async {
+    final r = SocialSignInResult.fromJson(await client.sendJson('POST', MobileApiPaths.socialLink.path, skipAuth: true,
+        body: {'linkToken': linkToken, 'password': password, 'device': device.toJson()}));
+    await _adoptIfSignedIn(r);
+    return r;
+  }
+
+  /// Adds a mobile number to my own account (asked once after a first social sign-in). Stored unverified.
+  Future<void> setMyPhone(String phone) => client.sendJson('POST', MobileApiPaths.setMyPhone.path, body: {'phone': phone});
+
+  Future<void> _adoptIfSignedIn(SocialSignInResult r) async {
+    final s = r.session;
+    if (r.status == 'SIGNED_IN' && s != null) await client.adoptTokens(SessionTokens.fromJson(s.tokens.toJson()));
+  }
+
   /// Always answers OK (the server never reveals whether the account exists).
   Future<void> forgotPassword(String identifier) => client.sendJson('POST', MobileApiPaths.forgotPassword.path, body: {'identifier': identifier}, skipAuth: true);
 
@@ -502,6 +534,15 @@ class MobileApi {
   /// Sets a new password with the token from the reset link. Every session is signed out; no tokens are returned.
   Future<void> resetPassword(String token, String newPassword) =>
       client.sendJson('POST', MobileApiPaths.resetPassword.path, body: {'token': token, 'newPassword': newPassword}, skipAuth: true);
+
+  // ── PKG-ENGAGE-01: price / stock alerts + installment quote ────────────────────────────────────────────────────
+  Future<PriceAlerts> priceAlerts({String? productId}) async => PriceAlerts.fromJson(await client.getJson(MobileApiPaths.listPriceAlerts.path, query: {'productId': ?productId}));
+  Future<PriceAlerts> setPriceAlert(String productId, String kind, {required String idempotencyKey}) async => PriceAlerts.fromJson(
+      await client.sendJson('PUT', fillPath(MobileApiPaths.setPriceAlert.path, {'productId': productId, 'kind': kind}), idempotencyKey: idempotencyKey));
+  Future<PriceAlerts> cancelPriceAlert(String productId, String kind, {required String idempotencyKey}) async => PriceAlerts.fromJson(
+      await client.sendJson('DELETE', fillPath(MobileApiPaths.cancelPriceAlert.path, {'productId': productId, 'kind': kind}), idempotencyKey: idempotencyKey));
+  Future<InstallmentQuote> installmentQuote(int amountPiastres) async =>
+      InstallmentQuote.fromJson(await client.getJson(MobileApiPaths.getInstallmentQuote.path, query: {'amountPiastres': amountPiastres}));
 
   // ── Wishlist (add/remove are idempotent: a retry never flips the state) ────────────────────────────────────────
   Future<Wishlist> wishlist() async => Wishlist.fromJson(await client.getJson(MobileApiPaths.getWishlist.path));

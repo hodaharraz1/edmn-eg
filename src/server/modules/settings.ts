@@ -53,6 +53,8 @@ export const SETTINGS_SCHEMA = {
    * Daily cap is shared with receipts: it reuses payments.dailyReceiptLimit.
    */
   'wallet.topUpEnabled': z.boolean().default(false),
+  /** PKG-ENGAGE-01: show «قسّطها على X شهر» (UI + mock provider only; no real provider exists). OFF in every environment. SENSITIVE. */
+  'payments.installmentsEnabled': z.boolean().default(false),
   /** Cash on delivery (market orders only, never protected deals). OFF by default. SENSITIVE. */
   'orders.codEnabled': z.boolean().default(false),
   /** Max order value payable cash on delivery (piasters; 5,000 EGP). SENSITIVE. */
@@ -221,6 +223,7 @@ export const SENSITIVE_SETTINGS: readonly SettingKey[] = [
   'payments.realMoneyEnabled',
   'payments.dailyReceiptLimit',
   'wallet.topUpEnabled',
+  'payments.installmentsEnabled',
   'orders.codEnabled',
   'orders.codMaxAmount',
   'orders.codFee',

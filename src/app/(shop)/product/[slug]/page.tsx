@@ -1,3 +1,5 @@
+import { PriceAlertToggles } from '@/app/_components/price-alert-toggles';
+import { InstallmentTeaser } from '@/app/_components/installment-teaser';
 import { SafetyMenu } from '@/app/_components/safety-menu';
 import { viewerBlocksSeller } from '@/server/modules/safety/service';
 import { getWebSession } from '@/server/web/session';
@@ -175,6 +177,8 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
           <div className="card space-y-4 p-5">
             <div>
               <div data-testid="product-price" data-variant={v?.id}><Price value={flash?.dealPricePiastres ?? v?.price ?? p.minPrice} compareAt={flash ? (v?.price ?? null) : v?.compareAtPrice} size="lg" className="[&>span:first-child]:text-3xl [&>span:first-child]:text-brand-950" /></div>
+              <InstallmentTeaser amountPiastres={flash?.dealPricePiastres ?? v?.price ?? p.minPrice} className="mt-2" />
+              <div className="mt-3"><PriceAlertToggles productId={p.id} inStock={p.totalAvailable > 0} back={`/product/${p.slug}`} /></div>
               {flash && (
                 <p className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700" data-testid="product-flash-badge">
                   عرض اليوم · كمية محدودة · بينتهي {flash.endsAt.toLocaleString('ar-EG-u-nu-latn')}

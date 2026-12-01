@@ -177,3 +177,37 @@ export const flashDeals = pgTable(
     check('flash_deals_price_check', sql`${t.dealPricePiastres} > 0 and ${t.dealPricePiastres} < ${t.baselineMinPricePiastres}`),
   ],
 );
+
+/* ═══════════════ PKG-ENGAGE-01: price-drop / back-in-stock alerts ═══════════════
+ * One row per (user, product, kind) while ACTIVE. PRICE_DROP: fires when the live price is ≥ 5% under the baseline
+ * (the price when the alert was set, or when it last fired). BACK_IN_STOCK: fires once when stock returns.
+ * Limits: 1 alert per product per 24 h (last_notified_at), 10 alerts per customer per day, ACTIVE alerts expire after 90 days. */
+export const PRICE_ALERT_KINDS = ['PRICE_DROP', 'BACK_IN_STOCK'] as const;
+export type PriceAlertKind = (typeof PRICE_ALERT_KINDS)[number];
+export const PRICE_ALERT_STATUSES = ['ACTIVE', 'TRIGGERED', 'CANCELLED', 'EXPIRED'] as const;
+export type PriceAlertStatus = (typeof PRICE_ALERT_STATUSES)[number];
+
+export const priceAlerts = pgTable(
+  'price_alerts',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid().notNull().references(() => users.id, { onDelete: 'cascade' }),
+    productId: uuid().notNull().references(() => products.id, { onDelete: 'cascade' }),
+    kind: text().notNull(),
+    status: text().notNull().default('ACTIVE'),
+    /** Piastres at registration (or at the last firing). Always set for PRICE_DROP. */
+    baselinePrice: money(),
+    createdAt: createdAt(),
+    expiresAt: ts().notNull(),
+    lastNotifiedAt: ts(),
+    endedAt: ts(),
+  },
+  (t) => [
+    uniqueIndex('price_alerts_active_uq').on(t.userId, t.productId, t.kind).where(sql`${t.status} = 'ACTIVE'`),
+    index('price_alerts_product_active_idx').on(t.productId).where(sql`${t.status} = 'ACTIVE'`),
+    index('price_alerts_user_idx').on(t.userId, t.status),
+    enumCheck('price_alerts_kind_check', t.kind, PRICE_ALERT_KINDS),
+    enumCheck('price_alerts_status_check', t.status, PRICE_ALERT_STATUSES),
+    check('price_alerts_baseline_check', sql`${t.kind} <> 'PRICE_DROP' or ${t.baselinePrice} is not null`),
+  ],
+);

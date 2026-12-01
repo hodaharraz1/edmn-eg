@@ -442,3 +442,28 @@ export const mobileRefreshTokens = pgTable(
   },
   (t) => [uniqueIndex('mobile_refresh_tokens_hash_uq').on(t.tokenHash), index('mobile_refresh_tokens_session_idx').on(t.sessionId)],
 );
+
+/* ═══════════════ PKG-ENGAGE-01: Apple / Google sign-in links ═══════════════
+ * One row per (provider, provider subject). A link is only ever created (a) for a brand-new account made from a
+ * verified token, or (b) after the existing account proved ownership with its password. Never automatic by email.
+ * Account closure deletes the rows (Apple requires the link to be removed on account deletion). */
+export const SOCIAL_PROVIDERS = ['GOOGLE', 'APPLE'] as const;
+export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number];
+export const userIdentities = pgTable(
+  'user_identities',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid().notNull().references(() => users.id, { onDelete: 'cascade' }),
+    provider: text().notNull(),
+    /** The provider's stable `sub` claim. */
+    subject: text().notNull(),
+    /** Email the provider reported at link time (informational; never used to match accounts). */
+    email: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('user_identities_provider_subject_uq').on(t.provider, t.subject),
+    uniqueIndex('user_identities_user_provider_uq').on(t.userId, t.provider),
+    enumCheck('user_identities_provider_chk', t.provider, SOCIAL_PROVIDERS),
+  ],
+);

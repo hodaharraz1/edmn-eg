@@ -13,9 +13,11 @@ abstract final class MobileApiPaths {
   static const addWishlistItem = (method: 'PUT', path: '/api/v1/wishlist/{productId}');
   static const archiveReceivingAccount = (method: 'POST', path: '/api/v1/wallet/receiving-accounts/{accountId}/archive');
   static const archiveSellerProduct = (method: 'POST', path: '/api/v1/seller/products/{productId}/archive');
+  static const authProviders = (method: 'GET', path: '/api/v1/auth/providers');
   static const cancelAccountDeletionRequest = (method: 'POST', path: '/api/v1/me/deletion-request/cancel');
   static const cancelAccountPayoutRequest = (method: 'POST', path: '/api/v1/wallet/payout-requests/{requestId}/cancel');
   static const cancelDeal = (method: 'POST', path: '/api/v1/deals/{dealId}/cancel');
+  static const cancelPriceAlert = (method: 'DELETE', path: '/api/v1/price-alerts/{productId}/{kind}');
   static const cancelSellerPayoutRequest = (method: 'POST', path: '/api/v1/seller/payout-requests/{requestId}/cancel');
   static const cancelUnpaidOrder = (method: 'POST', path: '/api/v1/orders/{orderId}/cancel');
   static const cancelWalletTopup = (method: 'POST', path: '/api/v1/wallet/topups/{topupId}/cancel');
@@ -54,6 +56,7 @@ abstract final class MobileApiPaths {
   static const getDeal = (method: 'GET', path: '/api/v1/deals/{dealId}');
   static const getDealDeliveryCode = (method: 'GET', path: '/api/v1/deals/{dealId}/delivery-code');
   static const getFile = (method: 'GET', path: '/api/v1/files/{fileId}');
+  static const getInstallmentQuote = (method: 'GET', path: '/api/v1/installments/quote');
   static const getLegalDocument = (method: 'GET', path: '/api/v1/content/legal/{slug}');
   static const getMe = (method: 'GET', path: '/api/v1/me');
   static const getMyBlocks = (method: 'GET', path: '/api/v1/me/blocks');
@@ -102,6 +105,7 @@ abstract final class MobileApiPaths {
   static const listMySessions = (method: 'GET', path: '/api/v1/me/sessions');
   static const listNotifications = (method: 'GET', path: '/api/v1/notifications');
   static const listOrders = (method: 'GET', path: '/api/v1/orders');
+  static const listPriceAlerts = (method: 'GET', path: '/api/v1/price-alerts');
   static const listProductReviews = (method: 'GET', path: '/api/v1/catalog/products/{slug}/reviews');
   static const listPublicCoupons = (method: 'GET', path: '/api/v1/catalog/coupons');
   static const listReceivingAccounts = (method: 'GET', path: '/api/v1/wallet/receiving-accounts');
@@ -181,10 +185,14 @@ abstract final class MobileApiPaths {
   static const sendVerificationCode = (method: 'POST', path: '/api/v1/me/verification/send');
   static const setCartCoupon = (method: 'PUT', path: '/api/v1/cart/coupon');
   static const setCartItemQuantity = (method: 'PUT', path: '/api/v1/cart/items/{variantId}');
+  static const setMyPhone = (method: 'POST', path: '/api/v1/auth/phone');
+  static const setPriceAlert = (method: 'PUT', path: '/api/v1/price-alerts/{productId}/{kind}');
   static const setSellerCouponPaused = (method: 'PUT', path: '/api/v1/seller/coupons/{couponId}/paused');
   static const setSellerProductVisibility = (method: 'POST', path: '/api/v1/seller/products/{productId}/visibility');
   static const setSellerVariantStock = (method: 'PUT', path: '/api/v1/seller/variants/{variantId}/stock');
   static const shipBackReturn = (method: 'POST', path: '/api/v1/returns/{returnId}/ship-back');
+  static const socialLink = (method: 'POST', path: '/api/v1/auth/social/link');
+  static const socialSignIn = (method: 'POST', path: '/api/v1/auth/social');
   static const startDealPayment = (method: 'POST', path: '/api/v1/deals/{dealId}/payment');
   static const startSellerApplication = (method: 'POST', path: '/api/v1/seller/application');
   static const submitDealOffer = (method: 'POST', path: '/api/v1/deals/{dealId}/offer');
@@ -392,6 +400,18 @@ class ArchiveReceivingAccountResponseItemsItem {
   final String createdAt;
 
   Map<String, dynamic> toJson() => {'id': id, 'type': type, 'label': label, 'holderName': holderName, 'status': status, 'reviewNote': reviewNote, 'createdAt': createdAt};
+}
+
+class AuthProviders {
+  const AuthProviders({required this.google, required this.apple});
+
+  factory AuthProviders.fromJson(Map<String, dynamic> json) => AuthProviders(google: json['google'] as bool, apple: json['apple'] as bool);
+
+  final bool google;
+
+  final bool apple;
+
+  Map<String, dynamic> toJson() => {'google': google, 'apple': apple};
 }
 
 class CancelAccountDeletionRequestResponse {
@@ -2650,6 +2670,39 @@ class IdentityStatus {
   Map<String, dynamic> toJson() => {'status': status, 'legalName': legalName, 'last4': last4, 'hasFront': hasFront, 'hasBack': hasBack, 'reason': reason};
 }
 
+class InstallmentQuote {
+  const InstallmentQuote({required this.enabled, required this.providerNameAr, required this.plans});
+
+  factory InstallmentQuote.fromJson(Map<String, dynamic> json) => InstallmentQuote(enabled: json['enabled'] as bool, providerNameAr: json['providerNameAr'] as String?, plans: (json['plans'] as List).map((e) => InstallmentQuotePlansItem.fromJson(e as Map<String, dynamic>)).toList());
+
+  final bool enabled;
+
+  final String? providerNameAr;
+
+  final List<InstallmentQuotePlansItem> plans;
+
+  Map<String, dynamic> toJson() => {'enabled': enabled, 'providerNameAr': providerNameAr, 'plans': plans.map((e) => e.toJson()).toList()};
+}
+
+class InstallmentQuotePlansItem {
+  const InstallmentQuotePlansItem({required this.months, required this.monthlyPiastres, required this.totalPiastres, required this.feePiastres});
+
+  factory InstallmentQuotePlansItem.fromJson(Map<String, dynamic> json) => InstallmentQuotePlansItem(months: (json['months'] as num).toInt(), monthlyPiastres: (json['monthlyPiastres'] as num).toInt(), totalPiastres: (json['totalPiastres'] as num).toInt(), feePiastres: (json['feePiastres'] as num).toInt());
+
+  final int months;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int monthlyPiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int totalPiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int feePiastres;
+
+  Map<String, dynamic> toJson() => {'months': months, 'monthlyPiastres': monthlyPiastres, 'totalPiastres': totalPiastres, 'feePiastres': feePiastres};
+}
+
 class InviteDealSellerRequest {
   const InviteDealSellerRequest({required this.acceptTerms});
 
@@ -4166,6 +4219,35 @@ class PreviewSellerPayoutRequestResponse {
   final List<String> violations;
 
   Map<String, dynamic> toJson() => {'amountPiastres': amountPiastres, 'transferCostPiastres': transferCostPiastres, 'netPiastres': netPiastres, 'warnings': warnings.map((e) => e).toList(), 'violations': violations.map((e) => e).toList()};
+}
+
+class PriceAlerts {
+  const PriceAlerts({required this.items});
+
+  factory PriceAlerts.fromJson(Map<String, dynamic> json) => PriceAlerts(items: (json['items'] as List).map((e) => PriceAlertsItemsItem.fromJson(e as Map<String, dynamic>)).toList());
+
+  /// Active alerts (max 50). They expire after 90 days.
+  final List<PriceAlertsItemsItem> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
+}
+
+class PriceAlertsItemsItem {
+  const PriceAlertsItemsItem({required this.productId, required this.kind, required this.baselinePricePiastres, required this.expiresAt});
+
+  factory PriceAlertsItemsItem.fromJson(Map<String, dynamic> json) => PriceAlertsItemsItem(productId: json['productId'] as String, kind: json['kind'] as String, baselinePricePiastres: (json['baselinePricePiastres'] as num?)?.toInt(), expiresAt: json['expiresAt'] as String);
+
+  final String productId;
+
+  /// One of: PRICE_DROP, BACK_IN_STOCK (kept as String for forward compatibility).
+  final String kind;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? baselinePricePiastres;
+
+  final String expiresAt;
+
+  Map<String, dynamic> toJson() => {'productId': productId, 'kind': kind, 'baselinePricePiastres': baselinePricePiastres, 'expiresAt': expiresAt};
 }
 
 class Problem {
@@ -6361,6 +6443,26 @@ class SetCartItemQuantityRequest {
   Map<String, dynamic> toJson() => {'quantity': quantity};
 }
 
+class SetMyPhoneRequest {
+  const SetMyPhoneRequest({required this.phone});
+
+  factory SetMyPhoneRequest.fromJson(Map<String, dynamic> json) => SetMyPhoneRequest(phone: json['phone'] as String);
+
+  final String phone;
+
+  Map<String, dynamic> toJson() => {'phone': phone};
+}
+
+class SetMyPhoneResponse {
+  const SetMyPhoneResponse({required this.phone});
+
+  factory SetMyPhoneResponse.fromJson(Map<String, dynamic> json) => SetMyPhoneResponse(phone: json['phone'] as String);
+
+  final String phone;
+
+  Map<String, dynamic> toJson() => {'phone': phone};
+}
+
 class SetSellerCouponPausedRequest {
   const SetSellerCouponPausedRequest({required this.paused});
 
@@ -6417,6 +6519,65 @@ class ShipBackReturnRequest {
   final String? tracking;
 
   Map<String, dynamic> toJson() => {'carrier': carrier, if (tracking != null) 'tracking': tracking};
+}
+
+class SocialLinkRequest {
+  const SocialLinkRequest({required this.linkToken, required this.password, this.captchaToken, required this.device});
+
+  factory SocialLinkRequest.fromJson(Map<String, dynamic> json) => SocialLinkRequest(linkToken: json['linkToken'] as String, password: json['password'] as String, captchaToken: json['captchaToken'] == null ? null : json['captchaToken'] as String, device: DeviceInfo.fromJson(json['device'] as Map<String, dynamic>));
+
+  final String linkToken;
+
+  final String password;
+
+  final String? captchaToken;
+
+  final DeviceInfo device;
+
+  Map<String, dynamic> toJson() => {'linkToken': linkToken, 'password': password, if (captchaToken != null) 'captchaToken': captchaToken, 'device': device.toJson()};
+}
+
+class SocialSignInRequest {
+  const SocialSignInRequest({required this.provider, required this.idToken, this.nonce, this.fullName, required this.device});
+
+  factory SocialSignInRequest.fromJson(Map<String, dynamic> json) => SocialSignInRequest(provider: json['provider'] as String, idToken: json['idToken'] as String, nonce: json['nonce'] == null ? null : json['nonce'] as String, fullName: json['fullName'] == null ? null : json['fullName'] as String, device: DeviceInfo.fromJson(json['device'] as Map<String, dynamic>));
+
+  /// One of: GOOGLE, APPLE (kept as String for forward compatibility).
+  final String provider;
+
+  final String idToken;
+
+  final String? nonce;
+
+  final String? fullName;
+
+  final DeviceInfo device;
+
+  Map<String, dynamic> toJson() => {'provider': provider, 'idToken': idToken, if (nonce != null) 'nonce': nonce, if (fullName != null) 'fullName': fullName, 'device': device.toJson()};
+}
+
+class SocialSignInResult {
+  const SocialSignInResult({required this.status, required this.session, required this.phoneRequired, required this.created, required this.linkToken, required this.email});
+
+  factory SocialSignInResult.fromJson(Map<String, dynamic> json) => SocialSignInResult(status: json['status'] as String, session: json['session'] == null ? null : SessionResult.fromJson(json['session'] as Map<String, dynamic>), phoneRequired: json['phoneRequired'] as bool, created: json['created'] as bool, linkToken: json['linkToken'] as String?, email: json['email'] as String?);
+
+  /// SIGNED_IN carries a session. LINK_REQUIRED means this email already has an account: confirm its password via /auth/social/link. One of: SIGNED_IN, LINK_REQUIRED (kept as String for forward compatibility).
+  final String status;
+
+  final SessionResult? session;
+
+  /// True when the account has no phone yet; the app asks for it once, right after signing in.
+  final bool phoneRequired;
+
+  /// True when this call created the account.
+  final bool created;
+
+  /// Only with LINK_REQUIRED. Short-lived proof to send to /auth/social/link together with the account password.
+  final String? linkToken;
+
+  final String? email;
+
+  Map<String, dynamic> toJson() => {'status': status, 'session': session?.toJson(), 'phoneRequired': phoneRequired, 'created': created, 'linkToken': linkToken, 'email': email};
 }
 
 class StartDealPaymentRequest {

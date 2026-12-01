@@ -3,7 +3,7 @@ import { audit } from '@/server/audit/audit';
 import { requirePermission, requireStepUp, requireUser, type Actor, requireAnyPermission } from '@/server/core/actor';
 import { forbidden, invalidState, notFound } from '@/server/core/errors';
 import { db, type DbOrTx } from '@/server/db/client';
-import { accountClosureRequests, addresses, devicePushTokens, files, mobileDevices, pushSubscriptions, sellers, sessions, users } from '@/server/db/schema';
+import { accountClosureRequests, addresses, devicePushTokens, files, mobileDevices, pushSubscriptions, sellers, sessions, userIdentities, users } from '@/server/db/schema';
 import { notify } from '@/server/modules/notifications/notify';
 
 export const CLOSURE_BLOCKED_MESSAGE =
@@ -166,6 +166,8 @@ export async function completeAccountClosure(actor: Actor, requestId: string) {
       .set({ status: 'CLOSED', closedAt: now, anonymizedAt: now, fullName: 'حساب مغلق', email: null, phone: null, totpSecretEnc: null })
       .where(eq(users.id, req.userId));
     await tx.update(addresses).set({ archivedAt: now }).where(eq(addresses.userId, req.userId));
+    // PKG-ENGAGE-01: Apple/Google sign-in links go with the account (Apple requires the link to be removed on deletion).
+    await tx.delete(userIdentities).where(eq(userIdentities.userId, req.userId));
     await tx.update(sessions).set({ revokedAt: now }).where(eq(sessions.userId, req.userId));
     const released = await releasePersonalData(tx, req.userId, now);
     await tx.update(accountClosureRequests).set({ status: 'COMPLETED', completedAt: now, decidedBy: actor.userId }).where(eq(accountClosureRequests.id, req.id));

@@ -44,6 +44,12 @@ const schema = z.object({
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().optional(),
+  /** PKG-ENGAGE-01: Google/Apple sign-in + installments mock. Absent = that provider is OFF (button hidden, token refused). */
+  GOOGLE_OAUTH_WEB_CLIENT_ID: z.string().optional(),
+  GOOGLE_OAUTH_ANDROID_CLIENT_ID: z.string().optional(),
+  GOOGLE_OAUTH_IOS_CLIENT_ID: z.string().optional(),
+  APPLE_SIGNIN_CLIENT_IDS: z.string().optional(),
+  INSTALLMENTS_MOCK_WEBHOOK_SECRET: z.string().optional(),
   /**
    * PKG-LINKS-01: App Links / Universal Links verification files. Real values are injected at publish time
    * (never committed): empty fails safe — the platforms keep opening the website. docs/mobile/DEEP_LINKS.md.

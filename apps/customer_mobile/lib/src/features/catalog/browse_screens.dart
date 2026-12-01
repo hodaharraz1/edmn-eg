@@ -11,6 +11,7 @@ import '../cart/cart_providers.dart';
 import 'catalog_home_screen.dart';
 import 'catalog_providers.dart';
 import 'recently_viewed.dart';
+import '../engage/engage_widgets.dart';
 import '../safety/safety_screens.dart';
 import '../wishlist/wishlist_screens.dart' show toggleWishlist, wishlistIdsProvider;
 
@@ -466,7 +467,9 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                 ),
                 EdmnStatusChip(label: variant?.available == true ? t.available : t.unavailable, tone: variant?.available == true ? EdmnTone.success : EdmnTone.danger),
               ]),
+              if (variant != null) InstallmentLine(amountPiastres: variant.flash?.dealPricePiastres ?? variant.pricePiastres),
               const SizedBox(height: EdmnSpacing.sm),
+              PriceAlertButtons(productId: p.id, inStock: variant?.available == true),
               Row(children: [
                 EdmnStatusChip(label: p.condition == 'USED' ? t.conditionUsed : t.conditionNew, tone: EdmnTone.info),
                 const Spacer(),

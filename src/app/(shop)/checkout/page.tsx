@@ -1,3 +1,4 @@
+import { InstallmentTeaser } from '@/app/_components/installment-teaser';
 import type { Metadata } from 'next';
 import { randomUUID } from 'node:crypto';
 import Link from '@/ui/link';
@@ -187,6 +188,7 @@ export default async function CheckoutPage(props: PageProps<'/checkout'>) {
               {cart.pricingUnavailable && <Alert tone="danger">{cart.pricingUnavailable}</Alert>}
               <div className="flex items-baseline justify-between border-t border-line pt-3"><dt className="text-base font-bold">الإجمالي المطلوب</dt><dd className="text-2xl font-bold text-brand-950">{formatEGP(cart.grandTotal)}</dd></div>
             </dl>
+            <InstallmentTeaser amountPiastres={cart.grandTotal} />
             <p className="flex items-start gap-2 text-xs text-muted"><ShieldCheck className="size-4 shrink-0 text-emerald-600" /> بتأكيد الطلب أنت توافق على <Link href="/legal/buyer-terms" className="underline">شروط الشراء</Link>. الطلب بيتقسم تلقائياً على حسب كل بائع.</p>
             </div>
           </div>

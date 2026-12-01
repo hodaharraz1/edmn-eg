@@ -1,3 +1,4 @@
+import '../engage/engage_widgets.dart';
 import 'package:edmn_api/mobile.dart';
 import 'package:edmn_core/edmn_core.dart';
 import 'package:edmn_design/edmn_design.dart';
@@ -94,6 +95,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               totalLabel: t.total,
               totalPiastres: q.cart.grandTotalPiastres + (_method == 'COD' ? q.codFeePiastres : 0),
             ),
+            InstallmentLine(amountPiastres: q.cart.grandTotalPiastres),
           ],
           if (_placeError != null) ...[const SizedBox(height: EdmnSpacing.md), EdmnNotice(message: apiErrorMessage(context, _placeError!), tone: EdmnTone.danger)],
         ]),

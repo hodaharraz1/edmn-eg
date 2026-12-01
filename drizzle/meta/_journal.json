@@ -330,6 +330,20 @@
       "when": 1796398819681,
       "tag": "0046_shipping_carriers_receipt",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796398819682,
+      "tag": "0047_engage_price_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796398819683,
+      "tag": "0048_engage_social_identities",
+      "breakpoints": true
     }
   ]
 }

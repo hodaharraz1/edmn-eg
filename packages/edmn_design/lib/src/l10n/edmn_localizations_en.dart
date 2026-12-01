@@ -4389,4 +4389,27 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get adminFlashDeals => 'Flash deals';
+
+  @override
+  String get alertPriceDrop => 'Notify me if the price drops';
+
+  @override
+  String get alertBackInStock => 'Notify me when it is back';
+
+  @override
+  String get alertOn => 'Alert on';
+
+  @override
+  String get alertSetDone => 'Done, we\'ll let you know';
+
+  @override
+  String get alertCancelledDone => 'Alert cancelled';
+
+  @override
+  String installmentLine(int months, String amount) {
+    return 'Pay over $months months: $amount a month';
+  }
+
+  @override
+  String get installmentMockNote => 'Test prices for trials only';
 }
