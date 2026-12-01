@@ -31,10 +31,11 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    let messenger = engineBridge.pluginRegistry.binaryMessenger
-    let channel = FlutterMethodChannel(name: "edmn/screen_protect", binaryMessenger: messenger)
+    // FlutterPluginRegistry has no messenger of its own; take it from a registrar for this channel.
+    guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EdmnScreenProtect") else { return }
+    let channel = FlutterMethodChannel(name: "edmn/screen_protect", binaryMessenger: registrar.messenger())
     protectChannel = channel
-    channel.setMethodCallHandler { [weak self] call, result in
+    channel.setMethodCallHandler { [weak self] (call: FlutterMethodCall, result: @escaping FlutterResult) in
       guard let self else { result(nil); return }
       switch call.method {
       case "secure":
