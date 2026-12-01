@@ -587,6 +587,7 @@
   "dealsClosed": "Closed",
   "declineDeal": "Decline deal",
   "deliveryCode": "Delivery code",
+  "screenshotWarning": "Don't share this code with anyone but the courier at delivery",
   "enterDeliveryCode": "Enter delivery code",
   "haveInvitation": "I have an invitation",
   "howDealWorks": "How does it work?",

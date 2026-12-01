@@ -11,6 +11,7 @@ import '../../common/share.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
 import '../messages/messages_screens.dart' show openConversation;
+import '../../common/screen_protect.dart';
 
 /// أضمن صفقة — escrow between two parties outside the marketplace. Buyer creates and invites; seller joins and offers;
 /// both agree (any material change is re-approved); buyer pays (EDMN verifies the receipt); seller ships; the buyer's
@@ -552,7 +553,7 @@ class _DealScreenState extends ConsumerState<DealScreen> {
                       return r;
                     })),
               if (d.payment != null && !a.contains('START_PAYMENT')) btn('payment', t.paymentTitle, () => context.push('/payments/${d.payment!.id}'), primary: false),
-              if (a.contains('VIEW_DELIVERY_CODE')) btn('code', t.showDeliveryCode, () => showEdmnBottomSheet(context, title: t.deliveryCode, child: _DeliveryCode(dealId: d.id))),
+              if (a.contains('VIEW_DELIVERY_CODE')) btn('code', t.showDeliveryCode, () => showEdmnBottomSheet(context, title: t.deliveryCode, child: SecureScreen(child: _DeliveryCode(dealId: d.id)))),
               if (a.contains('CONFIRM_RECEIPT')) btn('confirm', t.confirmReceipt, () => _act('confirm', (k) => api.confirmDealReceipt(d.id, idempotencyKey: k), confirm: (t.confirmReceipt, t.dealConfirmReceiptConfirm))),
               if (a.contains('REPORT_NOT_RECEIVED'))
                 btn('not-received', t.problemNotReceived, () async {
@@ -581,7 +582,7 @@ class _DealScreenState extends ConsumerState<DealScreen> {
                   if (context.mounted) context.pop();
                 }, danger: true),
               if (a.contains('MARK_SHIPPED')) btn('ship', t.markShippedDeal, () => showEdmnBottomSheet(context, title: t.markShippedDeal, child: _ShipForm(dealId: d.id))),
-              if (a.contains('VERIFY_DELIVERY_CODE')) btn('verify', t.enterDeliveryCode, () => showEdmnBottomSheet(context, title: t.enterDeliveryCode, child: _VerifyCode(dealId: d.id))),
+              if (a.contains('VERIFY_DELIVERY_CODE')) btn('verify', t.enterDeliveryCode, () => showEdmnBottomSheet(context, title: t.enterDeliveryCode, child: SecureScreen(child: _VerifyCode(dealId: d.id)))),
               if (a.contains('REGENERATE_DELIVERY_CODE')) btn('regen', t.newDeliveryCode, () => _act('regen', (k) => api.regenerateDealDeliveryCode(d.id, idempotencyKey: k)), primary: false),
               if (a.contains('MESSAGE')) btn('message', t.dealConversation, () => openConversation(context, ref, (api) => api.openDealConversation(d.id)), primary: false),
               btn('help', t.helpWithDeal, () => context.push('/support/new?type=EXTERNAL_DEAL&relatedType=DEAL&relatedId=${d.id}'), primary: false),

@@ -1821,6 +1821,10 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get deliveryCode => 'Delivery code';
 
   @override
+  String get screenshotWarning =>
+      'Don\'t share this code with anyone but the courier at delivery';
+
+  @override
   String get enterDeliveryCode => 'Enter delivery code';
 
   @override

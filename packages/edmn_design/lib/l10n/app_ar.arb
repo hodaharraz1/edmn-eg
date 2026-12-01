@@ -752,6 +752,7 @@
   "dealsClosed": "منتهية",
   "declineDeal": "رفض الصفقة",
   "deliveryCode": "كود التسليم",
+  "screenshotWarning": "متشاركش الكود ده مع حد غير المندوب وقت الاستلام",
   "enterDeliveryCode": "إدخال كود التسليم",
   "haveInvitation": "معايا رابط دعوة",
   "howDealWorks": "إزاي أضمن صفقة بتشتغل؟",

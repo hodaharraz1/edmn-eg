@@ -31,6 +31,7 @@ import 'features/wallet/wallet_screens.dart';
 import 'deep_links.dart';
 import 'providers.dart';
 import 'features/wishlist/wishlist_screens.dart';
+import 'common/screen_protect.dart';
 
 /// Routes that need a session; signed-out users go to sign-in and come back.
 const _protected = ['/returns', '/disputes', '/reviews', '/account/', '/checkout', '/payments', '/orders/', '/wallet', '/deals', '/seller', '/notifications', '/support', '/messages'];
@@ -54,12 +55,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/splash', builder: (c, s) => const SplashScreen()),
       GoRoute(path: '/onboarding', builder: (c, s) => const OnboardingScreen()),
-      GoRoute(path: '/sign-in', builder: (c, s) => SignInScreen(next: s.uri.queryParameters['next'])),
-      GoRoute(path: '/register', builder: (c, s) => const RegisterScreen()),
-      GoRoute(path: '/forgot-password', builder: (c, s) => const ForgotPasswordScreen()),
+      GoRoute(path: '/sign-in', builder: (c, s) => SecureScreen(child: SignInScreen(next: s.uri.queryParameters['next']))),
+      GoRoute(path: '/register', builder: (c, s) => SecureScreen(child: const RegisterScreen())),
+      GoRoute(path: '/forgot-password', builder: (c, s) => SecureScreen(child: const ForgotPasswordScreen())),
       // Same path as the web reset link, so an opened link lands here; the token stays out of logs and storage.
-      GoRoute(path: '/reset-password', builder: (c, s) => ResetPasswordScreen(token: s.uri.queryParameters['token'])),
-      GoRoute(path: '/verify', builder: (c, s) => VerifyScreen(channel: s.uri.queryParameters['channel'] == 'EMAIL' ? 'EMAIL' : 'PHONE')),
+      GoRoute(path: '/reset-password', builder: (c, s) => SecureScreen(child: ResetPasswordScreen(token: s.uri.queryParameters['token']))),
+      GoRoute(path: '/verify', builder: (c, s) => SecureScreen(child: VerifyScreen(channel: s.uri.queryParameters['channel'] == 'EMAIL' ? 'EMAIL' : 'PHONE'))),
       // Board bottom navigation: الرئيسية · الأقسام · إعادة الطلب · طلباتي (each tab keeps its own stack and scroll).
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(shell: shell),
@@ -67,7 +68,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: '/', builder: (c, s) => const CatalogHomeScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/categories', builder: (c, s) => const CategoriesScreen())]),
           // Wallet is a main tab (owner request); signed-out users are sent to sign-in by the redirect.
-          StatefulShellBranch(routes: [GoRoute(path: '/wallet', builder: (c, s) => const WalletScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/wallet', builder: (c, s) => SecureScreen(child: const WalletScreen()))]),
           // Cart is a main tab (owner request 2026-11-27: buying must be one tap away, like Noon).
           StatefulShellBranch(routes: [GoRoute(path: '/cart', builder: (c, s) => const CartScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/orders', builder: (c, s) => const OrdersScreen())]),
@@ -81,15 +82,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/checkout', builder: (c, s) => const CheckoutScreen()),
       GoRoute(path: '/reorder', builder: (c, s) => const ReorderScreen()),
       GoRoute(path: '/orders/:id', builder: (c, s) => OrderScreen(orderId: s.pathParameters['id']!, justPlaced: s.uri.queryParameters['placed'] == '1')),
-      GoRoute(path: '/payments/:id', builder: (c, s) => PaymentScreen(paymentId: s.pathParameters['id']!)),
+      GoRoute(path: '/payments/:id', builder: (c, s) => SecureScreen(child: PaymentScreen(paymentId: s.pathParameters['id']!))),
       GoRoute(path: '/account', builder: (c, s) => const AccountScreen()),
       GoRoute(path: '/account/wishlist', builder: (c, s) => const WishlistScreen()),
       GoRoute(path: '/account/profile', builder: (c, s) => const ProfileScreen()),
-      GoRoute(path: '/account/security', builder: (c, s) => const SecurityScreen()),
+      GoRoute(path: '/account/security', builder: (c, s) => SecureScreen(child: const SecurityScreen())),
       GoRoute(path: '/account/devices', builder: (c, s) => const DevicesScreen()),
       GoRoute(path: '/account/blocked', builder: (c, s) => const BlockedScreen()),
       GoRoute(path: '/account/deletion', builder: (c, s) => const AccountDeletionScreen()),
-      GoRoute(path: '/account/payment-methods', builder: (c, s) => const PaymentMethodsScreen()),
+      GoRoute(path: '/account/payment-methods', builder: (c, s) => SecureScreen(child: const PaymentMethodsScreen())),
       GoRoute(path: '/account/addresses', builder: (c, s) => const AddressesScreen()),
       GoRoute(path: '/account/addresses/new', builder: (c, s) => const AddressFormScreen()),
       GoRoute(path: '/account/addresses/:id', builder: (c, s) => AddressFormScreen(address: s.extra as Address?)),
@@ -110,12 +111,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/seller/disputes', builder: (c, s) => const DisputesScreen(store: true)),
       GoRoute(path: '/seller/disputes/:id', builder: (c, s) => DisputeScreen(id: s.pathParameters['id']!, store: true)),
       GoRoute(path: '/reviews/new', builder: (c, s) => WriteReviewScreen(sellerOrderId: s.uri.queryParameters['so'] ?? '')),
-      GoRoute(path: '/wallet/activity', builder: (c, s) => const WalletActivityScreen()),
-      GoRoute(path: '/wallet/activity/:id', builder: (c, s) => WalletActivityDetailScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/wallet/deposit', builder: (c, s) => const WalletDepositScreen()),
-      GoRoute(path: '/wallet/payout', builder: (c, s) => const AccountPayoutScreen()),
-      GoRoute(path: '/wallet/accounts', builder: (c, s) => const ReceivingAccountsScreen()),
-      GoRoute(path: '/seller/statement', builder: (c, s) => const SellerStatementScreen()),
+      GoRoute(path: '/wallet/activity', builder: (c, s) => SecureScreen(child: const WalletActivityScreen())),
+      GoRoute(path: '/wallet/activity/:id', builder: (c, s) => SecureScreen(child: WalletActivityDetailScreen(id: s.pathParameters['id']!))),
+      GoRoute(path: '/wallet/deposit', builder: (c, s) => SecureScreen(child: const WalletDepositScreen())),
+      GoRoute(path: '/wallet/payout', builder: (c, s) => SecureScreen(child: const AccountPayoutScreen())),
+      GoRoute(path: '/wallet/accounts', builder: (c, s) => SecureScreen(child: const ReceivingAccountsScreen())),
+      GoRoute(path: '/seller/statement', builder: (c, s) => SecureScreen(child: const SellerStatementScreen())),
       GoRoute(path: '/seller', builder: (c, s) => const SellerCenterScreen()),
       GoRoute(path: '/seller/orders', builder: (c, s) => const SellerOrdersScreen()),
       GoRoute(path: '/seller/orders/:id', builder: (c, s) => SellerOrderScreen(id: s.pathParameters['id']!)),
@@ -127,7 +128,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/seller/promotions', builder: (c, s) => const SellerPromotionsScreen()),
       GoRoute(path: '/seller/store', builder: (c, s) => const StoreSettingsScreen()),
       GoRoute(path: '/seller/payouts', builder: (c, s) => const PayoutRequestsScreen()),
-      GoRoute(path: '/account/identity', builder: (c, s) => const IdentityScreen()),
+      GoRoute(path: '/account/identity', builder: (c, s) => SecureScreen(child: const IdentityScreen())),
       GoRoute(path: '/seller/funds', builder: (c, s) => const SellerFundsScreen()),
       GoRoute(path: '/notifications', builder: (c, s) => const NotificationsScreen()),
       GoRoute(path: '/notifications/settings', builder: (c, s) => const NotificationSettingsScreen()),

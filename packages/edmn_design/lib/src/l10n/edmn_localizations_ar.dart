@@ -1804,6 +1804,10 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get deliveryCode => 'كود التسليم';
 
   @override
+  String get screenshotWarning =>
+      'متشاركش الكود ده مع حد غير المندوب وقت الاستلام';
+
+  @override
   String get enterDeliveryCode => 'إدخال كود التسليم';
 
   @override

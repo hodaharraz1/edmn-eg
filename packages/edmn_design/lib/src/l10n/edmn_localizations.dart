@@ -3476,6 +3476,12 @@ abstract class EdmnLocalizations {
   /// **'كود التسليم'**
   String get deliveryCode;
 
+  /// No description provided for @screenshotWarning.
+  ///
+  /// In ar, this message translates to:
+  /// **'متشاركش الكود ده مع حد غير المندوب وقت الاستلام'**
+  String get screenshotWarning;
+
   /// No description provided for @enterDeliveryCode.
   ///
   /// In ar, this message translates to:

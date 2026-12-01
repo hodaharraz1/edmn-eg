@@ -23,6 +23,27 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
   }
+
+  // PKG-SCREEN-PROTECT-01: iOS parity with the Android staff app (SEC-127 FLAG_SECURE): cover the
+  // app snapshot in the app switcher so ID photos, TOTP secrets and financial queues stay private.
+  private var switcherCover: UIView?
+
+  override func applicationWillResignActive(_ application: UIApplication) {
+    if switcherCover == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first, let window = scene.windows.first(where: { $0.isKeyWindow }) ?? scene.windows.first {
+      let cover = UIView(frame: window.bounds)
+      cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      cover.backgroundColor = .white
+      window.addSubview(cover)
+      switcherCover = cover
+    }
+    super.applicationWillResignActive(application)
+  }
+
+  override func applicationDidBecomeActive(_ application: UIApplication) {
+    switcherCover?.removeFromSuperview()
+    switcherCover = nil
+    super.applicationDidBecomeActive(application)
+  }
 }
 
 /// Best-effort jailbreak heuristics — a WARNING signal, not a gate. The server remains the enforcer.
