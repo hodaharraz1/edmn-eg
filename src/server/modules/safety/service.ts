@@ -6,6 +6,8 @@ import { conflict, invalidState, notFound, validation } from '@/server/core/erro
 import { db, type DbOrTx } from '@/server/db/client';
 import {
   CONTENT_REPORT_REASONS,
+  productAnswers,
+  productQuestions,
   CONTENT_REPORT_STATUSES,
   contentReports,
   products,
@@ -44,7 +46,7 @@ const clean = (raw: string | undefined | null, max: number) => (raw ?? '').repla
 
 /* ───────────────────────── Reports (any signed-in user) ───────────────────────── */
 
-export type ReportTargetInput = { type: 'PRODUCT'; id: string } | { type: 'SELLER'; id: string } | { type: 'USER'; id: string };
+export type ReportTargetInput = { type: 'PRODUCT'; id: string } | { type: 'SELLER'; id: string } | { type: 'USER'; id: string } | { type: 'QUESTION'; id: string } | { type: 'ANSWER'; id: string };
 
 export async function fileReport(actor: Actor, target: ReportTargetInput, input: { reason: string; note?: string | null }) {
   const uid = requireUser(actor);
@@ -65,11 +67,23 @@ export async function fileReport(actor: Actor, target: ReportTargetInput, input:
       if (!s) throw notFound('المتجر');
       if (s.owner === uid) throw validation('مينفعش تبلّغ عن متجرك');
       values.sellerId = s.id;
-    } else {
+    } else if (target.type === 'USER') {
       if (target.id === uid) throw validation('مينفعش تبلّغ عن نفسك');
       const [u] = await tx.select({ id: users.id }).from(users).where(eq(users.id, target.id));
       if (!u) throw notFound('المستخدم');
       values.targetUserId = u.id;
+    } else if (target.type === 'QUESTION') {
+      // PKG-QA-SELLERSTATS-01: report a product question.
+      const [q] = await tx.select({ id: productQuestions.id, asker: productQuestions.askerUserId }).from(productQuestions).where(eq(productQuestions.id, target.id));
+      if (!q) throw notFound('السؤال');
+      if (q.asker === uid) throw validation('مينفعش تبلّغ عن سؤالك');
+      values.questionId = q.id;
+    } else {
+      // PKG-QA-SELLERSTATS-01: report a product answer.
+      const [a] = await tx.select({ id: productAnswers.id, answerer: productAnswers.answererUserId }).from(productAnswers).where(eq(productAnswers.id, target.id));
+      if (!a) throw notFound('الرد');
+      if (a.answerer === uid) throw validation('مينفعش تبلّغ عن ردك');
+      values.answerId = a.id;
     }
     const [r] = await tx.insert(contentReports).values(values).onConflictDoNothing().returning();
     if (!r) throw conflict('بلّغت عن ده قبل كده، وفريق اضمن بيراجعه');

@@ -79,6 +79,9 @@ const BUYER_WRITES = new Set([
   'socialSignIn', 'socialLink', 'setMyPhone',
   // Account deletion REQUEST (C30): records a PENDING request for EDMN to complete; deletes/anonymizes nothing.
   'requestAccountDeletion', 'cancelAccountDeletionRequest',
+  // PKG-QA-SELLERSTATS-01: product Q&A (verified phone to ask; seller/verified-buyer answers; one helpful vote)
+  // and the product-view ping (no identity from the client beyond the app installation key; aggregate only).
+  'askProductQuestion', 'answerProductQuestion', 'voteQaHelpful',
 ]);
 
 describe('mobile API contract (OpenAPI 3.1)', () => {
@@ -158,6 +161,9 @@ describe('mobile API contract (OpenAPI 3.1)', () => {
       // PKG-LOCATION-01: reverse-geocoding a map pin returns address text only — it writes nothing but the
       // anonymous shared coordinate cache (no user id, no money, no identity from the client).
       'geoReverse',
+      // PKG-QA-SELLERSTATS-01: product-view ping (auth none like the public catalog). The only client-supplied
+      // value is the app installation key, used for in-memory 30-minute dedupe and never persisted.
+      'recordProductView',
     ]);
     // App Store 1.2 user safety: report and block (customer) and the staff reports queue. None touches money; the queue
     // decision is a moderation decision (REMOVED / REJECTED) with a written reason, needs `safety.review`, and is audited.

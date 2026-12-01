@@ -25,6 +25,8 @@ import 'features/orders/payment_screen.dart';
 import 'features/postpurchase/postpurchase_screens.dart';
 import 'features/seller/seller_promotions_screens.dart';
 import 'features/seller/seller_screens.dart';
+import 'features/seller/seller_questions.dart';
+import 'features/qa/my_questions.dart';
 import 'features/seller/seller_setup_screens.dart';
 import 'features/support/support_screens.dart';
 import 'features/wallet/wallet_screens.dart';
@@ -32,6 +34,7 @@ import 'deep_links.dart';
 import 'providers.dart';
 import 'features/wishlist/wishlist_screens.dart';
 import 'common/screen_protect.dart';
+import 'features/catalog/qa_section.dart';
 
 /// Routes that need a session; signed-out users go to sign-in and come back.
 const _protected = ['/returns', '/disputes', '/reviews', '/account/', '/checkout', '/payments', '/orders/', '/wallet', '/deals', '/seller', '/notifications', '/support', '/messages'];
@@ -77,6 +80,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/search', builder: (c, s) => SearchScreen(initialQuery: s.uri.queryParameters['q'] ?? '', initialSort: s.uri.queryParameters['sort'])),
       GoRoute(path: '/categories/:id', builder: (c, s) => CategoryProductsScreen(categoryId: s.pathParameters['id']!, category: s.extra as Category?)),
       GoRoute(path: '/products/:slug', builder: (c, s) => ProductScreen(slug: s.pathParameters['slug']!)),
+      GoRoute(path: '/products/:slug/questions', builder: (c, s) => ProductQuestionsScreen(slug: s.pathParameters['slug']!)),
       GoRoute(path: '/account/recently-viewed', builder: (c, s) => const RecentlyViewedScreen()),
       GoRoute(path: '/stores/:slug', builder: (c, s) => StoreScreen(slug: s.pathParameters['slug']!)),
       GoRoute(path: '/checkout', builder: (c, s) => const CheckoutScreen()),
@@ -118,6 +122,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/wallet/accounts', builder: (c, s) => SecureScreen(child: const ReceivingAccountsScreen())),
       GoRoute(path: '/seller/statement', builder: (c, s) => SecureScreen(child: const SellerStatementScreen())),
       GoRoute(path: '/seller', builder: (c, s) => const SellerCenterScreen()),
+      GoRoute(path: '/seller/questions', builder: (c, s) => const SellerQuestionsScreen()),
+      GoRoute(path: '/account/questions', builder: (c, s) => const MyQuestionsScreen()),
       GoRoute(path: '/seller/orders', builder: (c, s) => const SellerOrdersScreen()),
       GoRoute(path: '/seller/orders/:id', builder: (c, s) => SellerOrderScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/seller/products', builder: (c, s) => const SellerProductsScreen()),

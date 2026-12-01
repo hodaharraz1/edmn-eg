@@ -3482,6 +3482,366 @@ abstract class EdmnLocalizations {
   /// **'متشاركش الكود ده مع حد غير المندوب وقت الاستلام'**
   String get screenshotWarning;
 
+  /// No description provided for @qaTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلة وأجوبة'**
+  String get qaTitle;
+
+  /// No description provided for @qaSeeAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف كل الأسئلة ({count})'**
+  String qaSeeAll(Object count);
+
+  /// No description provided for @qaEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه محدش سأل. اسأل أول سؤال.'**
+  String get qaEmpty;
+
+  /// No description provided for @qaAskHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأل البائع عن المنتج…'**
+  String get qaAskHint;
+
+  /// No description provided for @qaAsk.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأل'**
+  String get qaAsk;
+
+  /// No description provided for @qaLoginToAsk.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجّل دخولك علشان تسأل'**
+  String get qaLoginToAsk;
+
+  /// No description provided for @qaRuleNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'مينفعش تكتب أرقام أو روابط. التعامل لازم يفضل جوه أضمن علشان فلوسك تبقى محمية.'**
+  String get qaRuleNote;
+
+  /// No description provided for @qaQuestionPublished.
+  ///
+  /// In ar, this message translates to:
+  /// **'سؤالك اتنشر. أول ما البائع يرد هيوصلك إشعار.'**
+  String get qaQuestionPublished;
+
+  /// No description provided for @qaAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'ردّ'**
+  String get qaAnswer;
+
+  /// No description provided for @qaAnswerAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'ردّ تاني'**
+  String get qaAnswerAgain;
+
+  /// No description provided for @qaAnswerHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب ردك هنا…'**
+  String get qaAnswerHint;
+
+  /// No description provided for @qaAnswerPublished.
+  ///
+  /// In ar, this message translates to:
+  /// **'ردك اتنشر'**
+  String get qaAnswerPublished;
+
+  /// No description provided for @qaHelpful.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيد ({count})'**
+  String qaHelpful(Object count);
+
+  /// No description provided for @qaSellerBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'البائع'**
+  String get qaSellerBadge;
+
+  /// No description provided for @qaVerifiedBuyerBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشتري مؤكد'**
+  String get qaVerifiedBuyerBadge;
+
+  /// No description provided for @qaUsedSellerNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإجابة دي من البائع. اتأكد من صور القطعة الحقيقية ووصف العيوب.'**
+  String get qaUsedSellerNote;
+
+  /// No description provided for @qaSearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'دوّر في الأسئلة…'**
+  String get qaSearchHint;
+
+  /// No description provided for @qaNoSearchResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش أسئلة مطابقة للبحث.'**
+  String get qaNoSearchResults;
+
+  /// No description provided for @qaMyQuestions.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلتي'**
+  String get qaMyQuestions;
+
+  /// No description provided for @qaMyEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه مسألتش عن أي منتج.'**
+  String get qaMyEmpty;
+
+  /// No description provided for @qaStatusPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد المراجعة'**
+  String get qaStatusPending;
+
+  /// No description provided for @qaStatusRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'مترفوض'**
+  String get qaStatusRejected;
+
+  /// No description provided for @sellerQaTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلة العملاء'**
+  String get sellerQaTitle;
+
+  /// No description provided for @sellerQaPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} بانتظار ردك'**
+  String sellerQaPending(Object count);
+
+  /// No description provided for @sellerQaEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش أسئلة لسه. أول ما عميل يسأل هيظهر هنا.'**
+  String get sellerQaEmpty;
+
+  /// No description provided for @sellerQaAvgResponse.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسط أول رد: {duration}'**
+  String sellerQaAvgResponse(Object duration);
+
+  /// No description provided for @dashTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لوحة المتجر'**
+  String get dashTitle;
+
+  /// No description provided for @dashNetPayable.
+  ///
+  /// In ar, this message translates to:
+  /// **'صافي المستحق'**
+  String get dashNetPayable;
+
+  /// No description provided for @dashNetPayableHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مطابق لكشف حساب البائع'**
+  String get dashNetPayableHint;
+
+  /// No description provided for @dashGross.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجمالي المبيعات'**
+  String get dashGross;
+
+  /// No description provided for @dashOrders.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطلبات'**
+  String get dashOrders;
+
+  /// No description provided for @dashViews.
+  ///
+  /// In ar, this message translates to:
+  /// **'المشاهدات'**
+  String get dashViews;
+
+  /// No description provided for @dashConversion.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسبة التحويل'**
+  String get dashConversion;
+
+  /// No description provided for @dashAov.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسط الطلب'**
+  String get dashAov;
+
+  /// No description provided for @dashAwaitingShipping.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار الشحن'**
+  String get dashAwaitingShipping;
+
+  /// No description provided for @dashAvgQaResponse.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسط أول رد على الأسئلة'**
+  String get dashAvgQaResponse;
+
+  /// No description provided for @dashAttention.
+  ///
+  /// In ar, this message translates to:
+  /// **'محتاج انتباهك'**
+  String get dashAttention;
+
+  /// No description provided for @dashViewsNoSales.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشاهدات من غير مبيعات'**
+  String get dashViewsNoSales;
+
+  /// No description provided for @dashLowStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'مخزون قليل'**
+  String get dashLowStock;
+
+  /// No description provided for @dashStaleQuestions.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلة مستنية ردك من أكتر من يوم'**
+  String get dashStaleQuestions;
+
+  /// No description provided for @dashConditionNew.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد'**
+  String get dashConditionNew;
+
+  /// No description provided for @dashConditionUsed.
+  ///
+  /// In ar, this message translates to:
+  /// **'مستعمل'**
+  String get dashConditionUsed;
+
+  /// No description provided for @dashCsv.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنزيل الطلبات CSV'**
+  String get dashCsv;
+
+  /// No description provided for @dashNoCompare.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش مقارنة'**
+  String get dashNoCompare;
+
+  /// No description provided for @dashMinutes.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} د'**
+  String dashMinutes(Object count);
+
+  /// No description provided for @dashHours.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} س'**
+  String dashHours(Object count);
+
+  /// No description provided for @dashDays.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} يوم'**
+  String dashDays(Object count);
+
+  /// No description provided for @dashToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'النهاردة'**
+  String get dashToday;
+
+  /// No description provided for @dash7d.
+  ///
+  /// In ar, this message translates to:
+  /// **'٧ أيام'**
+  String get dash7d;
+
+  /// No description provided for @dash30d.
+  ///
+  /// In ar, this message translates to:
+  /// **'٣٠ يوم'**
+  String get dash30d;
+
+  /// No description provided for @dash90d.
+  ///
+  /// In ar, this message translates to:
+  /// **'٩٠ يوم'**
+  String get dash90d;
+
+  /// No description provided for @dashFirstResponse.
+  ///
+  /// In ar, this message translates to:
+  /// **'أول رد على الأسئلة'**
+  String get dashFirstResponse;
+
+  /// No description provided for @dashDaily.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبيعات اليومية'**
+  String get dashDaily;
+
+  /// No description provided for @dashTopProducts.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكتر منتجاتك مبيعًا'**
+  String get dashTopProducts;
+
+  /// No description provided for @dashCondition.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد مقابل مستعمل'**
+  String get dashCondition;
+
+  /// No description provided for @dashAttentionAwaiting.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} طلب بانتظار الشحن'**
+  String dashAttentionAwaiting(Object count);
+
+  /// No description provided for @dashAttentionNoSales.
+  ///
+  /// In ar, this message translates to:
+  /// **'{title}: مشاهدات من غير مبيعات'**
+  String dashAttentionNoSales(Object title);
+
+  /// No description provided for @dashAttentionLowStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'{title}: باقي {count} بس'**
+  String dashAttentionLowStock(Object count, Object title);
+
+  /// No description provided for @dashAttentionQuestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'سؤال مستني ردك: {title}'**
+  String dashAttentionQuestion(Object title);
+
+  /// No description provided for @dashExportCsv.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنزيل CSV'**
+  String get dashExportCsv;
+
   /// No description provided for @enterDeliveryCode.
   ///
   /// In ar, this message translates to:

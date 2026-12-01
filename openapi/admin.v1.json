@@ -7409,7 +7409,9 @@
                             "enum": [
                               "PRODUCT",
                               "SELLER",
-                              "USER"
+                              "USER",
+                              "QUESTION",
+                              "ANSWER"
                             ]
                           },
                           "targetLabel": {

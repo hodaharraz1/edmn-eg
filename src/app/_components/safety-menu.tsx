@@ -7,7 +7,7 @@ import { SubmitButton } from '@/ui/action-form';
 import { Select, Textarea } from '@/ui/form';
 import Link from '@/ui/link';
 
-export type SafetyTarget = { type: 'PRODUCT' | 'SELLER' | 'USER'; id: string; label: string };
+export type SafetyTarget = { type: 'PRODUCT' | 'SELLER' | 'USER' | 'QUESTION' | 'ANSWER'; id: string; label: string };
 
 /**
  * "Report" and "Block" for a listing, a store or a user (App Store 1.2). Works for signed-in users; visitors get a

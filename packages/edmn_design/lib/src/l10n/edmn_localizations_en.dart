@@ -1825,6 +1825,212 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
       'Don\'t share this code with anyone but the courier at delivery';
 
   @override
+  String get qaTitle => 'Questions & answers';
+
+  @override
+  String qaSeeAll(Object count) {
+    return 'See all questions ($count)';
+  }
+
+  @override
+  String get qaEmpty => 'No questions yet. Ask the first one.';
+
+  @override
+  String get qaAskHint => 'Ask the seller about the product…';
+
+  @override
+  String get qaAsk => 'Ask';
+
+  @override
+  String get qaLoginToAsk => 'Sign in to ask';
+
+  @override
+  String get qaRuleNote =>
+      'Numbers and links aren\'t allowed. Dealing must stay inside EDMN so your money stays protected.';
+
+  @override
+  String get qaQuestionPublished =>
+      'Your question is published. We\'ll notify you when it\'s answered.';
+
+  @override
+  String get qaAnswer => 'Reply';
+
+  @override
+  String get qaAnswerAgain => 'Reply again';
+
+  @override
+  String get qaAnswerHint => 'Write your reply…';
+
+  @override
+  String get qaAnswerPublished => 'Your reply is published';
+
+  @override
+  String qaHelpful(Object count) {
+    return 'Helpful ($count)';
+  }
+
+  @override
+  String get qaSellerBadge => 'Seller';
+
+  @override
+  String get qaVerifiedBuyerBadge => 'Verified buyer';
+
+  @override
+  String get qaUsedSellerNote =>
+      'This answer is from the seller. Check the real item photos and the defect description.';
+
+  @override
+  String get qaSearchHint => 'Search questions…';
+
+  @override
+  String get qaNoSearchResults => 'No questions match your search.';
+
+  @override
+  String get qaMyQuestions => 'My questions';
+
+  @override
+  String get qaMyEmpty => 'You haven\'t asked about any product yet.';
+
+  @override
+  String get qaStatusPending => 'Under review';
+
+  @override
+  String get qaStatusRejected => 'Rejected';
+
+  @override
+  String get sellerQaTitle => 'Customer questions';
+
+  @override
+  String sellerQaPending(Object count) {
+    return '$count waiting for your reply';
+  }
+
+  @override
+  String get sellerQaEmpty =>
+      'No questions yet. New questions will show up here.';
+
+  @override
+  String sellerQaAvgResponse(Object duration) {
+    return 'Average first reply: $duration';
+  }
+
+  @override
+  String get dashTitle => 'Store dashboard';
+
+  @override
+  String get dashNetPayable => 'Net payable';
+
+  @override
+  String get dashNetPayableHint => 'Matches the seller statement';
+
+  @override
+  String get dashGross => 'Gross sales';
+
+  @override
+  String get dashOrders => 'Orders';
+
+  @override
+  String get dashViews => 'Views';
+
+  @override
+  String get dashConversion => 'Conversion';
+
+  @override
+  String get dashAov => 'Average order';
+
+  @override
+  String get dashAwaitingShipping => 'Awaiting shipping';
+
+  @override
+  String get dashAvgQaResponse => 'Avg. first reply to questions';
+
+  @override
+  String get dashAttention => 'Needs your attention';
+
+  @override
+  String get dashViewsNoSales => 'Views without sales';
+
+  @override
+  String get dashLowStock => 'Low stock';
+
+  @override
+  String get dashStaleQuestions => 'Questions waiting over a day';
+
+  @override
+  String get dashConditionNew => 'New';
+
+  @override
+  String get dashConditionUsed => 'Used';
+
+  @override
+  String get dashCsv => 'Download orders CSV';
+
+  @override
+  String get dashNoCompare => 'No comparison';
+
+  @override
+  String dashMinutes(Object count) {
+    return '$count min';
+  }
+
+  @override
+  String dashHours(Object count) {
+    return '$count h';
+  }
+
+  @override
+  String dashDays(Object count) {
+    return '$count d';
+  }
+
+  @override
+  String get dashToday => 'Today';
+
+  @override
+  String get dash7d => '7 days';
+
+  @override
+  String get dash30d => '30 days';
+
+  @override
+  String get dash90d => '90 days';
+
+  @override
+  String get dashFirstResponse => 'First reply';
+
+  @override
+  String get dashDaily => 'Daily sales';
+
+  @override
+  String get dashTopProducts => 'Top products';
+
+  @override
+  String get dashCondition => 'New vs used';
+
+  @override
+  String dashAttentionAwaiting(Object count) {
+    return '$count orders awaiting shipping';
+  }
+
+  @override
+  String dashAttentionNoSales(Object title) {
+    return '$title: views, no sales';
+  }
+
+  @override
+  String dashAttentionLowStock(Object count, Object title) {
+    return '$title: only $count left';
+  }
+
+  @override
+  String dashAttentionQuestion(Object title) {
+    return 'Question waiting for your reply: $title';
+  }
+
+  @override
+  String get dashExportCsv => 'Export CSV';
+
+  @override
   String get enterDeliveryCode => 'Enter delivery code';
 
   @override

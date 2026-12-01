@@ -9,7 +9,7 @@ import { requireCustomer } from '@/server/web/session';
  * Customer safety actions (App Store 1.2): report a listing, a store or a user, and block / unblock a store or a user.
  * The service re-checks everything; the form only names the target.
  */
-const TARGETS = ['PRODUCT', 'SELLER', 'USER'] as const;
+const TARGETS = ['PRODUCT', 'SELLER', 'USER', 'QUESTION', 'ANSWER'] as const;
 
 export async function reportContentAction(_p: ActionState | null, fd: FormData): Promise<ActionState> {
   const back = safeNext(str(fd, 'back'), '/account');

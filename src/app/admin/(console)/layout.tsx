@@ -86,6 +86,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: '/admin/support', label: 'الدعم الفني', perm: 'support.manage', badgeKey: 'tickets' },
       { href: '/admin/messages', label: 'محادثات المشترين والبائعين', perm: 'messages.view' },
       { href: '/admin/safety', label: 'بلاغات الإعلانات والمستخدمين', perm: 'safety.review' },
+      { href: '/admin/safety/qa', label: 'الأسئلة الموقوفة', perm: 'safety.review' },
       { href: '/admin/reports', label: 'التقارير والتصدير', perm: 'reports.view' },
     ],
   },

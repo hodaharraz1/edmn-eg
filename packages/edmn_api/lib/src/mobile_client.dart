@@ -556,4 +556,39 @@ class MobileApi {
   Future<RecentlyViewed> recordRecentlyViewed(String productId) async =>
       RecentlyViewed.fromJson(await client.sendJson('PUT', fillPath(MobileApiPaths.recordRecentlyViewed.path, {'productId': productId})));
   Future<RecentlyViewed> clearRecentlyViewed() async => RecentlyViewed.fromJson(await client.sendJson('DELETE', MobileApiPaths.clearRecentlyViewed.path));
+
+  // ── Product Q&A + seller dashboard (PKG-QA-SELLERSTATS-01) ────────────────────────────────────────────────
+  /// PUBLISHED questions only; the server hides askers with a block either way and returns first names only.
+  Future<ProductQuestionsPage> productQuestions(String productId, {int page = 1, String? q}) async => ProductQuestionsPage.fromJson(
+      await client.getJson(fillPath(MobileApiPaths.listProductQuestions.path, {'productId': productId}), query: {'page': page, if (q != null && q.isNotEmpty) 'q': q}));
+
+  /// The result carries `status`: PENDING means the filter held it (phone/link/off-platform) and
+  /// `heldMessage` is the owner-approved Arabic notice to show.
+  Future<QaWriteResult> askProductQuestion(String productId, String questionText, {required String idempotencyKey}) async =>
+      QaWriteResult.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.askProductQuestion.path, {'productId': productId}), body: {'questionText': questionText}, idempotencyKey: idempotencyKey));
+
+  /// Seller (owner/staff) or a verified buyer with a delivered order of the product; the server re-checks.
+  Future<QaWriteResult> answerProductQuestion(String questionId, String answerText, {required String idempotencyKey}) async =>
+      QaWriteResult.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.answerProductQuestion.path, {'questionId': questionId}), body: {'answerText': answerText}, idempotencyKey: idempotencyKey));
+
+  Future<QaHelpfulResult> voteQaHelpful(String kind, String id, {required String idempotencyKey}) async =>
+      QaHelpfulResult.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.voteQaHelpful.path, {'kind': kind, 'id': id}), idempotencyKey: idempotencyKey));
+
+  /// «أسئلتي» — the customer's own questions with moderation state and answers.
+  Future<MyQuestionsPage> myQuestions({int page = 1}) async => MyQuestionsPage.fromJson(await client.getJson(MobileApiPaths.listMyQuestions.path, query: {'page': page}));
+
+  /// Aggregate view ping: one per device per 30 minutes, nothing about the visitor is stored.
+  Future<ProductViewResult> recordProductViewPing(String productId, String installationKey) async => ProductViewResult.fromJson(
+      await client.sendJson('POST', fillPath(MobileApiPaths.recordProductView.path, {'productId': productId}), body: {'installationKey': installationKey}, skipAuth: true));
+
+  /// Seller Q&A inbox: unanswered first, pending count and average first response time.
+  Future<SellerQaInbox> sellerQaInbox({int page = 1}) async => SellerQaInbox.fromJson(await client.getJson(MobileApiPaths.sellerQaInbox.path, query: {'page': page}));
+
+  /// Seller's own store dashboard (read-only; net payable comes from the same accounts as the statement).
+  Future<SellerDashboard> sellerDashboard({String period = '30d', String? from, String? to}) async => SellerDashboard.fromJson(
+      await client.getJson(MobileApiPaths.getSellerDashboard.path, query: {'period': period, 'from': ?from, 'to': ?to}));
+
+  /// Period orders as CSV text (no buyer personal data).
+  Future<String> sellerOrdersCsv({String period = '30d', String? from, String? to}) async =>
+      SellerOrdersCsv.fromJson(await client.getJson(MobileApiPaths.exportSellerOrdersCsv.path, query: {'period': period, 'from': ?from, 'to': ?to})).csv;
 }

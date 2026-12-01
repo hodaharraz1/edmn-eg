@@ -18,3 +18,4 @@ export * from './wallet';
 export * from './safety';
 export * from './geo';
 export * from './promo';
+export * from './qa';

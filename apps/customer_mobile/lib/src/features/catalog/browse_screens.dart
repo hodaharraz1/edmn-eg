@@ -14,6 +14,7 @@ import 'recently_viewed.dart';
 import '../engage/engage_widgets.dart';
 import '../safety/safety_screens.dart';
 import '../wishlist/wishlist_screens.dart' show toggleWishlist, wishlistIdsProvider;
+import 'qa_section.dart';
 
 /// Board "الأقسام": search field and the category grid (from the database — no invented categories).
 class CategoriesScreen extends ConsumerStatefulWidget {
@@ -338,6 +339,8 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     ref.listen(productProvider(widget.slug), (prev, next) {
       final p = next.value;
       if (p == null || prev?.value?.id == p.id) return;
+      // PKG-QA-SELLERSTATS-01: aggregate view ping (device-keyed, deduped on the server).
+      ref.read(productViewPingProvider(p.id).future).ignore();
       recordProductView(
         ref,
         ViewedProduct(
@@ -526,6 +529,8 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
               ],
               const SizedBox(height: EdmnSpacing.md),
               _Reviews(slug: p.slug),
+              const SizedBox(height: EdmnSpacing.md),
+              ProductQaSection(key: const Key('product-qa'), productId: p.id, slug: p.slug, isUsed: p.condition == 'USED'),
             ]),
           ),
         ]),

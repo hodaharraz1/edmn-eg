@@ -1,5 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { runPriceAlerts } from '@/server/modules/engage/price-alerts';
+import { flushProductViews } from '@/server/modules/qa/views';
 import { runAlertSweep } from '@/server/modules/alerts/engine';
 import { logger, safeErrorMessage } from '@/server/core/logger';
 import { db } from '@/server/db/client';
@@ -47,6 +48,8 @@ export const SCHEDULE: ScheduledJob[] = [
   { name: 'settlement.scheduled', everyMs: 60 * 60_000, run: () => runScheduledSettlement() },
   // PKG-ENGAGE-01: price-drop / back-in-stock alerts (read-only on prices; notifications only; idempotent).
   { name: 'engage.price_alerts', everyMs: 60 * 60_000, run: () => runPriceAlerts() },
+  { name: 'qa.flush_product_views', everyMs: 60_000, run: () => flushProductViews().then(() => undefined) },
+  // PKG-QA-SELLERSTATS-01: flush buffered product-view counters (aggregate only).
   { name: 'outbound.flush', everyMs: 60_000, run: () => flushOutbound() },
   // Message push retries + delayed email fallback (re-checks read state, preferences and cooldown first).
   { name: 'notify.dispatch', everyMs: 60_000, run: () => dispatchDeliveries() },

@@ -1381,7 +1381,7 @@ class AdminListSafetyReportsResponseItemsItem {
 
   final String id;
 
-  /// One of: PRODUCT, SELLER, USER (kept as String for forward compatibility).
+  /// One of: PRODUCT, SELLER, USER, QUESTION, ANSWER (kept as String for forward compatibility).
   final String targetType;
 
   final String targetLabel;

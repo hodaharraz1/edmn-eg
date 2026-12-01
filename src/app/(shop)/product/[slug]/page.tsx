@@ -1,4 +1,5 @@
 import { PriceAlertToggles } from '@/app/_components/price-alert-toggles';
+import { ProductQaSection } from '@/app/_components/qa';
 import { InstallmentTeaser } from '@/app/_components/installment-teaser';
 import { SafetyMenu } from '@/app/_components/safety-menu';
 import { viewerBlocksSeller } from '@/server/modules/safety/service';
@@ -18,7 +19,7 @@ import { getSetting } from '@/server/modules/settings';
 import { deliveryGovernorate } from '@/server/web/context';
 import { formatDate, formatEGP } from '@/lib/format';
 import { label } from '@/lib/i18n/labels';
-import { Gallery, RecordRecentlyViewed } from '@/ui/client';
+import { Gallery, RecordRecentlyViewed, RecordProductView } from '@/ui/client';
 import { DeliveryLine, Price, ProductCard, ProductRail, RailItem, Stars, mediaUrl } from '@/ui/commerce';
 import { Breadcrumbs } from '@/ui/data';
 import { Alert, Badge } from '@/ui/feedback';
@@ -103,6 +104,7 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
   return (
     <div className="container-page space-y-8 py-6">
       <RecordRecentlyViewed id={p.id} />
+      {d.visible && <RecordProductView id={p.id} />}
       <JsonLd data={productLd} />
       <JsonLd data={breadcrumbJsonLd(crumbs.map((c) => ({ name: c.label, url: c.href ?? `/product/${p.slug}` })))} />
       <Breadcrumbs items={crumbs} />
@@ -379,6 +381,8 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
           )}
         </div>
       </section>
+
+      {d.visible && <ProductQaSection productId={p.id} slug={p.slug} isUsed={p.condition === 'USED'} />}
 
       {related.length > 0 && (
         <ProductRail title="منتجات مشابهة">

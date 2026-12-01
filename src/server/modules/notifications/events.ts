@@ -21,6 +21,10 @@ export const EVENT_TEMPLATES = {
   ORDER_SHIPPED: { title: 'طلبك اتشحن', body: 'الطلب #{{order}} اتشحن مع {{carrier}}. رقم التتبع: {{tracking}}', sms: true },
   /** PKG-SHIPPING-01: carrier webhook moved the shipment (IN_TRANSIT/DELIVERED/FAILED/... ). */
   /** PKG-ENGAGE-01: wishlist/product alerts (price fell ≥5% / back in stock). */
+  // PKG-QA-SELLERSTATS-01: product Q&A.
+  SELLER_NEW_QUESTION: { title: 'سؤال جديد على منتجك', body: 'عميل سأل عن "{{product}}". الرد السريع بيرفع تقييمك.', sms: false },
+  QUESTION_ANSWERED: { title: 'سؤالك اترد عليه', body: 'في رد جديد على سؤالك عن "{{product}}".', sms: false },
+  QA_HELD_FOR_REVIEW: { title: '{{kind}} محجوز للمراجعة', body: 'في {{kind}} في أسئلة المنتجات محتاج قرار مراجعة.', sms: false },
   PRICE_DROP_ALERT: { title: 'السعر نزل على منتج في تنبيهاتك', body: '{{product}} بقى {{price}} بدل {{was}}.', sms: false },
   BACK_IN_STOCK_ALERT: { title: 'منتج رجع متاح', body: '{{product}} رجع متاح تاني. الحق قبل ما يخلص.', sms: false },
   ORDER_SHIPMENT_UPDATE: { title: 'تحديث شحن طلبك', body: 'الطلب #{{order}}: {{status}}', sms: false },

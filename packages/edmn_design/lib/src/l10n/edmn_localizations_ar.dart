@@ -1808,6 +1808,211 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
       'متشاركش الكود ده مع حد غير المندوب وقت الاستلام';
 
   @override
+  String get qaTitle => 'أسئلة وأجوبة';
+
+  @override
+  String qaSeeAll(Object count) {
+    return 'شوف كل الأسئلة ($count)';
+  }
+
+  @override
+  String get qaEmpty => 'لسه محدش سأل. اسأل أول سؤال.';
+
+  @override
+  String get qaAskHint => 'اسأل البائع عن المنتج…';
+
+  @override
+  String get qaAsk => 'اسأل';
+
+  @override
+  String get qaLoginToAsk => 'سجّل دخولك علشان تسأل';
+
+  @override
+  String get qaRuleNote =>
+      'مينفعش تكتب أرقام أو روابط. التعامل لازم يفضل جوه أضمن علشان فلوسك تبقى محمية.';
+
+  @override
+  String get qaQuestionPublished =>
+      'سؤالك اتنشر. أول ما البائع يرد هيوصلك إشعار.';
+
+  @override
+  String get qaAnswer => 'ردّ';
+
+  @override
+  String get qaAnswerAgain => 'ردّ تاني';
+
+  @override
+  String get qaAnswerHint => 'اكتب ردك هنا…';
+
+  @override
+  String get qaAnswerPublished => 'ردك اتنشر';
+
+  @override
+  String qaHelpful(Object count) {
+    return 'مفيد ($count)';
+  }
+
+  @override
+  String get qaSellerBadge => 'البائع';
+
+  @override
+  String get qaVerifiedBuyerBadge => 'مشتري مؤكد';
+
+  @override
+  String get qaUsedSellerNote =>
+      'الإجابة دي من البائع. اتأكد من صور القطعة الحقيقية ووصف العيوب.';
+
+  @override
+  String get qaSearchHint => 'دوّر في الأسئلة…';
+
+  @override
+  String get qaNoSearchResults => 'مفيش أسئلة مطابقة للبحث.';
+
+  @override
+  String get qaMyQuestions => 'أسئلتي';
+
+  @override
+  String get qaMyEmpty => 'لسه مسألتش عن أي منتج.';
+
+  @override
+  String get qaStatusPending => 'قيد المراجعة';
+
+  @override
+  String get qaStatusRejected => 'مترفوض';
+
+  @override
+  String get sellerQaTitle => 'أسئلة العملاء';
+
+  @override
+  String sellerQaPending(Object count) {
+    return '$count بانتظار ردك';
+  }
+
+  @override
+  String get sellerQaEmpty => 'مفيش أسئلة لسه. أول ما عميل يسأل هيظهر هنا.';
+
+  @override
+  String sellerQaAvgResponse(Object duration) {
+    return 'متوسط أول رد: $duration';
+  }
+
+  @override
+  String get dashTitle => 'لوحة المتجر';
+
+  @override
+  String get dashNetPayable => 'صافي المستحق';
+
+  @override
+  String get dashNetPayableHint => 'مطابق لكشف حساب البائع';
+
+  @override
+  String get dashGross => 'إجمالي المبيعات';
+
+  @override
+  String get dashOrders => 'الطلبات';
+
+  @override
+  String get dashViews => 'المشاهدات';
+
+  @override
+  String get dashConversion => 'نسبة التحويل';
+
+  @override
+  String get dashAov => 'متوسط الطلب';
+
+  @override
+  String get dashAwaitingShipping => 'بانتظار الشحن';
+
+  @override
+  String get dashAvgQaResponse => 'متوسط أول رد على الأسئلة';
+
+  @override
+  String get dashAttention => 'محتاج انتباهك';
+
+  @override
+  String get dashViewsNoSales => 'مشاهدات من غير مبيعات';
+
+  @override
+  String get dashLowStock => 'مخزون قليل';
+
+  @override
+  String get dashStaleQuestions => 'أسئلة مستنية ردك من أكتر من يوم';
+
+  @override
+  String get dashConditionNew => 'جديد';
+
+  @override
+  String get dashConditionUsed => 'مستعمل';
+
+  @override
+  String get dashCsv => 'تنزيل الطلبات CSV';
+
+  @override
+  String get dashNoCompare => 'مفيش مقارنة';
+
+  @override
+  String dashMinutes(Object count) {
+    return '$count د';
+  }
+
+  @override
+  String dashHours(Object count) {
+    return '$count س';
+  }
+
+  @override
+  String dashDays(Object count) {
+    return '$count يوم';
+  }
+
+  @override
+  String get dashToday => 'النهاردة';
+
+  @override
+  String get dash7d => '٧ أيام';
+
+  @override
+  String get dash30d => '٣٠ يوم';
+
+  @override
+  String get dash90d => '٩٠ يوم';
+
+  @override
+  String get dashFirstResponse => 'أول رد على الأسئلة';
+
+  @override
+  String get dashDaily => 'المبيعات اليومية';
+
+  @override
+  String get dashTopProducts => 'أكتر منتجاتك مبيعًا';
+
+  @override
+  String get dashCondition => 'جديد مقابل مستعمل';
+
+  @override
+  String dashAttentionAwaiting(Object count) {
+    return '$count طلب بانتظار الشحن';
+  }
+
+  @override
+  String dashAttentionNoSales(Object title) {
+    return '$title: مشاهدات من غير مبيعات';
+  }
+
+  @override
+  String dashAttentionLowStock(Object count, Object title) {
+    return '$title: باقي $count بس';
+  }
+
+  @override
+  String dashAttentionQuestion(Object title) {
+    return 'سؤال مستني ردك: $title';
+  }
+
+  @override
+  String get dashExportCsv => 'تنزيل CSV';
+
+  @override
   String get enterDeliveryCode => 'إدخال كود التسليم';
 
   @override
