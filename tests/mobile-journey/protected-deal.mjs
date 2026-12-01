@@ -135,6 +135,7 @@ try {
   api('PUT', new RegExp(`/deals/${deal.id}/steps/4$`), 200);
   await type(page.getByRole('textbox', { name: 'المدينة / المنطقة' }), 'Cairo');
   await type(page.getByRole('textbox', { name: 'الشارع' }), 'Test street');
+  await type(page.getByRole('textbox', { name: 'رقم العمارة' }), '12');
   await tap('متابعة'); api('PUT', new RegExp(`/deals/${deal.id}/steps/5$`), 200);
   await tap('مراجعة الصفقة');
   await page.getByText('Test camera').first().waitFor({ state: 'visible' });
@@ -226,6 +227,7 @@ try {
   await type(page.getByRole('textbox', { name: 'الاسم بالكامل' }), 'Test Seller');
   await type(page.getByRole('textbox', { name: 'المدينة / المنطقة' }), 'Giza');
   await type(page.getByRole('textbox', { name: 'الشارع' }), 'Test seller street');
+  await type(page.getByRole('textbox', { name: 'رقم العمارة' }), '14');
   await type(page.getByRole('textbox', { name: 'اسم صاحب الحساب' }), 'Test Seller');
   await type(page.getByRole('textbox', { name: 'عنوان إنستاباي' }), 'test-seller@instapay');
   await type(page.getByRole('textbox', { name: 'طريقة التسليم (مندوب، شركة شحن، استلام يدوي)' }), 'Delivery service');

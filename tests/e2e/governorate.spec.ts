@@ -228,6 +228,7 @@ test.describe.serial('signed-in customer: header context vs checkout address', (
       await form.locator('#governorateId').selectOption({ label: DAMIETTA });
       await form.locator('#city').fill('دمياط الجديدة');
       await form.locator('#street').fill('شارع الاختبار');
+      await form.locator('#building').fill('12');
       await form.getByRole('button', { name: 'حفظ العنوان' }).click();
       await page.waitForURL(/\/checkout\?address=/);
       dam = { id: new URL(page.url()).searchParams.get('address')!, governorate_id: 11, is_default: false };

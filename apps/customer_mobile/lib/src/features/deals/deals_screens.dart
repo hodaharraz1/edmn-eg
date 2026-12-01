@@ -155,7 +155,7 @@ class _NewDealScreenState extends ConsumerState<NewDealScreen> {
   bool _photoAttempted = false;
   bool _photosUploaded = false;
   late final _c = {
-    for (final k in ['title', 'description', 'quantity', 'sourceUrl', 'unitPrice', 'deliveryMethod', 'deadlineDays', 'inspectionDays', 'customTerms', 'city', 'street', 'sellerName', 'sellerPhone']) k: TextEditingController(),
+    for (final k in ['title', 'description', 'quantity', 'sourceUrl', 'unitPrice', 'deliveryMethod', 'deadlineDays', 'inspectionDays', 'customTerms', 'city', 'street', 'building', 'sellerName', 'sellerPhone']) k: TextEditingController(),
   };
   int? _gov;
 
@@ -220,6 +220,7 @@ class _NewDealScreenState extends ConsumerState<NewDealScreen> {
             'loc_governorateId': '${_gov ?? 1}',
             'loc_city': _c['city']!.text.trim(),
             'loc_street': _c['street']!.text.trim(),
+            'loc_building': _c['building']!.text.trim(),
             'sellerName': _c['sellerName']!.text.trim(),
             'sellerPhone': _c['sellerPhone']!.text.trim(),
           });
@@ -317,6 +318,7 @@ class _NewDealScreenState extends ConsumerState<NewDealScreen> {
               const SizedBox(height: EdmnSpacing.sm),
               f('city', t.cityHint),
               f('street', t.streetHint),
+              f('building', t.buildingHint),
               f('sellerName', t.dealSellerNameHint),
               f('sellerPhone', t.dealSellerPhoneHint, type: TextInputType.phone, dir: TextDirection.ltr),
               EdmnNotice(message: t.dealLocationPrivacy),
@@ -759,7 +761,7 @@ class _OfferForm extends ConsumerStatefulWidget {
 class _OfferFormState extends ConsumerState<_OfferForm> {
   final _intent = IntentKey();
   late final _c = {
-    for (final k in ['fullName', 'city', 'street', 'holderName', 'instapay', 'unitPrice', 'shippingFee', 'deliveryMethod', 'minDays', 'maxDays', 'defects', 'returnDays']) k: TextEditingController(),
+    for (final k in ['fullName', 'city', 'street', 'building', 'holderName', 'instapay', 'unitPrice', 'shippingFee', 'deliveryMethod', 'minDays', 'maxDays', 'defects', 'returnDays']) k: TextEditingController(),
   };
   int? _gov;
   bool _returns = false;
@@ -801,6 +803,7 @@ class _OfferFormState extends ConsumerState<_OfferForm> {
         const SizedBox(height: EdmnSpacing.sm),
         f('city', t.cityHint),
         f('street', t.streetHint),
+        f('building', t.buildingHint),
         f('holderName', t.holderName),
         f('instapay', t.destInstapayAddress),
       ],
@@ -824,7 +827,7 @@ class _OfferFormState extends ConsumerState<_OfferForm> {
             context,
             () => ref.read(mobileApiProvider).submitDealOffer(widget.deal.id, {
               if (first) 'details': {'fullName': v['fullName']},
-              if (first) 'location': {'governorateId': _gov ?? 1, 'city': v['city'], 'street': v['street']},
+              if (first) 'location': {'governorateId': _gov ?? 1, 'city': v['city'], 'street': v['street'], 'building': v['building']},
               if (first) 'payout': {'type': 'INSTAPAY', 'holderName': v['holderName'], 'instapayAddress': v['instapay']},
               'offer': {
                 if (v['unitPrice']!.isNotEmpty) 'unitPrice': v['unitPrice'],
