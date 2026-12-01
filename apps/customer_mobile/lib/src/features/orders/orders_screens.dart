@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:flutter/services.dart';
+
+import '../../common/share.dart';
 import '../../common/status.dart';
 import '../notifications/push_host.dart';
 import '../../common/ui.dart';
@@ -134,6 +137,20 @@ class OrderScreen extends ConsumerWidget {
                 ),
                 EdmnStatusChip(label: label, tone: tone),
               ]),
+              const SizedBox(height: EdmnSpacing.sm),
+              EdmnSecondaryButton(
+                label: t.downloadReceipt,
+                icon: Icons.receipt_long_rounded,
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  try {
+                    final bytes = await ref.read(mobileApiProvider).orderReceipt(o.id);
+                    await ref.read(shareServiceProvider).shareFile(bytes, fileName: 'receipt-${o.number}.pdf', mimeType: 'application/pdf');
+                  } catch (_) {
+                    messenger.showSnackBar(SnackBar(content: Text(t.receiptFailed)));
+                  }
+                },
+              ),
               if (o.cancelReasonAr != null) ...[const SizedBox(height: EdmnSpacing.sm), EdmnNotice(message: o.cancelReasonAr!, tone: EdmnTone.danger)],
               if (pay != null) ...[const SizedBox(height: EdmnSpacing.md), _PaymentCard(payment: pay)],
               for (final so in o.sellerOrders) _SellerOrderSection(order: o, so: so),
@@ -275,6 +292,11 @@ class _SellerOrderSection extends ConsumerWidget {
           Text(t.orderStatus, style: EdmnType.cardTitle.copyWith(color: EdmnColors.primaryDark, fontWeight: FontWeight.w800)),
           const SizedBox(height: EdmnSpacing.sm),
           EdmnTrackingTimeline(steps: trackingSteps(context, order, so)),
+          if (so.shipment?.trackingNumber != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: EdmnSecondaryButton(label: t.copyTrackingNumber, icon: Icons.copy_rounded, onPressed: () => Clipboard.setData(ClipboardData(text: so.shipment!.trackingNumber!))),
+            ),
           if (so.cancellationPending) ...[const SizedBox(height: EdmnSpacing.sm), EdmnNotice(message: t.cancellationRequested, tone: EdmnTone.warning)],
           if (so.openDispute) ...[const SizedBox(height: EdmnSpacing.sm), EdmnNotice(message: t.disputeOpen, tone: EdmnTone.warning)],
           for (final r in so.refunds) ...[

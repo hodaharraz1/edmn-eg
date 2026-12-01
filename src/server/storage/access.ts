@@ -48,6 +48,13 @@ export async function canReadPrivateFile(actor: Actor, fileId: string): Promise<
       // permission AND a 2FA re-check inside the hour (same rule as identity scans); the submitter always can.
       if (hasPermission(actor, 'payments.view')) return freshDocStepUp;
       return one(sql`select 1 from payment_submissions ps where ps.proof_file_id = ${f.id} and ps.submitted_by = ${uid}`);
+    case 'ORDER_RECEIPT':
+      if (hasPermission(actor, 'orders.view')) return true;
+      return one(sql`
+        select 1 from orders o where o.receipt_file_id = ${f.id} and (o.customer_id = ${uid} or exists (
+          select 1 from seller_orders so join sellers s on s.id = so.seller_id
+          left join seller_members m on m.seller_id = so.seller_id and m.user_id = ${uid} and m.is_active
+          where so.order_id = o.id and (s.owner_user_id = ${uid} or m.user_id is not null)))`);
     case 'SHIPPING_WAYBILL':
       if (hasPermission(actor, 'shipping.view')) return true;
       return one(sql`

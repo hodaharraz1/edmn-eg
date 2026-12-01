@@ -153,6 +153,12 @@ class MobileApi {
   Future<PlaceOrderResponse> placeOrder(PlaceOrderRequest r) async => PlaceOrderResponse.fromJson(await client.sendJson('POST', MobileApiPaths.placeOrder.path, body: r.toJson()));
   Future<ListOrdersResponse> orders({int page = 1}) async => ListOrdersResponse.fromJson(await client.getJson(MobileApiPaths.listOrders.path, query: {'page': page}));
   Future<Order> order(String id) async => Order.fromJson(await client.getJson(fillPath(MobileApiPaths.getOrder.path, {'orderId': id})));
+
+  /// PKG-SHIPPING-01: the order's «إيصال طلب» PDF bytes (generated once, cached server-side; owner only).
+  Future<Uint8List> orderReceipt(String orderId) async {
+    final r = await client.getJson(fillPath(MobileApiPaths.getOrderReceipt.path, {'orderId': orderId}));
+    return file(r['fileId'] as String);
+  }
   Future<void> cancelUnpaidOrder(String id, {required String idempotencyKey}) =>
       client.sendJson('POST', fillPath(MobileApiPaths.cancelUnpaidOrder.path, {'orderId': id}), idempotencyKey: idempotencyKey);
   Future<void> confirmReceipt(String sellerOrderId, {required String idempotencyKey}) =>

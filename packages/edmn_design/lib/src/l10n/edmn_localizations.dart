@@ -6698,6 +6698,24 @@ abstract class EdmnLocalizations {
   /// **'نسخ رقم الهاتف'**
   String get copyPhone;
 
+  /// No description provided for @copyTrackingNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ رقم التتبع'**
+  String get copyTrackingNumber;
+
+  /// No description provided for @downloadReceipt.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحميل الإيصال'**
+  String get downloadReceipt;
+
+  /// No description provided for @receiptFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تحميل الإيصال. حاول تاني'**
+  String get receiptFailed;
+
   /// No description provided for @soAwaitingPayment.
   ///
   /// In ar, this message translates to:

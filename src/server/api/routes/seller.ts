@@ -12,6 +12,7 @@ import {
 } from '@/server/modules/mobile/seller';
 import { couponApiRow, sellerOwnCoupons, setCouponPaused, createSellerCoupon } from '@/server/modules/promo/coupons';
 import { flashSubmitSchema, sellerOwnFlashDeals, submitFlashDeal } from '@/server/modules/promo/flash';
+import { requestCarrierPickup } from '@/server/modules/shipping/pickup';
 import { defineRoute } from '../http';
 import { isoDateTime, piastres, uuid } from '../schemas';
 
@@ -190,6 +191,36 @@ export const sellerShipmentRoute = defineRoute({
   }),
   response: sellerOrder,
   handler: ({ actor, params, body, files }) => sellerSaveShipment(actor!, params.sellerOrderId, body, files.waybill?.[0] ?? null),
+});
+
+
+/** PKG-SHIPPING-01: «اطلب مندوب» — create a carrier shipment + printable waybill. Manual entry stays available. */
+export const requestCarrierPickupRoute = defineRoute({
+  ...base,
+  id: 'requestCarrierPickup',
+  method: 'POST',
+  path: '/api/v1/seller/orders/{sellerOrderId}/request-pickup',
+  summary: 'Request a carrier courier (creates the shipment and the waybill PDF)',
+  description: 'Carrier integration (mock/bosta by env, fail closed when unconfigured). Idempotent per seller order + carrier: re-clicking returns the existing carrier shipment.',
+  rate: 'write',
+  idempotency: 'required',
+  errors: ['forbidden', 'not_found', 'invalid_state', 'validation_failed'],
+  params: soParams,
+  body: z.object({
+    carrierCode: z.enum(['mock', 'bosta']),
+    weightGrams: z.number().int().min(1).max(200_000).optional(),
+    note: z.string().trim().max(500).optional(),
+  }),
+  response: z.object({
+    shipmentId: z.string().uuid(),
+    carrierCode: z.string(),
+    carrierNameAr: z.string(),
+    carrierShipmentId: z.string(),
+    trackingNumber: z.string(),
+    waybillFileId: z.string().uuid(),
+    alreadyRequested: z.boolean(),
+  }),
+  handler: ({ actor, params, body }) => requestCarrierPickup(actor!, params.sellerOrderId, body),
 });
 
 export const listSellerProducts = defineRoute({
@@ -401,4 +432,4 @@ export const submitSellerFlashDeal = defineRoute({
 });
 
 
-export const sellerRoutes = [myStore, sellerDashboardRoute, listSellerOrders, getSellerOrder, sellerOrderStepRoute, sellerShipmentRoute, listSellerProducts, setVariantStock, sellerFundsRoute, listSellerCoupons, createSellerCouponRoute, setSellerCouponPaused, listSellerFlashDeals, submitSellerFlashDeal];
+export const sellerRoutes = [myStore, sellerDashboardRoute, listSellerOrders, getSellerOrder, sellerOrderStepRoute, sellerShipmentRoute, requestCarrierPickupRoute, listSellerProducts, setVariantStock, sellerFundsRoute, listSellerCoupons, createSellerCouponRoute, setSellerCouponPaused, listSellerFlashDeals, submitSellerFlashDeal];

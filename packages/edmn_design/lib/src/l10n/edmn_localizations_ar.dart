@@ -3500,6 +3500,15 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get copyPhone => 'نسخ رقم الهاتف';
 
   @override
+  String get copyTrackingNumber => 'نسخ رقم التتبع';
+
+  @override
+  String get downloadReceipt => 'تحميل الإيصال';
+
+  @override
+  String get receiptFailed => 'تعذر تحميل الإيصال. حاول تاني';
+
+  @override
   String get soAwaitingPayment => 'بانتظار دفع المشتري';
 
   @override

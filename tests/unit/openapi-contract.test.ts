@@ -9,7 +9,7 @@ import { ADMIN_API_ROUTES, ALL_API_ROUTES, MOBILE_API_ROUTES } from '@/server/ap
 /** The committed OpenAPI documents are the reviewed contract: they must equal what the route definitions generate. */
 /** Seller fulfilment / inventory / catalog / store writes reviewed for the Customer App's Seller Center (no money movement). */
 const SELLER_WRITES = new Set([
-  'runSellerOrderStep', 'saveSellerShipment', 'setSellerVariantStock',
+  'runSellerOrderStep', 'saveSellerShipment', 'requestCarrierPickup', 'setSellerVariantStock',
   'createSellerProduct', 'saveSellerProductDetails', 'saveSellerProductLogistics', 'addSellerProductImages', 'deleteSellerProductImage',
   'saveSellerProductVariants', 'submitSellerProduct', 'setSellerProductVisibility', 'saveSellerShippingRates', 'saveSellerStoreSettings', 'saveSellerStoreMedia', 'archiveSellerProduct', 'markSellerProductOutOfStock',
   // PKG-PROMO-01: seller-funded coupons for the OWN store + flash deal submissions (staff-approved before they run).

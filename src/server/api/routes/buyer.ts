@@ -7,6 +7,7 @@ import { cancelUnpaidOrder, placeOrder } from '@/server/modules/commerce/orders'
 import { archiveAddress, saveAddress } from '@/server/modules/customers/addresses';
 import { acknowledgeCartPrices, buyerAddresses, buyerCart, buyerCheckout, buyerOrder, buyerOrders, buyerPayment, downloadMyFile } from '@/server/modules/mobile/buyer';
 import { submitProof } from '@/server/modules/payments/service';
+import { ensureOrderReceipt } from '@/server/modules/shipping/receipts';
 import { ApiError } from '../errors';
 import { defineRoute } from '../http';
 import { isoDateTime, ok, piastres, profile, tokenPair, uuid } from '../schemas';
@@ -712,10 +713,25 @@ export const getFile = defineRoute({
   handler: ({ actor, params }) => downloadMyFile(actor!, params.fileId),
 });
 
+/** PKG-SHIPPING-01: «تحميل الإيصال» — returns the id of the generated receipt PDF; download it through getFile. */
+export const getOrderReceipt = defineRoute({
+  ...base,
+  id: 'getOrderReceipt',
+  method: 'GET',
+  path: '/api/v1/orders/{orderId}/receipt',
+  summary: 'Order receipt PDF («إيصال طلب», not a tax invoice) — owner only on this route',
+  tags: ['Orders'],
+  rate: 'read',
+  errors: ['forbidden', 'not_found'],
+  params: z.object({ orderId: uuid }),
+  response: z.object({ fileId: z.string().uuid() }),
+  handler: async ({ actor, params }) => ({ fileId: (await ensureOrderReceipt(actor!, params.orderId)).fileId }),
+});
+
 export const buyerRoutes = [
   updateProfile, changePassword, forgotPassword, resetPasswordRoute, sendVerification, confirmVerification,
   listAddresses, createAddress, updateAddress, deleteAddress,
   getCart, addCartItem, setCartItem, ackCartPrices, setCartCouponRoute, clearCartCouponRoute,
-  getCheckout, createOrder, listOrders, getOrder, cancelOrder, confirmSellerOrderReceipt, requestSellerOrderCancellation, reportSellerOrderProblem,
+  getCheckout, createOrder, listOrders, getOrder, getOrderReceipt, cancelOrder, confirmSellerOrderReceipt, requestSellerOrderCancellation, reportSellerOrderProblem,
   getPayment, submitPaymentProof, getFile,
 ];

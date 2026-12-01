@@ -25,6 +25,8 @@ export const FILE_PURPOSES = [
   'IDENTITY_DOCUMENT',
   /** Used-product condition evidence that must not be public (identifier photos, deal evidence, inspection reports). */
   'CONDITION_EVIDENCE',
+  /** PKG-SHIPPING-01: generated «إيصال طلب» PDF — private, readable by order owner, order sellers and staff with orders.view. */
+  'ORDER_RECEIPT',
 ] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 /**

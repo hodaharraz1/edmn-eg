@@ -131,6 +131,8 @@ export const orders = pgTable(
     paymentDueAt: ts().notNull(),
     checkoutKey: text().notNull(), // idempotency key of the checkout submission
     customerNote: text(),
+    /** PKG-SHIPPING-01: cached «إيصال طلب» PDF (regenerated when missing). */
+    receiptFileId: uuid().references(() => files.id),
     placedAt: ts().notNull().defaultNow(),
     paidAt: ts(),
     completedAt: ts(),
@@ -433,6 +435,10 @@ export const shipments = pgTable(
       .references(() => sellerOrders.id),
     status: text({ enum: SHIPMENT_STATUSES }).notNull().default('CREATED'),
     carrierName: text().notNull(),
+    /** PKG-SHIPPING-01: carrier registry code ('manual' | 'mock' | 'bosta'). 'manual' = seller-typed carrier, no integration. */
+    carrierCode: text().notNull().default('manual'),
+    /** The carrier's own shipment id, for webhook/track correlation. NULL for manual shipments. */
+    carrierShipmentId: text(),
     trackingNumber: text(),
     shippedAt: ts(),
     expectedDeliveryAt: ts(),
@@ -448,6 +454,7 @@ export const shipments = pgTable(
     uniqueIndex('shipments_so_uq').on(t.sellerOrderId),
     index('shipments_status_idx').on(t.status, t.updatedAt),
     index('shipments_tracking_idx').on(t.trackingNumber),
+    index('shipments_carrier_shipment_idx').on(t.carrierCode, t.carrierShipmentId),
     index('shipments_carrier_idx').on(t.carrierName, t.shippedAt),
     enumCheck('shipments_status_chk', t.status, SHIPMENT_STATUSES),
   ],

@@ -19,6 +19,8 @@ export const EVENT_TEMPLATES = {
   SELLER_ORDER_CONFIRMED: { title: 'البائع أكّد طلبك', body: '{{store}} أكّد طلبك #{{order}} وبيجهّزه دلوقتي.', sms: false },
   SELLER_ORDER_CANCELLED: { title: 'جزء من طلبك اتلغى', body: 'الطلب #{{order}} من {{store}} اتلغى. السبب: {{reason}}. لو كنت دفعت، طلب استرداد المبلغ اتسجل وبيتراجع من الإدارة قبل التحويل.', sms: true },
   ORDER_SHIPPED: { title: 'طلبك اتشحن', body: 'الطلب #{{order}} اتشحن مع {{carrier}}. رقم التتبع: {{tracking}}', sms: true },
+  /** PKG-SHIPPING-01: carrier webhook moved the shipment (IN_TRANSIT/DELIVERED/FAILED/... ). */
+  ORDER_SHIPMENT_UPDATE: { title: 'تحديث شحن طلبك', body: 'الطلب #{{order}}: {{status}}', sms: false },
   BUYER_RECEIPT_CONFIRMED: { title: 'المشتري أكّد استلام الطلب', body: 'أكّد المشتري استلام الطلب #{{order}}. مستحقاتك ({{amount}}) بقت «مستحقة وفي انتظار موافقة الإدارة» — لسه مش متاحة للسحب.', sms: false },
   SELLER_FUNDS_RELEASED: { title: 'الإدارة أتاحت مستحقات طلب', body: 'تمت إتاحة {{amount}} من الطلب #{{order}} في رصيدك المتاح للسحب بعد موافقة الإدارة.', sms: false },
   SELLER_DELIVERY_REPORT_DUE: { title: 'مطلوب دليل التسليم خلال 24 ساعة', body: 'شركة الشحن أفادت بتسليم الطلب #{{order}}. ارفع دليل التسليم قبل {{due}}، وإلا الطلب يتحول لمراجعة فريق العمليات.', sms: false },

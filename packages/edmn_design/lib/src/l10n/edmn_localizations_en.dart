@@ -3535,6 +3535,15 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get copyPhone => 'Copy phone number';
 
   @override
+  String get copyTrackingNumber => 'Copy tracking number';
+
+  @override
+  String get downloadReceipt => 'Download receipt';
+
+  @override
+  String get receiptFailed => 'Couldn\'t download the receipt. Try again';
+
+  @override
   String get soAwaitingPayment => 'Awaiting buyer payment';
 
   @override

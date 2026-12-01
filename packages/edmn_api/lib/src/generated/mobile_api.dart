@@ -63,6 +63,7 @@ abstract final class MobileApiPaths {
   static const getMySellerMembership = (method: 'GET', path: '/api/v1/me/seller');
   static const getNotificationPreferences = (method: 'GET', path: '/api/v1/notifications/preferences');
   static const getOrder = (method: 'GET', path: '/api/v1/orders/{orderId}');
+  static const getOrderReceipt = (method: 'GET', path: '/api/v1/orders/{orderId}/receipt');
   static const getPayment = (method: 'GET', path: '/api/v1/payments/{paymentId}');
   static const getProduct = (method: 'GET', path: '/api/v1/catalog/products/{slug}');
   static const getRecentlyViewed = (method: 'GET', path: '/api/v1/me/recently-viewed');
@@ -150,6 +151,7 @@ abstract final class MobileApiPaths {
   static const reportStoreMessage = (method: 'POST', path: '/api/v1/seller/conversations/messages/{messageId}/report');
   static const requestAccountDeletion = (method: 'POST', path: '/api/v1/me/deletion-request');
   static const requestCancellation = (method: 'POST', path: '/api/v1/seller-orders/{sellerOrderId}/cancellation-request');
+  static const requestCarrierPickup = (method: 'POST', path: '/api/v1/seller/orders/{sellerOrderId}/request-pickup');
   static const resetPassword = (method: 'POST', path: '/api/v1/auth/password/reset');
   static const respondDealChangeRequest = (method: 'POST', path: '/api/v1/deals/{dealId}/change-response');
   static const respondDealOffer = (method: 'POST', path: '/api/v1/deals/{dealId}/offer-response');
@@ -1851,6 +1853,16 @@ class GetMySellerMembershipResponseMembershipStore {
   final String slug;
 
   Map<String, dynamic> toJson() => {'name': name, 'slug': slug};
+}
+
+class GetOrderReceiptResponse {
+  const GetOrderReceiptResponse({required this.fileId});
+
+  factory GetOrderReceiptResponse.fromJson(Map<String, dynamic> json) => GetOrderReceiptResponse(fileId: json['fileId'] as String);
+
+  final String fileId;
+
+  Map<String, dynamic> toJson() => {'fileId': fileId};
 }
 
 class GetPaymentResponse {
@@ -5097,6 +5109,43 @@ class RequestCancellationResponse {
   final String status;
 
   Map<String, dynamic> toJson() => {'status': status};
+}
+
+class RequestCarrierPickupRequest {
+  const RequestCarrierPickupRequest({required this.carrierCode, this.weightGrams, this.note});
+
+  factory RequestCarrierPickupRequest.fromJson(Map<String, dynamic> json) => RequestCarrierPickupRequest(carrierCode: json['carrierCode'] as String, weightGrams: json['weightGrams'] == null ? null : (json['weightGrams'] as num).toInt(), note: json['note'] == null ? null : json['note'] as String);
+
+  /// One of: mock, bosta (kept as String for forward compatibility).
+  final String carrierCode;
+
+  final int? weightGrams;
+
+  final String? note;
+
+  Map<String, dynamic> toJson() => {'carrierCode': carrierCode, if (weightGrams != null) 'weightGrams': weightGrams, if (note != null) 'note': note};
+}
+
+class RequestCarrierPickupResponse {
+  const RequestCarrierPickupResponse({required this.shipmentId, required this.carrierCode, required this.carrierNameAr, required this.carrierShipmentId, required this.trackingNumber, required this.waybillFileId, required this.alreadyRequested});
+
+  factory RequestCarrierPickupResponse.fromJson(Map<String, dynamic> json) => RequestCarrierPickupResponse(shipmentId: json['shipmentId'] as String, carrierCode: json['carrierCode'] as String, carrierNameAr: json['carrierNameAr'] as String, carrierShipmentId: json['carrierShipmentId'] as String, trackingNumber: json['trackingNumber'] as String, waybillFileId: json['waybillFileId'] as String, alreadyRequested: json['alreadyRequested'] as bool);
+
+  final String shipmentId;
+
+  final String carrierCode;
+
+  final String carrierNameAr;
+
+  final String carrierShipmentId;
+
+  final String trackingNumber;
+
+  final String waybillFileId;
+
+  final bool alreadyRequested;
+
+  Map<String, dynamic> toJson() => {'shipmentId': shipmentId, 'carrierCode': carrierCode, 'carrierNameAr': carrierNameAr, 'carrierShipmentId': carrierShipmentId, 'trackingNumber': trackingNumber, 'waybillFileId': waybillFileId, 'alreadyRequested': alreadyRequested};
 }
 
 class ResetPasswordRequest {
