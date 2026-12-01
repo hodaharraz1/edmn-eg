@@ -605,6 +605,13 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get removeFromCartConfirm => 'Remove this item from the cart?';
 
   @override
+  String get clearCart => 'Clear cart';
+
+  @override
+  String get clearCartConfirm =>
+      'This removes every item and the coupon from your cart. This cannot be undone.';
+
+  @override
   String get signInToCheckout => 'Sign in to checkout';
 
   @override

@@ -66,7 +66,7 @@ const WALLET_WRITES = new Set(['previewAccountPayoutRequest', 'createAccountPayo
 const BUYER_WRITES = new Set([
   'updateMe', 'changePassword', 'forgotPassword', 'resetPassword', 'sendVerificationCode', 'confirmVerificationCode',
   'createAddress', 'updateAddress', 'deleteAddress',
-  'addCartItem', 'setCartItemQuantity', 'acknowledgeCartPrices',
+  'addCartItem', 'setCartItemQuantity', 'clearCart', 'acknowledgeCartPrices',
   // PKG-PROMO-01: cart coupon attach/remove (rate limited, server-computed discount).
   'setCartCoupon', 'clearCartCoupon',
   'placeOrder', 'cancelUnpaidOrder', 'confirmReceipt', 'requestCancellation', 'reportOrderProblem',

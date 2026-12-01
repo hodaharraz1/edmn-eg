@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from '@/ui/link';
 import { BadgeCheck, ShieldCheck, ShoppingCart, Store, Trash2 } from 'lucide-react';
-import { updateCartAction } from '@/app/_actions/shop';
+import { clearCartAction, updateCartAction } from '@/app/_actions/shop';
 import { QtySelect } from '@/app/_components/qty-select';
 import { cartView } from '@/server/modules/commerce/cart';
 import { CouponForm } from './coupon-form';
@@ -9,6 +9,7 @@ import { deliveryGovernorate } from '@/server/web/context';
 import { cartRef, currentUser } from '@/server/web/session';
 import { formatEGP } from '@/lib/format';
 import { LinkButton } from '@/ui/button';
+import { ConfirmSubmit } from '@/ui/action-form';
 import { DeliveryLine, mediaUrl } from '@/ui/commerce';
 import { PageHeader } from '@/ui/data';
 import { Alert, EmptyState } from '@/ui/feedback';
@@ -45,6 +46,14 @@ export default async function CartPage() {
   return (
     <div className="container-page pb-28 pt-6 lg:pb-6">
       <PageHeader title={`السلة (${cart.itemCount})`} description={`التوصيل إلى ${gov?.nameAr} · لو طلبت من أكتر من متجر، كل بائع بيشحن منتجاته لوحده.`} />
+      {/* PKG-CLEARCART-01: «تفريغ السلة» — empties every line + the coupon, behind a confirmation. */}
+      <div className="-mt-2 mb-4 flex justify-end">
+        <form action={clearCartAction}>
+          <ConfirmSubmit confirm="تفريغ السلة؟ هتمسح كل المنتجات والكوبون." variant="ghost" size="sm" className="text-red-700 hover:bg-red-50">
+            <Trash2 className="size-4" aria-hidden /> تفريغ السلة
+          </ConfirmSubmit>
+        </form>
+      </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <ProtectionNote className="text-sm">

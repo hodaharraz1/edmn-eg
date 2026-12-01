@@ -257,6 +257,8 @@
   "acknowledgePrices": "موافق على الأسعار الجديدة",
   "remove": "حذف",
   "removeFromCartConfirm": "تحذف المنتج من السلة؟",
+  "clearCart": "تفريغ السلة",
+  "clearCartConfirm": "هتمسح كل المنتجات والكوبون من السلة. مش هتقدر ترجع في ده.",
   "signInToCheckout": "سجّل دخولك علشان تكمل الشراء",
   "checkoutTitle": "إتمام الطلب",
   "stepAddress": "العنوان",

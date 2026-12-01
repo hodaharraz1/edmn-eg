@@ -156,6 +156,8 @@ class MobileApi {
   Future<void> setCartQuantity(String variantId, int quantity) =>
       client.sendJson('PUT', fillPath(MobileApiPaths.setCartItemQuantity.path, {'variantId': variantId}), body: {'quantity': quantity});
   Future<void> acknowledgeCartPrices() => client.sendJson('POST', MobileApiPaths.acknowledgeCartPrices.path);
+  /// PKG-CLEARCART-01: empties the whole cart (items + coupon). Naturally idempotent.
+  Future<void> clearCart({required String idempotencyKey}) => client.sendJson('DELETE', MobileApiPaths.clearCart.path, idempotencyKey: idempotencyKey);
 
   // ── Cart coupon (PKG-PROMO-01) ─────────────────────────────────────────────────────────────────────────────
   /// Attaches a coupon code; the server validates and computes the discount on every cart view.

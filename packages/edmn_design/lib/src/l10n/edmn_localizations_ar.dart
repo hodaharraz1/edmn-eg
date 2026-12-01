@@ -599,6 +599,13 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get removeFromCartConfirm => 'تحذف المنتج من السلة؟';
 
   @override
+  String get clearCart => 'تفريغ السلة';
+
+  @override
+  String get clearCartConfirm =>
+      'هتمسح كل المنتجات والكوبون من السلة. مش هتقدر ترجع في ده.';
+
+  @override
   String get signInToCheckout => 'سجّل دخولك علشان تكمل الشراء';
 
   @override

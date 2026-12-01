@@ -76,6 +76,15 @@ export async function updateCartAction(fd: FormData) {
   revalidatePath('/cart');
 }
 
+/** PKG-CLEARCART-01: «تفريغ السلة» — empties items + coupon after the ConfirmSubmit dialog. */
+export async function clearCartAction() {
+  const ref = await cartRef(false);
+  if (!ref) return;
+  const { clearCart } = await import('@/server/modules/commerce/cart');
+  await runAction(async () => clearCart(ref));
+  revalidatePath('/cart');
+}
+
 export async function toggleWishlistAction(fd: FormData) {
   const s = await getWebSession();
   const productId = str(fd, 'productId');

@@ -536,6 +536,9 @@ class FakeMobileApi extends MobileApi {
   Future<void> setCartQuantity(String variantId, int quantity) async => cartQty = quantity;
 
   @override
+  Future<void> clearCart({required String idempotencyKey}) async => cartQty = 0;
+
+  @override
   Future<Checkout> checkout({String? addressId}) async => Checkout.fromJson({
         'selectedAddressId': 'a1', 'addresses': [_address], 'cart': _cart(qty: cartQty == 0 ? 1 : cartQty),
         'paymentMethods': [
@@ -943,6 +946,29 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('checkout')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('nav-cart')), matching: find.text('2')), findsOneWidget);
+  });
+
+
+  testWidgets('«تفريغ السلة» asks for confirmation; confirming empties the cart, cancelling keeps it (PKG-CLEARCART-01)', (t) async {
+    final api = FakeMobileApi()..cartQty = 2;
+    await _start(t, api, signedIn: true);
+    await _go(t, '/cart');
+    expect(find.byKey(const Key('clear-cart')), findsOneWidget);
+    // Cancel keeps everything.
+    await t.tap(find.byKey(const Key('clear-cart')));
+    await t.pumpAndSettle();
+    expect(find.text('هتمسح كل المنتجات والكوبون من السلة. مش هتقدر ترجع في ده.'), findsOneWidget);
+    await t.tap(find.byKey(const Key('dialog-cancel')));
+    await t.pumpAndSettle();
+    expect(api.cartQty, 2);
+    // Confirm empties the cart: the empty state replaces the groups and «إتمام الشراء» goes away.
+    await t.tap(find.byKey(const Key('clear-cart')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('dialog-confirm')));
+    await t.pumpAndSettle();
+    expect(api.cartQty, 0);
+    expect(find.text('السلة فاضية'), findsOneWidget);
+    expect(find.byKey(const Key('checkout')), findsNothing);
   });
 
   testWidgets('a guest who taps "أضف" is sent to sign-in (the mobile cart belongs to an account)', (t) async {

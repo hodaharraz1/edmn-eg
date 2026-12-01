@@ -21,6 +21,19 @@ class CartScreen extends ConsumerStatefulWidget {
 class _CartScreenState extends ConsumerState<CartScreen> {
   final Set<String> _busy = {};
   bool _acking = false;
+  bool _clearing = false;
+
+  /// PKG-CLEARCART-01: «تفريغ السلة» — empties every line + the coupon after a destructive confirmation.
+  Future<void> _clear() async {
+    final t = EdmnLocalizations.of(context);
+    if (!await showEdmnConfirmation(context, title: t.clearCart, message: t.clearCartConfirm, confirmLabel: t.clearCart, destructive: true)) return;
+    if (!mounted) return;
+    setState(() => _clearing = true);
+    await runAction(context, () => ref.read(mobileApiProvider).clearCart(idempotencyKey: newIdempotencyKey()));
+    ref.invalidate(cartProvider);
+    await ref.read(cartProvider.future).catchError((_) => null);
+    if (mounted) setState(() => _clearing = false);
+  }
 
   Future<void> _setQty(String variantId, int qty) async {
     setState(() => _busy.add(variantId));
@@ -66,6 +79,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   : RefreshIndicator(
                       onRefresh: () => ref.refresh(cartProvider.future),
                       child: ListView(padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen), children: [
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton.icon(
+                            key: const Key('clear-cart'),
+                            onPressed: _clearing ? null : _clear,
+                            icon: Icon(Icons.delete_sweep_outlined, color: EdmnColors.error, size: EdmnSizes.iconSm, semanticLabel: t.clearCart),
+                            label: Text(t.clearCart, style: EdmnType.secondary.copyWith(color: EdmnColors.error, fontWeight: FontWeight.w700)),
+                          ),
+                        ),
                         if (c.groups.any((g) => g.lines.any((l) => l.issues.contains('PRICE_CHANGED')))) ...[
                           EdmnNotice(message: t.priceChangedReview, tone: EdmnTone.warning),
                           const SizedBox(height: EdmnSpacing.xs),

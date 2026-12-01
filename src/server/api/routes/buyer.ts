@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { mobileChangePassword, updateMyProfile } from '@/server/auth/mobile';
 import { confirmVerificationCode, requestPasswordReset, resetPassword, sendVerificationCode } from '@/server/auth/service';
-import { addToCart, setCartCoupon, updateCartItem } from '@/server/modules/commerce/cart';
+import { addToCart, clearCart, setCartCoupon, updateCartItem } from '@/server/modules/commerce/cart';
 import { confirmReceipt, reportOrderProblem, requestCancellation } from '@/server/modules/commerce/fulfilment';
 import { cancelUnpaidOrder, placeOrder } from '@/server/modules/commerce/orders';
 import { archiveAddress, saveAddress } from '@/server/modules/customers/addresses';
@@ -438,6 +438,23 @@ export const setCartItem = defineRoute({
   },
 });
 
+// PKG-CLEARCART-01: empty the whole cart at once (items + coupon). Naturally idempotent, scoped to the session user.
+export const clearCartRoute = defineRoute({
+  ...base,
+  id: 'clearCart',
+  method: 'DELETE',
+  idempotency: 'required',
+  path: '/api/v1/cart',
+  summary: 'Empty my whole cart (all items and the coupon)',
+  tags: ['Cart'],
+  rate: 'write',
+  response: ok,
+  handler: async ({ actor }) => {
+    await clearCart({ userId: actor!.userId! });
+    return { ok: true as const };
+  },
+});
+
 export const ackCartPrices = defineRoute({
   ...base,
   id: 'acknowledgeCartPrices',
@@ -732,7 +749,7 @@ export const getOrderReceipt = defineRoute({
 export const buyerRoutes = [
   updateProfile, changePassword, forgotPassword, resetPasswordRoute, sendVerification, confirmVerification,
   listAddresses, createAddress, updateAddress, deleteAddress,
-  getCart, addCartItem, setCartItem, ackCartPrices, setCartCouponRoute, clearCartCouponRoute,
+  getCart, addCartItem, setCartItem, clearCartRoute, ackCartPrices, setCartCouponRoute, clearCartCouponRoute,
   getCheckout, createOrder, listOrders, getOrder, getOrderReceipt, cancelOrder, confirmSellerOrderReceipt, requestSellerOrderCancellation, reportSellerOrderProblem,
   getPayment, submitPaymentProof, getFile,
 ];

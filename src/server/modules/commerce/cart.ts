@@ -101,6 +101,16 @@ export async function setCartCoupon(ref: CartRef, code: string | null) {
   await db.update(carts).set({ couponCode: code ? normalizeCode(code) : null }).where(eq(carts.id, cart.id));
 }
 
+/** PKG-CLEARCART-01: empty the whole cart at once (items + coupon). The cart row itself stays. */
+export async function clearCart(ref: CartRef) {
+  const cart = await findCart(db, ref);
+  if (!cart) return;
+  await db.transaction(async (tx) => {
+    await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
+    if (cart.couponCode) await tx.update(carts).set({ couponCode: null }).where(eq(carts.id, cart.id));
+  });
+}
+
 export async function cartCount(ref: CartRef): Promise<number> {
   const lines = await cartLines(db, ref);
   return lines.reduce((a, l) => a + l.quantity, 0);

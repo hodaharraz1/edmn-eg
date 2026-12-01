@@ -1196,6 +1196,18 @@ abstract class EdmnLocalizations {
   /// **'تحذف المنتج من السلة؟'**
   String get removeFromCartConfirm;
 
+  /// No description provided for @clearCart.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفريغ السلة'**
+  String get clearCart;
+
+  /// No description provided for @clearCartConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'هتمسح كل المنتجات والكوبون من السلة. مش هتقدر ترجع في ده.'**
+  String get clearCartConfirm;
+
   /// No description provided for @signInToCheckout.
   ///
   /// In ar, this message translates to:

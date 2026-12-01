@@ -207,6 +207,8 @@
   "acknowledgePrices": "Accept new prices",
   "remove": "Remove",
   "removeFromCartConfirm": "Remove this item from the cart?",
+  "clearCart": "Clear cart",
+  "clearCartConfirm": "This removes every item and the coupon from your cart. This cannot be undone.",
   "signInToCheckout": "Sign in to checkout",
   "checkoutTitle": "Checkout",
   "stepAddress": "Address",

@@ -5,7 +5,7 @@ import { POST as loginRoute } from '@/app/api/v1/auth/login/route';
 import { POST as ackRoute } from '@/app/api/v1/cart/acknowledge-prices/route';
 import { PUT as setCartItemRoute } from '@/app/api/v1/cart/items/[variantId]/route';
 import { POST as addCartItemRoute } from '@/app/api/v1/cart/items/route';
-import { GET as cartRoute } from '@/app/api/v1/cart/route';
+import { DELETE as clearCartRoute, GET as cartRoute } from '@/app/api/v1/cart/route';
 import { GET as checkoutRoute } from '@/app/api/v1/checkout/route';
 import { GET as searchRoute } from '@/app/api/v1/catalog/products/route';
 import { GET as fileRoute } from '@/app/api/v1/files/[fileId]/route';
@@ -21,7 +21,7 @@ import { GET as paymentRoute } from '@/app/api/v1/payments/[paymentId]/route';
 import { POST as confirmReceiptRoute } from '@/app/api/v1/seller-orders/[sellerOrderId]/confirm-receipt/route';
 import type { Actor } from '@/server/core/actor';
 import { db } from '@/server/db/client';
-import { auditLogs, journalEntries, orders, paymentSubmissions, payments, productVariants, sessions, stores } from '@/server/db/schema';
+import { auditLogs, carts, journalEntries, orders, paymentSubmissions, payments, productVariants, sessions, stores } from '@/server/db/schema';
 import { ensurePaymentSetup, makeAdmin, makeCustomer, makeProduct, makeSeller, png, sellerOrdersOf } from '../helpers/factory';
 
 /**
@@ -89,6 +89,7 @@ describe('buyer API requires a customer session', () => {
       [fileRoute, `/files/${id}`, { params: { fileId: id } }],
       [addressesRoute, '/me/addresses', {}],
       [addCartItemRoute, '/cart/items', { body: { variantId: id, quantity: 1 } }],
+      [clearCartRoute, '/cart', { method: 'DELETE' }],
       [placeOrderRoute, '/orders', { body: {} }],
     ];
     for (const [h, path, o] of probes) {
@@ -175,6 +176,38 @@ describe('cart and checkout', () => {
     expect(items.every((i: { productSlug: string | null }) => typeof i.productSlug === 'string')).toBe(true);
     const empty = await call(cartRoute, '/cart', { token: b.token });
     expect(empty.body.itemCount).toBe(0);
+  });
+
+
+  it('PKG-CLEARCART-01: clear empties every line + the coupon, is idempotent, and leaves other buyers alone', async () => {
+    const s = await makeSeller(admin);
+    const p1 = await makeProduct(s.actor, admin, { price: 100_00, stock: 5 });
+    const p2 = await makeProduct(s.actor, admin, { price: 50_00, stock: 5 });
+    const b = await buyer();
+    const other = await buyer();
+    for (const p of [p1, p2]) {
+      const r = await call(addCartItemRoute, '/cart/items', { token: b.token, idem: key(), body: { variantId: p.variantId, quantity: 1 } });
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+    }
+    const o = await call(addCartItemRoute, '/cart/items', { token: other.token, idem: key(), body: { variantId: p1.variantId, quantity: 1 } });
+    expect(o.status).toBe(200);
+    // A coupon attached to the cart is cleared with the items.
+    await db.update(carts).set({ couponCode: 'TESTCODE' }).where(eq(carts.userId, b.user.id));
+    const before = await call(cartRoute, '/cart', { token: b.token });
+    expect(before.body.itemCount).toBe(2);
+    const cleared = await call(clearCartRoute, '/cart', { token: b.token, method: 'DELETE', idem: key() });
+    expect(cleared.status, JSON.stringify(cleared.body)).toBe(200);
+    const after = await call(cartRoute, '/cart', { token: b.token });
+    expect(after.body.itemCount).toBe(0);
+    expect(after.body.groups).toHaveLength(0);
+    const [row] = await db.select().from(carts).where(eq(carts.userId, b.user.id));
+    expect(row.couponCode ?? null).toBeNull();
+    // Idempotent: clearing an empty cart still succeeds.
+    const again = await call(clearCartRoute, '/cart', { token: b.token, method: 'DELETE', idem: key() });
+    expect(again.status).toBe(200);
+    // The other buyer's cart is untouched.
+    const othersCart = await call(cartRoute, '/cart', { token: other.token });
+    expect(othersCart.body.itemCount).toBe(1);
   });
 
   it('a total the buyer did not see is refused: the client cannot set the price', async () => {

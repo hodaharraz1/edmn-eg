@@ -25,6 +25,7 @@ abstract final class MobileApiPaths {
   static const cancelWalletTopup = (method: 'POST', path: '/api/v1/wallet/topups/{topupId}/cancel');
   static const changePassword = (method: 'POST', path: '/api/v1/me/password');
   static const claimDealInvitation = (method: 'POST', path: '/api/v1/deal-invitations/claim');
+  static const clearCart = (method: 'DELETE', path: '/api/v1/cart');
   static const clearCartCoupon = (method: 'DELETE', path: '/api/v1/cart/coupon');
   static const clearRecentlyViewed = (method: 'DELETE', path: '/api/v1/me/recently-viewed');
   static const confirmDealReceipt = (method: 'POST', path: '/api/v1/deals/{dealId}/confirm-receipt');
