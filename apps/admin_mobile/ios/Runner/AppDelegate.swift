@@ -7,22 +7,23 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    // MOBILE-REL-01: best-effort jailbreak signal for the staff app warning (MASVS-RESILIENCE).
-    if let controller = window?.rootViewController as? FlutterViewController {
-      let channel = FlutterMethodChannel(name: "edmn/device_integrity", binaryMessenger: controller.binaryMessenger)
-      channel.setMethodCallHandler { call, result in
-        switch call.method {
-        case "isCompromised": result(JailbreakCheck.isJailbroken())
-        default: result(FlutterMethodNotImplemented)
-        }
-      }
-    }
     observeSceneActivation()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // MOBILE-REL-01: best-effort jailbreak signal for the staff app warning (MASVS-RESILIENCE).
+    // window?.rootViewController is nil under the UIScene lifecycle; FlutterPluginRegistry has no
+    // messenger of its own, so take it from a registrar for this channel.
+    guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EdmnDeviceIntegrity") else { return }
+    let channel = FlutterMethodChannel(name: "edmn/device_integrity", binaryMessenger: registrar.messenger())
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "isCompromised": result(JailbreakCheck.isJailbroken())
+      default: result(FlutterMethodNotImplemented)
+      }
+    }
   }
 
   // PKG-SCREEN-PROTECT-01: iOS parity with the Android staff app (SEC-127 FLAG_SECURE): cover the
