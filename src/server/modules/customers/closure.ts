@@ -114,7 +114,8 @@ export async function requestClosureExecution(actor: Actor, requestId: string) {
  * Runs inside the closure transaction.
  *  - device push tokens, web-push subscriptions: deleted. Mobile devices: revoked.
  *  - the account's own national-ID photos (IDENTITY_DOCUMENT): LOCKED (soft-deleted, so /api/files refuses them) and KEPT.
- *    Owner decision 2026-11-25: nothing is deleted automatically; the bytes stay until the owner decides otherwise.
+ *    Owner decision 2026-11-25, confirmed by the owner 2026-12-01: nothing is deleted automatically; the bytes stay
+ *    (locked) until the owner decides otherwise.
  *    Accounts that ever owned a store keep their verification documents, unlocked.
  * Financial records, evidence files and receipts are untouched.
  */
