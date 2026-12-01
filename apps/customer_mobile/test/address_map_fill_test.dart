@@ -80,10 +80,11 @@ void main() {
     expect(textOf('street'), 'شارع عباس العقاد');
     expect(textOf('landmark'), 'جنب مترو السينما');
     expect(find.byKey(const Key('map-fill-note')), findsOneWidget);
-    // Building/floor/apartment stay empty. PKG-ADDRESS-01: building is required (*);
-    // floor and apartment are labelled «(لو موجود)» instead.
+    // Building/floor/apartment stay empty. Owner decision 2026-12-01 (overrides ADDRESS-01):
+    // building is optional like floor/apartment — all three are labelled «(لو موجود)».
     expect(textOf('building'), isEmpty);
-    expect(t.widget<EdmnTextField>(find.byKey(const Key('addr-building'))).hint, contains('*'));
+    expect(t.widget<EdmnTextField>(find.byKey(const Key('addr-building'))).hint, contains('لو موجود'));
+    expect(t.widget<EdmnTextField>(find.byKey(const Key('addr-building'))).hint, isNot(contains('*')));
     expect(t.widget<EdmnTextField>(find.byKey(const Key('addr-floor'))).hint, contains('لو موجود'));
     expect(t.widget<EdmnTextField>(find.byKey(const Key('addr-apartment'))).hint, contains('لو موجود'));
 

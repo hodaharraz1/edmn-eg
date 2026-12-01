@@ -9,7 +9,7 @@ import { SiteNav } from '@/app/_components/site-nav';
 import { SiteSearch } from '@/app/_components/site-search';
 import { t } from '@/lib/i18n';
 import { LOGO_HEIGHT, LOGO_SRC, LOGO_WIDTH } from '@/ui/logo';
-import { allGovernorates, deliveryGovernorate, headerState, navCategories } from '@/server/web/context';
+import { allGovernorates, deliveryGovernorate, deliveryQuickLocation, headerState, navCategories } from '@/server/web/context';
 
 const ICON_BTN = 'grid size-11 place-items-center rounded-xl text-white hover:bg-white/10 aria-[current=page]:bg-white/15';
 
@@ -24,7 +24,7 @@ const ICON_BTN = 'grid size-11 place-items-center rounded-xl text-white hover:bg
  * The official logo is never altered: it sits on a white plate because the artwork is made for light surfaces.
  */
 export async function SiteHeader() {
-  const [{ user, cartCount, unread, unreadMessages }, cats, gov, govs] = await Promise.all([headerState(), navCategories(), deliveryGovernorate(), allGovernorates()]);
+  const [{ user, cartCount, unread, unreadMessages }, cats, gov, govs, quick] = await Promise.all([headerState(), navCategories(), deliveryGovernorate(), allGovernorates(), deliveryQuickLocation()]);
   return (
     <header className="sticky top-0 z-40 bg-gradient-to-bl from-brand-800 via-brand-700 to-brand-600 pt-[env(safe-area-inset-top)] text-white shadow-[0_8px_24px_-16px_rgb(0_0_0/0.6)]">
       <div className="container-page grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-1 gap-y-2 pb-3 pt-2 [grid-template-areas:'menu_logo_loc_actions''search_search_search_search'] sm:gap-x-2 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:gap-x-4 lg:pb-4 lg:pt-3 lg:[grid-template-areas:'logo_nav_loc_actions''search_search_search_search']">
@@ -62,7 +62,7 @@ export async function SiteHeader() {
 
         {gov && (
           <div className="min-w-0 justify-self-end [grid-area:loc]">
-            <DeliveryLocationPicker tone="dark" governorates={govs.map((g) => ({ id: g.id, nameAr: g.nameAr }))} current={{ id: gov.id, nameAr: gov.nameAr }} className="min-h-11 max-w-[5.5rem] sm:max-w-32" />
+            <DeliveryLocationPicker tone="dark" governorates={govs.map((g) => ({ id: g.id, nameAr: g.nameAr }))} current={{ id: gov.id, nameAr: gov.nameAr }} quick={quick ? { area: quick.area, hasPin: quick.lat !== undefined } : null} className="min-h-11 max-w-[5.5rem] sm:max-w-32" />
           </div>
         )}
 

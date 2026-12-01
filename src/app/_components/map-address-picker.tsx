@@ -51,14 +51,16 @@ function fillField(id: string, value: string) {
   el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-export function MapAddressPicker({ fieldPrefix = '', coordsNamePrefix = '' }: { fieldPrefix?: string; coordsNamePrefix?: string }) {
+export function MapAddressPicker({ fieldPrefix = '', coordsNamePrefix = '', initialPin }: { fieldPrefix?: string; coordsNamePrefix?: string; initialPin?: Coords }) {
   const [open, setOpen] = useState(false);
-  const [center, setCenter] = useState<Coords>(CAIRO);
+  // PKG-LOCATION-02: the quick-location pin pre-seeds the picker when the customer turns his quick
+  // location into a delivery address; the pin rides in the same hidden fields.
+  const [center, setCenter] = useState<Coords>(initialPin ?? CAIRO);
   const [address, setAddress] = useState<ReverseResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [results, setResults] = useState<SearchItem[]>([]);
-  const [picked, setPicked] = useState<(Coords & { accuracy: number }) | null>(null);
+  const [picked, setPicked] = useState<(Coords & { accuracy: number }) | null>(initialPin ? { ...initialPin, accuracy: 0 } : null);
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('leaflet').Map | null>(null);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);

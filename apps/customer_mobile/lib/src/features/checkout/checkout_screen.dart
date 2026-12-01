@@ -11,6 +11,7 @@ import '../../providers.dart';
 import '../account/account_screens.dart';
 import '../cart/cart_providers.dart';
 import '../location/map_picker_screen.dart';
+import '../location/quick_location.dart';
 import '../orders/order_providers.dart';
 
 final checkoutProvider = FutureProvider.family<Checkout, String?>((ref, addressId) => ref.watch(mobileApiProvider).checkout(addressId: addressId));
@@ -105,9 +106,44 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   List<Widget> _addressStep(Checkout q, String? selected) {
     final t = EdmnLocalizations.of(context);
+    final en = languageOf(context) == 'en';
+    final quick = ref.watch(quickLocationProvider);
+    final govs = ref.watch(governoratesProvider).value ?? const [];
+    final quickGov = quick == null ? null : govs.where((g) => g.id == quick.governorateId).firstOrNull;
     return [
       Text(t.deliveryAddress, style: EdmnType.cardTitle.copyWith(color: EdmnColors.primaryDark, fontWeight: FontWeight.w800)),
       const SizedBox(height: EdmnSpacing.xs),
+      // PKG-LOCATION-02 (owner answers 2026-12-01): the device-saved quick location sits IN FRONT of the
+      // address book, which stays unchanged. Tapping «use it» opens the address form prefilled — the
+      // customer confirms by saving, so the default address is never replaced silently; with no saved
+      // addresses the same card is the «save your location as an address» suggestion (he confirms too).
+      if (quick != null) ...[
+        Container(
+          key: const Key('quick-location-card'),
+          padding: const EdgeInsets.all(EdmnSpacing.sm),
+          decoration: BoxDecoration(color: EdmnColors.primaryLight, borderRadius: BorderRadius.circular(EdmnRadii.card)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(q.addresses.isEmpty ? t.quickLocationSuggest : t.quickLocationCardTitle, style: EdmnType.secondary.copyWith(color: EdmnColors.primaryDark, fontWeight: FontWeight.w800)),
+            const SizedBox(height: EdmnSpacing.xxs),
+            Text(
+              [if (quick.area.isNotEmpty) quick.area, if (quickGov != null) en ? quickGov.nameEn : quickGov.nameAr].join('، '),
+              style: EdmnType.caption.copyWith(color: EdmnColors.textSecondary),
+            ),
+            const SizedBox(height: EdmnSpacing.xs),
+            EdmnSecondaryButton(
+              key: const Key('use-quick-location'),
+              label: t.quickLocationUse,
+              icon: Icons.location_on_outlined,
+              onPressed: () async {
+                final id = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => AddressFormScreen(quick: quick)));
+                if (id != null) setState(() => _addressId = id);
+                ref.invalidate(checkoutProvider);
+              },
+            ),
+          ]),
+        ),
+        const SizedBox(height: EdmnSpacing.sm),
+      ],
       if (q.addresses.isEmpty)
         EdmnNotice(message: t.noAddressesTitle)
       else

@@ -8,6 +8,7 @@ import '../../common/ui.dart';
 import '../../providers.dart';
 import '../cart/cart_providers.dart';
 import '../location/map_picker_screen.dart';
+import '../location/quick_location.dart';
 import '../orders/order_providers.dart';
 
 /// Board "حسابي": profile header and the grouped menu. Signed-out users see the sign-in prompt.
@@ -309,10 +310,13 @@ class AddressesScreen extends ConsumerWidget {
 
 /// Create / edit an address. Governorates come from the database. Returns the new id when created.
 class AddressFormScreen extends ConsumerStatefulWidget {
-  const AddressFormScreen({super.key, this.address, this.prefill});
+  const AddressFormScreen({super.key, this.address, this.prefill, this.quick});
   final Address? address;
   /// PKG-LOCATION-01: seed from the map picker (checkout «📍 حدد موقعي على الخريطة» flow).
   final MapPickResult? prefill;
+  /// PKG-LOCATION-02: seed governorate/area (+ the pin only when the visitor set one) from the device-saved
+  /// quick location. The visitor confirms by saving the form himself — the default address is never touched.
+  final QuickLocation? quick;
   @override
   ConsumerState<AddressFormScreen> createState() => _AddressFormScreenState();
 }
@@ -345,6 +349,12 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
       _c['landmark']!.text = a.landmark ?? '';
       _gov = a.governorateId;
       _default = a.isDefault;
+    }
+    final ql = widget.quick;
+    if (ql != null) {
+      _gov = ql.governorateId;
+      if (ql.area.isNotEmpty) _c['city']!.text = ql.area;
+      if (ql.lat != null && ql.lng != null) _pin = CreateAddressRequestLocation(lat: ql.lat!, lng: ql.lng!, accuracy: 0);
     }
     final p = widget.prefill;
     if (p != null) {
@@ -493,10 +503,10 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
           field('city', t.cityHint, icon: Icons.location_city_outlined, v: req),
           field('district', t.districtHint),
           field('street', t.streetHint, icon: Icons.signpost_outlined, v: (v) => (v ?? '').trim().length < 3 ? t.fieldRequired : null),
-          // PKG-ADDRESS-01 (owner-confirmed): the building number is required end-to-end;
-          // floor and apartment stay optional and are labelled «(لو موجود)» via the hints.
+          // Owner decision 2026-12-01 (overrides ADDRESS-01): building is optional everywhere,
+          // like floor and apartment; the hint carries «(لو موجود)».
           Row(children: [
-            Expanded(child: field('building', '\${t.buildingHint} *', v: req)),
+            Expanded(child: field('building', t.buildingHint)),
             const SizedBox(width: EdmnSpacing.xs),
             Expanded(child: field('floor', t.floorHint)),
             const SizedBox(width: EdmnSpacing.xs),

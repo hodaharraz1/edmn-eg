@@ -11173,8 +11173,8 @@
                     "maxLength": 200
                   },
                   "building": {
+                    "default": "",
                     "type": "string",
-                    "minLength": 1,
                     "maxLength": 40
                   },
                   "floor": {
@@ -11224,8 +11224,7 @@
                   "phone",
                   "governorateId",
                   "city",
-                  "street",
-                  "building"
+                  "street"
                 ]
               }
             }
@@ -11423,8 +11422,8 @@
                     "maxLength": 200
                   },
                   "building": {
+                    "default": "",
                     "type": "string",
-                    "minLength": 1,
                     "maxLength": 40
                   },
                   "floor": {
@@ -11474,8 +11473,7 @@
                   "phone",
                   "governorateId",
                   "city",
-                  "street",
-                  "building"
+                  "street"
                 ]
               }
             }

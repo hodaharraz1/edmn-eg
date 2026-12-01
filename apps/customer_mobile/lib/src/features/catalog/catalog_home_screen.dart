@@ -8,9 +8,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../common/category_images.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
 import '../account/account_screens.dart' show addressesProvider;
+import '../location/quick_location.dart';
+import '../location/quick_location_sheet.dart';
 import '../cart/cart_providers.dart';
 import '../safety/safety_screens.dart' show blockedStoreSlugsProvider;
 import 'catalog_providers.dart';
@@ -157,8 +160,9 @@ class _SunburstHeader extends ConsumerWidget {
   }
 }
 
-/// "المنزل - دمياط كورنيش النيل …": the signed-in user's default address, else the chosen governorate (which prices
-/// shipping). Signed-out users pick a governorate; signed-in users manage addresses. Real data only.
+/// "المنزل - دمياط كورنيش النيل …": the signed-in user's default address, else the visitor's quick location
+/// (PKG-LOCATION-02: governorate + area + optional pin, device-saved, no name or phone — which also prices
+/// shipping). Signed-out users get the quick picker; signed-in users manage addresses. Real data only.
 class _LocationPill extends ConsumerWidget {
   const _LocationPill();
 
@@ -168,18 +172,22 @@ class _LocationPill extends ConsumerWidget {
     final signedIn = ref.watch(signedInProvider);
     final gov = ref.watch(governorateProvider);
     final governorates = ref.watch(governoratesProvider).value ?? const [];
+    final quick = ref.watch(quickLocationProvider);
     final addresses = signedIn ? (ref.watch(addressesProvider).value ?? const <Address>[]) : const <Address>[];
     final current = addresses.where((a) => a.isDefault).firstOrNull ?? addresses.firstOrNull;
     final govName = governorates.where((g) => g.id == gov).firstOrNull;
+    final govLabel = govName == null ? null : (languageOf(context) == 'en' ? govName.nameEn : govName.nameAr);
     final text = current != null
         ? '${current.label ?? t.homeLabel} - ${current.street}'
-        : (govName == null ? t.selectGovernorate : (languageOf(context) == 'en' ? govName.nameEn : govName.nameAr));
+        : (govLabel == null
+            ? t.selectGovernorate
+            : (quick != null && quick.area.isNotEmpty ? '${quick.area}، $govLabel' : govLabel));
     return Semantics(
       button: true,
       label: t.deliveryAddress,
       child: InkWell(
         key: const Key('governorate'),
-        onTap: () => signedIn ? context.push('/account/addresses') : pickGovernorate(context, ref),
+        onTap: () => signedIn ? context.push('/account/addresses') : pickQuickLocation(context, ref),
         borderRadius: BorderRadius.circular(EdmnRadii.chip),
         child: Container(
           height: 44,
@@ -319,7 +327,9 @@ class _SearchPillState extends ConsumerState<_SearchPill> {
   }
 }
 
-/// "اشترى حسب الفئة": a real «عروض» chip (the Protected Deals hub) then the API categories as yellow icon chips.
+/// "اشترى حسب الفئة": a real «عروض» chip (the Protected Deals hub) then the API categories as photo chips
+/// (PKG-LOCATION-02: bundled licence-verified CC0 photos instead of icons, same mapper as the «الأقسام» grid;
+/// the icon is only the fallback when a category has no bundled photo, and for the «عروض» hub which is not a category).
 class _CategoryChips extends StatelessWidget {
   const _CategoryChips({required this.categories});
   final AsyncValue<List<Category>> categories;
@@ -349,8 +359,10 @@ class _CategoryChips extends StatelessWidget {
             }
             final c = cats[i - 1];
             return _Chip(
+              key: Key('home-category-${c.slug}'),
               label: languageOf(context) == 'en' ? c.nameEn : c.nameAr,
               icon: categoryIcon(c.icon),
+              image: categoryImage(c.slug),
               onTap: () => context.push('/categories/${c.id}', extra: c),
             );
           },
@@ -361,10 +373,13 @@ class _CategoryChips extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.icon, required this.onTap});
+  const _Chip({super.key, required this.label, required this.icon, required this.onTap, this.image});
   final String label;
   final IconData icon;
   final VoidCallback onTap;
+
+  /// Real category photo (bundled, licence-verified); null keeps the icon tile.
+  final ImageProvider? image;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -379,8 +394,18 @@ class _Chip extends StatelessWidget {
               Container(
                 width: 56,
                 height: 56,
+                clipBehavior: Clip.antiAlias,
                 decoration: const BoxDecoration(color: EdmnColors.primaryLight, shape: BoxShape.circle, boxShadow: EdmnShadows.card),
-                child: Icon(icon, color: EdmnColors.primary, size: EdmnSizes.icon),
+                child: image == null
+                    ? Icon(icon, color: EdmnColors.primary, size: EdmnSizes.icon)
+                    : Image(
+                        image: image!,
+                        fit: BoxFit.cover,
+                        width: 56,
+                        height: 56,
+                        semanticLabel: label,
+                        errorBuilder: (_, _, _) => Icon(icon, color: EdmnColors.primary, size: EdmnSizes.icon),
+                      ),
               ),
               const SizedBox(height: EdmnSpacing.xxs),
               Text(
@@ -542,25 +567,6 @@ class _HeroCard extends ConsumerWidget {
   }
 }
 
-/// Governorate for delivery pricing (Egyptian governorates from the database, never hardcoded).
-Future<void> pickGovernorate(BuildContext context, WidgetRef ref) async {
-  final t = EdmnLocalizations.of(context);
-  final list = await ref.read(governoratesProvider.future);
-  if (!context.mounted) return;
-  final picked = await showEdmnBottomSheet<int>(
-    context,
-    title: t.selectGovernorate,
-    child: Column(children: [
-      for (final g in list)
-        ListTile(
-          title: Text(languageOf(context) == 'en' ? g.nameEn : g.nameAr, style: EdmnType.body),
-          trailing: g.id == ref.read(governorateProvider) ? const Icon(Icons.check_rounded, color: EdmnColors.primary) : null,
-          onTap: () => Navigator.pop(context, g.id),
-        ),
-    ]),
-  );
-  if (picked != null) ref.read(governorateProvider.notifier).set(picked);
-}
 
 /// Board banner promoting أضمن صفقة (brand message, not data). The board's 3D cart illustration is not part of the
 /// supplied assets, so the original emblem is used instead (recorded in VISUAL_AUDIT.md).

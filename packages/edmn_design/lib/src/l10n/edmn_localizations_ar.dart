@@ -688,7 +688,7 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get streetHint => 'الشارع';
 
   @override
-  String get buildingHint => 'رقم العمارة';
+  String get buildingHint => 'رقم العمارة (لو موجود)';
 
   @override
   String get floorHint => 'الدور (لو موجود)';
@@ -4329,6 +4329,31 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get locatingAddress => 'بنحدد العنوان…';
+
+  @override
+  String get quickLocationTitle => 'موقع التوصيل';
+
+  @override
+  String get quickLocationBody =>
+      'اختار المحافظة والمنطقة وشوف مصاريف الشحن ومدة التوصيل، من غير اسم أو رقم موبايل.';
+
+  @override
+  String get pinOptional => 'الدبوس على الخريطة (اختياري)';
+
+  @override
+  String get pinSet => 'الدبوس اتحط ✓';
+
+  @override
+  String get saveLocation => 'حفظ الموقع';
+
+  @override
+  String get quickLocationCardTitle => 'موقعك السريع';
+
+  @override
+  String get quickLocationUse => 'استخدمه كعنوان توصيل';
+
+  @override
+  String get quickLocationSuggest => 'مفيش عناوين محفوظة — احفظ موقعك كعنوان';
 
   @override
   String get addressUnknown => 'حرّك الخريطة لحد ما العنوان يظهر';

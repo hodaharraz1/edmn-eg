@@ -16,7 +16,7 @@ import { sellerShippingRates } from '@/server/db/schema';
 import { productDetailBySlug, relatedProducts } from '@/server/modules/catalog/search';
 import { productReviewsPublic, ratingHistogram, reviewerDisplayName, sellerReviewsPublic } from '@/server/modules/reviews/service';
 import { getSetting } from '@/server/modules/settings';
-import { deliveryGovernorate } from '@/server/web/context';
+import { deliveryGovernorate, deliveryQuickLocation } from '@/server/web/context';
 import { formatDate, formatEGP } from '@/lib/format';
 import { label } from '@/lib/i18n/labels';
 import { Gallery, RecordRecentlyViewed, RecordProductView } from '@/ui/client';
@@ -61,6 +61,8 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
   // Single source of truth: price, stock, SKU and specifications all come from the selected variant `v`.
   const specs = (v && d.variantSpecs[v.id]) ?? d.specs;
   const gov = await deliveryGovernorate();
+  // PKG-LOCATION-02: the visitor's quick location area (device-saved, no name/phone) rides with the governorate.
+  const quickLoc = await deliveryQuickLocation();
   const [rate] = gov ? await db.select().from(sellerShippingRates).where(and(eq(sellerShippingRates.sellerId, p.sellerId), eq(sellerShippingRates.governorateId, gov.id))) : [];
   const shipFee = rate?.enabled ? (d.store.freeShippingThreshold !== null && v && v.price >= d.store.freeShippingThreshold ? 0 : rate.fee) : null;
   const [reviews, hist, sellerReviews, related, statutoryDays, wished] = await Promise.all([
@@ -213,7 +215,7 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
 
             <div className="space-y-2 rounded-xl bg-soft/60 p-3.5">
               <DeliveryLine fee={shipFee} min={rate?.enabled ? rate.etaMinDays + (p.processingDays ?? d.store.defaultProcessingDays) : null} max={rate?.enabled ? rate.etaMaxDays + (p.processingDays ?? d.store.defaultProcessingDays) : null} />
-              <p className="text-xs text-muted" data-testid="product-delivery-governorate">التوصيل إلى: <span className="font-semibold text-ink">{gov?.nameAr}</span> (تقدر تغيّرها من أعلى الصفحة)</p>
+              <p className="text-xs text-muted" data-testid="product-delivery-governorate">التوصيل إلى: <span className="font-semibold text-ink">{quickLoc?.area ? `${quickLoc.area}، ${gov?.nameAr}` : gov?.nameAr}</span> (تقدر تغيّرها من أعلى الصفحة)</p>
               <p data-testid="product-availability" data-variant={v?.id} className={`text-sm font-semibold ${available > 0 ? 'text-emerald-700' : 'text-red-700'}`}>
                 {available > 5 ? 'متوفر' : available > 0 ? `فاضل ${available} بس` : 'نفدت الكمية'}
               </p>

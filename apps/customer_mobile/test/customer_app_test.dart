@@ -685,11 +685,11 @@ class _FakeSaver implements FileSaverService {
 }
 final _saver = _FakeSaver();
 
-Widget _app(FakeMobileApi api, {bool signedIn = false, CaptchaSolver? solver}) => ProviderScope(overrides: [
+Widget _app(FakeMobileApi api, {bool signedIn = false, CaptchaSolver? solver, MemoryAppPrefs? prefs}) => ProviderScope(overrides: [
       if (solver != null) captchaSolverProvider.overrideWithValue(solver),
       buildConfigProvider.overrideWithValue(_config),
       sessionStoreProvider.overrideWithValue(MemorySessionStore()),
-      appPrefsProvider.overrideWithValue(MemoryAppPrefs({'onboarded': '1'})),
+      appPrefsProvider.overrideWithValue(prefs ?? MemoryAppPrefs({'onboarded': '1'})),
       mobileApiProvider.overrideWithValue(api),
       filePickerProvider.overrideWithValue(_FakePicker()),
       fileSaverProvider.overrideWithValue(_saver),
@@ -703,11 +703,11 @@ class _AlwaysSignedIn extends SignedIn {
   void set(bool v) {}
 }
 
-Future<void> _start(WidgetTester t, FakeMobileApi api, {bool signedIn = false, CaptchaSolver? solver}) async {
+Future<void> _start(WidgetTester t, FakeMobileApi api, {bool signedIn = false, CaptchaSolver? solver, MemoryAppPrefs? prefs}) async {
   t.view.physicalSize = const Size(1170, 2532);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
-  await t.pumpWidget(_app(api, signedIn: signedIn, solver: solver));
+  await t.pumpWidget(_app(api, signedIn: signedIn, solver: solver, prefs: prefs));
   await t.pumpAndSettle();
 }
 
@@ -759,6 +759,58 @@ class FakeMobileApiWithCoverage extends FakeMobileApiWithSubs {
 }
 
 void main() {
+  // PKG-LOCATION-02 (owner answers 2026-12-01): the quick location picker is separate from the profile —
+  // a visitor picks governorate + area (+ optional pin), only those are saved ON THE DEVICE, and the home
+  // pill shows them. Phone verification at order confirmation is untouched.
+  testWidgets('visitor picks a quick location (governorate + area); it is device-saved and shown on the pill', (t) async {
+    final prefs = MemoryAppPrefs({'onboarded': '1'});
+    await _start(t, FakeMobileApi(), prefs: prefs);
+    await t.tap(find.byKey(const Key('governorate')));
+    await t.pumpAndSettle();
+    expect(find.text('موقع التوصيل'), findsOneWidget);
+    expect(find.textContaining('من غير اسم أو رقم موبايل'), findsOneWidget);
+    await t.tap(find.byKey(const Key('quick-governorate')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('القاهرة').last);
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('quick-area')), 'مدينة نصر');
+    // Close the keyboard: it covers the sheet's save button and a missed tap lands on the home behind.
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('quick-save')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('quick-save')));
+    await t.pumpAndSettle();
+    expect(find.text('مدينة نصر، القاهرة'), findsOneWidget);
+    final saved = await prefs.read('quick-location');
+    expect(saved, isNotNull);
+    expect(saved, contains('"governorateId":1'));
+    expect(saved, contains('"area":"مدينة نصر"'));
+    expect(saved, isNot(contains('phone')));
+  });
+
+  testWidgets('a device-saved quick location is restored on start and shown on the pill', (t) async {
+    final prefs = MemoryAppPrefs({'onboarded': '1', 'quick-location': '{"governorateId":1,"area":"مدينة نصر","lat":30.05,"lng":31.34}'});
+    await _start(t, FakeMobileApi(), prefs: prefs);
+    await t.pumpAndSettle();
+    expect(find.text('مدينة نصر، القاهرة'), findsOneWidget);
+  });
+
+  testWidgets('checkout puts the quick-location card in front of the address book; the book stays unchanged', (t) async {
+    final prefs = MemoryAppPrefs({'onboarded': '1', 'quick-location': '{"governorateId":1,"area":"مدينة نصر"}'});
+    final api = FakeMobileApi()..cartQty = 1;
+    await _start(t, api, signedIn: true, prefs: prefs);
+    await t.pumpAndSettle();
+    await _go(t, '/cart');
+    await t.tap(find.byKey(const Key('checkout')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('quick-location-card')), findsOneWidget);
+    expect(find.text('موقعك السريع'), findsOneWidget);
+    expect(find.text('مدينة نصر، القاهرة'), findsOneWidget);
+    // The address book itself is unchanged: the saved address is still listed and stays selected.
+    expect(find.text('عنوان التوصيل'), findsOneWidget);
+    expect(find.byKey(const Key('use-quick-location')), findsOneWidget);
+  });
   test('the picker offers only formats the server accepts (no HEIC)', () {
     expect(pickableExtensions(allowPdf: true), ['jpg', 'jpeg', 'png', 'webp', 'pdf']);
     expect(pickableExtensions(allowPdf: false), isNot(contains('pdf')));
@@ -797,6 +849,11 @@ void main() {
     for (final tab in ['الرئيسية', 'الأقسام', 'المحفظة', 'السلة', 'طلباتي']) {
       expect(find.text(tab), findsOneWidget);
     }
+    // PKG-LOCATION-02: the «اشترى حسب الفئة» row shows bundled photos instead of icons
+    // (electronics has a verified CC0 photo); the «عروض» hub chip keeps its icon.
+    expect(find.byKey(const Key('home-category-electronics')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('home-category-electronics')), matching: find.byType(Image)), findsOneWidget);
+    expect(find.byIcon(Icons.local_offer_rounded), findsOneWidget);
   });
 
   // PKG-CATEGORIES-02: a category with children opens on a photo grid of its

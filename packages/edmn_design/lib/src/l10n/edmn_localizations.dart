@@ -1367,7 +1367,7 @@ abstract class EdmnLocalizations {
   /// No description provided for @buildingHint.
   ///
   /// In ar, this message translates to:
-  /// **'رقم العمارة'**
+  /// **'رقم العمارة (لو موجود)'**
   String get buildingHint;
 
   /// No description provided for @floorHint.
@@ -8215,6 +8215,54 @@ abstract class EdmnLocalizations {
   /// In ar, this message translates to:
   /// **'بنحدد العنوان…'**
   String get locatingAddress;
+
+  /// No description provided for @quickLocationTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقع التوصيل'**
+  String get quickLocationTitle;
+
+  /// No description provided for @quickLocationBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار المحافظة والمنطقة وشوف مصاريف الشحن ومدة التوصيل، من غير اسم أو رقم موبايل.'**
+  String get quickLocationBody;
+
+  /// No description provided for @pinOptional.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدبوس على الخريطة (اختياري)'**
+  String get pinOptional;
+
+  /// No description provided for @pinSet.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدبوس اتحط ✓'**
+  String get pinSet;
+
+  /// No description provided for @saveLocation.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ الموقع'**
+  String get saveLocation;
+
+  /// No description provided for @quickLocationCardTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقعك السريع'**
+  String get quickLocationCardTitle;
+
+  /// No description provided for @quickLocationUse.
+  ///
+  /// In ar, this message translates to:
+  /// **'استخدمه كعنوان توصيل'**
+  String get quickLocationUse;
+
+  /// No description provided for @quickLocationSuggest.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش عناوين محفوظة — احفظ موقعك كعنوان'**
+  String get quickLocationSuggest;
 
   /// No description provided for @addressUnknown.
   ///

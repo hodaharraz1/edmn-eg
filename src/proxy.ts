@@ -81,7 +81,7 @@ export function proxy(req: NextRequest) {
  * Scripts — the actual XSS vector — are nonce-only.
  */
 /** PKG-LOCATION-01: the only pages embedding the map picker (account addresses, checkout, deal location). */
-export const MAP_CSP_PAGES = /^\/(account\/addresses|checkout|account\/deals)(\/|$)/;
+export const MAP_CSP_PAGES = /^\/(account\/addresses|checkout|account\/deals|location\/pick)(\/|$)/;
 const MAP_TILE_ORIGIN = 'https://tiles.openfreemap.org';
 
 export function pageCsp(nonce: string, captcha: CaptchaCsp | null = null, map = false): string {

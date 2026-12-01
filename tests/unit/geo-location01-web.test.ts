@@ -71,19 +71,64 @@ describe('the picker replaces the old GPS-only flow and sits above both address 
     expect(locationPicker).not.toContain('NEXT_PUBLIC_MAP_PROVIDER');
   });
   it('the shared AddressForm (account + checkout) has the button above the fields', () => {
-    expect(addressForm).toContain('<MapAddressPicker fieldPrefix="" coordsNamePrefix="" />');
+    expect(addressForm).toContain('<MapAddressPicker fieldPrefix={idPrefix} coordsNamePrefix=""');
     expect(addressForm.indexOf('MapAddressPicker')).toBeLessThan(addressForm.indexOf('name="governorateId"'));
   });
-  it('PKG-ADDRESS-01: the building number is required on the server; floor and apartment are labelled «(لو موجود)»', () => {
-    for (const l of ['رقم العقار *', 'الدور (لو موجود)', 'الشقة (لو موجود)']) expect(addressForm).toContain(l);
+  it('owner decision 2026-12-01 (overrides ADDRESS-01): building is optional; building, floor and apartment are labelled «(لو موجود)»', () => {
+    for (const l of ['رقم العمارة (لو موجود)', 'الدور (لو موجود)', 'الشقة (لو موجود)']) expect(addressForm).toContain(l);
     expect(addressForm).not.toMatch(/id="building"[^>]*required/);
-    expect(addressSchema.safeParse({ recipientName: 'منى السيد', phone: '01012345678', governorateId: 1, city: 'القاهرة', street: 'شارع عباس العقاد' }).success).toBe(false);
+    expect(addressSchema.safeParse({ recipientName: 'منى السيد', phone: '01012345678', governorateId: 1, city: 'القاهرة', street: 'شارع عباس العقاد' }).success).toBe(true);
     expect(addressSchema.safeParse({ recipientName: 'منى السيد', phone: '01012345678', governorateId: 1, city: 'القاهرة', street: 'شارع عباس العقاد', building: '12' }).success).toBe(true);
-    expect(locationSchema.safeParse({ governorateId: 1, city: 'القاهرة', street: 'شارع' }).success).toBe(false);
+    expect(locationSchema.safeParse({ governorateId: 1, city: 'القاهرة', street: 'شارع' }).success).toBe(true);
     expect(locationSchema.safeParse({ governorateId: 1, city: 'القاهرة', street: 'شارع', building: '12' }).success).toBe(true);
   });
   it('the save action carries the pin only when both coordinates are present', () => {
     expect(checkoutAction).toContain('locationFromForm');
     expect(checkoutAction).toContain("str(fd, 'lat') === ''");
+  });
+});
+
+describe('PKG-LOCATION-02 (web): the quick location picker — device-saved, no name or phone', () => {
+  const ctx = readFileSync('src/server/web/context.ts', 'utf8');
+  const shopAction = readFileSync('src/app/_actions/shop.ts', 'utf8');
+  const headerPicker = readFileSync('src/app/_components/delivery-location.tsx', 'utf8');
+  const pickPage = readFileSync('src/app/(shop)/location/pick/page.tsx', 'utf8');
+  const checkoutPage = readFileSync('src/app/(shop)/checkout/page.tsx', 'utf8');
+
+  it('stores the governorate + area + optional pin in a device cookie, never in the address book', () => {
+    expect(shopAction).toContain('setQuickLocationAction');
+    expect(shopAction).toContain('QUICK_COOKIE');
+    expect(shopAction).toContain('GOV_COOKIE');
+    expect(ctx).toContain("QUICK_COOKIE = 'edmn_quick_loc'");
+    expect(ctx).toContain('deliveryQuickLocation');
+    // Egypt-locked pin validation, like the server map rule.
+    expect(shopAction).toContain('lat >= 22');
+    expect(ctx).toContain('lng <= 37');
+  });
+  it('the header picker offers governorate + area and links the optional pin page (no Leaflet in the header)', () => {
+    expect(headerPicker).toContain('setQuickLocationAction');
+    expect(headerPicker).toContain('data-testid="delivery-location-area"');
+    expect(headerPicker).toContain('المدينة / المنطقة');
+    expect(headerPicker).toContain('/location/pick?back=');
+    expect(headerPicker).toContain('الدبوس على الخريطة (اختياري)');
+    expect(headerPicker).toContain('من غير اسم أو رقم موبايل');
+    expect(headerPicker).not.toContain('map-address-picker');
+  });
+  it('the pin page reuses the LOCATION-01 map and is the only new map-CSP page', () => {
+    expect(pickPage).toContain('<MapAddressPicker fieldPrefix="" coordsNamePrefix=""');
+    expect(pickPage).toContain('setQuickLocationAction');
+    expect(pickPage).toContain('name="area"');
+    expect(MAP_CSP_PAGES.test('/location/pick')).toBe(true);
+    expect(MAP_CSP_PAGES.test('/')).toBe(false);
+  });
+  it('checkout puts the quick location in front of the address book and pre-fills the form on confirm only', () => {
+    expect(checkoutPage).toContain('deliveryQuickLocation');
+    expect(checkoutPage).toContain('data-testid="checkout-quick-location"');
+    expect(checkoutPage).toContain('مفيش عناوين محفوظة — احفظ موقعك كعنوان');
+    expect(checkoutPage).toContain('استخدمه كعنوان توصيل');
+    // The prefill opens the ordinary form; the customer saves it himself (default never replaced silently).
+    expect(addressForm).toContain('quick?.governorateId');
+    expect(addressForm).toContain("idPrefix = ''");
+    expect(addressForm).toContain('id={`${idPrefix}governorateId`}');
   });
 });

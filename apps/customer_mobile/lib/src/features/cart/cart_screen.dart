@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../common/ui.dart';
 import '../../providers.dart';
-import '../catalog/catalog_home_screen.dart' show pickGovernorate;
+import '../location/quick_location_sheet.dart';
 import 'cart_providers.dart';
 
 /// Board "السلة": lines grouped by seller (multi-seller), quantity stepper, delete, server totals, "إتمام الشراء".
@@ -89,7 +89,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                             padding: const EdgeInsetsDirectional.only(bottom: EdmnSpacing.sm),
                             child: EdmnCard(
                               key: const Key('cart-governorate'),
-                              onTap: () => pickGovernorate(context, ref),
+                              onTap: () => pickQuickLocation(context, ref),
                               padding: const EdgeInsetsDirectional.all(EdmnSpacing.sm),
                               child: Row(children: [
                                 const Icon(Icons.location_on_outlined, color: EdmnColors.primary),

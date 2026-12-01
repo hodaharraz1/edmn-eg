@@ -695,7 +695,7 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get streetHint => 'Street';
 
   @override
-  String get buildingHint => 'Building';
+  String get buildingHint => 'Building (if any)';
 
   @override
   String get floorHint => 'Floor (if any)';
@@ -4370,6 +4370,32 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get locatingAddress => 'Locating the address…';
+
+  @override
+  String get quickLocationTitle => 'Delivery location';
+
+  @override
+  String get quickLocationBody =>
+      'Pick your governorate and area to see shipping fees and delivery time, with no name or phone number.';
+
+  @override
+  String get pinOptional => 'Map pin (optional)';
+
+  @override
+  String get pinSet => 'Pin set ✓';
+
+  @override
+  String get saveLocation => 'Save location';
+
+  @override
+  String get quickLocationCardTitle => 'Your quick location';
+
+  @override
+  String get quickLocationUse => 'Use it as a delivery address';
+
+  @override
+  String get quickLocationSuggest =>
+      'No saved addresses — save your location as an address';
 
   @override
   String get addressUnknown => 'Move the map until the address shows';

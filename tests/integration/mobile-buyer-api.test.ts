@@ -104,9 +104,11 @@ describe('addresses', () => {
     const a = await buyer();
     const b = await buyer();
     const input = { recipientName: 'منى السيد', phone: '01012345678', governorateId: a.address.governorateId, city: 'مدينة نصر', street: 'شارع عباس العقاد', building: '12', label: 'البيت' };
-    // PKG-ADDRESS-01: the building number is required on the server.
+    // Owner decision 2026-12-01 (overrides ADDRESS-01): the building number is OPTIONAL —
+    // an address without it is accepted and stored with building null.
     const noBuilding = await call(createAddressRoute, '/me/addresses', { token: a.token, idem: key(), body: { ...input, building: undefined } });
-    expect(noBuilding.status).toBe(422);
+    expect(noBuilding.status, JSON.stringify(noBuilding.body)).toBe(201);
+    expect(noBuilding.body.building ?? null).toBeNull();
     const created = await call(createAddressRoute, '/me/addresses', { token: a.token, idem: key(), body: input });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     const id = created.body.id as string;

@@ -29,7 +29,7 @@ export function LocationPicker({ prefix = 'loc_', governorates, defaults, title 
       </div>
       <Field label="الشارع" htmlFor={`${prefix}street`} required><Input id={`${prefix}street`} name={`${prefix}street`} defaultValue={defaults?.street} required minLength={2} /></Field>
       <div className="grid grid-cols-3 gap-3">
-        <Field label="العمارة" htmlFor={`${prefix}building`}><Input id={`${prefix}building`} name={`${prefix}building`} defaultValue={defaults?.building} /></Field>
+        <Field label="رقم العمارة (لو موجود)" htmlFor={`${prefix}building`}><Input id={`${prefix}building`} name={`${prefix}building`} defaultValue={defaults?.building} /></Field>
         <Field label="الدور (لو موجود)" htmlFor={`${prefix}floor`}><Input id={`${prefix}floor`} name={`${prefix}floor`} defaultValue={defaults?.floor} /></Field>
         <Field label="الشقة (لو موجود)" htmlFor={`${prefix}apartment`}><Input id={`${prefix}apartment`} name={`${prefix}apartment`} defaultValue={defaults?.apartment} /></Field>
       </div>

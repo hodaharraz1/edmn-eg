@@ -9,7 +9,7 @@ import { cartView } from '@/server/modules/commerce/cart';
 import { myAddresses } from '@/server/modules/customers/addresses';
 import { codCheckoutConfig, enabledPaymentMethods } from '@/server/modules/payments/service';
 import { getSetting, realMoneyEnabled } from '@/server/modules/settings';
-import { allGovernorates, deliveryGovernorate } from '@/server/web/context';
+import { allGovernorates, deliveryGovernorate, deliveryQuickLocation } from '@/server/web/context';
 import { requireUser, requireCustomer } from '@/server/web/session';
 import { formatEGP } from '@/lib/format';
 import { returnPolicySummary } from '@/domain/return-policy';
@@ -36,6 +36,10 @@ export default async function CheckoutPage(props: PageProps<'/checkout'>) {
   const govs = await allGovernorates();
   // The checkout address is authoritative for shipping; the header governorate is only browsing context.
   const browsingGov = await deliveryGovernorate();
+  // PKG-LOCATION-02 (owner answers 2026-12-01): the device-saved quick location sits IN FRONT of the address
+  // book, which stays unchanged. Using it opens the address form prefilled — the customer confirms by saving;
+  // the default address is never replaced silently.
+  const quickLoc = await deliveryQuickLocation();
   const chosenGov = chosen ? govs.find((g) => g.id === chosen.governorateId) : undefined;
   const cart = await cartView({ userId: user.id }, chosen?.governorateId ?? null);
   const methods = await enabledPaymentMethods();
@@ -68,6 +72,21 @@ export default async function CheckoutPage(props: PageProps<'/checkout'>) {
         <div className="space-y-4">
           <section className="card p-5">
             <StepTitle n={1} icon={MapPin}>عنوان التوصيل</StepTitle>
+            {quickLoc && (
+              <div className="mb-3 rounded-xl border border-brand-200 bg-brand-50/60 p-3.5" data-testid="checkout-quick-location">
+                <p className="text-sm font-bold text-brand-900">{addrs.length === 0 ? 'مفيش عناوين محفوظة — احفظ موقعك كعنوان' : 'موقعك السريع'}</p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {[quickLoc.area, govs.find((g) => g.id === quickLoc.governorateId)?.nameAr].filter(Boolean).join('، ')}
+                  {quickLoc.lat !== undefined && ' · الدبوس اتحط ✓'}
+                </p>
+                <details className="mt-2">
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-600">استخدمه كعنوان توصيل</summary>
+                  <div className="mt-3">
+                    <AddressForm back="checkout" defaultName={user.fullName} defaultPhone={user.phone ?? ''} idPrefix="quick-addr-" quick={{ governorateId: quickLoc.governorateId, city: quickLoc.area, lat: quickLoc.lat, lng: quickLoc.lng }} />
+                  </div>
+                </details>
+              </div>
+            )}
             {addrs.length > 0 && (
               <div className="grid gap-2 sm:grid-cols-2">
                 {addrs.map((a) => (
