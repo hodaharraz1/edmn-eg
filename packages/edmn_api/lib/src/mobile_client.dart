@@ -75,8 +75,8 @@ class MobileApi {
       'provider': provider,
       'idToken': idToken,
       'device': device.toJson(),
-      if (nonce != null) 'nonce': nonce,
-      if (fullName != null) 'fullName': fullName,
+      'nonce': ?nonce,
+      'fullName': ?fullName,
     }));
     await _adoptIfSignedIn(r);
     return r;
