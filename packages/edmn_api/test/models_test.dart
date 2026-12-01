@@ -28,7 +28,7 @@ void main() {
   test('optional request fields are omitted when unset (the API rejects an explicit null)', () {
     const d = DeviceInfo(installationId: 'abcdefghijklmnop', platform: 'IOS');
     expect(d.toJson(), {'installationId': 'abcdefghijklmnop', 'platform': 'IOS'});
-    const a = CreateAddressRequest(recipientName: 'منى', phone: '01012345678', governorateId: 1, city: 'القاهرة', street: 'شارع');
+    const a = CreateAddressRequest(recipientName: 'منى', phone: '01012345678', governorateId: 1, city: 'القاهرة', street: 'شارع', building: '12');
     expect(a.toJson().containsKey('label'), isFalse);
     expect(a.toJson().containsKey('isDefault'), isFalse);
     final r = PlaceOrderRequest(addressId: 'a', paymentMethod: 'INSTAPAY', checkoutKey: 'k' * 20, expectedTotalPiastres: 100);

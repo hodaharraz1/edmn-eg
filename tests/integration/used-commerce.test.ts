@@ -95,7 +95,7 @@ const ANSWERS = {
   accessories: 'جراب',
   known_defects: 'خدش خفيف على الضهر',
 };
-const LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', lat: 29.98765, lng: 31.13456, accuracy: 20 };
+const LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12', lat: 29.98765, lng: 31.13456, accuracy: 20 };
 
 async function joinedUsedDeal(opts: { inspectionDays?: number } = {}) {
   const buyerUser = await makeUser();
@@ -103,7 +103,7 @@ async function joinedUsedDeal(opts: { inspectionDays?: number } = {}) {
   const deal = await createDeal(buyer, { title: 'آيفون 12 مستعمل من جروب', description: 'لقيته على جروب بيع، الحالة كويسة جدًا حسب البائع', condition: 'USED', quantity: 1, categoryId: mobile });
   await saveDealStep(buyer, deal.id, 2, { unitPrice: '15000' });
   await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'شحن مع شركة', deliveryDeadline: new Date(Date.now() + 6 * 86400_000), inspectionDays: opts.inspectionDays ?? 3 });
-  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
+  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
   const { token } = await inviteSeller(buyer, deal.id, true);
   const sellerUser = await makeUser();
   const seller = customerActor(sellerUser.id);

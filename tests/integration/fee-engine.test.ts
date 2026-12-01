@@ -125,11 +125,11 @@ describe('B. protected deal snapshot', () => {
     const deal = await createDeal(buyer, { title: 'جهاز لابتوب للصفقة', description: 'لابتوب بحالة ممتازة مع الشاحن الأصلي', condition: 'NEW', quantity: 1 });
     await saveDealStep(buyer, deal.id, 2, { unitPrice: '10000' });
     await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-    await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير' });
+    await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير' });
     const { token } = await inviteSeller(buyer, deal.id, true);
     const seller = customerActor((await makeUser()).id);
     await claimInvitation(seller, token);
-    const { version } = await submitSellerOffer(seller, deal.id, { details: { fullName: 'بائع الصفقة' }, location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم' }, payout: { type: 'INSTAPAY', holderName: 'بائع الصفقة', instapayAddress: 'fee@instapay' }, offer: { shippingFee: '75', deliveryMethod: 'شحن', deliveryMinDays: 1, deliveryMaxDays: 3, processingDays: 1 }, returnPolicy: { type: 'NONE' } }, true);
+    const { version } = await submitSellerOffer(seller, deal.id, { details: { fullName: 'بائع الصفقة' }, location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12' }, payout: { type: 'INSTAPAY', holderName: 'بائع الصفقة', instapayAddress: 'fee@instapay' }, offer: { shippingFee: '75', deliveryMethod: 'شحن', deliveryMinDays: 1, deliveryMaxDays: 3, processingDays: 1 }, returnPolicy: { type: 'NONE' } }, true);
     await respondToOffer(buyer, deal.id, version, 'ACCEPT');
     let [d] = await db.select().from(externalDeals).where(eq(externalDeals.id, deal.id));
     // 10,000: 700 total → buyer 350 / seller 350 ; shipping 75 excluded from the base

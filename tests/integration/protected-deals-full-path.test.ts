@@ -22,7 +22,7 @@ async function dealUntilOffer() {
   const deal = await createDeal(buyer, { title: 'هاتف مستعمل من فيسبوك', description: 'هاتف بحالة جيدة جداً ومعاه العلبة', condition: 'USED', quantity: 1 });
   await saveDealStep(buyer, deal.id, 2, { unitPrice: '9000' });
   await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 3 * 86400_000), inspectionDays: 2 });
-  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير' });
+  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير' });
   const { link } = await inviteSeller(buyer, deal.id, true);
   await claimInvitation(seller, link.split('/').pop()!);
   const { version } = await submitSellerOffer(
@@ -30,7 +30,7 @@ async function dealUntilOffer() {
     deal.id,
     {
       details: { fullName: 'بائع خارجي' },
-      location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم' },
+      location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12' },
       payout: { type: 'INSTAPAY', holderName: 'بائع خارجي', instapayAddress: 'ext@instapay' },
       offer: { shippingFee: '0', deliveryMethod: 'تسليم يد بيد', deliveryMinDays: 1, deliveryMaxDays: 3, processingDays: 1, defects: 'لا يوجد' },
       returnPolicy: { type: 'NONE' },

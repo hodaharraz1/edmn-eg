@@ -147,7 +147,7 @@ describe('external protected deals', () => {
     await expect(inviteSeller(buyer, deal.id, true)).rejects.toThrow(/أكمل/);
     await saveDealStep(buyer, deal.id, 2, { unitPrice: '15000' });
     await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 3 * 86400_000), inspectionDays: 2 });
-    await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير' });
+    await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير' });
     const { link } = await inviteSeller(buyer, deal.id, true);
     const token = link.split('/').pop()!;
     expect(await invitationByToken('wrong-token-wrong-token-wrong-token')).toBeNull();
@@ -158,7 +158,7 @@ describe('external protected deals', () => {
       deal.id,
       {
         details: { fullName: 'بائع خارجي' },
-        location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم' },
+        location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12' },
         payout: { type: 'INSTAPAY', holderName: 'بائع خارجي', instapayAddress: 'ext@instapay' },
         offer: { shippingFee: '0', deliveryMethod: 'شحن عبر شركة شحن', deliveryMinDays: 1, deliveryMaxDays: 3, processingDays: 1, defects: 'لا يوجد' },
         returnPolicy: { type: 'NONE' },

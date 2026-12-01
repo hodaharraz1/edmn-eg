@@ -103,7 +103,10 @@ describe('addresses', () => {
   it('create, list, update, delete — and another buyer can neither see nor change them', async () => {
     const a = await buyer();
     const b = await buyer();
-    const input = { recipientName: 'منى السيد', phone: '01012345678', governorateId: a.address.governorateId, city: 'مدينة نصر', street: 'شارع عباس العقاد', label: 'البيت' };
+    const input = { recipientName: 'منى السيد', phone: '01012345678', governorateId: a.address.governorateId, city: 'مدينة نصر', street: 'شارع عباس العقاد', building: '12', label: 'البيت' };
+    // PKG-ADDRESS-01: the building number is required on the server.
+    const noBuilding = await call(createAddressRoute, '/me/addresses', { token: a.token, idem: key(), body: { ...input, building: undefined } });
+    expect(noBuilding.status).toBe(422);
     const created = await call(createAddressRoute, '/me/addresses', { token: a.token, idem: key(), body: input });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     const id = created.body.id as string;

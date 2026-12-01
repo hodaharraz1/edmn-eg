@@ -108,7 +108,7 @@ describe('blocks', () => {
     const deal = await createDeal(buyer, { title: 'موبايل جديد', description: 'موبايل جديد متبرشم في العلبة', condition: 'NEW', quantity: 1 });
     await saveDealStep(buyer, deal.id, 2, { unitPrice: '5500' });
     await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-    await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير' });
+    await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير' });
     const { token } = await inviteSeller(buyer, deal.id, true);
     const sellerUser = await makeUser();
     const seller = customerActor(sellerUser.id);

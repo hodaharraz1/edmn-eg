@@ -204,14 +204,14 @@ async function paidDeal(opts: { buyer?: Actor; seller?: Actor; price?: string } 
   const deal = await createDeal(buyer, { title: 'جهاز للاختبار', description: 'جهاز بحالة جيدة جداً مع الشاحن', condition: 'NEW', quantity: 1 });
   await saveDealStep(buyer, deal.id, 2, { unitPrice: opts.price ?? '3000' });
   await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
+  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
   const { token } = await inviteSeller(buyer, deal.id, true);
   const seller = opts.seller ?? customerActor((await makeUser()).id);
   await claimInvitation(seller, token);
   const { version } = await submitSellerOffer(
     seller,
     deal.id,
-    { details: { fullName: 'بائع الصفقة' }, location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', lat: 29.98765, lng: 31.13456, accuracy: 20 }, payout: { type: 'INSTAPAY', holderName: 'بائع الصفقة', instapayAddress: 'deal@instapay' }, offer: { shippingFee: '0', deliveryMethod: 'شحن عبر شركة شحن', deliveryMinDays: 1, deliveryMaxDays: 3, processingDays: 1 }, returnPolicy: { type: 'NONE' } },
+    { details: { fullName: 'بائع الصفقة' }, location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12', lat: 29.98765, lng: 31.13456, accuracy: 20 }, payout: { type: 'INSTAPAY', holderName: 'بائع الصفقة', instapayAddress: 'deal@instapay' }, offer: { shippingFee: '0', deliveryMethod: 'شحن عبر شركة شحن', deliveryMinDays: 1, deliveryMaxDays: 3, processingDays: 1 }, returnPolicy: { type: 'NONE' } },
     true,
   );
   await respondToOffer(buyer, deal.id, version, 'ACCEPT');
@@ -228,18 +228,18 @@ describe('PD — the same identity; a Protected Deal seller needs no store', () 
     const deal = await createDeal(unverified, { title: 'جهاز', description: 'وصف كافي للجهاز المعروض للبيع', condition: 'NEW', quantity: 1 });
     await saveDealStep(unverified, deal.id, 2, { unitPrice: '1000' });
     await saveDealStep(unverified, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-    await saveDealStep(unverified, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
+    await saveDealStep(unverified, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
     await expect(inviteSeller(unverified, deal.id, true)).rejects.toMatchObject({ code: 'IDENTITY_REQUIRED' });
     const buyer = customerActor((await makeUser()).id);
     const d2 = await createDeal(buyer, { title: 'جهاز', description: 'وصف كافي للجهاز المعروض للبيع', condition: 'NEW', quantity: 1 });
     await saveDealStep(buyer, d2.id, 2, { unitPrice: '1000' });
     await saveDealStep(buyer, d2.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-    await saveDealStep(buyer, d2.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
+    await saveDealStep(buyer, d2.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
     const { token } = await inviteSeller(buyer, d2.id, true);
     const unverifiedSeller = customerActor((await makeUser({ identity: false })).id);
     await claimInvitation(unverifiedSeller, token);
     await expect(
-      submitSellerOffer(unverifiedSeller, d2.id, { details: { fullName: 'بائع' }, location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', lat: 29.98765, lng: 31.13456, accuracy: 20 }, payout: { type: 'INSTAPAY', holderName: 'بائع الصفقة', instapayAddress: 'x@instapay' }, offer: { shippingFee: '0', deliveryMethod: 'شحن', deliveryMinDays: 1, deliveryMaxDays: 3, processingDays: 1 }, returnPolicy: { type: 'NONE' } }, true),
+      submitSellerOffer(unverifiedSeller, d2.id, { details: { fullName: 'بائع' }, location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12', lat: 29.98765, lng: 31.13456, accuracy: 20 }, payout: { type: 'INSTAPAY', holderName: 'بائع الصفقة', instapayAddress: 'x@instapay' }, offer: { shippingFee: '0', deliveryMethod: 'شحن', deliveryMinDays: 1, deliveryMaxDays: 3, processingDays: 1 }, returnPolicy: { type: 'NONE' } }, true),
     ).rejects.toMatchObject({ code: 'IDENTITY_REQUIRED' });
   });
 

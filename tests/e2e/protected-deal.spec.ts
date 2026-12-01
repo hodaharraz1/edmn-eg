@@ -165,6 +165,7 @@ test('seller verifies phone, location denied → manual address, offers with "no
   await form.locator('select[name=loc_governorateId]').selectOption({ index: 2 });
   await form.locator('input[name=loc_city]').fill('الهرم');
   await form.locator('input[name=loc_street]').fill('شارع فيصل الرئيسي');
+  await form.locator('input[name=loc_building]').fill('12');
   await form.locator('input[name=shippingFee]').fill('75');
   await form.locator('input[name=processingDays]').fill('2');
   await form.locator('textarea[name=defects]').fill('خدش بسيط في الإطار');
@@ -390,6 +391,7 @@ test('second deal reaches ACTIVE with the existing seller account (login path)',
   await buyer.locator('select[name=loc_governorateId]').selectOption({ index: 1 });
   await buyer.locator('input[name=loc_city]').fill('مدينة نصر');
   await buyer.locator('input[name=loc_street]').fill('شارع مكرم عبيد');
+  await buyer.locator('input[name=loc_building]').fill('12');
   await next(buyer);
   await buyer.waitForURL(/step=6/);
   await buyer.locator('input[name=acceptTerms]').check();
@@ -406,6 +408,7 @@ test('second deal reaches ACTIVE with the existing seller account (login path)',
   await form.locator('select[name=loc_governorateId]').selectOption({ index: 2 });
   await form.locator('input[name=loc_city]').fill('الهرم');
   await form.locator('input[name=loc_street]').fill('شارع فيصل الرئيسي');
+  await form.locator('input[name=loc_building]').fill('12');
   await form.locator('input[name=processingDays]').fill('1');
   await form.locator('textarea[name=defects]').fill('خدوش خفيفة على العلبة');
   await form.locator('input[name=rp_type][value=NONE]').check();

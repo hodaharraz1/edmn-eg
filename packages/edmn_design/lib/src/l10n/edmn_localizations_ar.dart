@@ -691,10 +691,10 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get buildingHint => 'رقم العمارة';
 
   @override
-  String get floorHint => 'الدور';
+  String get floorHint => 'الدور (لو موجود)';
 
   @override
-  String get apartmentHint => 'الشقة';
+  String get apartmentHint => 'الشقة (لو موجود)';
 
   @override
   String get landmarkHint => 'علامة مميزة (اختياري)';

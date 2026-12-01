@@ -113,7 +113,7 @@ const addressInput = z.object({
   city: z.string().min(2).max(100),
   district: z.string().max(100).optional(),
   street: z.string().min(3).max(200),
-  building: z.string().max(40).optional(),
+  building: z.string().trim().min(1).max(40), // PKG-ADDRESS-01: required on the server
   floor: z.string().max(20).optional(),
   apartment: z.string().max(20).optional(),
   landmark: z.string().max(200).optional(),

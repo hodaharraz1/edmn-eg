@@ -234,7 +234,7 @@ describe('Flow G — wallet', () => {
 
 /* ───────── Protected-Deal-only seller (Phase 4 follow-up): account request to a verified receiving account ───────── */
 
-const LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', lat: 29.98765, lng: 31.13456, accuracy: 20 };
+const LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12', lat: 29.98765, lng: 31.13456, accuracy: 20 };
 
 /** A completed Protected Deal (two-person release) whose payout is PAYABLE to `seller` (same setup as the finance suite). */
 async function payableDeal(seller: Actor, price = '1000') {
@@ -242,7 +242,7 @@ async function payableDeal(seller: Actor, price = '1000') {
   const deal = await createDeal(buyer, { title: 'جهاز للصفقة', description: 'جهاز بحالة جيدة جداً مع الشاحن', condition: 'NEW', quantity: 1 });
   await saveDealStep(buyer, deal.id, 2, { unitPrice: price });
   await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
+  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
   const { token } = await inviteSeller(buyer, deal.id, true);
   await claimInvitation(seller, token);
   const { version } = await submitSellerOffer(

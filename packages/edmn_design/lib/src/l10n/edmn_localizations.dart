@@ -1373,13 +1373,13 @@ abstract class EdmnLocalizations {
   /// No description provided for @floorHint.
   ///
   /// In ar, this message translates to:
-  /// **'الدور'**
+  /// **'الدور (لو موجود)'**
   String get floorHint;
 
   /// No description provided for @apartmentHint.
   ///
   /// In ar, this message translates to:
-  /// **'الشقة'**
+  /// **'الشقة (لو موجود)'**
   String get apartmentHint;
 
   /// No description provided for @landmarkHint.

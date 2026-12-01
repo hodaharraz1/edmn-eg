@@ -43,8 +43,8 @@ export async function AddressForm({ back, address, defaultName, defaultPhone }: 
       <div className="grid grid-cols-3 gap-2 sm:col-span-2">
         {/* PKG-LOCATION-01 (owner spec): marked required to the customer; the server keeps them optional. */}
         <Field label="رقم العقار *" htmlFor="building"><Input id="building" name="building" defaultValue={address?.building ?? ''} /></Field>
-        <Field label="الدور *" htmlFor="floor"><Input id="floor" name="floor" defaultValue={address?.floor ?? ''} /></Field>
-        <Field label="الشقة *" htmlFor="apartment"><Input id="apartment" name="apartment" defaultValue={address?.apartment ?? ''} /></Field>
+        <Field label="الدور (لو موجود)" htmlFor="floor"><Input id="floor" name="floor" defaultValue={address?.floor ?? ''} /></Field>
+        <Field label="الشقة (لو موجود)" htmlFor="apartment"><Input id="apartment" name="apartment" defaultValue={address?.apartment ?? ''} /></Field>
       </div>
       <Field label="علامة مميزة" htmlFor="landmark" className="sm:col-span-2"><Input id="landmark" name="landmark" defaultValue={address?.landmark ?? ''} /></Field>
       <Field label="اسم العنوان (اختياري)" htmlFor="label"><Input id="label" name="label" placeholder="البيت / الشغل" defaultValue={address?.label ?? ''} /></Field>

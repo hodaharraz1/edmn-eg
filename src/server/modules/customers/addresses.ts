@@ -16,7 +16,8 @@ export const addressSchema = z.object({
   city: z.string().trim().min(2, 'المدينة / المنطقة مطلوبة').max(100),
   district: z.string().trim().max(100).optional().default(''),
   street: z.string().trim().min(3, 'الشارع مطلوب').max(200),
-  building: z.string().trim().max(40).optional().default(''),
+  // PKG-ADDRESS-01: the building number is required on the server (integrator ask, owner-confirmed).
+  building: z.string().trim().min(1, 'رقم العقار مطلوب').max(40),
   floor: z.string().trim().max(20).optional().default(''),
   apartment: z.string().trim().max(20).optional().default(''),
   landmark: z.string().trim().max(200).optional().default(''),

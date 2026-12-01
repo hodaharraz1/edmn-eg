@@ -698,10 +698,10 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get buildingHint => 'Building';
 
   @override
-  String get floorHint => 'Floor';
+  String get floorHint => 'Floor (if any)';
 
   @override
-  String get apartmentHint => 'Apartment';
+  String get apartmentHint => 'Apartment (if any)';
 
   @override
   String get landmarkHint => 'Landmark (optional)';

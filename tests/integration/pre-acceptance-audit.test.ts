@@ -45,7 +45,7 @@ async function joined() {
   const deal = await createDeal(buyer, { title: 'جهاز للمراجعة النهائية', description: 'وصف كافٍ للمنتج قبل المراجعة', condition: 'NEW', quantity: 1 });
   await saveDealStep(buyer, deal.id, 2, { unitPrice: '3000' });
   await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'شحن', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع الاختبار' });
+  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع الاختبار' });
   const { token } = await inviteSeller(buyer, deal.id, true);
   const sellerUser = await makeUser();
   const seller = customerActor(sellerUser.id);
@@ -58,7 +58,7 @@ async function agreed() {
   const { version } = await submitSellerOffer(
     d.seller,
     d.dealId,
-    { details: { fullName: 'بائع المراجعة' }, location: { governorateId: 2, city: 'الجيزة', street: 'شارع' }, payout: { type: 'INSTAPAY', holderName: 'بائع المراجعة', instapayAddress: 'audit@instapay' }, offer: OFFER, returnPolicy: { type: 'NONE' } },
+    { details: { fullName: 'بائع المراجعة' }, location: { governorateId: 2, city: 'الجيزة', street: 'شارع', building: '12' }, payout: { type: 'INSTAPAY', holderName: 'بائع المراجعة', instapayAddress: 'audit@instapay' }, offer: OFFER, returnPolicy: { type: 'NONE' } },
     true,
   );
   await respondToOffer(d.buyer, d.dealId, version, 'ACCEPT');

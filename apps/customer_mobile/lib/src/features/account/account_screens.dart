@@ -437,7 +437,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
             city: _c['city']!.text.trim(),
             district: _opt('district'),
             street: _c['street']!.text.trim(),
-            building: _opt('building'),
+            building: _c['building']!.text.trim(),
             floor: _opt('floor'),
             apartment: _opt('apartment'),
             landmark: _opt('landmark'),
@@ -492,14 +492,14 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
           field('city', t.cityHint, icon: Icons.location_city_outlined, v: req),
           field('district', t.districtHint),
           field('street', t.streetHint, icon: Icons.signpost_outlined, v: (v) => (v ?? '').trim().length < 3 ? t.fieldRequired : null),
-          // PKG-LOCATION-01 (owner spec): building/floor/apartment are always typed by hand
-          // and marked required to the customer; the server keeps them optional.
+          // PKG-ADDRESS-01 (owner-confirmed): the building number is required end-to-end;
+          // floor and apartment stay optional and are labelled «(لو موجود)» via the hints.
           Row(children: [
-            Expanded(child: field('building', '\${t.buildingHint} *')),
+            Expanded(child: field('building', '\${t.buildingHint} *', v: req)),
             const SizedBox(width: EdmnSpacing.xs),
-            Expanded(child: field('floor', '\${t.floorHint} *')),
+            Expanded(child: field('floor', t.floorHint)),
             const SizedBox(width: EdmnSpacing.xs),
-            Expanded(child: field('apartment', '\${t.apartmentHint} *')),
+            Expanded(child: field('apartment', t.apartmentHint)),
           ]),
           field('landmark', t.landmarkHint),
           // Wrapped in a Material so the ListTile ink has somewhere to paint (debug assertion).

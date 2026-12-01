@@ -11,7 +11,7 @@ import 'package:go_router/go_router.dart';
 
 /// PKG-LOCATION-01 (owner request 2026-11-30, iMessage): the address form after a map pick.
 /// The server fields land in the right boxes, the coordinates ride along on save (never shown),
-/// and building/floor/apartment stay manual, marked required.
+/// and building/floor/apartment stay manual (PKG-ADDRESS-01: building required, floor/apartment «لو موجود»).
 
 final _config = BuildConfig(environment: AppEnvironment.local, apiBaseUrl: 'http://localhost', appVersion: '1.2.0');
 
@@ -80,11 +80,12 @@ void main() {
     expect(textOf('street'), 'شارع عباس العقاد');
     expect(textOf('landmark'), 'جنب مترو السينما');
     expect(find.byKey(const Key('map-fill-note')), findsOneWidget);
-    // Building/floor/apartment stay empty and are marked required.
+    // Building/floor/apartment stay empty. PKG-ADDRESS-01: building is required (*);
+    // floor and apartment are labelled «(لو موجود)» instead.
     expect(textOf('building'), isEmpty);
     expect(t.widget<EdmnTextField>(find.byKey(const Key('addr-building'))).hint, contains('*'));
-    expect(t.widget<EdmnTextField>(find.byKey(const Key('addr-floor'))).hint, contains('*'));
-    expect(t.widget<EdmnTextField>(find.byKey(const Key('addr-apartment'))).hint, contains('*'));
+    expect(t.widget<EdmnTextField>(find.byKey(const Key('addr-floor'))).hint, contains('لو موجود'));
+    expect(t.widget<EdmnTextField>(find.byKey(const Key('addr-apartment'))).hint, contains('لو موجود'));
 
     await t.enterText(find.byKey(const Key('addr-recipient')), 'منى السيد');
     await t.enterText(find.byKey(const Key('addr-phone')), '01012345678');
@@ -129,6 +130,7 @@ void main() {
     await t.enterText(find.byKey(const Key('addr-phone')), '01012345678');
     await t.enterText(find.byKey(const Key('addr-city')), 'القاهرة');
     await t.enterText(find.byKey(const Key('addr-street')), 'شارع التحرير');
+    await t.enterText(find.byKey(const Key('addr-building')), '12');
     await t.tap(find.byKey(const Key('addr-governorate')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));

@@ -14,7 +14,8 @@ export const locationSchema = z.object({
   governorateId: z.coerce.number().int().min(1, 'اختر المحافظة').max(99),
   city: z.string().trim().min(2, 'اكتب المدينة / المنطقة').max(100),
   street: z.string().trim().min(2, 'اكتب الشارع').max(200),
-  building: optionalText(50),
+  // PKG-ADDRESS-01: the building number is required on the server (integrator ask, owner-confirmed).
+  building: z.string().trim().min(1, 'رقم العقار مطلوب').max(50),
   floor: optionalText(20),
   apartment: optionalText(20),
   landmark: optionalText(200),

@@ -196,13 +196,13 @@ describe('PKG-E2E-02 (4) — الصفقة المحمية كاملة', () => {
     const deal = await createDeal(buyer, { title: 'جهاز رحلة E2E', description: 'جهاز بحالة جيدة جداً لرحلة الاختبار', condition: 'NEW', quantity: 1 });
     await saveDealStep(buyer, deal.id, 2, { unitPrice: '3000' });
     await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-    await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
+    await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
     const { token } = await inviteSeller(buyer, deal.id, true);
     const seller = customerActor((await makeUser({ identity: true })).id);
     await claimInvitation(seller, token);
     const { version } = await submitSellerOffer(
       seller, deal.id,
-      { details: { fullName: 'بائع الصفقة' }, location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', lat: 29.98765, lng: 31.13456, accuracy: 20 }, payout: { type: 'INSTAPAY', holderName: 'بائع الصفقة', instapayAddress: 'deal@instapay' }, offer: { shippingFee: '0', deliveryMethod: 'شحن عبر شركة شحن', deliveryMinDays: 1, deliveryMaxDays: 3, processingDays: 1 }, returnPolicy: { type: 'NONE' } },
+      { details: { fullName: 'بائع الصفقة' }, location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12', lat: 29.98765, lng: 31.13456, accuracy: 20 }, payout: { type: 'INSTAPAY', holderName: 'بائع الصفقة', instapayAddress: 'deal@instapay' }, offer: { shippingFee: '0', deliveryMethod: 'شحن عبر شركة شحن', deliveryMinDays: 1, deliveryMaxDays: 3, processingDays: 1 }, returnPolicy: { type: 'NONE' } },
       true,
     );
     await respondToOffer(buyer, deal.id, version, 'ACCEPT');

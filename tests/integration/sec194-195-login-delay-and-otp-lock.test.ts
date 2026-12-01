@@ -156,14 +156,14 @@ describe('SEC-194 (L3) — CAPTCHA is configurable (default off, fails closed)',
 });
 
 /* ───────────── SEC-195 (L4) ───────────── */
-const LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', lat: 29.98765, lng: 31.13456, accuracy: 20 };
+const LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12', lat: 29.98765, lng: 31.13456, accuracy: 20 };
 
 async function shippedDeal(seller?: Actor) {
   const buyer = customerActor((await makeUser({ identity: true })).id);
   const deal = await createDeal(buyer, { title: 'لابتوب لاختبار القفل التراكمي', description: 'لابتوب بحالة جيدة جداً مع الشاحن', condition: 'NEW', quantity: 1 });
   await saveDealStep(buyer, deal.id, 2, { unitPrice: '5000' });
   await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
+  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
   const { token } = await inviteSeller(buyer, deal.id, true);
   const sellerActor = seller ?? customerActor((await makeUser({ identity: true })).id);
   await claimInvitation(sellerActor, token);

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MAP_CSP_PAGES, pageCsp } from '@/proxy';
+import { addressSchema } from '@/server/modules/customers/addresses';
+import { locationSchema } from '@/server/modules/locations';
 
 /** PKG-LOCATION-01 (web): the map picker wiring and its per-page CSP. Pure checks, no database. */
 
@@ -72,9 +74,13 @@ describe('the picker replaces the old GPS-only flow and sits above both address 
     expect(addressForm).toContain('<MapAddressPicker fieldPrefix="" coordsNamePrefix="" />');
     expect(addressForm.indexOf('MapAddressPicker')).toBeLessThan(addressForm.indexOf('name="governorateId"'));
   });
-  it('building/floor/apartment are marked required to the customer while staying optional on the server', () => {
-    for (const l of ['رقم العقار *', 'الدور *', 'الشقة *']) expect(addressForm).toContain(l);
+  it('PKG-ADDRESS-01: the building number is required on the server; floor and apartment are labelled «(لو موجود)»', () => {
+    for (const l of ['رقم العقار *', 'الدور (لو موجود)', 'الشقة (لو موجود)']) expect(addressForm).toContain(l);
     expect(addressForm).not.toMatch(/id="building"[^>]*required/);
+    expect(addressSchema.safeParse({ recipientName: 'منى السيد', phone: '01012345678', governorateId: 1, city: 'القاهرة', street: 'شارع عباس العقاد' }).success).toBe(false);
+    expect(addressSchema.safeParse({ recipientName: 'منى السيد', phone: '01012345678', governorateId: 1, city: 'القاهرة', street: 'شارع عباس العقاد', building: '12' }).success).toBe(true);
+    expect(locationSchema.safeParse({ governorateId: 1, city: 'القاهرة', street: 'شارع' }).success).toBe(false);
+    expect(locationSchema.safeParse({ governorateId: 1, city: 'القاهرة', street: 'شارع', building: '12' }).success).toBe(true);
   });
   it('the save action carries the pin only when both coordinates are present', () => {
     expect(checkoutAction).toContain('locationFromForm');
