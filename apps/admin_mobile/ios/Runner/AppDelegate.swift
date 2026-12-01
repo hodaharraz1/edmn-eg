@@ -17,6 +17,7 @@ import UIKit
         }
       }
     }
+    observeSceneActivation()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -28,21 +29,23 @@ import UIKit
   // app snapshot in the app switcher so ID photos, TOTP secrets and financial queues stay private.
   private var switcherCover: UIView?
 
-  override func applicationWillResignActive(_ application: UIApplication) {
-    if switcherCover == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first, let window = scene.windows.first(where: { $0.isKeyWindow }) ?? scene.windows.first {
+  // The app runs on the UIScene lifecycle (SceneDelegate), where UIKit does not call the app
+  // delegate's applicationWillResignActive/DidBecomeActive, so the cover follows the scene events.
+  private func observeSceneActivation() {
+    let center = NotificationCenter.default
+    center.addObserver(forName: UIScene.willDeactivateNotification, object: nil, queue: .main) { [weak self] note in
+      guard let self, self.switcherCover == nil, let scene = note.object as? UIWindowScene,
+            let window = scene.windows.first(where: { $0.isKeyWindow }) ?? scene.windows.first else { return }
       let cover = UIView(frame: window.bounds)
       cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
       cover.backgroundColor = .white
       window.addSubview(cover)
-      switcherCover = cover
+      self.switcherCover = cover
     }
-    super.applicationWillResignActive(application)
-  }
-
-  override func applicationDidBecomeActive(_ application: UIApplication) {
-    switcherCover?.removeFromSuperview()
-    switcherCover = nil
-    super.applicationDidBecomeActive(application)
+    center.addObserver(forName: UIScene.didActivateNotification, object: nil, queue: .main) { [weak self] _ in
+      self?.switcherCover?.removeFromSuperview()
+      self?.switcherCover = nil
+    }
   }
 }
 

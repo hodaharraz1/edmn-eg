@@ -16,6 +16,16 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // The app runs on the UIScene lifecycle (SceneDelegate), where UIKit does not call the app
+    // delegate's applicationWillResignActive/DidBecomeActive. Listen for the scene events instead.
+    let center = NotificationCenter.default
+    center.addObserver(forName: UIScene.willDeactivateNotification, object: nil, queue: .main) { [weak self] _ in
+      guard let self, self.protected else { return }
+      self.addSwitcherCover()
+    }
+    center.addObserver(forName: UIScene.didActivateNotification, object: nil, queue: .main) { [weak self] _ in
+      self?.removeSwitcherCover()
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -53,16 +63,6 @@ import UIKit
       screenshotObserver = nil
       removeSwitcherCover()
     }
-  }
-
-  override func applicationWillResignActive(_ application: UIApplication) {
-    if protected { addSwitcherCover() }
-    super.applicationWillResignActive(application)
-  }
-
-  override func applicationDidBecomeActive(_ application: UIApplication) {
-    removeSwitcherCover()
-    super.applicationDidBecomeActive(application)
   }
 
   private func addSwitcherCover() {
