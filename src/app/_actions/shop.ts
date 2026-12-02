@@ -50,8 +50,11 @@ export async function setQuickLocationAction(fd: FormData): Promise<GovernorateR
   jar.set(QUICK_COOKIE, JSON.stringify({ governorateId: gov.id, area, ...(pin ?? {}) }), { path: '/', maxAge: 365 * 86400, sameSite: 'lax', secure: cookieSecure(), httpOnly: true });
   revalidatePath('/', 'layout');
   // The dedicated pin page posts natively and returns the visitor to where he was.
-  const back = safeNext(str(fd, 'back'));
-  if (back) redirect(back);
+  // Redirect only when the caller actually asked to go back (the pin page posts a `back` field).
+  // The header picker submits no `back`: safeNext's fallback is '/', so an unguarded call redirected
+  // every header apply to the home page, losing the visitor's current page.
+  const backRaw = str(fd, 'back');
+  if (backRaw) redirect(safeNext(backRaw));
   return { ok: true, id: gov.id, nameAr: gov.nameAr };
 }
 

@@ -203,10 +203,10 @@ export default async function CheckoutPage(props: PageProps<'/checkout'>) {
               {cart.coupon && cart.discountTotal > 0 && <div className="flex justify-between text-emerald-700" data-testid="checkout-discount"><dt>الخصم ({cart.coupon.code})</dt><dd className="font-semibold">-{formatEGP(cart.discountTotal)}</dd></div>}
               {cart.couponError && <Alert tone="warning">{cart.couponError}</Alert>}
               <div className="flex justify-between"><dt className="text-muted">رسوم خدمة وحماية اضمن</dt><dd data-testid="checkout-buyer-fee">{cart.pricingUnavailable ? '—' : formatEGP(cart.buyerFeeTotal)}</dd></div>
-              <p className="text-[11px] text-muted">رسوم خدمة وحماية اضمن تُحسب على قيمة المنتجات فقط (من غير الشحن) حسب نوع المنتج وقيمة الطلب، وتظهر لك قبل التأكيد. الشحن على المشتري. الرسوم المثبتة في طلبك لا تتغير بعد التأكيد.</p>
               {cart.pricingUnavailable && <Alert tone="danger">{cart.pricingUnavailable}</Alert>}
               <div className="flex items-baseline justify-between border-t border-line pt-3"><dt className="text-base font-bold">الإجمالي المطلوب</dt><dd className="text-2xl font-bold text-brand-950">{formatEGP(cart.grandTotal)}</dd></div>
             </dl>
+            <p className="text-[11px] text-muted">رسوم خدمة وحماية اضمن تُحسب على قيمة المنتجات فقط (من غير الشحن) حسب نوع المنتج وقيمة الطلب، وتظهر لك قبل التأكيد. الشحن على المشتري. الرسوم المثبتة في طلبك لا تتغير بعد التأكيد.</p>
             <InstallmentTeaser amountPiastres={cart.grandTotal} />
             <p className="flex items-start gap-2 text-xs text-muted"><ShieldCheck className="size-4 shrink-0 text-emerald-600" /> بتأكيد الطلب أنت توافق على <Link href="/legal/buyer-terms" className="underline">شروط الشراء</Link>. الطلب بيتقسم تلقائياً على حسب كل بائع.</p>
             </div>

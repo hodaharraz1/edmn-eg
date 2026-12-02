@@ -65,6 +65,27 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+  android-debug-build:
+    # PKG-QA-FIXES-01: the Android build broke silently once (android-play.yml needs the keystore,
+    # so nothing built debug APKs on push). Build both apps on every push so it cannot break unseen.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [apps/customer_mobile, apps/admin_mobile]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.47.8'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --debug
   protected-deal-mobile-journey:
     # Isolated, disposable PostgreSQL; never a deployed environment or a real payment provider.
     runs-on: ubuntu-latest

@@ -57,7 +57,8 @@ async function setSound(browser: Browser, email: string, on: boolean, base = '/a
   await page.goto(`${base}/notifications/settings`);
   const sw = page.getByTestId('pref-sound');
   if ((await sw.isChecked()) !== on) await sw.locator('xpath=..').click();
-  await page.getByRole('button', { name: 'حفظ' }).click();
+  // Two save forms on this page (رسائل اضمن / إشعارات التطبيق) — scope to the one holding pref-sound.
+  await page.locator('form', { has: page.getByTestId('pref-sound') }).getByRole('button', { name: 'حفظ' }).click();
   await expect(page.getByText('تم حفظ إعدادات الإشعارات').first()).toBeVisible();
   await page.context().close();
 }

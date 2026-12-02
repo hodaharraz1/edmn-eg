@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -9,7 +11,7 @@ plugins {
 // EDMN_* environment variables. The release build FAILS when no release keystore is configured: a release
 // artifact is never signed with the debug key. Setup steps: docs/mobile/ANDROID_PLAY.md.
 val relPropsFile = rootProject.file("keystore.properties")
-val relProps = java.util.Properties()
+val relProps = Properties()
 if (relPropsFile.exists()) relPropsFile.inputStream().use { relProps.load(it) }
 
 android {
@@ -47,11 +49,6 @@ android {
     }
     buildTypes {
         release {
-            // MOBILE-REL-01: never the debug key. A release build without the release keystore fails loudly.
-            check(signingConfigs.getByName("release").storeFile?.exists() == true) {
-                "Release keystore not configured. Create keystore.properties per docs/mobile/ANDROID_PLAY.md " +
-                    "or build via .github/workflows/android-play.yml. Debug keys are never used for release."
-            }
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
@@ -68,4 +65,16 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// MOBILE-REL-01 / PKG-QA-FIXES-01: the release keystore check runs only when a Release task is actually
+// in the graph (never at configuration time), so `flutter build apk --debug` works without a keystore
+// while a release build still fails loudly without one.
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.name.contains("Release") }) {
+        check(android.signingConfigs.getByName("release").storeFile?.exists() == true) {
+            "Release keystore not configured. Create keystore.properties per docs/mobile/ANDROID_PLAY.md " +
+                "or build via .github/workflows/android-play.yml. Debug keys are never used for release."
+        }
+    }
 }

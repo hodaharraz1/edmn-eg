@@ -95,7 +95,9 @@ export function CategoryMenu({ categories, label, triggerClassName, quickLinks }
         hidden={!open}
         aria-label={label}
         // Anchored to the (sticky) site header, so it opens below the whole header and never covers the search row.
-        className="absolute inset-x-0 top-full z-50 mx-auto mt-2 grid w-[min(760px,calc(100%-2rem))] grid-cols-3 gap-4 rounded-2xl bg-white p-5 text-ink shadow-[var(--shadow-pop)] ring-1 ring-line"
+        // Bounded with its own scroll: the full category tree is taller than most screens. Capped near half
+        // the viewport so page content below stays visible (and clickable, which also closes the menu).
+        className="absolute inset-x-0 top-full z-50 mx-auto mt-2 grid max-h-[60dvh] w-[min(760px,calc(100%-2rem))] grid-cols-3 gap-4 overflow-y-auto overscroll-contain rounded-2xl bg-white p-5 text-ink shadow-[var(--shadow-pop)] ring-1 ring-line"
         data-testid="category-menu-panel"
         onClick={(e) => {
           // Choosing a category closes the menu; clicks elsewhere inside it keep it open.

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { adminLogin, customerLogin, q, verifyIdentityViaUi } from './helpers';
+import { ALERT_RULES } from '../../src/server/modules/alerts/rules';
 
 /**
  * Production Hardening Batch 1.5 — targeted deployment checks. Writes only to an isolated @e2e.local customer
@@ -105,7 +106,8 @@ test('admin: approvals center, movements queue, identity queue and alert invento
   await admin.goto('/admin/identity');
   await expect(admin.getByText('ليس اعتمادًا للمتجر')).toBeVisible();
   await admin.goto('/admin/alerts');
-  await expect(admin.getByTestId('alert-inventory').locator('tbody tr')).toHaveCount(37);
+  // One row per rule in ALERT_RULES (42 today — the 5 SEC_* rules came with PKG-SEC-04); no magic number.
+  await expect(admin.getByTestId('alert-inventory').locator('tbody tr')).toHaveCount(ALERT_RULES.length);
   await expect(admin.getByText('لا توجد رسائل SMS')).toBeVisible();
   await admin.goto('/admin/refunds');
   await expect(admin.getByText(/شخصين مختلفين بدون أي حد أدنى/)).toBeVisible();

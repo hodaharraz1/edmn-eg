@@ -75,7 +75,10 @@ test('customer, seller and admin surfaces: responsive at 7 widths + accessibilit
       await page.setViewportSize({ width, height: 900 });
       const res = await page.goto(path);
       expect(res?.status(), `${path} status`).toBeLessThan(400);
-      await page.waitForLoadState('networkidle');
+      // networkidle never fires on signed-in surfaces: the /api/live long-poll is in flight continuously.
+      // 'load' + the SSR-rendered main landmark is enough for layout/a11y measurement.
+      await page.waitForLoadState('load');
+      await expect(page.locator('#main')).toBeAttached();
       await noHorizontalScroll(page, `${role} ${path} @${width}`);
       if (width === 390 || width === 1440) await axeClean(page, `${role} ${path} @${width}`);
     }

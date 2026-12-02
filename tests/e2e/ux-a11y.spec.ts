@@ -52,8 +52,13 @@ test('offline: a clear banner appears and the page recovers when the connection 
   const context = await browser.newContext({ locale: 'ar-EG', viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   await page.goto('/');
+  // Hydration needs the dev/prod chunks fetched: going offline first (or too early) blocks them and the
+  // banner's client listener never mounts. Wait for the network to settle like the other suites do.
+  await page.waitForLoadState('networkidle');
   await context.setOffline(true);
-  await expect(page.getByRole('alert')).toContainText('الاتصال بالإنترنت انقطع');
+  // The page may already show another role=alert (form/announcement alerts); match the banner by its copy.
+  const banner = page.getByRole('alert').filter({ hasText: 'الاتصال بالإنترنت انقطع' });
+  await expect(banner).toBeVisible();
   await context.setOffline(false);
-  await expect(page.getByRole('alert')).toBeHidden();
+  await expect(banner).toBeHidden();
 });

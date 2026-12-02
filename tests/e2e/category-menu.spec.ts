@@ -53,14 +53,19 @@ test('desktop: open, toggle close, no flicker, inside click stays open, ESC retu
 });
 
 test('desktop: closes on outside / page content / search / header actions / other nav items (3-10)', async ({ browser }) => {
-  test.setTimeout(300_000); // 17 cases, each reloading the (heavier) search listing
+  test.setTimeout(300_000);
   const page = await customerLogin(browser, BUYER);
   await page.setViewportSize({ width: 1440, height: 900 });
   await home(page);
   const cases: [string, (p: Page) => Promise<void>][] = [
     ['outside (blank page area)', async (p) => p.mouse.click(1400, 860)],
-    // the last card: on the search listing the first cards sit directly under the open panel
-    ['page content (a product card)', async (p) => p.locator('main a[href^="/product/"]').last().click({ trial: false, modifiers: [] })],
+    // the last card: on the search listing the first cards sit directly under the open panel. Scroll it to the
+    // viewport bottom first — scrollIntoViewIfNeeded centers it, and the (taller) mega menu covers the center.
+    ['page content (a product card)', async (p) => {
+      const card = p.locator('main a[href^="/product/"]').last();
+      await card.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+      await card.click({ trial: false, modifiers: [] });
+    }],
     ['search input', async (p) => p.locator('#site-search').click()],
     ['search button', async (p) => p.getByRole('button', { name: 'ابحث', exact: true }).click()],
     ['messages', async (p) => p.getByTestId('header-messages').click()],

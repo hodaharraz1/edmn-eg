@@ -354,7 +354,8 @@
   summary,
   select,
   input,
-  textarea {
+  textarea,
+  header a[href] {
     min-height: 48px;
   }
   button,
@@ -362,7 +363,8 @@
   [role='tab'],
   [role='switch'],
   [role='link'],
-  summary {
+  summary,
+  header a[href] {
     min-width: 48px;
   }
 }
