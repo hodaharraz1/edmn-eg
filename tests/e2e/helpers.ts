@@ -1,5 +1,5 @@
 import { expect, type Browser, type Page } from '@playwright/test';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Client } from 'pg';
 import { totpCode } from '../../src/server/auth/totp';
@@ -50,11 +50,14 @@ export const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF'
 const sessions = new Map<string, Awaited<ReturnType<import('@playwright/test').BrowserContext['storageState']>>>();
 
 /**
- * PKG-QA-FIXES-03: optional per-role storageState reuse across runs.
+ * PKG-QA-FIXES-03 / -06: per-account storageState reuse.
  *
- * The suite signs in through the real UI, and the production login rate limit (30 logins / 15 min per IP) is
- * deliberately not relaxed for tests, so a repeated run from one machine runs out of logins. With
- * E2E_AUTH_DIR set, each account's storageState is cached on disk and reused by later runs.
+ * The suite signs in through the real UI and the production login limits are deliberately not relaxed for tests
+ * (10 attempts per account per 15 minutes, plus the per-IP limit), while a single account is shared by many spec
+ * files — so a full run used to spend several logins on the same person and trip the limit. Each account's
+ * storageState is therefore cached on disk and reused by every later spec file in the same run: the account signs
+ * in once. globalSetup points E2E_AUTH_DIR at a fresh per-run directory, so nothing survives into the next run;
+ * set E2E_AUTH_DIR yourself to keep the cache across runs (local only).
  *
  * Refused outright unless the target is a local test server: a saved session must never be able to
  * short-circuit a staging or production login.
@@ -87,6 +90,12 @@ function readAuthState(email: string): Awaited<ReturnType<Browser['newContext']>
   }
 }
 
+/** A cached session the server no longer accepts (logged out, or revoked by a newer sign-in) is dropped. */
+function dropAuthState(email: string) {
+  const path = authStatePath(email);
+  if (path && existsSync(path)) rmSync(path, { force: true });
+}
+
 function writeAuthState(email: string, state: unknown) {
   const path = authStatePath(email);
   if (!path) return;
@@ -94,10 +103,15 @@ function writeAuthState(email: string, state: unknown) {
   writeFileSync(path, JSON.stringify(state));
 }
 
-export async function customerLogin(browser: Browser, email: string, password = DEMO_PASSWORD): Promise<Page> {
+export async function customerLogin(
+  browser: Browser,
+  email: string,
+  password = DEMO_PASSWORD,
+  opts: { viewport?: { width: number; height: number } } = {},
+): Promise<Page> {
   const saved = sessions.get(email) ?? readAuthState(email);
   if (saved) {
-    const ctx = await browser.newContext({ locale: 'ar-EG', storageState: saved as never });
+    const ctx = await browser.newContext({ locale: 'ar-EG', viewport: opts.viewport, storageState: saved as never });
     const page = await ctx.newPage();
     await page.goto('/account');
     if (!new URL(page.url()).pathname.startsWith('/login')) {
@@ -106,8 +120,9 @@ export async function customerLogin(browser: Browser, email: string, password = 
     }
     await ctx.close();
     sessions.delete(email);
+    dropAuthState(email);
   }
-  const ctx = await browser.newContext({ locale: 'ar-EG' });
+  const ctx = await browser.newContext({ locale: 'ar-EG', viewport: opts.viewport });
   const page = await ctx.newPage();
   await page.goto('/login');
   await page.locator('input[name=identifier]').fill(email);
@@ -139,6 +154,7 @@ export async function adminLogin(browser: Browser, email = 'admin@edmn.local'): 
       return p;
     }
     await c.close();
+    dropAuthState(`admin-${email}`);
   }
   const saved = adminSessions.get(email);
   if (saved && Date.now() - saved.at < 8 * 60_000) {

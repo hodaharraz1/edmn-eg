@@ -92,7 +92,7 @@ test.describe('P1/P2 post-login return to the intended destination', () => {
     await page.getByRole('link', { name: 'أنشئ صفقة ضمان' }).first().click();
     await page.waitForURL(/\/login\?/);
     expect(new URL(page.url()).searchParams.get('next')).toBe('/account/deals/new');
-    await login(page);
+    await login(page, 'mona@demo.edmn.local');
     await page.waitForURL((u) => u.pathname === '/account/deals/new');
     await expect(page.getByRole('heading', { name: 'اضمن صفقة خارج السوق' })).toBeVisible();
   });
@@ -100,19 +100,21 @@ test.describe('P1/P2 post-login return to the intended destination', () => {
   test('My Orders → login → back to My Orders (query string kept)', async ({ page }) => {
     await page.goto('/account/orders?x=1');
     await page.waitForURL(/\/login\?/);
-    await login(page);
+    await login(page, 'omar@demo.edmn.local');
     await page.waitForURL((u) => u.pathname === '/account/orders' && u.searchParams.get('x') === '1');
   });
 
-  // One real login per hostile value (alternating ?next= / ?returnTo=) keeps the suite well under the server-side
-  // per-identifier login rate limit; every value × param combination is covered by tests/unit/safe-next.test.ts.
+  // Each hostile value needs its own real login — the redirect target is only observable after signing in — so the
+  // cases are spread across several demo customers (alternating ?next= / ?returnTo=): no account comes near the
+  // server-side per-identifier login limit. Every value × param combination is covered by tests/unit/safe-next.test.ts.
+  const REDIRECT_ACCOUNTS = ['omar@demo.edmn.local', 'mona@demo.edmn.local', 'ahmed@demo.edmn.local'];
   const evils = ['https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', '/%2F%2Fevil.example'];
   evils.forEach((evil, i) => {
     const param = i % 2 ? 'returnTo' : 'next';
     test(`open redirect is refused: ${param}=${evil}`, async ({ page }) => {
       await page.goto(`/login?${param}=${encodeURIComponent(evil)}`);
       const origin = new URL(page.url()).origin;
-      await login(page, 'mona@demo.edmn.local');
+      await login(page, REDIRECT_ACCOUNTS[i % REDIRECT_ACCOUNTS.length]);
       await page.waitForURL((u) => u.pathname !== '/login', { timeout: 15_000 });
       expect(new URL(page.url()).origin, `${param}=${evil}`).toBe(origin);
     });

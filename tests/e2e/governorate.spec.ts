@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { formatEGP } from '../../src/lib/format';
-import { DEMO_PASSWORD, q } from './helpers';
+import { DEMO_PASSWORD, customerLogin, q } from './helpers';
 
 /**
  * Header delivery governorate ⇄ shipping, end to end. Expected fees are read (read-only) from the
@@ -180,13 +180,9 @@ test.describe.serial('signed-in customer: header context vs checkout address', (
   for (const width of [1440, 390]) test(`header choice never rewrites addresses; checkout shipping comes from the chosen address and recalculates (${width}px)`, async ({ browser }) => {
     test.setTimeout(180_000);
     const prod = await pickProduct();
-    const ctx = await browser.newContext({ locale: 'ar-EG', viewport: { width, height: 900 } });
-    const page = await ctx.newPage();
-    await page.goto('/login');
-    await page.locator('input[name=identifier]').fill(BUYER);
-    await page.locator('input[name=password]').fill(DEMO_PASSWORD);
-    await page.locator('form button[type=submit]').first().click();
-    await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+    // Sign in through the shared customer helper: the buyer's session is cached for the run, so this spec does not
+    // spend a fresh login of its own (the production per-account login limit is not relaxed for tests).
+    const page = await customerLogin(browser, BUYER, undefined, { viewport: { width, height: 900 } });
     await page.waitForLoadState('networkidle');
 
     const addrsBefore = await q<{ id: string; governorate_id: number; is_default: boolean }>(
@@ -273,6 +269,6 @@ test.describe.serial('signed-in customer: header context vs checkout address', (
       await line.getByRole('button', { name: 'حذف' }).click();
       await expect(page.locator(`a[href="/product/${prod.slug}"]`)).toHaveCount(0);
     }
-    await ctx.close();
+    await page.context().close();
   });
 });

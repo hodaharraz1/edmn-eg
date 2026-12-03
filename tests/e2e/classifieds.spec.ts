@@ -32,10 +32,15 @@ async function noOverflow(page: Page) {
  */
 async function hasGutter(page: Page) {
   const container = page.locator('main .container-page').first();
-  const target = (await container.count()) > 0 ? container : page.locator('main').getByRole('heading', { level: 1 }).first();
+  const wrapped = (await container.count()) > 0;
+  const target = wrapped ? container : page.locator('main').getByRole('heading', { level: 1 }).first();
   const box = await target.boundingBox();
   expect(box, 'gutter target is rendered').not.toBeNull();
-  expect(box!.x).toBeGreaterThanOrEqual(8);
+  // `.container-page` is 100% wide and keeps its gutter as padding *inside* the box, so box.x is 0 at every
+  // width. Measure where the content actually starts: box.x plus the inline-start padding, which is the edge
+  // the eye sees. Without a container wrapper the heading itself is the content, so its own box is the start.
+  const paddingStart = wrapped ? await target.evaluate((el) => parseFloat(getComputedStyle(el).paddingInlineStart) || 0) : 0;
+  expect(box!.x + paddingStart, 'content starts away from the screen edge').toBeGreaterThanOrEqual(8);
   expect(box!.width).toBeLessThanOrEqual(1440);
 }
 
