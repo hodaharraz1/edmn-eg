@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../providers.dart';
+import 'social_sign_in.dart';
 
 DeviceInfo deviceInfo(String installationId, String appVersion) => DeviceInfo(
       installationId: installationId,
@@ -101,7 +102,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  Future<void> _submit({String? captchaToken}) async {
     if (!_form.currentState!.validate()) return;
     setState(() {
       _busy = true;
@@ -109,12 +110,34 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     });
     try {
       final store = ref.read(sessionStoreProvider);
-      await ref.read(mobileApiProvider).login(identifier: _identifier.text.trim(), password: _password.text, device: deviceInfo(await store.installationId(), ref.read(buildConfigProvider).appVersion));
+      await ref.read(mobileApiProvider).login(identifier: _identifier.text.trim(), password: _password.text, device: deviceInfo(await store.installationId(), ref.read(buildConfigProvider).appVersion), captchaToken: captchaToken);
       ref.read(signedInProvider.notifier).set(true);
       ref.invalidate(profileProvider);
-      if (mounted) context.go(widget.next ?? '/');
+      // Push token registration (PKG-PUSH-01): no-op until a push SDK is wired — the default provider has no token.
+      final api = ref.read(mobileApiProvider);
+      await PushTokenRegistrar(register: (t, k) => api.registerPushToken(token: t, idempotencyKey: k), unregister: (k) => api.unregisterPushToken(idempotencyKey: k)).registerIfAvailable(newIdempotencyKey);
+      if (!mounted) return;
+      // Land on home first and open the requested page on top of it, so that page always has a back arrow
+      // (a plain go(next) left it as the only page: no way back to the store).
+      final next = widget.next;
+      const tabs = {'/', '/categories', '/wallet', '/cart', '/orders'};
+      if (next != null && tabs.contains(next)) {
+        context.go(next); // a main tab: open it directly (the bottom bar is the way around)
+      } else {
+        context.go('/');
+        if (next != null && next.isNotEmpty) context.push(next);
+      }
     } catch (e) {
-      setState(() => _error = e);
+      // SEC-194: the server asks for a CAPTCHA only when its setting requires one. Show it, then retry the SAME sign-in
+      // once with the token. A second refusal (or closing the challenge) shows the error instead of looping.
+      if (e is ApiFailure && e.captchaRequired && captchaToken == null && mounted) {
+        final token = await ref.read(captchaSolverProvider)(context, captchaPageUrl(ref.read(buildConfigProvider).apiBaseUrl));
+        if (token != null && mounted) {
+          await _submit(captchaToken: token);
+          return;
+        }
+      }
+      if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -174,8 +197,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           const Expanded(child: Divider()),
         ]),
         const SizedBox(height: EdmnSpacing.md),
-        // Apple / Google sign-in (board) are not offered: the backend has no social login. Recorded in VISUAL_AUDIT.md
-        // instead of showing buttons that cannot work.
+        // PKG-ENGAGE-01: Google / Apple buttons render only for providers the server has configured (and Apple is
+        // always shown with Google on iOS). A hidden button leaves no script, no request, no dead control.
+        SocialSignInButtons(device: () async => deviceInfo(await ref.read(sessionStoreProvider).installationId(), ref.read(buildConfigProvider).appVersion)),
         EdmnSecondaryButton(key: const Key('guest'), label: t.continueAsGuest, onPressed: () => context.go('/')),
         const SizedBox(height: EdmnSpacing.md),
         Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -199,6 +223,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  bool _marketingConsent = false; // marketing consent is OFF by default (PKG-PRIVACY-01)
   bool _busy = false;
   Object? _error;
 
@@ -223,6 +248,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             phone: _phone.text.trim(),
             email: _email.text.trim(),
             password: _password.text,
+            marketingConsent: _marketingConsent,
             device: deviceInfo(await store.installationId(), ref.read(buildConfigProvider).appVersion),
           );
       ref.read(signedInProvider.notifier).set(true);
@@ -270,6 +296,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
             const SizedBox(height: EdmnSpacing.sm),
             EdmnTextField(key: const Key('reg-password'), controller: _password, hint: t.newPasswordHint, icon: Icons.lock_outline_rounded, obscure: true, validator: (v) => (v ?? '').length < 8 ? t.passwordTooShort : null),
+            CheckboxListTile(
+              key: const Key('reg-marketing-consent'),
+              contentPadding: EdgeInsets.zero,
+              value: _marketingConsent,
+              onChanged: (v) => setState(() => _marketingConsent = v ?? false),
+              title: Text(t.marketingConsentLabel, style: EdmnType.secondary.copyWith(color: EdmnColors.textSecondary)),
+            ),
           ]),
         ),
         const SizedBox(height: EdmnSpacing.sm),

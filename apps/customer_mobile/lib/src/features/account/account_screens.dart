@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
 import '../cart/cart_providers.dart';
+import '../location/map_picker_screen.dart';
+import '../location/quick_location.dart';
 import '../orders/order_providers.dart';
 
 /// Board "حسابي": profile header and the grouped menu. Signed-out users see the sign-in prompt.
@@ -33,8 +35,10 @@ class AccountScreen extends ConsumerWidget {
               EdmnEmptyState(icon: Icons.person_outline_rounded, title: t.signInPromptTitle, message: t.signInPromptBody, actionLabel: t.signIn, onAction: () => context.push('/sign-in?next=/account')),
               EdmnMenuGroup(children: [
                 languageRow(),
-                EdmnMenuItem(icon: Icons.info_outline_rounded, title: t.aboutEdmn, onTap: () => context.push('/legal/about')),
+                EdmnMenuItem(key: const Key('menu-recently-viewed-guest'), icon: Icons.history_rounded, title: t.recentlyViewedTitle, onTap: () => context.push('/account/recently-viewed')),
+                EdmnMenuItem(icon: Icons.info_outline_rounded, title: t.aboutEdmn, onTap: () => context.push('/pages/about')),
                 EdmnMenuItem(icon: Icons.gavel_rounded, title: t.legal, onTap: () => context.push('/legal/terms')),
+                EdmnMenuItem(key: const Key('menu-privacy-signed-out'), icon: Icons.privacy_tip_outlined, title: t.privacyPolicy, onTap: () => context.push('/legal/privacy')),
               ]),
             ])
           : AsyncView(
@@ -56,6 +60,8 @@ class AccountScreen extends ConsumerWidget {
                 const SizedBox(height: EdmnSpacing.md),
                 EdmnMenuGroup(children: [
                   EdmnMenuItem(key: const Key('menu-profile'), icon: Icons.person_outline_rounded, title: t.personalInfo, onTap: () => context.push('/account/profile')),
+                  EdmnMenuItem(key: const Key('menu-recently-viewed'), icon: Icons.history_rounded, title: t.recentlyViewedTitle, onTap: () => context.push('/account/recently-viewed')),
+                EdmnMenuItem(key: const Key('menu-my-questions'), icon: Icons.help_outline_rounded, title: t.qaMyQuestions, onTap: () => context.push('/account/questions')),
                   EdmnMenuItem(key: const Key('menu-addresses'), icon: Icons.location_on_outlined, title: t.addressesTitle, onTap: () => context.push('/account/addresses')),
                   EdmnMenuItem(key: const Key('menu-payment-methods'), icon: Icons.credit_card_outlined, title: t.paymentMethods, onTap: () => context.push('/account/payment-methods')),
                   EdmnMenuItem(key: const Key('menu-wishlist'), icon: Icons.favorite_border_rounded, title: t.wishlistTitle, onTap: () => context.push('/account/wishlist')),
@@ -65,7 +71,7 @@ class AccountScreen extends ConsumerWidget {
                   EdmnMenuItem(key: const Key('menu-messages'), icon: Icons.chat_bubble_outline_rounded, title: t.messages, onTap: () => context.push('/messages')),
                   EdmnMenuItem(key: const Key('menu-notifications'), icon: Icons.notifications_none_rounded, title: t.notifications, onTap: () => context.push('/notifications')),
                   EdmnMenuItem(key: const Key('menu-support'), icon: Icons.help_outline_rounded, title: t.helpSupport, onTap: () => context.push('/support')),
-                  EdmnMenuItem(icon: Icons.info_outline_rounded, title: t.aboutEdmn, onTap: () => context.push('/legal/about')),
+                  EdmnMenuItem(icon: Icons.info_outline_rounded, title: t.aboutEdmn, onTap: () => context.push('/pages/about')),
                 ]),
                 const SizedBox(height: EdmnSpacing.md),
                 EdmnMenuGroup(children: [
@@ -77,7 +83,11 @@ class AccountScreen extends ConsumerWidget {
                   languageRow(),
                   EdmnMenuItem(key: const Key('menu-identity'), icon: Icons.badge_outlined, title: t.identityTitle, onTap: () => context.push('/account/identity')),
                   EdmnMenuItem(key: const Key('menu-security'), icon: Icons.lock_outline_rounded, title: t.security, onTap: () => context.push('/account/security')),
+                  EdmnMenuItem(key: const Key('menu-blocked'), icon: Icons.block_rounded, title: t.blockedListTitle, onTap: () => context.push('/account/blocked')),
                   EdmnMenuItem(icon: Icons.gavel_rounded, title: t.legal, onTap: () => context.push('/legal/terms')),
+                  EdmnMenuItem(key: const Key('menu-privacy'), icon: Icons.privacy_tip_outlined, title: t.privacyPolicy, onTap: () => context.push('/legal/privacy')),
+                  EdmnMenuItem(key: const Key('menu-support'), icon: Icons.support_agent_rounded, title: t.supportContact, onTap: () => context.push('/support')),
+                  EdmnMenuItem(key: const Key('menu-account-deletion'), icon: Icons.delete_forever_outlined, title: t.accountDeletion, destructive: true, onTap: () => context.push('/account/deletion')),
                   EdmnMenuItem(
                     key: const Key('menu-sign-out'),
                     icon: Icons.logout_rounded,
@@ -165,6 +175,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             if (p.phone != null) verifyRow(Icons.phone_outlined, p.phone!, p.phoneVerified, 'PHONE'),
             if (p.email != null) verifyRow(Icons.mail_outline_rounded, p.email!, p.emailVerified, 'EMAIL'),
+            // Marketing consent: OFF by default, withdrawable anytime; every change is logged server-side (PKG-PRIVACY-01).
+            EdmnCard(
+              margin: const EdgeInsetsDirectional.only(top: EdmnSpacing.sm),
+              padding: const EdgeInsetsDirectional.all(EdmnSpacing.sm),
+              child: SwitchListTile(
+                key: const Key('marketing-consent-toggle'),
+                contentPadding: EdgeInsets.zero,
+                value: p.marketingOptIn,
+                title: Text(t.marketingConsentTitle, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary)),
+                subtitle: Text(t.marketingConsentSubtitle, style: EdmnType.secondary.copyWith(color: EdmnColors.textSecondary)),
+                onChanged: (v) async {
+                  final ok = await runAction(context, () => ref.read(mobileApiProvider).updateMe(fullName: p.fullName, marketingOptIn: v), success: t.saved);
+                  if (ok) ref.invalidate(profileProvider);
+                },
+              ),
+            ),
           ]);
         },
       ),
@@ -284,8 +310,13 @@ class AddressesScreen extends ConsumerWidget {
 
 /// Create / edit an address. Governorates come from the database. Returns the new id when created.
 class AddressFormScreen extends ConsumerStatefulWidget {
-  const AddressFormScreen({super.key, this.address});
+  const AddressFormScreen({super.key, this.address, this.prefill, this.quick});
   final Address? address;
+  /// PKG-LOCATION-01: seed from the map picker (checkout «📍 حدد موقعي على الخريطة» flow).
+  final MapPickResult? prefill;
+  /// PKG-LOCATION-02: seed governorate/area (+ the pin only when the visitor set one) from the device-saved
+  /// quick location. The visitor confirms by saving the form himself — the default address is never touched.
+  final QuickLocation? quick;
   @override
   ConsumerState<AddressFormScreen> createState() => _AddressFormScreenState();
 }
@@ -298,6 +329,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
   int? _gov;
   bool _default = false;
   bool _busy = false;
+  CreateAddressRequestLocation? _pin;
   final _intent = IntentKey();
 
   @override
@@ -318,6 +350,49 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
       _gov = a.governorateId;
       _default = a.isDefault;
     }
+    final ql = widget.quick;
+    if (ql != null) {
+      _gov = ql.governorateId;
+      if (ql.area.isNotEmpty) _c['city']!.text = ql.area;
+      if (ql.lat != null && ql.lng != null) _pin = CreateAddressRequestLocation(lat: ql.lat!, lng: ql.lng!, accuracy: 0);
+    }
+    final p = widget.prefill;
+    if (p != null) {
+      _pin = CreateAddressRequestLocation(lat: p.lat, lng: p.lng, accuracy: p.accuracy);
+      final a = p.address;
+      if (a != null) {
+        _gov = a.governorateId;
+        if (a.city != null) _c['city']!.text = a.city!;
+        if (a.district != null) _c['district']!.text = a.district!;
+        if (a.street != null) _c['street']!.text = a.street!;
+        if (a.landmark != null) _c['landmark']!.text = a.landmark!;
+      }
+    }
+  }
+
+  /// PKG-LOCATION-01: «📍 حدد موقعي على الخريطة» — fills the governorate, city,
+  /// district, street and landmark from the pin and keeps the encrypted
+  /// coordinates for the save; building/floor/apartment always stay manual.
+  Future<void> _pickOnMap() async {
+    final api = ref.read(mobileApiProvider);
+    final r = await Navigator.of(context).push<MapPickResult>(MaterialPageRoute(
+      builder: (_) => MapPickerScreen(
+        reverseFn: api.geoReverse,
+        searchFn: (q) async => [for (final i in await api.geoSearch(q)) (label: i.label, lat: i.lat, lng: i.lng)],
+      ),
+    ));
+    if (r == null || !mounted) return;
+    setState(() {
+      _pin = CreateAddressRequestLocation(lat: r.lat, lng: r.lng, accuracy: r.accuracy);
+      final a = r.address;
+      if (a != null) {
+        if (a.governorateId != null) _gov = a.governorateId;
+        if (a.city != null) _c['city']!.text = a.city!;
+        if (a.district != null) _c['district']!.text = a.district!;
+        if (a.street != null) _c['street']!.text = a.street!;
+        if (a.landmark != null) _c['landmark']!.text = a.landmark!;
+      }
+    });
   }
 
   @override
@@ -373,10 +448,11 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
             city: _c['city']!.text.trim(),
             district: _opt('district'),
             street: _c['street']!.text.trim(),
-            building: _opt('building'),
+            building: _c['building']!.text.trim(),
             floor: _opt('floor'),
             apartment: _opt('apartment'),
             landmark: _opt('landmark'),
+            location: _pin,
             isDefault: _default,
           );
           String? id;
@@ -396,6 +472,15 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen), children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: EdmnSpacing.sm),
+            child: EdmnSecondaryButton(key: const Key('pick-on-map'), label: t.pickOnMap, icon: Icons.map_outlined, onPressed: _pickOnMap),
+          ),
+          if (_pin != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(bottom: EdmnSpacing.sm),
+              child: Text(t.locationAutoFillNote, key: const Key('map-fill-note'), style: EdmnType.secondary),
+            ),
           field('label', t.addressLabelHint, icon: Icons.bookmark_border_rounded),
           field('recipient', t.recipientHint, icon: Icons.person_outline_rounded, v: req),
           field('phone', t.phoneOnlyHint, icon: Icons.phone_outlined, type: TextInputType.phone, dir: TextDirection.ltr, v: (v) => RegExp(r'^01[0125]\d{8}$').hasMatch((v ?? '').trim()) ? null : t.invalidPhone),
@@ -418,6 +503,8 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
           field('city', t.cityHint, icon: Icons.location_city_outlined, v: req),
           field('district', t.districtHint),
           field('street', t.streetHint, icon: Icons.signpost_outlined, v: (v) => (v ?? '').trim().length < 3 ? t.fieldRequired : null),
+          // Owner decision 2026-12-01 (overrides ADDRESS-01): building is optional everywhere,
+          // like floor and apartment; the hint carries «(لو موجود)».
           Row(children: [
             Expanded(child: field('building', t.buildingHint)),
             const SizedBox(width: EdmnSpacing.xs),
@@ -426,11 +513,15 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
             Expanded(child: field('apartment', t.apartmentHint)),
           ]),
           field('landmark', t.landmarkHint),
-          SwitchListTile(
+          // Wrapped in a Material so the ListTile ink has somewhere to paint (debug assertion).
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: _default,
             title: Text(t.defaultAddress, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary)),
             onChanged: (v) => setState(() => _default = v),
+          ),
           ),
         ]),
       ),

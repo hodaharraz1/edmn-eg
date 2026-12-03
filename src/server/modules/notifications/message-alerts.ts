@@ -27,12 +27,41 @@ export interface MessagePrefs {
   messagesPush: boolean;
   messagesEmail: boolean;
   pushPreview: boolean;
+  /* PKG-APP-ESSENTIALS-01: per-category device-push toggles (default true = today's behaviour).
+     Security/account alerts are not governed by these and always push. */
+  ordersPush: boolean;
+  dealsPush: boolean;
+  walletPush: boolean;
+  /** Staff-only: maker/checker finance decisions and ops alerts. */
+  staffPush: boolean;
 }
-export const DEFAULT_PREFS: MessagePrefs = { messagesInApp: true, messagesSound: true, messagesPush: true, messagesEmail: true, pushPreview: false };
+export const DEFAULT_PREFS: MessagePrefs = {
+  messagesInApp: true,
+  messagesSound: true,
+  messagesPush: true,
+  messagesEmail: true,
+  pushPreview: false,
+  ordersPush: true,
+  dealsPush: true,
+  walletPush: true,
+  staffPush: true,
+};
 
 export async function prefsFor(conn: DbOrTx, userId: string): Promise<MessagePrefs> {
   const [p] = await conn.select().from(notificationPreferences).where(eq(notificationPreferences.userId, userId));
-  return p ? { messagesInApp: p.messagesInApp, messagesSound: p.messagesSound, messagesPush: p.messagesPush, messagesEmail: p.messagesEmail, pushPreview: p.pushPreview } : { ...DEFAULT_PREFS };
+  return p
+    ? {
+        messagesInApp: p.messagesInApp,
+        messagesSound: p.messagesSound,
+        messagesPush: p.messagesPush,
+        messagesEmail: p.messagesEmail,
+        pushPreview: p.pushPreview,
+        ordersPush: p.ordersPush,
+        dealsPush: p.dealsPush,
+        walletPush: p.walletPush,
+        staffPush: p.staffPush,
+      }
+    : { ...DEFAULT_PREFS };
 }
 
 export async function savePrefs(userId: string, input: Partial<MessagePrefs>) {

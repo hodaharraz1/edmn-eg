@@ -16,13 +16,13 @@ export async function saveNotificationPrefsAction(_p: ActionState | null, fd: Fo
   const user = await requireUser('/account/notifications/settings');
   const on = (k: string) => fd.get(k) === 'on' || fd.get(k) === 'true';
   return runAction(async () => {
-    const prefs = await savePrefs(user.id, {
-      messagesInApp: on('messagesInApp'),
-      messagesSound: on('messagesSound'),
-      messagesPush: on('messagesPush'),
-      messagesEmail: on('messagesEmail'),
-      pushPreview: on('pushPreview'),
-    });
+    /* Section-scoped: each form owns its switches, so saving one section never clobbers the other. */
+    const prefs = await savePrefs(
+      user.id,
+      fd.get('_section') === 'app'
+        ? { ordersPush: on('ordersPush'), dealsPush: on('dealsPush'), walletPush: on('walletPush'), staffPush: on('staffPush') }
+        : { messagesInApp: on('messagesInApp'), messagesSound: on('messagesSound'), messagesPush: on('messagesPush'), messagesEmail: on('messagesEmail'), pushPreview: on('pushPreview') },
+    );
     revalidatePath('/account/notifications/settings');
     revalidatePath('/seller/notifications/settings');
     return { message: 'تم حفظ إعدادات الإشعارات', data: { ...prefs } };

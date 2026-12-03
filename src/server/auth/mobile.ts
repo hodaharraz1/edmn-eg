@@ -8,7 +8,7 @@ import { DomainError, forbidden, validation } from '@/server/core/errors';
 import { keyFor } from '@/server/core/keys';
 import { db, type DbOrTx } from '@/server/db/client';
 import { mobileDevices, mobileRefreshTokens, sessions, users } from '@/server/db/schema';
-import { beginTotpEnrollment, isStaffScope, login, register, resolveSessionById, verifyTotpForUser, type RequestMeta, type Scope } from './service';
+import { beginTotpEnrollment, createSession, isStaffScope, login, register, resolveSessionById, verifyTotpForUser, type RequestMeta, type Scope } from './service';
 import { otpauthUri } from './totp';
 
 /**
@@ -152,12 +152,12 @@ export interface MobileSessionResult {
 }
 
 export async function mobileLogin(
-  input: { identifier: string; password: string; app: MobileApp; device: DeviceInput },
+  input: { identifier: string; password: string; app: MobileApp; device: DeviceInput; captchaToken?: string },
   meta: RequestMeta,
 ): Promise<MobileSessionResult> {
   const device = deviceSchema.parse(input.device);
   const scope = scopeForApp(input.app);
-  const res = await login(input.identifier, input.password, scope, { ...meta, channel: scope }, { ipLimit: 300 });
+  const res = await login(input.identifier, input.password, scope, { ...meta, channel: scope }, { ipLimit: 300, captchaToken: input.captchaToken });
   const bound = await bindDevice(res.token, res.user.id, input.app, device, { ...meta, channel: scope });
   return {
     user: { id: res.user.id, fullName: res.user.fullName, isStaff: res.user.isStaff },
@@ -172,6 +172,18 @@ export async function mobileRegister(input: Parameters<typeof register>[0], devi
   const res = await register(input, { ...meta, channel: 'MOBILE' }, 'MOBILE');
   const bound = await bindDevice(res.token, res.user.id, 'CUSTOMER', d, { ...meta, channel: 'MOBILE' });
   return { user: { id: res.user.id, fullName: res.user.fullName, isStaff: res.user.isStaff }, tokens: bound.tokens, deviceId: bound.deviceId, mfa: { required: false, enrolled: false } };
+}
+
+/**
+ * PKG-ENGAGE-01: a customer-app session for a user that was ALREADY authenticated by a verified Apple/Google token
+ * (or by password in the link flow). Same session row + device binding as login()/register().
+ */
+export async function mobileSessionForUser(userId: string, device: DeviceInput, meta: RequestMeta, conn: DbOrTx = db): Promise<MobileSessionResult> {
+  const d = deviceSchema.parse(device);
+  const token = await createSession(conn, userId, 'MOBILE', { ...meta, channel: 'MOBILE' });
+  const [u] = await conn.select({ id: users.id, fullName: users.fullName, isStaff: users.isStaff }).from(users).where(eq(users.id, userId));
+  const bound = await bindDevice(token, userId, 'CUSTOMER', d, { ...meta, channel: 'MOBILE' });
+  return { user: { id: u.id, fullName: u.fullName, isStaff: u.isStaff }, tokens: bound.tokens, deviceId: bound.deviceId, mfa: { required: false, enrolled: false } };
 }
 
 const unauthenticatedErr = () => new DomainError('UNAUTHENTICATED', 'انتهت الجلسة. سجّل الدخول مرة أخرى');
@@ -364,13 +376,14 @@ export async function myProfile(actor: Actor) {
     phoneVerified: !!u.phoneVerifiedAt,
     isStaff: u.isStaff,
     totpEnrolled: !!u.totpEnabledAt,
+    marketingOptIn: u.marketingOptIn,
     // Staff only: the effective permission codes, so the Admin App can hide what the server would refuse anyway.
     permissions: actor.type === 'ADMIN' ? [...actor.permissions].sort() : [],
   };
 }
 
 /** Update the signed-in account's display name (audited; the web action wrote it without an audit row). */
-export async function updateMyProfile(actor: Actor, input: { fullName: string }) {
+export async function updateMyProfile(actor: Actor, input: { fullName: string; marketingOptIn?: boolean }) {
   const userId = requireUser(actor);
   const fullName = (input.fullName ?? '').trim();
   if (fullName.length < 3) throw validation('الاسم قصير أوي');
@@ -378,6 +391,10 @@ export async function updateMyProfile(actor: Actor, input: { fullName: string })
     await tx.update(users).set({ fullName: fullName.slice(0, 120) }).where(eq(users.id, userId));
     await audit(tx, actor, { action: 'account.profile_updated', entityType: 'user', entityId: userId });
   });
+  if (typeof input.marketingOptIn === 'boolean') {
+    const { setMarketingConsent } = await import('@/server/modules/customers/marketing');
+    await setMarketingConsent(actor, input.marketingOptIn, 'MOBILE');
+  }
   return myProfile(actor);
 }
 

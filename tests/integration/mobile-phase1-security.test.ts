@@ -33,7 +33,7 @@ import {
 import { pendingClosures } from '@/server/modules/customers/closure';
 import { recentApprovals } from '@/server/modules/finance/approvals';
 import { withdrawalQueue } from '@/server/modules/finance/withdrawals';
-import { confirmPayment, submitProof } from '@/server/modules/payments/service';
+import { confirmPayment, startReview, submitProof } from '@/server/modules/payments/service';
 import { addRiskFlag, resolveRiskFlag } from '@/server/modules/risk/service';
 import { adminSettingsView } from '@/server/modules/settings';
 import { ticketQueue } from '@/server/modules/support/service';
@@ -66,14 +66,14 @@ beforeAll(async () => {
   await ensurePaymentSetup();
 });
 
-const LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', lat: 29.98765, lng: 31.13456, accuracy: 20 };
+const LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12', lat: 29.98765, lng: 31.13456, accuracy: 20 };
 async function shippedDeal() {
   const buyerUser = await makeUser();
   const buyer = customerActor(buyerUser.id);
   const deal = await createDeal(buyer, { title: 'هاتف للتسليم باليد', description: 'هاتف بحالة جيدة جداً مع العلبة', condition: 'NEW', quantity: 1 });
   await saveDealStep(buyer, deal.id, 2, { unitPrice: '3000' });
   await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
+  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
   const { token } = await inviteSeller(buyer, deal.id, true);
   const sellerUser = await makeUser();
   const seller = customerActor(sellerUser.id);
@@ -87,6 +87,7 @@ async function shippedDeal() {
   await respondToOffer(buyer, deal.id, version, 'ACCEPT');
   const p = await startDealPayment(buyer, deal.id, 'INSTAPAY');
   const { submission } = await submitProof(buyer, p.id, { claimedAmount: String(p.amountDue / 100), clientKey: randomUUID() }, { data: await png(), name: 'p.png' });
+  await startReview(await makeAdmin(['PAYMENT_REVIEWER']), p.id);
   await confirmPayment(admin, p.id, submission.id);
   await markDealDelivered(seller, deal.id, 'تم الشحن', [{ data: pdf(), name: 'waybill.pdf' }]);
   const view = await deliveryOtpForBuyer(buyer, deal.id);

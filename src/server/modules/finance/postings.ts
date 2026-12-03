@@ -11,7 +11,12 @@ type SellerOrder = typeof sellerOrders.$inferSelect;
  * sourceType='seller_order', sourceId=<seller order id>, so its position can always be derived.
  *
  * 1. Payment confirmed (per seller order):     DR PLATFORM_CASH gross
+ *                                              DR MARKETING_DISCOUNTS platform-funded coupon discount (PKG-PROMO-01)
  *                                              CR SELLER_PENDING[s] net, CR COMMISSION_DEFERRED commission
+ *    (A PLATFORM-funded coupon makes the seller whole on the original price: sellerNet includes the
+ *    platformDiscountTotal, and the buyer paid gross = original − discount, so the discount debits
+ *    the platform's marketing-expense account to keep the entry balanced. SELLER-funded discounts
+ *    need no extra line: gross/net/commission are already computed on the discounted base.)
  * 2. Admin seller release (after receipt basis): DR SELLER_PENDING → CR SELLER_AVAILABLE (remaining pending)
  *                                              DR COMMISSION_DEFERRED → CR COMMISSION_REVENUE (remaining deferred)
  *    Buyer receipt confirmation / timeout entitlement post NOTHING.
@@ -21,17 +26,20 @@ type SellerOrder = typeof sellerOrders.$inferSelect;
  * 4. Refund paid out (separate approval):      DR CUSTOMER_REFUNDS_PAYABLE / CR PLATFORM_CASH
  * Every entry executes an operation-specific Admin approval (financial_approvals).
  */
-export async function postSellerOrderPayment(tx: DbOrTx, actor: Actor, paymentId: string, so: SellerOrder, approvalId: string) {
+export async function postSellerOrderPayment(tx: DbOrTx, actor: Actor, paymentId: string, so: SellerOrder, approvalId: string | null, opts?: { debitAccount?: 'PLATFORM_CASH' | 'CUSTOMER_WALLETS'; entryType?: string }) {
   return postEntry(tx, actor, {
-    entryType: 'ORDER_PAYMENT',
+    entryType: opts?.entryType ?? 'ORDER_PAYMENT',
     sourceType: 'seller_order',
     sourceId: so.id,
     idempotencyKey: `payment:${paymentId}:so:${so.id}`,
     description: `تأكيد دفع الطلب الفرعي ${so.suffix}`,
     approvalId,
     lines: [
-      { account: { code: 'PLATFORM_CASH' }, debit: so.grossTotal, memo: 'customer payment (products + shipping + buyer fee)' },
-      { account: { code: 'SELLER_PENDING', sellerId: so.sellerId }, credit: so.sellerNet, memo: 'seller payable (pending): products + shipping − seller fee' },
+      { account: { code: opts?.debitAccount ?? 'PLATFORM_CASH' }, debit: so.grossTotal, memo: opts?.debitAccount === 'CUSTOMER_WALLETS' ? 'customer wallet spend (products + shipping + buyer fee)' : 'customer payment (products + shipping + buyer fee)' },
+      ...(so.platformDiscountTotal > 0
+        ? [{ account: { code: 'MARKETING_DISCOUNTS' as const }, debit: so.platformDiscountTotal, memo: 'platform-funded coupon discount (marketing expense)' }]
+        : []),
+      { account: { code: 'SELLER_PENDING', sellerId: so.sellerId }, credit: so.sellerNet, memo: 'seller payable (pending): products + shipping − seller fee + platform-funded discount' },
       // The fee is shown as its two components (deferred until the Admin release recognizes it).
       ...(so.buyerFeeTotal + so.sellerFeeTotal === so.commissionTotal && so.commissionTotal > 0
         ? [

@@ -123,6 +123,7 @@ test('external used deal: buyer picks a covered category → seller documents co
   await buyer.locator('select[name=loc_governorateId]').selectOption({ index: 1 });
   await buyer.locator('input[name=loc_city]').fill('مدينة نصر');
   await buyer.locator('input[name=loc_street]').fill('شارع مكرم عبيد');
+  await buyer.locator('input[name=loc_building]').fill('12');
   await buyer.waitForLoadState('networkidle');
   await buyer.getByRole('button', { name: 'حفظ والتالي' }).click();
   await buyer.waitForURL(/step=6/);
@@ -182,6 +183,7 @@ test('external used deal: buyer picks a covered category → seller documents co
   await offer.locator('select[name=loc_governorateId]').selectOption({ index: 2 });
   await offer.locator('input[name=loc_city]').fill('الهرم');
   await offer.locator('input[name=loc_street]').fill('شارع فيصل الرئيسي');
+  await offer.locator('input[name=loc_building]').fill('12');
   await offer.locator('input[name=processingDays]').fill('1');
   await offer.locator('input[name=rp_type][value=NONE]').check();
   await offer.locator('input[name=instapayAddress]').fill('omar.used@instapay');

@@ -101,13 +101,13 @@ abstract class EdmnLocalizations {
   /// No description provided for @appNameCustomer.
   ///
   /// In ar, this message translates to:
-  /// **'اضمن'**
+  /// **'أضمن'**
   String get appNameCustomer;
 
   /// No description provided for @appNameAdmin.
   ///
   /// In ar, this message translates to:
-  /// **'اضمن — الإدارة'**
+  /// **'أضمن — الإدارة'**
   String get appNameAdmin;
 
   /// No description provided for @retry.
@@ -746,6 +746,18 @@ abstract class EdmnLocalizations {
   /// **'اتضاف للسلة'**
   String get addedToCart;
 
+  /// No description provided for @viewCart.
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف السلة'**
+  String get viewCart;
+
+  /// No description provided for @buyNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'اشتري دلوقتي'**
+  String get buyNow;
+
   /// No description provided for @protectedDealBannerTitle.
   ///
   /// In ar, this message translates to:
@@ -1040,6 +1052,84 @@ abstract class EdmnLocalizations {
   /// **'الخصم'**
   String get discount;
 
+  /// No description provided for @couponCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'كود الخصم'**
+  String get couponCode;
+
+  /// No description provided for @couponHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'لو معاك كود خصم اكتبه هنا'**
+  String get couponHint;
+
+  /// No description provided for @applyCoupon.
+  ///
+  /// In ar, this message translates to:
+  /// **'تطبيق'**
+  String get applyCoupon;
+
+  /// No description provided for @removeCoupon.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة'**
+  String get removeCoupon;
+
+  /// No description provided for @couponApplied.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكوبون {code} شغال'**
+  String couponApplied(String code);
+
+  /// No description provided for @flashDeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض فلاش'**
+  String get flashDeal;
+
+  /// No description provided for @flashEndsIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيخلص خلال {time}'**
+  String flashEndsIn(String time);
+
+  /// No description provided for @daysShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوم'**
+  String get daysShort;
+
+  /// No description provided for @hoursShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'ساعة'**
+  String get hoursShort;
+
+  /// No description provided for @minutesShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'دقيقة'**
+  String get minutesShort;
+
+  /// No description provided for @flashSoldOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتباع {sold} من {total}'**
+  String flashSoldOf(String sold, String total);
+
+  /// No description provided for @todaysDeals.
+  ///
+  /// In ar, this message translates to:
+  /// **'عروض اليوم'**
+  String get todaysDeals;
+
+  /// No description provided for @availableCoupons.
+  ///
+  /// In ar, this message translates to:
+  /// **'كوبونات ليك'**
+  String get availableCoupons;
+
   /// No description provided for @total.
   ///
   /// In ar, this message translates to:
@@ -1106,6 +1196,18 @@ abstract class EdmnLocalizations {
   /// **'تحذف المنتج من السلة؟'**
   String get removeFromCartConfirm;
 
+  /// No description provided for @clearCart.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفريغ السلة'**
+  String get clearCart;
+
+  /// No description provided for @clearCartConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'هتمسح كل المنتجات والكوبون من السلة. مش هتقدر ترجع في ده.'**
+  String get clearCartConfirm;
+
   /// No description provided for @signInToCheckout.
   ///
   /// In ar, this message translates to:
@@ -1123,6 +1225,18 @@ abstract class EdmnLocalizations {
   /// In ar, this message translates to:
   /// **'العنوان'**
   String get stepAddress;
+
+  /// No description provided for @shippingFromStores.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشحن من كل متجر'**
+  String get shippingFromStores;
+
+  /// No description provided for @freeShipping.
+  ///
+  /// In ar, this message translates to:
+  /// **'شحن مجاني'**
+  String get freeShipping;
 
   /// No description provided for @stepDelivery.
   ///
@@ -1265,19 +1379,19 @@ abstract class EdmnLocalizations {
   /// No description provided for @buildingHint.
   ///
   /// In ar, this message translates to:
-  /// **'رقم العمارة'**
+  /// **'رقم العمارة (لو موجود)'**
   String get buildingHint;
 
   /// No description provided for @floorHint.
   ///
   /// In ar, this message translates to:
-  /// **'الدور'**
+  /// **'الدور (لو موجود)'**
   String get floorHint;
 
   /// No description provided for @apartmentHint.
   ///
   /// In ar, this message translates to:
-  /// **'الشقة'**
+  /// **'الشقة (لو موجود)'**
   String get apartmentHint;
 
   /// No description provided for @landmarkHint.
@@ -3374,6 +3488,372 @@ abstract class EdmnLocalizations {
   /// **'كود التسليم'**
   String get deliveryCode;
 
+  /// No description provided for @screenshotWarning.
+  ///
+  /// In ar, this message translates to:
+  /// **'متشاركش الكود ده مع حد غير المندوب وقت الاستلام'**
+  String get screenshotWarning;
+
+  /// No description provided for @qaTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلة وأجوبة'**
+  String get qaTitle;
+
+  /// No description provided for @qaSeeAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف كل الأسئلة ({count})'**
+  String qaSeeAll(Object count);
+
+  /// No description provided for @qaEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه محدش سأل. اسأل أول سؤال.'**
+  String get qaEmpty;
+
+  /// No description provided for @qaAskHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأل البائع عن المنتج…'**
+  String get qaAskHint;
+
+  /// No description provided for @qaAsk.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأل'**
+  String get qaAsk;
+
+  /// No description provided for @qaLoginToAsk.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجّل دخولك علشان تسأل'**
+  String get qaLoginToAsk;
+
+  /// No description provided for @qaRuleNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'مينفعش تكتب أرقام أو روابط. التعامل لازم يفضل جوه أضمن علشان فلوسك تبقى محمية.'**
+  String get qaRuleNote;
+
+  /// No description provided for @qaQuestionPublished.
+  ///
+  /// In ar, this message translates to:
+  /// **'سؤالك اتنشر. أول ما البائع يرد هيوصلك إشعار.'**
+  String get qaQuestionPublished;
+
+  /// No description provided for @qaAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'ردّ'**
+  String get qaAnswer;
+
+  /// No description provided for @qaAnswerAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'ردّ تاني'**
+  String get qaAnswerAgain;
+
+  /// No description provided for @qaAnswerHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب ردك هنا…'**
+  String get qaAnswerHint;
+
+  /// No description provided for @qaAnswerPublished.
+  ///
+  /// In ar, this message translates to:
+  /// **'ردك اتنشر'**
+  String get qaAnswerPublished;
+
+  /// No description provided for @qaHelpful.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيد ({count})'**
+  String qaHelpful(Object count);
+
+  /// No description provided for @qaSellerBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'البائع'**
+  String get qaSellerBadge;
+
+  /// No description provided for @qaVerifiedBuyerBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشتري مؤكد'**
+  String get qaVerifiedBuyerBadge;
+
+  /// No description provided for @qaUsedSellerNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإجابة دي من البائع. اتأكد من صور القطعة الحقيقية ووصف العيوب.'**
+  String get qaUsedSellerNote;
+
+  /// No description provided for @qaSearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'دوّر في الأسئلة…'**
+  String get qaSearchHint;
+
+  /// No description provided for @qaNoSearchResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش أسئلة مطابقة للبحث.'**
+  String get qaNoSearchResults;
+
+  /// No description provided for @qaMyQuestions.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلتي'**
+  String get qaMyQuestions;
+
+  /// No description provided for @qaMyEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه مسألتش عن أي منتج.'**
+  String get qaMyEmpty;
+
+  /// No description provided for @qaStatusPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد المراجعة'**
+  String get qaStatusPending;
+
+  /// No description provided for @qaStatusRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'مترفوض'**
+  String get qaStatusRejected;
+
+  /// No description provided for @sellerQaTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلة العملاء'**
+  String get sellerQaTitle;
+
+  /// No description provided for @sellerQaPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} بانتظار ردك'**
+  String sellerQaPending(Object count);
+
+  /// No description provided for @sellerQaEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش أسئلة لسه. أول ما عميل يسأل هيظهر هنا.'**
+  String get sellerQaEmpty;
+
+  /// No description provided for @sellerQaAvgResponse.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسط أول رد: {duration}'**
+  String sellerQaAvgResponse(Object duration);
+
+  /// No description provided for @dashTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لوحة المتجر'**
+  String get dashTitle;
+
+  /// No description provided for @dashNetPayable.
+  ///
+  /// In ar, this message translates to:
+  /// **'صافي المستحق'**
+  String get dashNetPayable;
+
+  /// No description provided for @dashNetPayableHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مطابق لكشف حساب البائع'**
+  String get dashNetPayableHint;
+
+  /// No description provided for @dashGross.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجمالي المبيعات'**
+  String get dashGross;
+
+  /// No description provided for @dashOrders.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطلبات'**
+  String get dashOrders;
+
+  /// No description provided for @dashViews.
+  ///
+  /// In ar, this message translates to:
+  /// **'المشاهدات'**
+  String get dashViews;
+
+  /// No description provided for @dashConversion.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسبة التحويل'**
+  String get dashConversion;
+
+  /// No description provided for @dashAov.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسط الطلب'**
+  String get dashAov;
+
+  /// No description provided for @dashAwaitingShipping.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار الشحن'**
+  String get dashAwaitingShipping;
+
+  /// No description provided for @dashAvgQaResponse.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسط أول رد على الأسئلة'**
+  String get dashAvgQaResponse;
+
+  /// No description provided for @dashAttention.
+  ///
+  /// In ar, this message translates to:
+  /// **'محتاج انتباهك'**
+  String get dashAttention;
+
+  /// No description provided for @dashViewsNoSales.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشاهدات من غير مبيعات'**
+  String get dashViewsNoSales;
+
+  /// No description provided for @dashLowStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'مخزون قليل'**
+  String get dashLowStock;
+
+  /// No description provided for @dashStaleQuestions.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلة مستنية ردك من أكتر من يوم'**
+  String get dashStaleQuestions;
+
+  /// No description provided for @dashConditionNew.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد'**
+  String get dashConditionNew;
+
+  /// No description provided for @dashConditionUsed.
+  ///
+  /// In ar, this message translates to:
+  /// **'مستعمل'**
+  String get dashConditionUsed;
+
+  /// No description provided for @dashCsv.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنزيل الطلبات CSV'**
+  String get dashCsv;
+
+  /// No description provided for @dashNoCompare.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش مقارنة'**
+  String get dashNoCompare;
+
+  /// No description provided for @dashMinutes.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} د'**
+  String dashMinutes(Object count);
+
+  /// No description provided for @dashHours.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} س'**
+  String dashHours(Object count);
+
+  /// No description provided for @dashDays.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} يوم'**
+  String dashDays(Object count);
+
+  /// No description provided for @dashToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'النهاردة'**
+  String get dashToday;
+
+  /// No description provided for @dash7d.
+  ///
+  /// In ar, this message translates to:
+  /// **'٧ أيام'**
+  String get dash7d;
+
+  /// No description provided for @dash30d.
+  ///
+  /// In ar, this message translates to:
+  /// **'٣٠ يوم'**
+  String get dash30d;
+
+  /// No description provided for @dash90d.
+  ///
+  /// In ar, this message translates to:
+  /// **'٩٠ يوم'**
+  String get dash90d;
+
+  /// No description provided for @dashFirstResponse.
+  ///
+  /// In ar, this message translates to:
+  /// **'أول رد على الأسئلة'**
+  String get dashFirstResponse;
+
+  /// No description provided for @dashDaily.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبيعات اليومية'**
+  String get dashDaily;
+
+  /// No description provided for @dashTopProducts.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكتر منتجاتك مبيعًا'**
+  String get dashTopProducts;
+
+  /// No description provided for @dashCondition.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد مقابل مستعمل'**
+  String get dashCondition;
+
+  /// No description provided for @dashAttentionAwaiting.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} طلب بانتظار الشحن'**
+  String dashAttentionAwaiting(Object count);
+
+  /// No description provided for @dashAttentionNoSales.
+  ///
+  /// In ar, this message translates to:
+  /// **'{title}: مشاهدات من غير مبيعات'**
+  String dashAttentionNoSales(Object title);
+
+  /// No description provided for @dashAttentionLowStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'{title}: باقي {count} بس'**
+  String dashAttentionLowStock(Object count, Object title);
+
+  /// No description provided for @dashAttentionQuestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'سؤال مستني ردك: {title}'**
+  String dashAttentionQuestion(Object title);
+
+  /// No description provided for @dashExportCsv.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنزيل CSV'**
+  String get dashExportCsv;
+
   /// No description provided for @enterDeliveryCode.
   ///
   /// In ar, this message translates to:
@@ -5264,6 +5744,12 @@ abstract class EdmnLocalizations {
   /// **'قيّم المتجر {store}'**
   String rateStore(String store);
 
+  /// No description provided for @starRatingLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} من 5 نجوم'**
+  String starRatingLabel(int count);
+
   /// No description provided for @evidenceLabel.
   ///
   /// In ar, this message translates to:
@@ -5321,7 +5807,7 @@ abstract class EdmnLocalizations {
   /// No description provided for @devicePushNote.
   ///
   /// In ar, this message translates to:
-  /// **'إشعارات الموبايل الفورية (Push) لسه مش مفعّلة في التطبيق؛ الإعدادات دي بتتطبق على الإشعارات داخل التطبيق والإيميل، وعلى Push لما يتفعّل.'**
+  /// **'إشعارات الموبايل (Push) بتشتغل لما تسمح للتطبيق بيها من إعدادات جهازك.'**
   String get devicePushNote;
 
   /// No description provided for @haveResetLink.
@@ -5426,6 +5912,114 @@ abstract class EdmnLocalizations {
   /// **'مقفول افتراضيًا لحماية خصوصيتك'**
   String get prefPushPreviewHint;
 
+  /// No description provided for @appPushSection.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشعارات التطبيق'**
+  String get appPushSection;
+
+  /// No description provided for @prefOrdersPush.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلباتي'**
+  String get prefOrdersPush;
+
+  /// No description provided for @prefOrdersPushHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الدفع، الشحن، الاستلام، الاسترجاع'**
+  String get prefOrdersPushHint;
+
+  /// No description provided for @prefDealsPush.
+  ///
+  /// In ar, this message translates to:
+  /// **'صفقاتي'**
+  String get prefDealsPush;
+
+  /// No description provided for @prefDealsPushHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'دعوات الصفقات والنزاعات'**
+  String get prefDealsPushHint;
+
+  /// No description provided for @prefWalletPush.
+  ///
+  /// In ar, this message translates to:
+  /// **'محفظتي'**
+  String get prefWalletPush;
+
+  /// No description provided for @prefWalletPushHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشحن، السحب، تحرير الأموال'**
+  String get prefWalletPushHint;
+
+  /// No description provided for @prefStaffPush.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات الموافقة والبلاغات'**
+  String get prefStaffPush;
+
+  /// No description provided for @prefStaffPushHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'للموظفين فقط'**
+  String get prefStaffPushHint;
+
+  /// No description provided for @pushBannerView.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض'**
+  String get pushBannerView;
+
+  /// No description provided for @pushExplainerTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خلي أضمن يبلّغك'**
+  String get pushExplainerTitle;
+
+  /// No description provided for @pushExplainerBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'علشان نبلغك بحالة طلبك وفلوسك لحظة بلحظة، فعّل إشعارات الموبايل.'**
+  String get pushExplainerBody;
+
+  /// No description provided for @pushExplainerEnable.
+  ///
+  /// In ar, this message translates to:
+  /// **'فعّل الإشعارات'**
+  String get pushExplainerEnable;
+
+  /// No description provided for @pushExplainerLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش دلوقتي'**
+  String get pushExplainerLater;
+
+  /// No description provided for @pushEnableFromSettings.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفعيل إشعارات الموبايل على الجهاز ده'**
+  String get pushEnableFromSettings;
+
+  /// No description provided for @photoCaptureNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'📷 صوّر دلوقتي'**
+  String get photoCaptureNow;
+
+  /// No description provided for @photoPickFromGallery.
+  ///
+  /// In ar, this message translates to:
+  /// **'🖼️ اختار من الصور'**
+  String get photoPickFromGallery;
+
+  /// No description provided for @photoPickFile.
+  ///
+  /// In ar, this message translates to:
+  /// **'📄 اختار ملف'**
+  String get photoPickFile;
+
   /// No description provided for @prefSound.
   ///
   /// In ar, this message translates to:
@@ -5465,7 +6059,7 @@ abstract class EdmnLocalizations {
   /// No description provided for @securityNotificationsNote.
   ///
   /// In ar, this message translates to:
-  /// **'إشعارات الأمان والطلبات والمدفوعات بتوصلك دايمًا ومش بتتقفل من هنا.'**
+  /// **'إشعارات الأمان بتوصلك دايمًا ومش بتتقفل من هنا.'**
   String get securityNotificationsNote;
 
   /// No description provided for @unreadCount.
@@ -5579,7 +6173,7 @@ abstract class EdmnLocalizations {
   /// No description provided for @adminKpiRevenue.
   ///
   /// In ar, this message translates to:
-  /// **'إيرادات اضمن'**
+  /// **'إيرادات أضمن'**
   String get adminKpiRevenue;
 
   /// No description provided for @adminKpiOrders.
@@ -5743,6 +6337,12 @@ abstract class EdmnLocalizations {
   /// In ar, this message translates to:
   /// **'النزاعات والشكاوى'**
   String get adminDisputes;
+
+  /// No description provided for @adminAccountClosures.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات إغلاق الحسابات'**
+  String get adminAccountClosures;
 
   /// No description provided for @adminAuditLog.
   ///
@@ -6476,6 +7076,24 @@ abstract class EdmnLocalizations {
   /// **'نسخ رقم الهاتف'**
   String get copyPhone;
 
+  /// No description provided for @copyTrackingNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ رقم التتبع'**
+  String get copyTrackingNumber;
+
+  /// No description provided for @downloadReceipt.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحميل الإيصال'**
+  String get downloadReceipt;
+
+  /// No description provided for @receiptFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تحميل الإيصال. حاول تاني'**
+  String get receiptFailed;
+
   /// No description provided for @soAwaitingPayment.
   ///
   /// In ar, this message translates to:
@@ -6595,6 +7213,2598 @@ abstract class EdmnLocalizations {
   /// In ar, this message translates to:
   /// **'تم إلغاء الطلب. لا تقم بشحنه.'**
   String get soHintCancelled;
+
+  /// No description provided for @adminReturns.
+  ///
+  /// In ar, this message translates to:
+  /// **'المرتجعات'**
+  String get adminReturns;
+
+  /// No description provided for @adminAlertsInbox.
+  ///
+  /// In ar, this message translates to:
+  /// **'التنبيهات التشغيلية'**
+  String get adminAlertsInbox;
+
+  /// No description provided for @adminCustomers.
+  ///
+  /// In ar, this message translates to:
+  /// **'العملاء'**
+  String get adminCustomers;
+
+  /// No description provided for @adminSupportInbox.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذاكر الدعم'**
+  String get adminSupportInbox;
+
+  /// No description provided for @adminTabReturnsPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار القرار'**
+  String get adminTabReturnsPending;
+
+  /// No description provided for @adminTabReturnsActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد التنفيذ'**
+  String get adminTabReturnsActive;
+
+  /// No description provided for @adminTabReturnsDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتهية أو محوّلة'**
+  String get adminTabReturnsDone;
+
+  /// No description provided for @adminSearchReturns.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث برقم المرتجع'**
+  String get adminSearchReturns;
+
+  /// No description provided for @adminCod.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدفع عند الاستلام (COD)'**
+  String get adminCod;
+
+  /// No description provided for @adminTabCodAwaiting.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار كشف الشحن'**
+  String get adminTabCodAwaiting;
+
+  /// No description provided for @adminTabCodShortfalls.
+  ///
+  /// In ar, this message translates to:
+  /// **'عجز مفتوح'**
+  String get adminTabCodShortfalls;
+
+  /// No description provided for @adminStatusCodCollected.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتسلّم، بانتظار التحصيل'**
+  String get adminStatusCodCollected;
+
+  /// No description provided for @adminSearchCustomers.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث بالاسم أو البريد أو الموبايل'**
+  String get adminSearchCustomers;
+
+  /// No description provided for @adminTabAllAlerts.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكل'**
+  String get adminTabAllAlerts;
+
+  /// No description provided for @adminStageDue.
+  ///
+  /// In ar, this message translates to:
+  /// **'مستحق'**
+  String get adminStageDue;
+
+  /// No description provided for @adminStageOverdue.
+  ///
+  /// In ar, this message translates to:
+  /// **'متأخر'**
+  String get adminStageOverdue;
+
+  /// No description provided for @adminStagePre.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبل الموعد'**
+  String get adminStagePre;
+
+  /// No description provided for @adminTabAllCustomers.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل العملاء'**
+  String get adminTabAllCustomers;
+
+  /// No description provided for @adminStatusReturnRequested.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب إرجاع جديد'**
+  String get adminStatusReturnRequested;
+
+  /// No description provided for @adminStatusReturnInTransit.
+  ///
+  /// In ar, this message translates to:
+  /// **'في الطريق للبائع'**
+  String get adminStatusReturnInTransit;
+
+  /// No description provided for @adminStatusReturnReceived.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلمه البائع'**
+  String get adminStatusReturnReceived;
+
+  /// No description provided for @adminStatusReturnInspection.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد الفحص'**
+  String get adminStatusReturnInspection;
+
+  /// No description provided for @adminStatusRefundPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسترداد بانتظار الاعتماد'**
+  String get adminStatusRefundPending;
+
+  /// No description provided for @adminStatusInProgress.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد المعالجة'**
+  String get adminStatusInProgress;
+
+  /// No description provided for @adminStatusWaitingCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار العميل'**
+  String get adminStatusWaitingCustomer;
+
+  /// No description provided for @adminStatusWaitingSeller.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار البائع'**
+  String get adminStatusWaitingSeller;
+
+  /// No description provided for @adminStatusEscalated.
+  ///
+  /// In ar, this message translates to:
+  /// **'محوّلة لمستوى أعلى'**
+  String get adminStatusEscalated;
+
+  /// No description provided for @adminStatusSuspended.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقوف'**
+  String get adminStatusSuspended;
+
+  /// No description provided for @adminRetNextRequested.
+  ///
+  /// In ar, this message translates to:
+  /// **'مراجعة الطلب وقبوله أو رفضه (البائع في تطبيقه أو الإدارة من لوحة الويب)'**
+  String get adminRetNextRequested;
+
+  /// No description provided for @adminRetNextApproved.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار شحن المنتج من العميل'**
+  String get adminRetNextApproved;
+
+  /// No description provided for @adminRetNextInTransit.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل استلام المرتجع'**
+  String get adminRetNextInTransit;
+
+  /// No description provided for @adminRetNextReceived.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدء الفحص'**
+  String get adminRetNextReceived;
+
+  /// No description provided for @adminRetNextInspection.
+  ///
+  /// In ar, this message translates to:
+  /// **'قرار الاسترداد (يصرفه فريق المالية بموافقة شخصين)'**
+  String get adminRetNextInspection;
+
+  /// No description provided for @adminRetNextRefundPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعتماد وصرف الاسترداد من فريق المالية (شخصان)'**
+  String get adminRetNextRefundPending;
+
+  /// No description provided for @adminRetNextClosed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا شيء — مغلق'**
+  String get adminRetNextClosed;
+
+  /// No description provided for @adminRetNextDisputed.
+  ///
+  /// In ar, this message translates to:
+  /// **'يُتابع من خلال النزاع'**
+  String get adminRetNextDisputed;
+
+  /// No description provided for @adminFieldNextStep.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخطوة التالية'**
+  String get adminFieldNextStep;
+
+  /// No description provided for @adminFieldRefund.
+  ///
+  /// In ar, this message translates to:
+  /// **'مبلغ الاسترداد'**
+  String get adminFieldRefund;
+
+  /// No description provided for @adminFieldEvidenceCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'صور الإثبات'**
+  String get adminFieldEvidenceCount;
+
+  /// No description provided for @adminFieldStatutory.
+  ///
+  /// In ar, this message translates to:
+  /// **'ضمن المدة القانونية'**
+  String get adminFieldStatutory;
+
+  /// No description provided for @adminFieldDecision.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب القرار'**
+  String get adminFieldDecision;
+
+  /// No description provided for @adminFieldInspection.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظة الفحص'**
+  String get adminFieldInspection;
+
+  /// No description provided for @adminFieldEmail.
+  ///
+  /// In ar, this message translates to:
+  /// **'البريد الإلكتروني'**
+  String get adminFieldEmail;
+
+  /// No description provided for @adminFieldPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموبايل'**
+  String get adminFieldPhone;
+
+  /// No description provided for @adminVerified.
+  ///
+  /// In ar, this message translates to:
+  /// **'موثّق'**
+  String get adminVerified;
+
+  /// No description provided for @adminNotVerified.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير موثّق'**
+  String get adminNotVerified;
+
+  /// No description provided for @adminFieldLastLogin.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر دخول'**
+  String get adminFieldLastLogin;
+
+  /// No description provided for @adminFieldJoined.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ التسجيل'**
+  String get adminFieldJoined;
+
+  /// No description provided for @adminSectionAddresses.
+  ///
+  /// In ar, this message translates to:
+  /// **'العناوين (المدينة والمحافظة فقط)'**
+  String get adminSectionAddresses;
+
+  /// No description provided for @adminSectionActivity.
+  ///
+  /// In ar, this message translates to:
+  /// **'النشاط'**
+  String get adminSectionActivity;
+
+  /// No description provided for @adminSectionRecentOrders.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحدث الطلبات'**
+  String get adminSectionRecentOrders;
+
+  /// No description provided for @adminCountOrders.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطلبات'**
+  String get adminCountOrders;
+
+  /// No description provided for @adminCountReturns.
+  ///
+  /// In ar, this message translates to:
+  /// **'المرتجعات'**
+  String get adminCountReturns;
+
+  /// No description provided for @adminCountDisputes.
+  ///
+  /// In ar, this message translates to:
+  /// **'النزاعات'**
+  String get adminCountDisputes;
+
+  /// No description provided for @adminCountTickets.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذاكر الدعم'**
+  String get adminCountTickets;
+
+  /// No description provided for @adminCountDeals.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصفقات المحمية'**
+  String get adminCountDeals;
+
+  /// No description provided for @adminCountReviews.
+  ///
+  /// In ar, this message translates to:
+  /// **'التقييمات'**
+  String get adminCountReviews;
+
+  /// No description provided for @adminCustomerManageOnWeb.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير حالة العميل يتم من لوحة الويب فقط.'**
+  String get adminCustomerManageOnWeb;
+
+  /// No description provided for @adminReturnsOnWeb.
+  ///
+  /// In ar, this message translates to:
+  /// **'قرارات المرتجعات والاسترداد لا تتم من هذا التطبيق: البائع يقرر من تطبيقه، والاسترداد يعتمده ويصرفه فريق المالية من لوحة الويب بموافقة شخصين.'**
+  String get adminReturnsOnWeb;
+
+  /// No description provided for @adminAlertsOnWeb.
+  ///
+  /// In ar, this message translates to:
+  /// **'قواعد التنبيهات تُضبط من لوحة الويب. هذه القائمة للمتابعة فقط.'**
+  String get adminAlertsOnWeb;
+
+  /// No description provided for @adminAlertRulesSection.
+  ///
+  /// In ar, this message translates to:
+  /// **'القواعد المفعّلة'**
+  String get adminAlertRulesSection;
+
+  /// No description provided for @adminAlertSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'أُرسل {count} مرة'**
+  String adminAlertSent(int count);
+
+  /// No description provided for @adminFieldPriority.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأولوية'**
+  String get adminFieldPriority;
+
+  /// No description provided for @adminFromSeller.
+  ///
+  /// In ar, this message translates to:
+  /// **'من بائع'**
+  String get adminFromSeller;
+
+  /// No description provided for @adminAttachment.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرفق'**
+  String get adminAttachment;
+
+  /// No description provided for @adminReply.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرد على العميل'**
+  String get adminReply;
+
+  /// No description provided for @adminReplyHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يظهر الرد للعميل باسم فريق الدعم ويصله إشعار. الرد لا يغلق التذكرة ولا يقبل مرفقات.'**
+  String get adminReplyHint;
+
+  /// No description provided for @adminReplySend.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال الرد'**
+  String get adminReplySend;
+
+  /// No description provided for @adminReplySent.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إرسال الرد'**
+  String get adminReplySent;
+
+  /// No description provided for @adminSupportOnWeb.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإسناد وتغيير الحالة والملاحظات الداخلية تتم من لوحة الويب.'**
+  String get adminSupportOnWeb;
+
+  /// No description provided for @accountDeletion.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف الحساب'**
+  String get accountDeletion;
+
+  /// No description provided for @accountDeletionBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب حذف الحساب بيسجّل طلب عند فريق أضمن، ومش بيمسح أي حاجة في الحال. لو عندك عمليات أو مستحقات لسه مفتوحة هنقولك إيه اللي لازم يتقفل الأول. بيانات الطلبات والمدفوعات بتفضل محفوظة حسب سياسة الاحتفاظ.'**
+  String get accountDeletionBody;
+
+  /// No description provided for @accountDeletionReasonHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب الحذف (اختياري)'**
+  String get accountDeletionReasonHint;
+
+  /// No description provided for @accountDeletionSubmit.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال طلب حذف الحساب'**
+  String get accountDeletionSubmit;
+
+  /// No description provided for @accountDeletionConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'متأكد إنك عايز تطلب حذف حسابك؟ تقدر تلغي الطلب في أي وقت قبل ما يتنفّذ.'**
+  String get accountDeletionConfirm;
+
+  /// No description provided for @accountDeletionSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتسجّل طلبك، وفريق أضمن هيكمّله بعد مراجعة الحساب'**
+  String get accountDeletionSent;
+
+  /// No description provided for @accountDeletionPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب حذف الحساب قيد التنفيذ'**
+  String get accountDeletionPending;
+
+  /// No description provided for @accountDeletionPendingBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'فريق أضمن هيكمّل إغلاق الحساب بعد ما يتأكد إن كل العمليات اتقفلت. تقدر تلغي الطلب في أي وقت.'**
+  String get accountDeletionPendingBody;
+
+  /// No description provided for @accountDeletionBlockedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش هينفع تقفل حسابك دلوقتي'**
+  String get accountDeletionBlockedTitle;
+
+  /// No description provided for @accountDeletionBlockedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'خلّص العمليات دي الأول وبعدها تقدر تطلب حذف الحساب:'**
+  String get accountDeletionBlockedBody;
+
+  /// No description provided for @accountDeletionCancel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء طلب الحذف'**
+  String get accountDeletionCancel;
+
+  /// No description provided for @accountDeletionCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتلغى طلب حذف الحساب'**
+  String get accountDeletionCancelled;
+
+  /// No description provided for @accountDeletionRequestedAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ الطلب'**
+  String get accountDeletionRequestedAt;
+
+  /// No description provided for @accountDeletionCancelConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'متأكد إنك عايز تلغي طلب حذف الحساب؟ هيبقى حسابك شغال عادي.'**
+  String get accountDeletionCancelConfirm;
+
+  /// No description provided for @marketingConsentLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوافق على استقبال عروض ورسائل تسويق من أضمن (اختياري — تقدر تلغيها في أي وقت من الإعدادات)'**
+  String get marketingConsentLabel;
+
+  /// No description provided for @marketingConsentTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسائل وعروض التسويق'**
+  String get marketingConsentTitle;
+
+  /// No description provided for @marketingConsentSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'استقبال عروض ورسائل تسويق على موبايلك وبريدك. مقفولة افتراضيًا وتقدر تلغيها في أي وقت.'**
+  String get marketingConsentSubtitle;
+
+  /// No description provided for @errorFeatureDisabled.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخاصية دي مش متاحة دلوقتي'**
+  String get errorFeatureDisabled;
+
+  /// No description provided for @walletBalanceLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'رصيد المحفظة'**
+  String get walletBalanceLabel;
+
+  /// No description provided for @walletDeposit.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيداع'**
+  String get walletDeposit;
+
+  /// No description provided for @depositTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيداع في المحفظة'**
+  String get depositTitle;
+
+  /// No description provided for @depositMethodLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة الإيداع'**
+  String get depositMethodLabel;
+
+  /// No description provided for @depositMethodInstapay.
+  ///
+  /// In ar, this message translates to:
+  /// **'إنستاباي'**
+  String get depositMethodInstapay;
+
+  /// No description provided for @depositMethodBank.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحويل بنكي'**
+  String get depositMethodBank;
+
+  /// No description provided for @depositMethodWallet.
+  ///
+  /// In ar, this message translates to:
+  /// **'محفظة إلكترونية'**
+  String get depositMethodWallet;
+
+  /// No description provided for @depositMethodWalletHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'فودافون كاش، أورانج كاش، اتصالات كاش، WE Pay أو أي محفظة'**
+  String get depositMethodWalletHint;
+
+  /// No description provided for @depositTransferTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'حوّل المبلغ على الحساب ده، وبعدها ارفع صورة الإيصال'**
+  String get depositTransferTo;
+
+  /// No description provided for @depositRemainingToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'المتاح للإيداع النهاردة: {amount} (الحد اليومي مشترك مع إيصالات الدفع)'**
+  String depositRemainingToday(String amount);
+
+  /// No description provided for @depositOverLimit.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبلغ أكبر من المتاح للإيداع النهاردة ({amount})'**
+  String depositOverLimit(String amount);
+
+  /// No description provided for @depositNoMethods.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش طرق إيداع متاحة دلوقتي'**
+  String get depositNoMethods;
+
+  /// No description provided for @depositSubmit.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال الإيصال'**
+  String get depositSubmit;
+
+  /// No description provided for @depositSubmitted.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإيصال وصل وتحت المراجعة. هيتضاف لرصيدك بعد ما فريق أضمن يتأكد من التحويل.'**
+  String get depositSubmitted;
+
+  /// No description provided for @depositsList.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيداعاتي'**
+  String get depositsList;
+
+  /// No description provided for @noDeposits.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه معملتش أي إيداع'**
+  String get noDeposits;
+
+  /// No description provided for @depositPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد المراجعة'**
+  String get depositPending;
+
+  /// No description provided for @depositCredited.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتضاف لرصيدك'**
+  String get depositCredited;
+
+  /// No description provided for @depositRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرفوض'**
+  String get depositRejected;
+
+  /// No description provided for @depositCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملغي'**
+  String get depositCancelled;
+
+  /// No description provided for @depositRejectedReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'السبب: {reason}'**
+  String depositRejectedReason(String reason);
+
+  /// No description provided for @depositCancel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء الإيداع'**
+  String get depositCancel;
+
+  /// No description provided for @depositPendingCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيداعات قيد المراجعة: {count}'**
+  String depositPendingCount(String count);
+
+  /// No description provided for @shopByCategory.
+  ///
+  /// In ar, this message translates to:
+  /// **'اشترى حسب الفئة'**
+  String get shopByCategory;
+
+  /// No description provided for @offersLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'عروض'**
+  String get offersLabel;
+
+  /// No description provided for @homeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنزل'**
+  String get homeLabel;
+
+  /// No description provided for @discountPercentLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصم {percent}%'**
+  String discountPercentLabel(int percent);
+
+  /// No description provided for @searchHintPhones.
+  ///
+  /// In ar, this message translates to:
+  /// **'آيفون 15'**
+  String get searchHintPhones;
+
+  /// No description provided for @searchHintWatches.
+  ///
+  /// In ar, this message translates to:
+  /// **'ساعة كاسيو'**
+  String get searchHintWatches;
+
+  /// No description provided for @searchHintConsoles.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلايستيشن 5'**
+  String get searchHintConsoles;
+
+  /// No description provided for @searchHintAppliances.
+  ///
+  /// In ar, this message translates to:
+  /// **'غسالة تورنيدو'**
+  String get searchHintAppliances;
+
+  /// No description provided for @captchaTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد إنك مش روبوت'**
+  String get captchaTitle;
+
+  /// No description provided for @captchaRequiredError.
+  ///
+  /// In ar, this message translates to:
+  /// **'محتاجين نتأكد إنك مش روبوت قبل الدخول. كمّل التحقق وجرّب تاني.'**
+  String get captchaRequiredError;
+
+  /// No description provided for @captchaLoadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل التحقق. اتأكد من الاتصال وحاول تاني.'**
+  String get captchaLoadFailed;
+
+  /// No description provided for @safetyMenu.
+  ///
+  /// In ar, this message translates to:
+  /// **'خيارات الأمان'**
+  String get safetyMenu;
+
+  /// No description provided for @reportListing.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإبلاغ عن الإعلان'**
+  String get reportListing;
+
+  /// No description provided for @reportStore.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإبلاغ عن المتجر'**
+  String get reportStore;
+
+  /// No description provided for @reportUser.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإبلاغ عن المستخدم'**
+  String get reportUser;
+
+  /// No description provided for @reportContentBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'البلاغ بيوصل لفريق أضمن للمراجعة. محدش بيتعاقب تلقائيًا.'**
+  String get reportContentBody;
+
+  /// No description provided for @reportReasonLoadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل أسباب البلاغ. حاول تاني.'**
+  String get reportReasonLoadFailed;
+
+  /// No description provided for @blockStore.
+  ///
+  /// In ar, this message translates to:
+  /// **'حظر المتجر'**
+  String get blockStore;
+
+  /// No description provided for @blockUser.
+  ///
+  /// In ar, this message translates to:
+  /// **'حظر المستخدم'**
+  String get blockUser;
+
+  /// No description provided for @blockConfirmBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش هتشوف منتجات الطرف ده ومش هيقدر يبعتلك رسائل. الطلبات والفلوس الجارية ما بتتأثرش.'**
+  String get blockConfirmBody;
+
+  /// No description provided for @blockDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الحظر'**
+  String get blockDone;
+
+  /// No description provided for @unblock.
+  ///
+  /// In ar, this message translates to:
+  /// **'فك الحظر'**
+  String get unblock;
+
+  /// No description provided for @unblockDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم فك الحظر'**
+  String get unblockDone;
+
+  /// No description provided for @blockedListTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحظورون'**
+  String get blockedListTitle;
+
+  /// No description provided for @blockedListEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش حد محظور'**
+  String get blockedListEmpty;
+
+  /// No description provided for @blockedListEmptyBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'لو حظرت متجر أو مستخدم هيظهر هنا وتقدر تفك الحظر في أي وقت.'**
+  String get blockedListEmptyBody;
+
+  /// No description provided for @blockedKindStore.
+  ///
+  /// In ar, this message translates to:
+  /// **'متجر'**
+  String get blockedKindStore;
+
+  /// No description provided for @blockedKindUser.
+  ///
+  /// In ar, this message translates to:
+  /// **'مستخدم'**
+  String get blockedKindUser;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In ar, this message translates to:
+  /// **'سياسة الخصوصية'**
+  String get privacyPolicy;
+
+  /// No description provided for @supportContact.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدعم والتواصل'**
+  String get supportContact;
+
+  /// No description provided for @adminSafetyReports.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلاغات السلامة'**
+  String get adminSafetyReports;
+
+  /// No description provided for @adminSafetyEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش بلاغات في الحالة دي'**
+  String get adminSafetyEmpty;
+
+  /// No description provided for @adminSafetyStatusNew.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد'**
+  String get adminSafetyStatusNew;
+
+  /// No description provided for @adminSafetyStatusReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد المراجعة'**
+  String get adminSafetyStatusReview;
+
+  /// No description provided for @adminSafetyStatusRemoved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت الإزالة'**
+  String get adminSafetyStatusRemoved;
+
+  /// No description provided for @adminSafetyStatusRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرفوض'**
+  String get adminSafetyStatusRejected;
+
+  /// No description provided for @adminSafetyStartReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ المراجعة'**
+  String get adminSafetyStartReview;
+
+  /// No description provided for @adminSafetyRemove.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة'**
+  String get adminSafetyRemove;
+
+  /// No description provided for @adminSafetyReject.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفض البلاغ'**
+  String get adminSafetyReject;
+
+  /// No description provided for @adminSafetyNoteHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب القرار (مطلوب)'**
+  String get adminSafetyNoteHint;
+
+  /// No description provided for @adminSafetyDecided.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تسجيل القرار'**
+  String get adminSafetyDecided;
+
+  /// No description provided for @adminSafetyReviewStarted.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدأت المراجعة'**
+  String get adminSafetyReviewStarted;
+
+  /// No description provided for @adminSafetyReasonSCAM.
+  ///
+  /// In ar, this message translates to:
+  /// **'نصب أو احتيال'**
+  String get adminSafetyReasonSCAM;
+
+  /// No description provided for @adminSafetyReasonPROHIBITED_ITEM.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتج ممنوع بيعه'**
+  String get adminSafetyReasonPROHIBITED_ITEM;
+
+  /// No description provided for @adminSafetyReasonCOUNTERFEIT.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتج مقلّد أو مش أصلي'**
+  String get adminSafetyReasonCOUNTERFEIT;
+
+  /// No description provided for @adminSafetyReasonINAPPROPRIATE.
+  ///
+  /// In ar, this message translates to:
+  /// **'محتوى مش لائق'**
+  String get adminSafetyReasonINAPPROPRIATE;
+
+  /// No description provided for @adminSafetyReasonHARASSMENT.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزعاج أو إساءة'**
+  String get adminSafetyReasonHARASSMENT;
+
+  /// No description provided for @adminSafetyReasonWRONG_INFO.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات أو صور مضللة'**
+  String get adminSafetyReasonWRONG_INFO;
+
+  /// No description provided for @adminSafetyReasonOTHER.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب تاني'**
+  String get adminSafetyReasonOTHER;
+
+  /// No description provided for @showAllProducts.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض كل المنتجات'**
+  String get showAllProducts;
+
+  /// No description provided for @searchSuggestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملقيناش «{query}» بالظبط، بس دي منتجات قسم «{category}»'**
+  String searchSuggestion(String query, String category);
+
+  /// No description provided for @browseCategory.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصفّح القسم'**
+  String get browseCategory;
+
+  /// No description provided for @pickOnMap.
+  ///
+  /// In ar, this message translates to:
+  /// **'📍 حدد موقعي على الخريطة'**
+  String get pickOnMap;
+
+  /// No description provided for @mapPickerTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حدد العنوان على الخريطة'**
+  String get mapPickerTitle;
+
+  /// No description provided for @mapSearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'دوّر على منطقة أو شارع'**
+  String get mapSearchHint;
+
+  /// No description provided for @myLocation.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقعي الحالي'**
+  String get myLocation;
+
+  /// No description provided for @confirmLocation.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الموقع'**
+  String get confirmLocation;
+
+  /// No description provided for @locatingAddress.
+  ///
+  /// In ar, this message translates to:
+  /// **'بنحدد العنوان…'**
+  String get locatingAddress;
+
+  /// No description provided for @quickLocationTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقع التوصيل'**
+  String get quickLocationTitle;
+
+  /// No description provided for @quickLocationBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار المحافظة والمنطقة وشوف مصاريف الشحن ومدة التوصيل، من غير اسم أو رقم موبايل.'**
+  String get quickLocationBody;
+
+  /// No description provided for @pinOptional.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدبوس على الخريطة (اختياري)'**
+  String get pinOptional;
+
+  /// No description provided for @pinSet.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدبوس اتحط ✓'**
+  String get pinSet;
+
+  /// No description provided for @saveLocation.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ الموقع'**
+  String get saveLocation;
+
+  /// No description provided for @quickLocationCardTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقعك السريع'**
+  String get quickLocationCardTitle;
+
+  /// No description provided for @quickLocationUse.
+  ///
+  /// In ar, this message translates to:
+  /// **'استخدمه كعنوان توصيل'**
+  String get quickLocationUse;
+
+  /// No description provided for @quickLocationSuggest.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش عناوين محفوظة — احفظ موقعك كعنوان'**
+  String get quickLocationSuggest;
+
+  /// No description provided for @addressUnknown.
+  ///
+  /// In ar, this message translates to:
+  /// **'حرّك الخريطة لحد ما العنوان يظهر'**
+  String get addressUnknown;
+
+  /// No description provided for @deliveryEgyptOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'التوصيل داخل مصر بس'**
+  String get deliveryEgyptOnly;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح الإعدادات'**
+  String get openSettings;
+
+  /// No description provided for @locationAutoFillNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتملت من الخريطة — كمّل رقم العمارة والدور والشقة'**
+  String get locationAutoFillNote;
+
+  /// No description provided for @shareProductText.
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف ده على أضمن: {name} بـ {price} {link}'**
+  String shareProductText(String name, String price, String link);
+
+  /// No description provided for @shareStoreText.
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف متجر {name} على أضمن: {link}'**
+  String shareStoreText(String name, String link);
+
+  /// No description provided for @shareDealText.
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف الصفقة دي على أضمن: {title} {link}'**
+  String shareDealText(String title, String link);
+
+  /// No description provided for @recentlyViewedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'شفتها قبل كده'**
+  String get recentlyViewedTitle;
+
+  /// No description provided for @clearHistory.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح السجل'**
+  String get clearHistory;
+
+  /// No description provided for @historyCleared.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتمسح سجل المشاهدة'**
+  String get historyCleared;
+
+  /// No description provided for @emptyRecentlyViewed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه مشفتش منتجات'**
+  String get emptyRecentlyViewed;
+
+  /// No description provided for @sellerPromotions.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكوبونات والعروض'**
+  String get sellerPromotions;
+
+  /// No description provided for @createCoupon.
+  ///
+  /// In ar, this message translates to:
+  /// **'إنشاء كوبون'**
+  String get createCoupon;
+
+  /// No description provided for @myCoupons.
+  ///
+  /// In ar, this message translates to:
+  /// **'كوبونات متجرك'**
+  String get myCoupons;
+
+  /// No description provided for @myFlashDeals.
+  ///
+  /// In ar, this message translates to:
+  /// **'عروض الفلاش بتاعتك'**
+  String get myFlashDeals;
+
+  /// No description provided for @dealPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر العرض بالجنيه'**
+  String get dealPrice;
+
+  /// No description provided for @dealQuantity.
+  ///
+  /// In ar, this message translates to:
+  /// **'كمية العرض'**
+  String get dealQuantity;
+
+  /// No description provided for @startsAtLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'يبدأ'**
+  String get startsAtLabel;
+
+  /// No description provided for @endsAtLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'ينتهي'**
+  String get endsAtLabel;
+
+  /// No description provided for @couponType.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع الخصم'**
+  String get couponType;
+
+  /// No description provided for @typePercent.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسبة مئوية'**
+  String get typePercent;
+
+  /// No description provided for @typeFixed.
+  ///
+  /// In ar, this message translates to:
+  /// **'مبلغ ثابت'**
+  String get typeFixed;
+
+  /// No description provided for @typeFreeShipping.
+  ///
+  /// In ar, this message translates to:
+  /// **'شحن مجاني'**
+  String get typeFreeShipping;
+
+  /// No description provided for @percentLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'النسبة %'**
+  String get percentLabel;
+
+  /// No description provided for @amountLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبلغ بالجنيه'**
+  String get amountLabel;
+
+  /// No description provided for @maxDiscountLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقصى خصم (اختياري)'**
+  String get maxDiscountLabel;
+
+  /// No description provided for @minOrderLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقل قيمة طلب (اختياري)'**
+  String get minOrderLabel;
+
+  /// No description provided for @usageLimitLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد الاستخدامات الكلي (اختياري)'**
+  String get usageLimitLabel;
+
+  /// No description provided for @perCustomerLimitLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرات العميل الواحد'**
+  String get perCustomerLimitLabel;
+
+  /// No description provided for @firstOrderOnlyLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'أول طلب بس'**
+  String get firstOrderOnlyLabel;
+
+  /// No description provided for @stackWithFlashLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'يتجمّع مع عروض الفلاش'**
+  String get stackWithFlashLabel;
+
+  /// No description provided for @couponCreated.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتعمل الكوبون وهو شغال دلوقتي'**
+  String get couponCreated;
+
+  /// No description provided for @flashSubmitted.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتبعت العرض للمراجعة — هيوصلك إشعار لما يتقبل'**
+  String get flashSubmitted;
+
+  /// No description provided for @noCouponsYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه مفيش كوبونات'**
+  String get noCouponsYet;
+
+  /// No description provided for @noFlashDealsYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه مفيش عروض مقدمة'**
+  String get noFlashDealsYet;
+
+  /// No description provided for @pauseLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف'**
+  String get pauseLabel;
+
+  /// No description provided for @resumeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تشغيل'**
+  String get resumeLabel;
+
+  /// No description provided for @couponStatusDraft.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسودة'**
+  String get couponStatusDraft;
+
+  /// No description provided for @couponStatusPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار الاعتماد'**
+  String get couponStatusPending;
+
+  /// No description provided for @couponStatusActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'نشط'**
+  String get couponStatusActive;
+
+  /// No description provided for @couponStatusPaused.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقوف مؤقتًا'**
+  String get couponStatusPaused;
+
+  /// No description provided for @couponStatusExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتهي'**
+  String get couponStatusExpired;
+
+  /// No description provided for @flashStatusPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار الاعتماد'**
+  String get flashStatusPending;
+
+  /// No description provided for @flashStatusActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'شغال'**
+  String get flashStatusActive;
+
+  /// No description provided for @flashStatusRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرفوض'**
+  String get flashStatusRejected;
+
+  /// No description provided for @flashStatusEnded.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى'**
+  String get flashStatusEnded;
+
+  /// No description provided for @flashStatusCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملغي'**
+  String get flashStatusCancelled;
+
+  /// No description provided for @flashReviewNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'العرض بيشتغل بعد اعتماد الإدارة، وسعره لازم يكون أقل من أقل سعر في آخر ٣٠ يوم'**
+  String get flashReviewNote;
+
+  /// No description provided for @soldOfLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتباع {sold} من {total}'**
+  String soldOfLabel(String sold, String total);
+
+  /// No description provided for @pickProduct.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار المنتج'**
+  String get pickProduct;
+
+  /// No description provided for @pickVariantOptional.
+  ///
+  /// In ar, this message translates to:
+  /// **'النسخة (اختياري — بدونها العرض على كل النسخ)'**
+  String get pickVariantOptional;
+
+  /// No description provided for @allVariants.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل النسخ'**
+  String get allVariants;
+
+  /// No description provided for @conditionLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'حالة المنتج'**
+  String get conditionLabel;
+
+  /// No description provided for @conditionNewAndUsed.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد ومستعمل'**
+  String get conditionNewAndUsed;
+
+  /// No description provided for @conditionNewOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد فقط'**
+  String get conditionNewOnly;
+
+  /// No description provided for @adminPromotions.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكوبونات والعروض'**
+  String get adminPromotions;
+
+  /// No description provided for @adminPromotionsReadonlyNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض فقط — الإنشاء والاعتماد من لوحة تحكم الويب'**
+  String get adminPromotionsReadonlyNote;
+
+  /// No description provided for @adminUsageReport.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقرير الاستخدام والتكلفة'**
+  String get adminUsageReport;
+
+  /// No description provided for @adminAppliedCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'مطبّق'**
+  String get adminAppliedCount;
+
+  /// No description provided for @adminReservedCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'محجوز'**
+  String get adminReservedCount;
+
+  /// No description provided for @adminReleasedCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'متحرر'**
+  String get adminReleasedCount;
+
+  /// No description provided for @adminDiscountCost.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكلفة الخصم الفعلية'**
+  String get adminDiscountCost;
+
+  /// No description provided for @adminBudgetCap.
+  ///
+  /// In ar, this message translates to:
+  /// **'سقف الميزانية'**
+  String get adminBudgetCap;
+
+  /// No description provided for @adminBudgetRemaining.
+  ///
+  /// In ar, this message translates to:
+  /// **'المتبقي من الميزانية'**
+  String get adminBudgetRemaining;
+
+  /// No description provided for @adminNoBudgetCap.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدون سقف'**
+  String get adminNoBudgetCap;
+
+  /// No description provided for @adminBaselinePrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقل سعر ٣٠ يوم'**
+  String get adminBaselinePrice;
+
+  /// No description provided for @adminTabPaused.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقوف'**
+  String get adminTabPaused;
+
+  /// No description provided for @adminTabExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتهي'**
+  String get adminTabExpired;
+
+  /// No description provided for @adminTabEnded.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى'**
+  String get adminTabEnded;
+
+  /// No description provided for @adminTabAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكل'**
+  String get adminTabAll;
+
+  /// No description provided for @adminCoupons.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكوبونات'**
+  String get adminCoupons;
+
+  /// No description provided for @adminFlashDeals.
+  ///
+  /// In ar, this message translates to:
+  /// **'عروض الفلاش'**
+  String get adminFlashDeals;
+
+  /// No description provided for @alertPriceDrop.
+  ///
+  /// In ar, this message translates to:
+  /// **'نبّهني لو السعر نزل'**
+  String get alertPriceDrop;
+
+  /// No description provided for @alertBackInStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'نبّهني لما يرجع'**
+  String get alertBackInStock;
+
+  /// No description provided for @alertOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'التنبيه شغّال'**
+  String get alertOn;
+
+  /// No description provided for @alertSetDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمام، هنبلغك'**
+  String get alertSetDone;
+
+  /// No description provided for @alertCancelledDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتلغى التنبيه'**
+  String get alertCancelledDone;
+
+  /// No description provided for @installmentLine.
+  ///
+  /// In ar, this message translates to:
+  /// **'قسّطها على {months} شهر: {amount} في الشهر'**
+  String installmentLine(int months, String amount);
+
+  /// No description provided for @installmentMockNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسعار تجريبية للتجربة بس'**
+  String get installmentMockNote;
+
+  /// No description provided for @classifieds.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعلانات'**
+  String get classifieds;
+
+  /// No description provided for @classifiedsTagline.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيع واشتري عربيات وعقارات. مفيش عمولة ومفيش دفع جوه التطبيق.'**
+  String get classifiedsTagline;
+
+  /// No description provided for @classifiedsSearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'دوّر في الإعلانات'**
+  String get classifiedsSearchHint;
+
+  /// No description provided for @classifiedsCategories.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأقسام'**
+  String get classifiedsCategories;
+
+  /// No description provided for @classifiedsLatest.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحدث الإعلانات'**
+  String get classifiedsLatest;
+
+  /// No description provided for @classifiedsBrowseAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف الكل'**
+  String get classifiedsBrowseAll;
+
+  /// No description provided for @classifiedsMyAds.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعلاناتي'**
+  String get classifiedsMyAds;
+
+  /// No description provided for @classifiedsMyAdsCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{active} من {max} إعلان شغّال'**
+  String classifiedsMyAdsCount(int active, int max);
+
+  /// No description provided for @classifiedsFavorites.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحفوظة'**
+  String get classifiedsFavorites;
+
+  /// No description provided for @classifiedsPhoneRequests.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات الأرقام'**
+  String get classifiedsPhoneRequests;
+
+  /// No description provided for @classifiedsNewAd.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف إعلان'**
+  String get classifiedsNewAd;
+
+  /// No description provided for @classifiedsEmptyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش إعلانات هنا لسه'**
+  String get classifiedsEmptyTitle;
+
+  /// No description provided for @classifiedsEmptyMessage.
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب تغيّر القسم أو الفلتر.'**
+  String get classifiedsEmptyMessage;
+
+  /// No description provided for @classifiedsEmptyMineTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش إعلانات ليك'**
+  String get classifiedsEmptyMineTitle;
+
+  /// No description provided for @classifiedsEmptyMineMessage.
+  ///
+  /// In ar, this message translates to:
+  /// **'أول إعلان ليك بيتراجع من فريقنا قبل ما ينشر.'**
+  String get classifiedsEmptyMineMessage;
+
+  /// No description provided for @classifiedsEmptyFavoritesTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش إعلانات محفوظة'**
+  String get classifiedsEmptyFavoritesTitle;
+
+  /// No description provided for @classifiedsEmptyFavoritesMessage.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط على علامة الحفظ في أي إعلان وهتلاقيه هنا.'**
+  String get classifiedsEmptyFavoritesMessage;
+
+  /// No description provided for @classifiedsEmptyPhoneRequestsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش طلبات أرقام'**
+  String get classifiedsEmptyPhoneRequestsTitle;
+
+  /// No description provided for @classifiedsEmptyPhoneRequestsMessage.
+  ///
+  /// In ar, this message translates to:
+  /// **'لما حد يطلب رقمك على إعلانك هيظهر هنا.'**
+  String get classifiedsEmptyPhoneRequestsMessage;
+
+  /// No description provided for @classifiedsFilters.
+  ///
+  /// In ar, this message translates to:
+  /// **'فلتر'**
+  String get classifiedsFilters;
+
+  /// No description provided for @classifiedsFiltersApply.
+  ///
+  /// In ar, this message translates to:
+  /// **'طبّق'**
+  String get classifiedsFiltersApply;
+
+  /// No description provided for @classifiedsFiltersClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'امسح الفلاتر'**
+  String get classifiedsFiltersClear;
+
+  /// No description provided for @classifiedsSort.
+  ///
+  /// In ar, this message translates to:
+  /// **'الترتيب'**
+  String get classifiedsSort;
+
+  /// No description provided for @classifiedsSortNewest.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأحدث'**
+  String get classifiedsSortNewest;
+
+  /// No description provided for @classifiedsSortCheapest.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأرخص'**
+  String get classifiedsSortCheapest;
+
+  /// No description provided for @classifiedsSortPriciest.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأغلى'**
+  String get classifiedsSortPriciest;
+
+  /// No description provided for @classifiedsPriceRange.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر'**
+  String get classifiedsPriceRange;
+
+  /// No description provided for @classifiedsPriceFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'من (جنيه)'**
+  String get classifiedsPriceFrom;
+
+  /// No description provided for @classifiedsPriceTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'لـ (جنيه)'**
+  String get classifiedsPriceTo;
+
+  /// No description provided for @classifiedsGovernorate.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحافظة'**
+  String get classifiedsGovernorate;
+
+  /// No description provided for @classifiedsArea.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنطقة'**
+  String get classifiedsArea;
+
+  /// No description provided for @classifiedsBrand.
+  ///
+  /// In ar, this message translates to:
+  /// **'الماركة'**
+  String get classifiedsBrand;
+
+  /// No description provided for @classifiedsModel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموديل'**
+  String get classifiedsModel;
+
+  /// No description provided for @classifiedsYearFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'سنة الصنع من'**
+  String get classifiedsYearFrom;
+
+  /// No description provided for @classifiedsYearTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'سنة الصنع لـ'**
+  String get classifiedsYearTo;
+
+  /// No description provided for @classifiedsMileageMax.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقصى كيلومترات'**
+  String get classifiedsMileageMax;
+
+  /// No description provided for @classifiedsTransmission.
+  ///
+  /// In ar, this message translates to:
+  /// **'ناقل الحركة'**
+  String get classifiedsTransmission;
+
+  /// No description provided for @classifiedsFuel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوقود'**
+  String get classifiedsFuel;
+
+  /// No description provided for @classifiedsListingKind.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع الإعلان'**
+  String get classifiedsListingKind;
+
+  /// No description provided for @classifiedsPropertyType.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع العقار'**
+  String get classifiedsPropertyType;
+
+  /// No description provided for @classifiedsAreaSqm.
+  ///
+  /// In ar, this message translates to:
+  /// **'المساحة (م²)'**
+  String get classifiedsAreaSqm;
+
+  /// No description provided for @classifiedsRoomsMin.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقل عدد غرف'**
+  String get classifiedsRoomsMin;
+
+  /// No description provided for @classifiedsFinishing.
+  ///
+  /// In ar, this message translates to:
+  /// **'التشطيب'**
+  String get classifiedsFinishing;
+
+  /// No description provided for @classifiedsNegotiable.
+  ///
+  /// In ar, this message translates to:
+  /// **'قابل للتفاوض'**
+  String get classifiedsNegotiable;
+
+  /// No description provided for @classifiedsSpecs.
+  ///
+  /// In ar, this message translates to:
+  /// **'المواصفات'**
+  String get classifiedsSpecs;
+
+  /// No description provided for @classifiedsDescription.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوصف'**
+  String get classifiedsDescription;
+
+  /// No description provided for @classifiedsLocation.
+  ///
+  /// In ar, this message translates to:
+  /// **'المكان'**
+  String get classifiedsLocation;
+
+  /// No description provided for @classifiedsAdvertiser.
+  ///
+  /// In ar, this message translates to:
+  /// **'المعلن'**
+  String get classifiedsAdvertiser;
+
+  /// No description provided for @classifiedsMemberSince.
+  ///
+  /// In ar, this message translates to:
+  /// **'عضو من {date}'**
+  String classifiedsMemberSince(String date);
+
+  /// No description provided for @classifiedsRequestPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'اطلب رقم التليفون'**
+  String get classifiedsRequestPhone;
+
+  /// No description provided for @classifiedsPhonePending.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبك وصل للمعلن ومستني موافقته.'**
+  String get classifiedsPhonePending;
+
+  /// No description provided for @classifiedsPhoneApproved.
+  ///
+  /// In ar, this message translates to:
+  /// **'المعلن وافق على طلبك.'**
+  String get classifiedsPhoneApproved;
+
+  /// No description provided for @classifiedsPhoneDeclined.
+  ///
+  /// In ar, this message translates to:
+  /// **'المعلن رفض طلب الرقم.'**
+  String get classifiedsPhoneDeclined;
+
+  /// No description provided for @classifiedsMessageAdvertiser.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلّم المعلن'**
+  String get classifiedsMessageAdvertiser;
+
+  /// No description provided for @classifiedsSaveAd.
+  ///
+  /// In ar, this message translates to:
+  /// **'احفظ الإعلان'**
+  String get classifiedsSaveAd;
+
+  /// No description provided for @classifiedsSavedAd.
+  ///
+  /// In ar, this message translates to:
+  /// **'متحفظ'**
+  String get classifiedsSavedAd;
+
+  /// No description provided for @classifiedsSavedToast.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتحفظ — هتلاقيه في المحفوظة'**
+  String get classifiedsSavedToast;
+
+  /// No description provided for @classifiedsUnsavedToast.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتشال من المحفوظة'**
+  String get classifiedsUnsavedToast;
+
+  /// No description provided for @classifiedsReport.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلّغ عن الإعلان'**
+  String get classifiedsReport;
+
+  /// No description provided for @classifiedsReportReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب البلاغ'**
+  String get classifiedsReportReason;
+
+  /// No description provided for @classifiedsReportNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل إضافية (اختياري)'**
+  String get classifiedsReportNote;
+
+  /// No description provided for @classifiedsReportDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلنا بلاغك، شكرًا.'**
+  String get classifiedsReportDone;
+
+  /// No description provided for @classifiedsReportPickReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار سبب البلاغ الأول'**
+  String get classifiedsReportPickReason;
+
+  /// No description provided for @classifiedsSafetyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خد بالك قبل أي دفع'**
+  String get classifiedsSafetyTitle;
+
+  /// No description provided for @classifiedsExpiresAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعلان شغّال لحد {date}'**
+  String classifiedsExpiresAt(String date);
+
+  /// No description provided for @classifiedsMine.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعلانك'**
+  String get classifiedsMine;
+
+  /// No description provided for @classifiedsStatusDRAFT.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسودة'**
+  String get classifiedsStatusDRAFT;
+
+  /// No description provided for @classifiedsStatusPENDING.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحت المراجعة'**
+  String get classifiedsStatusPENDING;
+
+  /// No description provided for @classifiedsStatusACTIVE.
+  ///
+  /// In ar, this message translates to:
+  /// **'شغّال'**
+  String get classifiedsStatusACTIVE;
+
+  /// No description provided for @classifiedsStatusSOLD.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتباع'**
+  String get classifiedsStatusSOLD;
+
+  /// No description provided for @classifiedsStatusRENTED.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتأجر'**
+  String get classifiedsStatusRENTED;
+
+  /// No description provided for @classifiedsStatusEXPIRED.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتهي'**
+  String get classifiedsStatusEXPIRED;
+
+  /// No description provided for @classifiedsStatusREJECTED.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرفوض'**
+  String get classifiedsStatusREJECTED;
+
+  /// No description provided for @classifiedsStatusREMOVED.
+  ///
+  /// In ar, this message translates to:
+  /// **'متشال'**
+  String get classifiedsStatusREMOVED;
+
+  /// No description provided for @classifiedsActionPublish.
+  ///
+  /// In ar, this message translates to:
+  /// **'انشر الإعلان'**
+  String get classifiedsActionPublish;
+
+  /// No description provided for @classifiedsActionRenew.
+  ///
+  /// In ar, this message translates to:
+  /// **'جدّد الإعلان'**
+  String get classifiedsActionRenew;
+
+  /// No description provided for @classifiedsActionEdit.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدّل'**
+  String get classifiedsActionEdit;
+
+  /// No description provided for @classifiedsActionSold.
+  ///
+  /// In ar, this message translates to:
+  /// **'خلاص اتباع'**
+  String get classifiedsActionSold;
+
+  /// No description provided for @classifiedsActionRented.
+  ///
+  /// In ar, this message translates to:
+  /// **'خلاص اتأجر'**
+  String get classifiedsActionRented;
+
+  /// No description provided for @classifiedsActionRemove.
+  ///
+  /// In ar, this message translates to:
+  /// **'شيل الإعلان'**
+  String get classifiedsActionRemove;
+
+  /// No description provided for @classifiedsPublishedReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعلان اتبعت للمراجعة وهينشر بعد موافقة فريقنا.'**
+  String get classifiedsPublishedReview;
+
+  /// No description provided for @classifiedsPublishedLive.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعلان اتنشر.'**
+  String get classifiedsPublishedLive;
+
+  /// No description provided for @classifiedsRenewed.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعلان اتجدّد.'**
+  String get classifiedsRenewed;
+
+  /// No description provided for @classifiedsStatusUpdated.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعلان اتحدّث.'**
+  String get classifiedsStatusUpdated;
+
+  /// No description provided for @classifiedsPhoneRequestSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعتنا طلبك للمعلن.'**
+  String get classifiedsPhoneRequestSent;
+
+  /// No description provided for @classifiedsDecisionDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتسجل قرارك.'**
+  String get classifiedsDecisionDone;
+
+  /// No description provided for @classifiedsMaxReached.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت للحد الأقصى {max} إعلانات شغّالة.'**
+  String classifiedsMaxReached(int max);
+
+  /// No description provided for @classifiedsNeedVerifiedPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'لازم تأكد رقم تليفونك الأول قبل ما تنشر.'**
+  String get classifiedsNeedVerifiedPhone;
+
+  /// No description provided for @classifiedsWizardTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعلان جديد'**
+  String get classifiedsWizardTitle;
+
+  /// No description provided for @classifiedsStepSection.
+  ///
+  /// In ar, this message translates to:
+  /// **'القسم'**
+  String get classifiedsStepSection;
+
+  /// No description provided for @classifiedsStepDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'التفاصيل'**
+  String get classifiedsStepDetails;
+
+  /// No description provided for @classifiedsStepPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر والمكان'**
+  String get classifiedsStepPrice;
+
+  /// No description provided for @classifiedsStepPhotos.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصور'**
+  String get classifiedsStepPhotos;
+
+  /// No description provided for @classifiedsStepReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'مراجعة'**
+  String get classifiedsStepReview;
+
+  /// No description provided for @classifiedsNext.
+  ///
+  /// In ar, this message translates to:
+  /// **'اللي بعده'**
+  String get classifiedsNext;
+
+  /// No description provided for @classifiedsBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'رجوع'**
+  String get classifiedsBack;
+
+  /// No description provided for @classifiedsTitleField.
+  ///
+  /// In ar, this message translates to:
+  /// **'عنوان الإعلان'**
+  String get classifiedsTitleField;
+
+  /// No description provided for @classifiedsTitleHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال: تويوتا كورولا ٢٠١٩ أوتوماتيك'**
+  String get classifiedsTitleHint;
+
+  /// No description provided for @classifiedsCategoryField.
+  ///
+  /// In ar, this message translates to:
+  /// **'القسم الفرعي'**
+  String get classifiedsCategoryField;
+
+  /// No description provided for @classifiedsDescriptionHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب حالة العربية أو الشقة بالتفصيل'**
+  String get classifiedsDescriptionHint;
+
+  /// No description provided for @classifiedsPhotosHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'من ٣ لـ ٢٠ صورة. أول صورة هي اللي بتظهر في القايمة.'**
+  String get classifiedsPhotosHint;
+
+  /// No description provided for @classifiedsPhotosCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} صورة — محتاج {min} على الأقل'**
+  String classifiedsPhotosCount(int count, int min);
+
+  /// No description provided for @classifiedsAddPhoto.
+  ///
+  /// In ar, this message translates to:
+  /// **'ضيف صورة'**
+  String get classifiedsAddPhoto;
+
+  /// No description provided for @classifiedsSubmit.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابعت الإعلان'**
+  String get classifiedsSubmit;
+
+  /// No description provided for @classifiedsWizardDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعلان اتحفظ.'**
+  String get classifiedsWizardDone;
+
+  /// No description provided for @classifiedsRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'مطلوب'**
+  String get classifiedsRequired;
+
+  /// No description provided for @classifiedsInvalidNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم غلط'**
+  String get classifiedsInvalidNumber;
+
+  /// No description provided for @classifiedsGovernoratePick.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار المحافظة'**
+  String get classifiedsGovernoratePick;
+
+  /// No description provided for @classifiedsOptional.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختياري'**
+  String get classifiedsOptional;
+
+  /// No description provided for @classifiedsResultsCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{total} إعلان'**
+  String classifiedsResultsCount(int total);
+
+  /// No description provided for @classifiedsReviewNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'راجع بياناتك قبل الإرسال. النشر مجاني ومفيش أي دفع في التطبيق.'**
+  String get classifiedsReviewNote;
+
+  /// No description provided for @classifiedsEditTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدّل الإعلان'**
+  String get classifiedsEditTitle;
+
+  /// No description provided for @classifiedsDraftSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسودة اتحفظت.'**
+  String get classifiedsDraftSaved;
+
+  /// No description provided for @brandToyota.
+  ///
+  /// In ar, this message translates to:
+  /// **'تويوتا'**
+  String get brandToyota;
+
+  /// No description provided for @brandHyundai.
+  ///
+  /// In ar, this message translates to:
+  /// **'هيونداي'**
+  String get brandHyundai;
+
+  /// No description provided for @brandKia.
+  ///
+  /// In ar, this message translates to:
+  /// **'كيا'**
+  String get brandKia;
+
+  /// No description provided for @brandChevrolet.
+  ///
+  /// In ar, this message translates to:
+  /// **'شيفروليه'**
+  String get brandChevrolet;
+
+  /// No description provided for @brandNissan.
+  ///
+  /// In ar, this message translates to:
+  /// **'نيسان'**
+  String get brandNissan;
+
+  /// No description provided for @brandBmw.
+  ///
+  /// In ar, this message translates to:
+  /// **'بي إم دبليو'**
+  String get brandBmw;
+
+  /// No description provided for @brandMercedes.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرسيدس'**
+  String get brandMercedes;
+
+  /// No description provided for @brandFiat.
+  ///
+  /// In ar, this message translates to:
+  /// **'فيات'**
+  String get brandFiat;
+
+  /// No description provided for @brandRenault.
+  ///
+  /// In ar, this message translates to:
+  /// **'رينو'**
+  String get brandRenault;
+
+  /// No description provided for @brandSkoda.
+  ///
+  /// In ar, this message translates to:
+  /// **'سكودا'**
+  String get brandSkoda;
+
+  /// No description provided for @brandMg.
+  ///
+  /// In ar, this message translates to:
+  /// **'إم جي'**
+  String get brandMg;
+
+  /// No description provided for @brandChery.
+  ///
+  /// In ar, this message translates to:
+  /// **'شيري'**
+  String get brandChery;
+
+  /// No description provided for @brandOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخرى'**
+  String get brandOther;
+
+  /// No description provided for @transmissionAutomatic.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوتوماتيك'**
+  String get transmissionAutomatic;
+
+  /// No description provided for @transmissionManual.
+  ///
+  /// In ar, this message translates to:
+  /// **'مانيوال'**
+  String get transmissionManual;
+
+  /// No description provided for @fuelPetrol.
+  ///
+  /// In ar, this message translates to:
+  /// **'بنزين'**
+  String get fuelPetrol;
+
+  /// No description provided for @fuelDiesel.
+  ///
+  /// In ar, this message translates to:
+  /// **'سولار'**
+  String get fuelDiesel;
+
+  /// No description provided for @fuelGas.
+  ///
+  /// In ar, this message translates to:
+  /// **'غاز'**
+  String get fuelGas;
+
+  /// No description provided for @fuelElectric.
+  ///
+  /// In ar, this message translates to:
+  /// **'كهرباء'**
+  String get fuelElectric;
+
+  /// No description provided for @fuelHybrid.
+  ///
+  /// In ar, this message translates to:
+  /// **'هايبرد'**
+  String get fuelHybrid;
+
+  /// No description provided for @conditionZero.
+  ///
+  /// In ar, this message translates to:
+  /// **'زيرو'**
+  String get conditionZero;
+
+  /// No description provided for @finishingBrick.
+  ///
+  /// In ar, this message translates to:
+  /// **'على الطوب'**
+  String get finishingBrick;
+
+  /// No description provided for @finishingSemiFinished.
+  ///
+  /// In ar, this message translates to:
+  /// **'نص تشطيب'**
+  String get finishingSemiFinished;
+
+  /// No description provided for @finishingFullyFinished.
+  ///
+  /// In ar, this message translates to:
+  /// **'تشطيب كامل'**
+  String get finishingFullyFinished;
+
+  /// No description provided for @finishingSuperLux.
+  ///
+  /// In ar, this message translates to:
+  /// **'سوبر لوكس'**
+  String get finishingSuperLux;
+
+  /// No description provided for @propertyApartment.
+  ///
+  /// In ar, this message translates to:
+  /// **'شقة'**
+  String get propertyApartment;
+
+  /// No description provided for @propertyVilla.
+  ///
+  /// In ar, this message translates to:
+  /// **'فيلا'**
+  String get propertyVilla;
+
+  /// No description provided for @propertyTownhouse.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاون هاوس'**
+  String get propertyTownhouse;
+
+  /// No description provided for @propertyShop.
+  ///
+  /// In ar, this message translates to:
+  /// **'محل'**
+  String get propertyShop;
+
+  /// No description provided for @propertyOffice.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكتب'**
+  String get propertyOffice;
+
+  /// No description provided for @propertyClinic.
+  ///
+  /// In ar, this message translates to:
+  /// **'عيادة'**
+  String get propertyClinic;
+
+  /// No description provided for @propertyLand.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرض'**
+  String get propertyLand;
+
+  /// No description provided for @propertyChalet.
+  ///
+  /// In ar, this message translates to:
+  /// **'شاليه'**
+  String get propertyChalet;
+
+  /// No description provided for @propertyOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخرى'**
+  String get propertyOther;
+
+  /// No description provided for @listingKindSale.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيع'**
+  String get listingKindSale;
+
+  /// No description provided for @listingKindRent.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيجار'**
+  String get listingKindRent;
+
+  /// No description provided for @furnishedYes.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفروش'**
+  String get furnishedYes;
+
+  /// No description provided for @furnishedNo.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش مفروش'**
+  String get furnishedNo;
+
+  /// No description provided for @paymentCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'كاش'**
+  String get paymentCash;
+
+  /// No description provided for @paymentInstallment.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقسيط'**
+  String get paymentInstallment;
+
+  /// No description provided for @classifiedsEngineCc.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعة المحرك (CC)'**
+  String get classifiedsEngineCc;
+
+  /// No description provided for @classifiedsColor.
+  ///
+  /// In ar, this message translates to:
+  /// **'اللون'**
+  String get classifiedsColor;
+
+  /// No description provided for @classifiedsOwnersCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد الملاك'**
+  String get classifiedsOwnersCount;
+
+  /// No description provided for @classifiedsLicenseValidUntil.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرخصة سارية لحد (YYYY-MM)'**
+  String get classifiedsLicenseValidUntil;
+
+  /// No description provided for @classifiedsRooms.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد الغرف'**
+  String get classifiedsRooms;
+
+  /// No description provided for @classifiedsBathrooms.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد الحمامات'**
+  String get classifiedsBathrooms;
+
+  /// No description provided for @classifiedsFloor.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدور'**
+  String get classifiedsFloor;
+
+  /// No description provided for @classifiedsDownPayment.
+  ///
+  /// In ar, this message translates to:
+  /// **'المقدم (جنيه)'**
+  String get classifiedsDownPayment;
+
+  /// No description provided for @classifiedsCompound.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكمبوند'**
+  String get classifiedsCompound;
+
+  /// No description provided for @classifiedsSpecsInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'كمّل مواصفات القسم الأول'**
+  String get classifiedsSpecsInvalid;
+
+  /// No description provided for @reportReasonScam.
+  ///
+  /// In ar, this message translates to:
+  /// **'احتيال أو نصب'**
+  String get reportReasonScam;
+
+  /// No description provided for @reportReasonWrongPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر غلط'**
+  String get reportReasonWrongPrice;
+
+  /// No description provided for @reportReasonDuplicate.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعلان مكرر'**
+  String get reportReasonDuplicate;
+
+  /// No description provided for @reportReasonNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحاجة مش موجودة'**
+  String get reportReasonNotFound;
+
+  /// No description provided for @reportReasonOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب تاني'**
+  String get reportReasonOther;
+
+  /// No description provided for @classifiedsApprove.
+  ///
+  /// In ar, this message translates to:
+  /// **'وافق'**
+  String get classifiedsApprove;
+
+  /// No description provided for @classifiedsDecline.
+  ///
+  /// In ar, this message translates to:
+  /// **'ارفض'**
+  String get classifiedsDecline;
+
+  /// No description provided for @classifiedsDescriptionTooShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوصف لازم 30 حرف على الأقل'**
+  String get classifiedsDescriptionTooShort;
+
+  /// No description provided for @classifiedsPickSection.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار القسم الأول'**
+  String get classifiedsPickSection;
+
+  /// No description provided for @classifiedsPickCategory.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار القسم الفرعي'**
+  String get classifiedsPickCategory;
+
+  /// No description provided for @classifiedsRemoveConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعلان هيتشال من القايمة ومش هيتشاف تاني. متأكد؟'**
+  String get classifiedsRemoveConfirm;
+
+  /// No description provided for @classifiedsCondition.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحالة'**
+  String get classifiedsCondition;
+
+  /// No description provided for @classifiedsShareText.
+  ///
+  /// In ar, this message translates to:
+  /// **'{title} — {price} على أضمن: {link}'**
+  String classifiedsShareText(String title, String price, String link);
 }
 
 class _EdmnLocalizationsDelegate

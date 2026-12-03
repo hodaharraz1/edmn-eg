@@ -1,3 +1,4 @@
+import { PriceAlertToggles } from '@/app/_components/price-alert-toggles';
 import { desc, eq } from 'drizzle-orm';
 import { Heart } from 'lucide-react';
 import { db } from '@/server/db/client';
@@ -20,7 +21,20 @@ export default async function WishlistPage() {
     <div>
       <PageHeader title="المفضلة" description="المنتجات اللي حفظتها. المنتجات غير المتاحة دلوقتي مش بتظهر هنا." />
       {items.length ? (
-        <ProductGrid className="xl:grid-cols-4"><Cards items={items} back="/account/wishlist" /></ProductGrid>
+        <>
+          <ProductGrid className="xl:grid-cols-4"><Cards items={items} back="/account/wishlist" /></ProductGrid>
+          <section className="mt-8">
+            <h2 className="mb-3 text-base font-bold">تنبيهات الأسعار والتوفر</h2>
+            <ul className="space-y-3">
+              {items.map((p) => (
+                <li key={p.id} className="card flex flex-wrap items-center justify-between gap-3 p-3">
+                  <span className="text-sm font-semibold">{p.titleAr}</span>
+                  <PriceAlertToggles productId={p.id} inStock={p.totalAvailable > 0} back="/account/wishlist" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
       ) : (
         <EmptyState icon={Heart} title="المفضلة فاضية" action={<LinkButton href="/">شوف المنتجات</LinkButton>} />
       )}

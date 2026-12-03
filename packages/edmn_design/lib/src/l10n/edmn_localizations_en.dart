@@ -363,6 +363,12 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get addedToCart => 'Added to cart';
 
   @override
+  String get viewCart => 'View cart';
+
+  @override
+  String get buyNow => 'Buy now';
+
+  @override
   String get protectedDealBannerTitle => 'Protected Deal';
 
   @override
@@ -519,6 +525,51 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get discount => 'Discount';
 
   @override
+  String get couponCode => 'Promo code';
+
+  @override
+  String get couponHint => 'Got a promo code? Enter it here';
+
+  @override
+  String get applyCoupon => 'Apply';
+
+  @override
+  String get removeCoupon => 'Remove';
+
+  @override
+  String couponApplied(String code) {
+    return 'Code $code applied';
+  }
+
+  @override
+  String get flashDeal => 'Flash deal';
+
+  @override
+  String flashEndsIn(String time) {
+    return 'Ends in $time';
+  }
+
+  @override
+  String get daysShort => 'd';
+
+  @override
+  String get hoursShort => 'h';
+
+  @override
+  String get minutesShort => 'min';
+
+  @override
+  String flashSoldOf(String sold, String total) {
+    return '$sold of $total sold';
+  }
+
+  @override
+  String get todaysDeals => 'Today\'s deals';
+
+  @override
+  String get availableCoupons => 'Coupons for you';
+
+  @override
   String get total => 'Total';
 
   @override
@@ -554,6 +605,13 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get removeFromCartConfirm => 'Remove this item from the cart?';
 
   @override
+  String get clearCart => 'Clear cart';
+
+  @override
+  String get clearCartConfirm =>
+      'This removes every item and the coupon from your cart. This cannot be undone.';
+
+  @override
   String get signInToCheckout => 'Sign in to checkout';
 
   @override
@@ -561,6 +619,12 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get stepAddress => 'Address';
+
+  @override
+  String get shippingFromStores => 'Shipping from each store';
+
+  @override
+  String get freeShipping => 'Free shipping';
 
   @override
   String get stepDelivery => 'Delivery';
@@ -638,13 +702,13 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get streetHint => 'Street';
 
   @override
-  String get buildingHint => 'Building';
+  String get buildingHint => 'Building (if any)';
 
   @override
-  String get floorHint => 'Floor';
+  String get floorHint => 'Floor (if any)';
 
   @override
-  String get apartmentHint => 'Apartment';
+  String get apartmentHint => 'Apartment (if any)';
 
   @override
   String get landmarkHint => 'Landmark (optional)';
@@ -1764,6 +1828,216 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get deliveryCode => 'Delivery code';
 
   @override
+  String get screenshotWarning =>
+      'Don\'t share this code with anyone but the courier at delivery';
+
+  @override
+  String get qaTitle => 'Questions & answers';
+
+  @override
+  String qaSeeAll(Object count) {
+    return 'See all questions ($count)';
+  }
+
+  @override
+  String get qaEmpty => 'No questions yet. Ask the first one.';
+
+  @override
+  String get qaAskHint => 'Ask the seller about the product…';
+
+  @override
+  String get qaAsk => 'Ask';
+
+  @override
+  String get qaLoginToAsk => 'Sign in to ask';
+
+  @override
+  String get qaRuleNote =>
+      'Numbers and links aren\'t allowed. Dealing must stay inside EDMN so your money stays protected.';
+
+  @override
+  String get qaQuestionPublished =>
+      'Your question is published. We\'ll notify you when it\'s answered.';
+
+  @override
+  String get qaAnswer => 'Reply';
+
+  @override
+  String get qaAnswerAgain => 'Reply again';
+
+  @override
+  String get qaAnswerHint => 'Write your reply…';
+
+  @override
+  String get qaAnswerPublished => 'Your reply is published';
+
+  @override
+  String qaHelpful(Object count) {
+    return 'Helpful ($count)';
+  }
+
+  @override
+  String get qaSellerBadge => 'Seller';
+
+  @override
+  String get qaVerifiedBuyerBadge => 'Verified buyer';
+
+  @override
+  String get qaUsedSellerNote =>
+      'This answer is from the seller. Check the real item photos and the defect description.';
+
+  @override
+  String get qaSearchHint => 'Search questions…';
+
+  @override
+  String get qaNoSearchResults => 'No questions match your search.';
+
+  @override
+  String get qaMyQuestions => 'My questions';
+
+  @override
+  String get qaMyEmpty => 'You haven\'t asked about any product yet.';
+
+  @override
+  String get qaStatusPending => 'Under review';
+
+  @override
+  String get qaStatusRejected => 'Rejected';
+
+  @override
+  String get sellerQaTitle => 'Customer questions';
+
+  @override
+  String sellerQaPending(Object count) {
+    return '$count waiting for your reply';
+  }
+
+  @override
+  String get sellerQaEmpty =>
+      'No questions yet. New questions will show up here.';
+
+  @override
+  String sellerQaAvgResponse(Object duration) {
+    return 'Average first reply: $duration';
+  }
+
+  @override
+  String get dashTitle => 'Store dashboard';
+
+  @override
+  String get dashNetPayable => 'Net payable';
+
+  @override
+  String get dashNetPayableHint => 'Matches the seller statement';
+
+  @override
+  String get dashGross => 'Gross sales';
+
+  @override
+  String get dashOrders => 'Orders';
+
+  @override
+  String get dashViews => 'Views';
+
+  @override
+  String get dashConversion => 'Conversion';
+
+  @override
+  String get dashAov => 'Average order';
+
+  @override
+  String get dashAwaitingShipping => 'Awaiting shipping';
+
+  @override
+  String get dashAvgQaResponse => 'Avg. first reply to questions';
+
+  @override
+  String get dashAttention => 'Needs your attention';
+
+  @override
+  String get dashViewsNoSales => 'Views without sales';
+
+  @override
+  String get dashLowStock => 'Low stock';
+
+  @override
+  String get dashStaleQuestions => 'Questions waiting over a day';
+
+  @override
+  String get dashConditionNew => 'New';
+
+  @override
+  String get dashConditionUsed => 'Used';
+
+  @override
+  String get dashCsv => 'Download orders CSV';
+
+  @override
+  String get dashNoCompare => 'No comparison';
+
+  @override
+  String dashMinutes(Object count) {
+    return '$count min';
+  }
+
+  @override
+  String dashHours(Object count) {
+    return '$count h';
+  }
+
+  @override
+  String dashDays(Object count) {
+    return '$count d';
+  }
+
+  @override
+  String get dashToday => 'Today';
+
+  @override
+  String get dash7d => '7 days';
+
+  @override
+  String get dash30d => '30 days';
+
+  @override
+  String get dash90d => '90 days';
+
+  @override
+  String get dashFirstResponse => 'First reply';
+
+  @override
+  String get dashDaily => 'Daily sales';
+
+  @override
+  String get dashTopProducts => 'Top products';
+
+  @override
+  String get dashCondition => 'New vs used';
+
+  @override
+  String dashAttentionAwaiting(Object count) {
+    return '$count orders awaiting shipping';
+  }
+
+  @override
+  String dashAttentionNoSales(Object title) {
+    return '$title: views, no sales';
+  }
+
+  @override
+  String dashAttentionLowStock(Object count, Object title) {
+    return '$title: only $count left';
+  }
+
+  @override
+  String dashAttentionQuestion(Object title) {
+    return 'Question waiting for your reply: $title';
+  }
+
+  @override
+  String get dashExportCsv => 'Export CSV';
+
+  @override
   String get enterDeliveryCode => 'Enter delivery code';
 
   @override
@@ -2780,6 +3054,11 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   }
 
   @override
+  String starRatingLabel(int count) {
+    return '$count of 5 stars';
+  }
+
+  @override
   String evidenceLabel(int max) {
     return 'Photos or documents (up to $max)';
   }
@@ -2815,7 +3094,7 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get devicePushNote =>
-      'Mobile push is not enabled in the app yet; these settings apply to in-app and email alerts, and to push once it is enabled.';
+      'Mobile push works once you allow it for the app in your device settings.';
 
   @override
   String get haveResetLink => 'I have the reset link';
@@ -2871,6 +3150,63 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get prefPushPreviewHint => 'Off by default for your privacy';
 
   @override
+  String get appPushSection => 'App notifications';
+
+  @override
+  String get prefOrdersPush => 'My orders';
+
+  @override
+  String get prefOrdersPushHint =>
+      'Payment confirmation, shipping, delivery, returns';
+
+  @override
+  String get prefDealsPush => 'My deals';
+
+  @override
+  String get prefDealsPushHint => 'Deal invitations and disputes';
+
+  @override
+  String get prefWalletPush => 'My wallet';
+
+  @override
+  String get prefWalletPushHint => 'Top-ups, withdrawals, released funds';
+
+  @override
+  String get prefStaffPush => 'Approvals and reports';
+
+  @override
+  String get prefStaffPushHint => 'Staff only';
+
+  @override
+  String get pushBannerView => 'View';
+
+  @override
+  String get pushExplainerTitle => 'Let EDMN keep you posted';
+
+  @override
+  String get pushExplainerBody =>
+      'To tell you about your order status and your money as it happens, enable mobile notifications.';
+
+  @override
+  String get pushExplainerEnable => 'Enable notifications';
+
+  @override
+  String get pushExplainerLater => 'Not now';
+
+  @override
+  String get pushEnableFromSettings =>
+      'Enable mobile notifications on this device';
+
+  @override
+  String get photoCaptureNow => '📷 Take a photo now';
+
+  @override
+  String get photoPickFromGallery => '🖼️ Choose from photos';
+
+  @override
+  String get photoPickFile => '📄 Choose a file';
+
+  @override
   String get prefSound => 'Alert sound';
 
   @override
@@ -2892,7 +3228,7 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get securityNotificationsNote =>
-      'Security, order and payment notices always reach you and cannot be turned off here.';
+      'Security notices always reach you and cannot be turned off here.';
 
   @override
   String unreadCount(int n) {
@@ -3038,6 +3374,9 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get adminDisputes => 'Disputes and complaints';
+
+  @override
+  String get adminAccountClosures => 'Account closure requests';
 
   @override
   String get adminAuditLog => 'Audit log';
@@ -3413,6 +3752,15 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get copyPhone => 'Copy phone number';
 
   @override
+  String get copyTrackingNumber => 'Copy tracking number';
+
+  @override
+  String get downloadReceipt => 'Download receipt';
+
+  @override
+  String get receiptFailed => 'Couldn\'t download the receipt. Try again';
+
+  @override
   String get soAwaitingPayment => 'Awaiting buyer payment';
 
   @override
@@ -3481,4 +3829,1386 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get soHintCancelled => 'This order was cancelled. Do not ship it.';
+
+  @override
+  String get adminReturns => 'Returns';
+
+  @override
+  String get adminAlertsInbox => 'Operational alerts';
+
+  @override
+  String get adminCustomers => 'Customers';
+
+  @override
+  String get adminSupportInbox => 'Support tickets';
+
+  @override
+  String get adminTabReturnsPending => 'Awaiting decision';
+
+  @override
+  String get adminTabReturnsActive => 'In progress';
+
+  @override
+  String get adminTabReturnsDone => 'Finished or escalated';
+
+  @override
+  String get adminSearchReturns => 'Search by return number';
+
+  @override
+  String get adminCod => 'Cash on delivery (COD)';
+
+  @override
+  String get adminTabCodAwaiting => 'Awaiting courier statement';
+
+  @override
+  String get adminTabCodShortfalls => 'Open shortfalls';
+
+  @override
+  String get adminStatusCodCollected => 'Delivered, awaiting remittance';
+
+  @override
+  String get adminSearchCustomers => 'Search by name, email or phone';
+
+  @override
+  String get adminTabAllAlerts => 'All';
+
+  @override
+  String get adminStageDue => 'Due';
+
+  @override
+  String get adminStageOverdue => 'Overdue';
+
+  @override
+  String get adminStagePre => 'Before the deadline';
+
+  @override
+  String get adminTabAllCustomers => 'All customers';
+
+  @override
+  String get adminStatusReturnRequested => 'Return requested';
+
+  @override
+  String get adminStatusReturnInTransit => 'On its way back';
+
+  @override
+  String get adminStatusReturnReceived => 'Received by the seller';
+
+  @override
+  String get adminStatusReturnInspection => 'Being inspected';
+
+  @override
+  String get adminStatusRefundPending => 'Refund awaiting approval';
+
+  @override
+  String get adminStatusInProgress => 'In progress';
+
+  @override
+  String get adminStatusWaitingCustomer => 'Waiting for the customer';
+
+  @override
+  String get adminStatusWaitingSeller => 'Waiting for the seller';
+
+  @override
+  String get adminStatusEscalated => 'Escalated';
+
+  @override
+  String get adminStatusSuspended => 'Suspended';
+
+  @override
+  String get adminRetNextRequested =>
+      'Review and approve or reject (the seller in the app, or staff on the web console)';
+
+  @override
+  String get adminRetNextApproved =>
+      'Waiting for the customer to send the item back';
+
+  @override
+  String get adminRetNextInTransit => 'Record that the return arrived';
+
+  @override
+  String get adminRetNextReceived => 'Start the inspection';
+
+  @override
+  String get adminRetNextInspection =>
+      'Decide the refund (finance pays it with two-person approval)';
+
+  @override
+  String get adminRetNextRefundPending =>
+      'Finance approves and pays the refund (two people)';
+
+  @override
+  String get adminRetNextClosed => 'Nothing — closed';
+
+  @override
+  String get adminRetNextDisputed => 'Handled through the dispute';
+
+  @override
+  String get adminFieldNextStep => 'Next step';
+
+  @override
+  String get adminFieldRefund => 'Refund amount';
+
+  @override
+  String get adminFieldEvidenceCount => 'Evidence photos';
+
+  @override
+  String get adminFieldStatutory => 'Within the statutory window';
+
+  @override
+  String get adminFieldDecision => 'Decision reason';
+
+  @override
+  String get adminFieldInspection => 'Inspection note';
+
+  @override
+  String get adminFieldEmail => 'Email';
+
+  @override
+  String get adminFieldPhone => 'Mobile';
+
+  @override
+  String get adminVerified => 'verified';
+
+  @override
+  String get adminNotVerified => 'not verified';
+
+  @override
+  String get adminFieldLastLogin => 'Last sign-in';
+
+  @override
+  String get adminFieldJoined => 'Joined';
+
+  @override
+  String get adminSectionAddresses => 'Addresses (city and governorate only)';
+
+  @override
+  String get adminSectionActivity => 'Activity';
+
+  @override
+  String get adminSectionRecentOrders => 'Recent orders';
+
+  @override
+  String get adminCountOrders => 'Orders';
+
+  @override
+  String get adminCountReturns => 'Returns';
+
+  @override
+  String get adminCountDisputes => 'Disputes';
+
+  @override
+  String get adminCountTickets => 'Support tickets';
+
+  @override
+  String get adminCountDeals => 'Protected deals';
+
+  @override
+  String get adminCountReviews => 'Reviews';
+
+  @override
+  String get adminCustomerManageOnWeb =>
+      'Changing a customer\'s status is done on the web console only.';
+
+  @override
+  String get adminReturnsOnWeb =>
+      'Return and refund decisions are not made in this app: the seller decides in their app, and finance approves and pays refunds on the web console with two-person approval.';
+
+  @override
+  String get adminAlertsOnWeb =>
+      'Alert rules are tuned on the web console. This list is for follow-up only.';
+
+  @override
+  String get adminAlertRulesSection => 'Active rules';
+
+  @override
+  String adminAlertSent(int count) {
+    return 'Sent $count times';
+  }
+
+  @override
+  String get adminFieldPriority => 'Priority';
+
+  @override
+  String get adminFromSeller => 'From a seller';
+
+  @override
+  String get adminAttachment => 'Attachment';
+
+  @override
+  String get adminReply => 'Reply to the customer';
+
+  @override
+  String get adminReplyHint =>
+      'The customer sees the reply from the support team and is notified. A reply never closes the ticket and takes no attachments.';
+
+  @override
+  String get adminReplySend => 'Send reply';
+
+  @override
+  String get adminReplySent => 'Reply sent';
+
+  @override
+  String get adminSupportOnWeb =>
+      'Assignment, status changes and internal notes are done on the web console.';
+
+  @override
+  String get accountDeletion => 'Delete account';
+
+  @override
+  String get accountDeletionBody =>
+      'A deletion request is recorded with the EDMN team and deletes nothing immediately. If you still have open activity or balances we will tell you what must be closed first. Order and payment records are kept under the retention policy.';
+
+  @override
+  String get accountDeletionReasonHint => 'Reason (optional)';
+
+  @override
+  String get accountDeletionSubmit => 'Send deletion request';
+
+  @override
+  String get accountDeletionConfirm =>
+      'Are you sure you want to request account deletion? You can cancel the request any time before it is completed.';
+
+  @override
+  String get accountDeletionSent =>
+      'Your request was recorded. The EDMN team will complete it after reviewing the account.';
+
+  @override
+  String get accountDeletionPending => 'Account deletion in progress';
+
+  @override
+  String get accountDeletionPendingBody =>
+      'The EDMN team completes the closure once all activity is settled. You can cancel the request at any time.';
+
+  @override
+  String get accountDeletionBlockedTitle =>
+      'Your account cannot be closed right now';
+
+  @override
+  String get accountDeletionBlockedBody =>
+      'Finish the items below first, then request deletion again:';
+
+  @override
+  String get accountDeletionCancel => 'Cancel deletion request';
+
+  @override
+  String get accountDeletionCancelled => 'Deletion request cancelled';
+
+  @override
+  String get accountDeletionRequestedAt => 'Requested at';
+
+  @override
+  String get accountDeletionCancelConfirm =>
+      'Are you sure you want to cancel the deletion request? Your account stays active.';
+
+  @override
+  String get marketingConsentLabel =>
+      'I agree to receive offers and marketing messages from EDMN (optional - you can withdraw anytime from Settings)';
+
+  @override
+  String get marketingConsentTitle => 'Marketing messages';
+
+  @override
+  String get marketingConsentSubtitle =>
+      'Receive offers and marketing messages on your phone and email. Off by default; withdraw anytime.';
+
+  @override
+  String get errorFeatureDisabled => 'This feature is not available right now';
+
+  @override
+  String get walletBalanceLabel => 'Wallet balance';
+
+  @override
+  String get walletDeposit => 'Deposit';
+
+  @override
+  String get depositTitle => 'Deposit to wallet';
+
+  @override
+  String get depositMethodLabel => 'Deposit method';
+
+  @override
+  String get depositMethodInstapay => 'InstaPay';
+
+  @override
+  String get depositMethodBank => 'Bank transfer';
+
+  @override
+  String get depositMethodWallet => 'Mobile wallet';
+
+  @override
+  String get depositMethodWalletHint =>
+      'Vodafone Cash, Orange Cash, Etisalat Cash, WE Pay or any wallet';
+
+  @override
+  String get depositTransferTo =>
+      'Transfer the amount to this account, then upload the receipt';
+
+  @override
+  String depositRemainingToday(String amount) {
+    return 'Available to deposit today: $amount (the daily limit is shared with payment receipts)';
+  }
+
+  @override
+  String depositOverLimit(String amount) {
+    return 'The amount is more than you can deposit today ($amount)';
+  }
+
+  @override
+  String get depositNoMethods => 'No deposit methods are available right now';
+
+  @override
+  String get depositSubmit => 'Send receipt';
+
+  @override
+  String get depositSubmitted =>
+      'The receipt arrived and is under review. It will be added to your balance once EDMN confirms the transfer.';
+
+  @override
+  String get depositsList => 'My deposits';
+
+  @override
+  String get noDeposits => 'You have not made any deposit yet';
+
+  @override
+  String get depositPending => 'Under review';
+
+  @override
+  String get depositCredited => 'Added to your balance';
+
+  @override
+  String get depositRejected => 'Rejected';
+
+  @override
+  String get depositCancelled => 'Cancelled';
+
+  @override
+  String depositRejectedReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get depositCancel => 'Cancel deposit';
+
+  @override
+  String depositPendingCount(String count) {
+    return 'Deposits under review: $count';
+  }
+
+  @override
+  String get shopByCategory => 'Shop by category';
+
+  @override
+  String get offersLabel => 'Offers';
+
+  @override
+  String get homeLabel => 'Home';
+
+  @override
+  String discountPercentLabel(int percent) {
+    return '$percent% off';
+  }
+
+  @override
+  String get searchHintPhones => 'iPhone 15';
+
+  @override
+  String get searchHintWatches => 'Casio watch';
+
+  @override
+  String get searchHintConsoles => 'PlayStation 5';
+
+  @override
+  String get searchHintAppliances => 'Tornado washer';
+
+  @override
+  String get captchaTitle => 'Confirm you are not a robot';
+
+  @override
+  String get captchaRequiredError =>
+      'We need to confirm you are not a robot before sign-in. Complete the check and try again.';
+
+  @override
+  String get captchaLoadFailed =>
+      'The check could not load. Check your connection and try again.';
+
+  @override
+  String get safetyMenu => 'Safety options';
+
+  @override
+  String get reportListing => 'Report this listing';
+
+  @override
+  String get reportStore => 'Report this store';
+
+  @override
+  String get reportUser => 'Report this user';
+
+  @override
+  String get reportContentBody =>
+      'The report goes to the EDMN team for review. Nobody is penalised automatically.';
+
+  @override
+  String get reportReasonLoadFailed =>
+      'Could not load the report reasons. Try again.';
+
+  @override
+  String get blockStore => 'Block store';
+
+  @override
+  String get blockUser => 'Block user';
+
+  @override
+  String get blockConfirmBody =>
+      'You will no longer see this party\'s listings and they cannot message you. Orders and money already in progress are not affected.';
+
+  @override
+  String get blockDone => 'Blocked';
+
+  @override
+  String get unblock => 'Unblock';
+
+  @override
+  String get unblockDone => 'Unblocked';
+
+  @override
+  String get blockedListTitle => 'Blocked';
+
+  @override
+  String get blockedListEmpty => 'Nobody is blocked';
+
+  @override
+  String get blockedListEmptyBody =>
+      'Stores or users you block appear here and you can unblock them at any time.';
+
+  @override
+  String get blockedKindStore => 'Store';
+
+  @override
+  String get blockedKindUser => 'User';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get supportContact => 'Support and contact';
+
+  @override
+  String get adminSafetyReports => 'Safety reports';
+
+  @override
+  String get adminSafetyEmpty => 'No reports in this state';
+
+  @override
+  String get adminSafetyStatusNew => 'New';
+
+  @override
+  String get adminSafetyStatusReview => 'Under review';
+
+  @override
+  String get adminSafetyStatusRemoved => 'Removed';
+
+  @override
+  String get adminSafetyStatusRejected => 'Rejected';
+
+  @override
+  String get adminSafetyStartReview => 'Start review';
+
+  @override
+  String get adminSafetyRemove => 'Remove';
+
+  @override
+  String get adminSafetyReject => 'Reject report';
+
+  @override
+  String get adminSafetyNoteHint => 'Reason for the decision (required)';
+
+  @override
+  String get adminSafetyDecided => 'Decision recorded';
+
+  @override
+  String get adminSafetyReviewStarted => 'Review started';
+
+  @override
+  String get adminSafetyReasonSCAM => 'Scam or fraud';
+
+  @override
+  String get adminSafetyReasonPROHIBITED_ITEM => 'Prohibited item';
+
+  @override
+  String get adminSafetyReasonCOUNTERFEIT => 'Counterfeit';
+
+  @override
+  String get adminSafetyReasonINAPPROPRIATE => 'Inappropriate';
+
+  @override
+  String get adminSafetyReasonHARASSMENT => 'Harassment';
+
+  @override
+  String get adminSafetyReasonWRONG_INFO => 'Misleading info';
+
+  @override
+  String get adminSafetyReasonOTHER => 'Other';
+
+  @override
+  String get showAllProducts => 'Show all products';
+
+  @override
+  String searchSuggestion(String query, String category) {
+    return 'No exact results for \'$query\', but your search belongs to the \'$category\' category';
+  }
+
+  @override
+  String get browseCategory => 'Browse category';
+
+  @override
+  String get pickOnMap => '📍 Pick my location on the map';
+
+  @override
+  String get mapPickerTitle => 'Pick the address on the map';
+
+  @override
+  String get mapSearchHint => 'Search for an area or a street';
+
+  @override
+  String get myLocation => 'My location';
+
+  @override
+  String get confirmLocation => 'Confirm location';
+
+  @override
+  String get locatingAddress => 'Locating the address…';
+
+  @override
+  String get quickLocationTitle => 'Delivery location';
+
+  @override
+  String get quickLocationBody =>
+      'Pick your governorate and area to see shipping fees and delivery time, with no name or phone number.';
+
+  @override
+  String get pinOptional => 'Map pin (optional)';
+
+  @override
+  String get pinSet => 'Pin set ✓';
+
+  @override
+  String get saveLocation => 'Save location';
+
+  @override
+  String get quickLocationCardTitle => 'Your quick location';
+
+  @override
+  String get quickLocationUse => 'Use it as a delivery address';
+
+  @override
+  String get quickLocationSuggest =>
+      'No saved addresses — save your location as an address';
+
+  @override
+  String get addressUnknown => 'Move the map until the address shows';
+
+  @override
+  String get deliveryEgyptOnly => 'Delivery is within Egypt only';
+
+  @override
+  String get openSettings => 'Open settings';
+
+  @override
+  String get locationAutoFillNote =>
+      'Filled from the map — add the building, floor and apartment numbers';
+
+  @override
+  String shareProductText(String name, String price, String link) {
+    return 'Check this on EDMN: $name for $price $link';
+  }
+
+  @override
+  String shareStoreText(String name, String link) {
+    return 'Check $name store on EDMN: $link';
+  }
+
+  @override
+  String shareDealText(String title, String link) {
+    return 'Check this deal on EDMN: $title $link';
+  }
+
+  @override
+  String get recentlyViewedTitle => 'Recently viewed';
+
+  @override
+  String get clearHistory => 'Clear history';
+
+  @override
+  String get historyCleared => 'Viewing history cleared';
+
+  @override
+  String get emptyRecentlyViewed => 'No viewed products yet';
+
+  @override
+  String get sellerPromotions => 'Coupons & deals';
+
+  @override
+  String get createCoupon => 'Create coupon';
+
+  @override
+  String get myCoupons => 'My store\'s coupons';
+
+  @override
+  String get myFlashDeals => 'My flash deals';
+
+  @override
+  String get dealPrice => 'Deal price (EGP)';
+
+  @override
+  String get dealQuantity => 'Deal quantity';
+
+  @override
+  String get startsAtLabel => 'Starts';
+
+  @override
+  String get endsAtLabel => 'Ends';
+
+  @override
+  String get couponType => 'Discount type';
+
+  @override
+  String get typePercent => 'Percentage';
+
+  @override
+  String get typeFixed => 'Fixed amount';
+
+  @override
+  String get typeFreeShipping => 'Free shipping';
+
+  @override
+  String get percentLabel => 'Percent %';
+
+  @override
+  String get amountLabel => 'Amount (EGP)';
+
+  @override
+  String get maxDiscountLabel => 'Max discount (optional)';
+
+  @override
+  String get minOrderLabel => 'Min order (optional)';
+
+  @override
+  String get usageLimitLabel => 'Total usage limit (optional)';
+
+  @override
+  String get perCustomerLimitLabel => 'Uses per customer';
+
+  @override
+  String get firstOrderOnlyLabel => 'First order only';
+
+  @override
+  String get stackWithFlashLabel => 'Stacks with flash deals';
+
+  @override
+  String get couponCreated => 'Coupon created and live';
+
+  @override
+  String get flashSubmitted =>
+      'Deal submitted for review — you\'ll be notified';
+
+  @override
+  String get noCouponsYet => 'No coupons yet';
+
+  @override
+  String get noFlashDealsYet => 'No deals submitted yet';
+
+  @override
+  String get pauseLabel => 'Pause';
+
+  @override
+  String get resumeLabel => 'Resume';
+
+  @override
+  String get couponStatusDraft => 'Draft';
+
+  @override
+  String get couponStatusPending => 'Pending approval';
+
+  @override
+  String get couponStatusActive => 'Active';
+
+  @override
+  String get couponStatusPaused => 'Paused';
+
+  @override
+  String get couponStatusExpired => 'Expired';
+
+  @override
+  String get flashStatusPending => 'Pending approval';
+
+  @override
+  String get flashStatusActive => 'Live';
+
+  @override
+  String get flashStatusRejected => 'Rejected';
+
+  @override
+  String get flashStatusEnded => 'Ended';
+
+  @override
+  String get flashStatusCancelled => 'Cancelled';
+
+  @override
+  String get flashReviewNote =>
+      'The deal runs after staff approval and must beat the 30-day low price';
+
+  @override
+  String soldOfLabel(String sold, String total) {
+    return '$sold of $total sold';
+  }
+
+  @override
+  String get pickProduct => 'Choose product';
+
+  @override
+  String get pickVariantOptional =>
+      'Variant (optional — without one the deal covers all)';
+
+  @override
+  String get allVariants => 'All variants';
+
+  @override
+  String get conditionLabel => 'Item condition';
+
+  @override
+  String get conditionNewAndUsed => 'New & used';
+
+  @override
+  String get conditionNewOnly => 'New only';
+
+  @override
+  String get adminPromotions => 'Coupons & deals';
+
+  @override
+  String get adminPromotionsReadonlyNote =>
+      'Read-only — creation and approval happen in the web console';
+
+  @override
+  String get adminUsageReport => 'Usage & cost report';
+
+  @override
+  String get adminAppliedCount => 'Applied';
+
+  @override
+  String get adminReservedCount => 'Reserved';
+
+  @override
+  String get adminReleasedCount => 'Released';
+
+  @override
+  String get adminDiscountCost => 'Actual discount cost';
+
+  @override
+  String get adminBudgetCap => 'Budget cap';
+
+  @override
+  String get adminBudgetRemaining => 'Budget remaining';
+
+  @override
+  String get adminNoBudgetCap => 'No cap';
+
+  @override
+  String get adminBaselinePrice => '30-day low';
+
+  @override
+  String get adminTabPaused => 'Paused';
+
+  @override
+  String get adminTabExpired => 'Expired';
+
+  @override
+  String get adminTabEnded => 'Ended';
+
+  @override
+  String get adminTabAll => 'All';
+
+  @override
+  String get adminCoupons => 'Coupons';
+
+  @override
+  String get adminFlashDeals => 'Flash deals';
+
+  @override
+  String get alertPriceDrop => 'Notify me if the price drops';
+
+  @override
+  String get alertBackInStock => 'Notify me when it is back';
+
+  @override
+  String get alertOn => 'Alert on';
+
+  @override
+  String get alertSetDone => 'Done, we\'ll let you know';
+
+  @override
+  String get alertCancelledDone => 'Alert cancelled';
+
+  @override
+  String installmentLine(int months, String amount) {
+    return 'Pay over $months months: $amount a month';
+  }
+
+  @override
+  String get installmentMockNote => 'Test prices for trials only';
+
+  @override
+  String get classifieds => 'Classifieds';
+
+  @override
+  String get classifiedsTagline =>
+      'Buy and sell cars and property. No commission, no payment in the app.';
+
+  @override
+  String get classifiedsSearchHint => 'Search classifieds';
+
+  @override
+  String get classifiedsCategories => 'Categories';
+
+  @override
+  String get classifiedsLatest => 'Latest ads';
+
+  @override
+  String get classifiedsBrowseAll => 'See all';
+
+  @override
+  String get classifiedsMyAds => 'My ads';
+
+  @override
+  String classifiedsMyAdsCount(int active, int max) {
+    return '$active of $max live ads';
+  }
+
+  @override
+  String get classifiedsFavorites => 'Saved ads';
+
+  @override
+  String get classifiedsPhoneRequests => 'Number requests';
+
+  @override
+  String get classifiedsNewAd => 'Post an ad';
+
+  @override
+  String get classifiedsEmptyTitle => 'No ads here yet';
+
+  @override
+  String get classifiedsEmptyMessage => 'Try another section or filter.';
+
+  @override
+  String get classifiedsEmptyMineTitle => 'You have no ads yet';
+
+  @override
+  String get classifiedsEmptyMineMessage =>
+      'Your first ad is reviewed by our team before it goes live.';
+
+  @override
+  String get classifiedsEmptyFavoritesTitle => 'No saved ads yet';
+
+  @override
+  String get classifiedsEmptyFavoritesMessage =>
+      'Tap save on any ad and it lands here.';
+
+  @override
+  String get classifiedsEmptyPhoneRequestsTitle => 'No number requests';
+
+  @override
+  String get classifiedsEmptyPhoneRequestsMessage =>
+      'When someone asks for your number on your ad it shows here.';
+
+  @override
+  String get classifiedsFilters => 'Filters';
+
+  @override
+  String get classifiedsFiltersApply => 'Apply';
+
+  @override
+  String get classifiedsFiltersClear => 'Clear filters';
+
+  @override
+  String get classifiedsSort => 'Sort';
+
+  @override
+  String get classifiedsSortNewest => 'Newest';
+
+  @override
+  String get classifiedsSortCheapest => 'Cheapest';
+
+  @override
+  String get classifiedsSortPriciest => 'Most expensive';
+
+  @override
+  String get classifiedsPriceRange => 'Price';
+
+  @override
+  String get classifiedsPriceFrom => 'From (EGP)';
+
+  @override
+  String get classifiedsPriceTo => 'To (EGP)';
+
+  @override
+  String get classifiedsGovernorate => 'Governorate';
+
+  @override
+  String get classifiedsArea => 'Area';
+
+  @override
+  String get classifiedsBrand => 'Brand';
+
+  @override
+  String get classifiedsModel => 'Model';
+
+  @override
+  String get classifiedsYearFrom => 'Year from';
+
+  @override
+  String get classifiedsYearTo => 'Year to';
+
+  @override
+  String get classifiedsMileageMax => 'Max km';
+
+  @override
+  String get classifiedsTransmission => 'Transmission';
+
+  @override
+  String get classifiedsFuel => 'Fuel';
+
+  @override
+  String get classifiedsListingKind => 'Ad type';
+
+  @override
+  String get classifiedsPropertyType => 'Property type';
+
+  @override
+  String get classifiedsAreaSqm => 'Area (m²)';
+
+  @override
+  String get classifiedsRoomsMin => 'Min rooms';
+
+  @override
+  String get classifiedsFinishing => 'Finishing';
+
+  @override
+  String get classifiedsNegotiable => 'Negotiable';
+
+  @override
+  String get classifiedsSpecs => 'Specs';
+
+  @override
+  String get classifiedsDescription => 'Description';
+
+  @override
+  String get classifiedsLocation => 'Location';
+
+  @override
+  String get classifiedsAdvertiser => 'Advertiser';
+
+  @override
+  String classifiedsMemberSince(String date) {
+    return 'Member since $date';
+  }
+
+  @override
+  String get classifiedsRequestPhone => 'Request the number';
+
+  @override
+  String get classifiedsPhonePending => 'Your request reached the advertiser.';
+
+  @override
+  String get classifiedsPhoneApproved =>
+      'The advertiser approved your request.';
+
+  @override
+  String get classifiedsPhoneDeclined => 'The advertiser declined the number.';
+
+  @override
+  String get classifiedsMessageAdvertiser => 'Message the advertiser';
+
+  @override
+  String get classifiedsSaveAd => 'Save ad';
+
+  @override
+  String get classifiedsSavedAd => 'Saved';
+
+  @override
+  String get classifiedsSavedToast =>
+      'Saved — you will find it in your saved ads';
+
+  @override
+  String get classifiedsUnsavedToast => 'Removed from saved ads';
+
+  @override
+  String get classifiedsReport => 'Report ad';
+
+  @override
+  String get classifiedsReportReason => 'Reason';
+
+  @override
+  String get classifiedsReportNote => 'More details (optional)';
+
+  @override
+  String get classifiedsReportDone => 'Thanks, we got your report.';
+
+  @override
+  String get classifiedsReportPickReason => 'Pick a reason first';
+
+  @override
+  String get classifiedsSafetyTitle => 'Before you pay';
+
+  @override
+  String classifiedsExpiresAt(String date) {
+    return 'Live until $date';
+  }
+
+  @override
+  String get classifiedsMine => 'Your ad';
+
+  @override
+  String get classifiedsStatusDRAFT => 'Draft';
+
+  @override
+  String get classifiedsStatusPENDING => 'In review';
+
+  @override
+  String get classifiedsStatusACTIVE => 'Live';
+
+  @override
+  String get classifiedsStatusSOLD => 'Sold';
+
+  @override
+  String get classifiedsStatusRENTED => 'Rented';
+
+  @override
+  String get classifiedsStatusEXPIRED => 'Expired';
+
+  @override
+  String get classifiedsStatusREJECTED => 'Rejected';
+
+  @override
+  String get classifiedsStatusREMOVED => 'Removed';
+
+  @override
+  String get classifiedsActionPublish => 'Publish ad';
+
+  @override
+  String get classifiedsActionRenew => 'Renew ad';
+
+  @override
+  String get classifiedsActionEdit => 'Edit';
+
+  @override
+  String get classifiedsActionSold => 'Mark as sold';
+
+  @override
+  String get classifiedsActionRented => 'Mark as rented';
+
+  @override
+  String get classifiedsActionRemove => 'Remove ad';
+
+  @override
+  String get classifiedsPublishedReview =>
+      'Sent for review; it goes live once our team approves it.';
+
+  @override
+  String get classifiedsPublishedLive => 'Your ad is live.';
+
+  @override
+  String get classifiedsRenewed => 'Your ad was renewed.';
+
+  @override
+  String get classifiedsStatusUpdated => 'Your ad was updated.';
+
+  @override
+  String get classifiedsPhoneRequestSent =>
+      'Your request was sent to the advertiser.';
+
+  @override
+  String get classifiedsDecisionDone => 'Your decision was saved.';
+
+  @override
+  String classifiedsMaxReached(int max) {
+    return 'You already have $max live ads.';
+  }
+
+  @override
+  String get classifiedsNeedVerifiedPhone =>
+      'Verify your phone before publishing.';
+
+  @override
+  String get classifiedsWizardTitle => 'New ad';
+
+  @override
+  String get classifiedsStepSection => 'Section';
+
+  @override
+  String get classifiedsStepDetails => 'Details';
+
+  @override
+  String get classifiedsStepPrice => 'Price and place';
+
+  @override
+  String get classifiedsStepPhotos => 'Photos';
+
+  @override
+  String get classifiedsStepReview => 'Review';
+
+  @override
+  String get classifiedsNext => 'Next';
+
+  @override
+  String get classifiedsBack => 'Back';
+
+  @override
+  String get classifiedsTitleField => 'Ad title';
+
+  @override
+  String get classifiedsTitleHint => 'e.g. Toyota Corolla 2019 automatic';
+
+  @override
+  String get classifiedsCategoryField => 'Category';
+
+  @override
+  String get classifiedsDescriptionHint =>
+      'Describe the car or the flat in detail';
+
+  @override
+  String get classifiedsPhotosHint =>
+      '3 to 20 photos; the first one is the cover.';
+
+  @override
+  String classifiedsPhotosCount(int count, int min) {
+    return '$count photos — at least $min needed';
+  }
+
+  @override
+  String get classifiedsAddPhoto => 'Add photo';
+
+  @override
+  String get classifiedsSubmit => 'Submit ad';
+
+  @override
+  String get classifiedsWizardDone => 'Your ad was saved.';
+
+  @override
+  String get classifiedsRequired => 'Required';
+
+  @override
+  String get classifiedsInvalidNumber => 'Invalid number';
+
+  @override
+  String get classifiedsGovernoratePick => 'Pick a governorate';
+
+  @override
+  String get classifiedsOptional => 'Optional';
+
+  @override
+  String classifiedsResultsCount(int total) {
+    return '$total ads';
+  }
+
+  @override
+  String get classifiedsReviewNote =>
+      'Check your details. Publishing is free and nothing is paid in the app.';
+
+  @override
+  String get classifiedsEditTitle => 'Edit ad';
+
+  @override
+  String get classifiedsDraftSaved => 'Draft saved.';
+
+  @override
+  String get brandToyota => 'Toyota';
+
+  @override
+  String get brandHyundai => 'Hyundai';
+
+  @override
+  String get brandKia => 'Kia';
+
+  @override
+  String get brandChevrolet => 'Chevrolet';
+
+  @override
+  String get brandNissan => 'Nissan';
+
+  @override
+  String get brandBmw => 'BMW';
+
+  @override
+  String get brandMercedes => 'Mercedes';
+
+  @override
+  String get brandFiat => 'Fiat';
+
+  @override
+  String get brandRenault => 'Renault';
+
+  @override
+  String get brandSkoda => 'Skoda';
+
+  @override
+  String get brandMg => 'MG';
+
+  @override
+  String get brandChery => 'Chery';
+
+  @override
+  String get brandOther => 'Other';
+
+  @override
+  String get transmissionAutomatic => 'Automatic';
+
+  @override
+  String get transmissionManual => 'Manual';
+
+  @override
+  String get fuelPetrol => 'Petrol';
+
+  @override
+  String get fuelDiesel => 'Diesel';
+
+  @override
+  String get fuelGas => 'Gas';
+
+  @override
+  String get fuelElectric => 'Electric';
+
+  @override
+  String get fuelHybrid => 'Hybrid';
+
+  @override
+  String get conditionZero => 'Zero';
+
+  @override
+  String get finishingBrick => 'Brick';
+
+  @override
+  String get finishingSemiFinished => 'Semi finished';
+
+  @override
+  String get finishingFullyFinished => 'Fully finished';
+
+  @override
+  String get finishingSuperLux => 'Super lux';
+
+  @override
+  String get propertyApartment => 'Apartment';
+
+  @override
+  String get propertyVilla => 'Villa';
+
+  @override
+  String get propertyTownhouse => 'Townhouse';
+
+  @override
+  String get propertyShop => 'Shop';
+
+  @override
+  String get propertyOffice => 'Office';
+
+  @override
+  String get propertyClinic => 'Clinic';
+
+  @override
+  String get propertyLand => 'Land';
+
+  @override
+  String get propertyChalet => 'Chalet';
+
+  @override
+  String get propertyOther => 'Other';
+
+  @override
+  String get listingKindSale => 'Sale';
+
+  @override
+  String get listingKindRent => 'Rent';
+
+  @override
+  String get furnishedYes => 'Furnished';
+
+  @override
+  String get furnishedNo => 'Not furnished';
+
+  @override
+  String get paymentCash => 'Cash';
+
+  @override
+  String get paymentInstallment => 'Installment';
+
+  @override
+  String get classifiedsEngineCc => 'Engine (CC)';
+
+  @override
+  String get classifiedsColor => 'Color';
+
+  @override
+  String get classifiedsOwnersCount => 'Number of owners';
+
+  @override
+  String get classifiedsLicenseValidUntil => 'Licence valid until (YYYY-MM)';
+
+  @override
+  String get classifiedsRooms => 'Rooms';
+
+  @override
+  String get classifiedsBathrooms => 'Bathrooms';
+
+  @override
+  String get classifiedsFloor => 'Floor';
+
+  @override
+  String get classifiedsDownPayment => 'Down payment (EGP)';
+
+  @override
+  String get classifiedsCompound => 'Compound';
+
+  @override
+  String get classifiedsSpecsInvalid => 'Fill in the section specs first';
+
+  @override
+  String get reportReasonScam => 'Scam or fraud';
+
+  @override
+  String get reportReasonWrongPrice => 'Wrong price';
+
+  @override
+  String get reportReasonDuplicate => 'Duplicate ad';
+
+  @override
+  String get reportReasonNotFound => 'Item not available';
+
+  @override
+  String get reportReasonOther => 'Other reason';
+
+  @override
+  String get classifiedsApprove => 'Approve';
+
+  @override
+  String get classifiedsDecline => 'Decline';
+
+  @override
+  String get classifiedsDescriptionTooShort =>
+      'The description needs at least 30 characters';
+
+  @override
+  String get classifiedsPickSection => 'Pick the section first';
+
+  @override
+  String get classifiedsPickCategory => 'Pick a category';
+
+  @override
+  String get classifiedsRemoveConfirm =>
+      'The ad leaves the listings and will not be shown again. Sure?';
+
+  @override
+  String get classifiedsCondition => 'Condition';
+
+  @override
+  String classifiedsShareText(String title, String price, String link) {
+    return '$title — $price on Edmn: $link';
+  }
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { formatEGP } from '../../src/lib/format';
-import { DEMO_PASSWORD, q } from './helpers';
+import { customerLogin, dedicatedAccount, q, registerCustomer } from './helpers';
 
 /**
  * Header delivery governorate ⇄ shipping, end to end. Expected fees are read (read-only) from the
@@ -9,7 +9,6 @@ import { DEMO_PASSWORD, q } from './helpers';
 const CAIRO = 'القاهرة';
 const DAMIETTA = 'دمياط';
 const GOV_NAMES = ['القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الشرقية', 'الدقهلية', 'البحيرة', 'الغربية', 'المنوفية', 'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر', 'الوادي الجديد', 'مطروح', 'شمال سيناء', 'جنوب سيناء'];
-const BUYER = 'ahmed@demo.edmn.local';
 
 const nameOf = (page: Page) => page.getByTestId('delivery-location-name');
 const dialog = (page: Page) => page.getByTestId('delivery-location-dialog');
@@ -177,25 +176,26 @@ test.describe('header delivery governorate', () => {
 });
 
 test.describe.serial('signed-in customer: header context vs checkout address', () => {
+  // This block signs the customer out on purpose, and a sign-out (like a second sign-in) ends that account's
+  // sessions for everyone holding them. So it runs on an account of its own, never on one the suite shares.
+  const ACCOUNT = dedicatedAccount('gov');
+  let registered = false;
   for (const width of [1440, 390]) test(`header choice never rewrites addresses; checkout shipping comes from the chosen address and recalculates (${width}px)`, async ({ browser }) => {
     test.setTimeout(180_000);
     const prod = await pickProduct();
-    const ctx = await browser.newContext({ locale: 'ar-EG', viewport: { width, height: 900 } });
-    const page = await ctx.newPage();
-    await page.goto('/login');
-    await page.locator('input[name=identifier]').fill(BUYER);
-    await page.locator('input[name=password]').fill(DEMO_PASSWORD);
-    await page.locator('form button[type=submit]').first().click();
-    await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+    const page = registered
+      ? await customerLogin(browser, ACCOUNT.email, ACCOUNT.password, { viewport: { width, height: 900 }, fresh: true })
+      : await registerCustomer(browser, ACCOUNT, { viewport: { width, height: 900 } });
+    registered = true;
     await page.waitForLoadState('networkidle');
 
     const addrsBefore = await q<{ id: string; governorate_id: number; is_default: boolean }>(
       `select a.id, a.governorate_id, a.is_default from addresses a join users u on u.id = a.user_id where u.email = $1 and a.archived_at is null order by a.created_at`,
-      [BUYER],
+      [ACCOUNT.email],
     );
     const cartBefore = await q<{ n: number }>(
       `select coalesce(sum(ci.quantity), 0)::int as n from cart_items ci join carts c on c.id = ci.cart_id join users u on u.id = c.user_id join product_variants v on v.id = ci.variant_id join products p on p.id = v.product_id where u.email = $1 and p.slug = $2`,
-      [BUYER, prod.slug],
+      [ACCOUNT.email, prod.slug],
     );
 
     // Authenticated selection.
@@ -205,7 +205,7 @@ test.describe.serial('signed-in customer: header context vs checkout address', (
     await expect(nameOf(page)).toHaveText(DAMIETTA);
     const addrsAfter = await q<{ id: string; governorate_id: number; is_default: boolean }>(
       `select a.id, a.governorate_id, a.is_default from addresses a join users u on u.id = a.user_id where u.email = $1 and a.archived_at is null order by a.created_at`,
-      [BUYER],
+      [ACCOUNT.email],
     );
     expect(addrsAfter, 'header selection must not silently overwrite saved addresses').toEqual(addrsBefore);
 
@@ -221,18 +221,55 @@ test.describe.serial('signed-in customer: header context vs checkout address', (
     let dam = addrsAfter.find((a) => a.governorate_id === 11);
     if (!dam) {
       await page.goto('/checkout');
-      await page.getByText('+ ضيف عنوان جديد').click();
+      // The checkout address block is a <details> that is rendered *open* when the account has no saved address
+      // (open={addrs.length === 0}), so on a fresh account «+ ضيف عنوان جديد» is the summary of an already-open
+      // panel and clicking it closes the panel. Only toggle it when there is a saved address to switch away from.
       const form = page.locator('form', { has: page.locator('#governorateId') });
+      if (addrsBefore.length > 0) await page.getByText('+ ضيف عنوان جديد').click();
+      await expect(form).toBeVisible();
+      await expect(form.locator('#recipientName')).toBeVisible();
       await form.locator('#recipientName').fill('أحمد اختبار دمياط');
       await form.locator('#phone').fill('01000000011');
       await form.locator('#governorateId').selectOption({ label: DAMIETTA });
       await form.locator('#city').fill('دمياط الجديدة');
       await form.locator('#street').fill('شارع الاختبار');
+      await form.locator('#building').fill('12');
       await form.getByRole('button', { name: 'حفظ العنوان' }).click();
       await page.waitForURL(/\/checkout\?address=/);
       dam = { id: new URL(page.url()).searchParams.get('address')!, governorate_id: 11, is_default: false };
     }
-    const other = addrsAfter.find((a) => a.governorate_id !== 11 && a.governorate_id === 1) ?? addrsAfter.find((a) => a.governorate_id !== 11)!;
+    // The same account needs a saved address in a second governorate for the switch below. A dedicated account
+    // starts with no addresses at all, so create it through the same real checkout form (never a direct insert) and
+    // assert it does not become the default: only the account's first address is defaulted by the server.
+    const saved = await q<{ id: string; governorate_id: number; is_default: boolean }>(
+      `select a.id, a.governorate_id, a.is_default from addresses a join users u on u.id = a.user_id where u.email = $1 and a.archived_at is null order by a.created_at`,
+      [ACCOUNT.email],
+    );
+    let other = saved.find((a) => a.governorate_id === 1) ?? saved.find((a) => a.governorate_id !== 11);
+    if (!other) {
+      await page.goto('/checkout');
+      // Same <details> rule as above: open already when the account has no address, closed once it has one.
+      const otherForm = page.locator('form', { has: page.locator('#governorateId') });
+      if (saved.length > 0) await page.getByText('+ ضيف عنوان جديد').click();
+      await expect(otherForm).toBeVisible();
+      await otherForm.locator('#recipientName').fill('أحمد اختبار القاهرة');
+      await otherForm.locator('#phone').fill('01000000013');
+      await otherForm.locator('#governorateId').selectOption({ label: CAIRO });
+      await otherForm.locator('#city').fill('مدينة نصر');
+      await otherForm.locator('#street').fill('شارع الاختبار');
+      await otherForm.locator('#building').fill('7');
+      await otherForm.getByRole('button', { name: 'حفظ العنوان' }).click();
+      await page.waitForURL(/\/checkout\?address=/);
+      const id = new URL(page.url()).searchParams.get('address')!;
+      const [row] = await q<{ id: string; governorate_id: number; is_default: boolean }>(
+        `select a.id, a.governorate_id, a.is_default from addresses a where a.id = $1`,
+        [id],
+      );
+      expect(row, 'the Cairo address is saved').toBeTruthy();
+      expect(row.governorate_id, 'the Cairo address is in Cairo').toBe(1);
+      expect(row.is_default, 'the second address must not take the default flag from the first').toBe(false);
+      other = row;
+    }
     const [otherRate] = await q<{ fee: number; name: string }>(
       `select r.fee, g.name_ar as name from seller_shipping_rates r join governorates g on g.id = r.governorate_id join stores s on s.seller_id = r.seller_id where s.name = $1 and r.governorate_id = $2 and r.enabled`,
       [prod.store, other.governorate_id],
@@ -262,8 +299,8 @@ test.describe.serial('signed-in customer: header context vs checkout address', (
     // Restore the buyer's cart to its previous state (shared demo account).
     if (cartBefore[0].n === 0) {
       await page.goto('/login');
-      await page.locator('input[name=identifier]').fill(BUYER);
-      await page.locator('input[name=password]').fill(DEMO_PASSWORD);
+      await page.locator('input[name=identifier]').fill(ACCOUNT.email);
+      await page.locator('input[name=password]').fill(ACCOUNT.password);
       await page.locator('form button[type=submit]').first().click();
       await page.waitForURL((u) => !u.pathname.startsWith('/login'));
       await expect(nameOf(page)).toHaveText(DAMIETTA);
@@ -272,6 +309,6 @@ test.describe.serial('signed-in customer: header context vs checkout address', (
       await line.getByRole('button', { name: 'حذف' }).click();
       await expect(page.locator(`a[href="/product/${prod.slug}"]`)).toHaveCount(0);
     }
-    await ctx.close();
+    await page.context().close();
   });
 });

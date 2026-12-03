@@ -30,7 +30,7 @@ import {
 import { reviewReceivingDestination, submitReceivingDestination } from '@/server/modules/identity/receiving';
 import { mapLegacySellerIdentities, reviewIdentity, submitIdentity } from '@/server/modules/identity/service';
 import { openSellerOrderConversation, sendMessage } from '@/server/modules/messaging/service';
-import { confirmPayment, submitProof } from '@/server/modules/payments/service';
+import { confirmPayment, startReview, submitProof } from '@/server/modules/payments/service';
 import { addDisputeMessage, openDispute } from '@/server/modules/postpurchase/disputes';
 import { approveReturn, requestReturn } from '@/server/modules/postpurchase/returns';
 import { addPayoutMethod, saveIdentity, startApplication, uploadSellerDocument } from '@/server/modules/sellers/service';
@@ -56,7 +56,7 @@ beforeAll(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', lat: 29.98765, lng: 31.13456, accuracy: 20 };
+const LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12', lat: 29.98765, lng: 31.13456, accuracy: 20 };
 const allocs = async (wId: string) => db.select().from(withdrawalAllocations).where(eq(withdrawalAllocations.withdrawalId, wId)).orderBy(withdrawalAllocations.seq);
 const wdOf = async (id: string) => (await db.select().from(withdrawalRequests).where(eq(withdrawalRequests.id, id)))[0];
 const payoutOf = async (dealId: string) => (await db.select().from(dealPayouts).where(eq(dealPayouts.dealId, dealId)))[0];
@@ -69,7 +69,7 @@ async function payableDeal(seller: Actor, price = '1000') {
   const deal = await createDeal(buyer, { title: 'جهاز للصفقة', description: 'جهاز بحالة جيدة جداً مع الشاحن', condition: 'NEW', quantity: 1 });
   await saveDealStep(buyer, deal.id, 2, { unitPrice: price });
   await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
+  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
   const { token } = await inviteSeller(buyer, deal.id, true);
   await claimInvitation(seller, token);
   const { version } = await submitSellerOffer(
@@ -81,6 +81,7 @@ async function payableDeal(seller: Actor, price = '1000') {
   await respondToOffer(buyer, deal.id, version, 'ACCEPT');
   const p = await startDealPayment(buyer, deal.id, 'INSTAPAY');
   const { submission } = await submitProof(buyer, p.id, { claimedAmount: String(p.amountDue / 100), clientKey: randomUUID() }, { data: await png(), name: 'p.png' });
+  await startReview(await makeAdmin(['PAYMENT_REVIEWER']), p.id);
   await confirmPayment(admin, p.id, submission.id);
   await markDealDelivered(seller, deal.id, 'تم التسليم', [{ data: pdf(), name: 'w.pdf' }]);
   const view = await deliveryOtpForBuyer(buyer, deal.id);
@@ -463,7 +464,7 @@ describe('KYC — identity not APPROVED: new transactional risk fails closed, ex
         const nd = await createDeal(b, { title: 'جهاز جديد', description: 'جهاز جديد للبيع بحالة ممتازة', condition: 'NEW', quantity: 1 });
         await saveDealStep(b, nd.id, 2, { unitPrice: '500' });
         await saveDealStep(b, nd.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-        await saveDealStep(b, nd.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
+        await saveDealStep(b, nd.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
         const { token } = await inviteSeller(b, nd.id, true);
         await claimInvitation(pdSeller, token);
         await submitSellerOffer(pdSeller, nd.id, { details: { fullName: 'بائع' }, location: LOC, payout: { type: 'INSTAPAY', holderName: 'بائع الصفقة', instapayAddress: 'x@instapay' }, offer: { shippingFee: '0', deliveryMethod: 'شحن', deliveryMinDays: 1, deliveryMaxDays: 3, processingDays: 1 }, returnPolicy: { type: 'NONE' } }, true);

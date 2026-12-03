@@ -24,17 +24,23 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<!-- Only local-network hosts (LAN IPs, .local) may use plain HTTP, for the local dev server. All
-		     public hosts still require HTTPS, and staging/production builds refuse a non-HTTPS API URL. -->
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>أضمن محتاج الكاميرا علشان تصوّر منتجك أو المشكلة اللي فيه.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>يحتاج التطبيق للوصول للشبكة المحلية للاتصال بخادم الاختبار.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>أضمن محتاج موقعك علشان نملالك عنوان التوصيل بدل ما تكتبه. موقعك مش هيتشارك مع حد غير المندوب اللي هيوصلك الطلب.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>أضمن محتاج صورك علشان تختار صور منتجك أو المشكلة اللي فيه.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -58,6 +64,10 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

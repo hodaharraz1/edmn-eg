@@ -16,6 +16,37 @@ import { sql } from 'drizzle-orm';
 
 export const GOV_COOKIE = 'edmn_gov';
 
+/**
+ * PKG-LOCATION-02 (owner answers 2026-12-01): the visitor's quick location — governorate + area + optional pin,
+ * saved ON THE DEVICE (first-party cookie) with no name and no phone, completely separate from the address book.
+ */
+export const QUICK_COOKIE = 'edmn_quick_loc';
+
+export interface QuickLocation {
+  governorateId: number;
+  area: string;
+  lat?: number;
+  lng?: number;
+}
+
+/** The device-saved quick location, or null. A malformed cookie is treated as absent. */
+export const deliveryQuickLocation = cache(async (): Promise<QuickLocation | null> => {
+  const raw = (await cookies()).get(QUICK_COOKIE)?.value;
+  if (!raw) return null;
+  try {
+    const j = JSON.parse(raw) as { governorateId?: unknown; area?: unknown; lat?: unknown; lng?: unknown };
+    const governorateId = Number(j.governorateId);
+    if (!Number.isInteger(governorateId) || !(await allGovernorates()).some((g) => g.id === governorateId)) return null;
+    const area = typeof j.area === 'string' ? j.area.slice(0, 100) : '';
+    const lat = Number(j.lat);
+    const lng = Number(j.lng);
+    const pin = Number.isFinite(lat) && Number.isFinite(lng) && lat >= 22 && lat <= 31.8 && lng >= 24.6 && lng <= 37 ? { lat, lng } : null;
+    return { governorateId, area, ...(pin ?? {}) };
+  } catch {
+    return null;
+  }
+});
+
 export const allGovernorates = cache(async () => db.select().from(governorates).where(eq(governorates.isActive, true)).orderBy(asc(governorates.sortOrder)));
 
 /** Delivery context: default address governorate for signed-in users, else the chosen cookie, else Cairo. */

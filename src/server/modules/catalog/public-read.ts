@@ -3,7 +3,7 @@ import { absoluteUrl } from '@/server/core/urls';
 import { db, type DbOrTx } from '@/server/db/client';
 import { categories, files, governorates, products, sellers, stores } from '@/server/db/schema';
 import { productReviewsPublic, reviewerDisplayName, sellerReviewsPublic } from '@/server/modules/reviews/service';
-import { productDetailBySlug, productsByIds, searchProducts, type SearchQuery } from './search';
+import { productDetailBySlug, productsByIds, searchProducts, searchWithCoverage, type SearchQuery } from './search';
 import { categoryTree } from './taxonomy';
 
 /**
@@ -17,6 +17,8 @@ import { categoryTree } from './taxonomy';
 const VISIBLE_SELLER = ['APPROVED', 'RESTRICTED'] as const;
 
 /** Absolute public media URL (same convention as the web `mediaUrl`). */
+import { activeDealsForVariants } from '@/server/modules/promo/flash';
+
 export function publicMediaUrl(key: string | null | undefined, size?: 'thumb' | 'md'): string | null {
   if (!key) return null;
   return absoluteUrl(`/media/${size ? key.replace(/\.webp$/, `_${size}.webp`) : key}`);
@@ -28,12 +30,13 @@ export interface PublicCategoryNode {
   nameAr: string;
   nameEn: string;
   icon: string | null;
+  descriptionAr: string | null;
   children: PublicCategoryNode[];
 }
 
 export async function publicCategoryTree(conn: DbOrTx = db): Promise<PublicCategoryNode[]> {
   type Node = Awaited<ReturnType<typeof categoryTree>>[number];
-  const map = (n: Node): PublicCategoryNode => ({ id: n.id, slug: n.slug, nameAr: n.nameAr, nameEn: n.nameEn, icon: n.icon ?? null, children: (n.children as Node[]).map(map) });
+  const map = (n: Node): PublicCategoryNode => ({ id: n.id, slug: n.slug, nameAr: n.nameAr, nameEn: n.nameEn, icon: n.icon ?? null, descriptionAr: n.descriptionAr ?? null, children: (n.children as Node[]).map(map) });
   return (await categoryTree(conn, { activeOnly: true })).filter((c) => !c.isProhibited).map(map);
 }
 
@@ -77,18 +80,20 @@ export async function publicProductSearch(query: SearchQuery & { storeSlug?: str
   // A store filter only ever narrows to a publicly visible store; an unknown or hidden store is an empty page.
   if (storeSlug) {
     const store = await publicStoreBySlug(storeSlug);
-    if (!store) return { items: [], page: 1, pageSize: rest.pageSize ?? 24, total: 0, pages: 0 };
+    if (!store) return { items: [], page: 1, pageSize: rest.pageSize ?? 24, total: 0, pages: 0, nextCursor: null, suggestion: null };
     rest.sellerId = store.seller.id;
   } else {
     delete rest.sellerId;
   }
-  const r = await searchProducts(rest);
+  const r = await searchWithCoverage(rest);
   return {
     items: r.items.map(publicProductCard),
     page: r.page,
     pageSize: r.pageSize,
     total: r.total,
     pages: r.pages,
+    nextCursor: r.nextCursor,
+    suggestion: r.suggestion,
   };
 }
 
@@ -97,6 +102,7 @@ export async function publicProductDetail(slug: string) {
   const d = await productDetailBySlug(slug);
   if (!d || !d.visible || !VISIBLE_SELLER.includes(d.seller.status as (typeof VISIBLE_SELLER)[number])) return null;
   const p = d.product;
+  const flash = await activeDealsForVariants(db, d.variants.map((v) => v.id));
   return {
     id: p.id,
     slug: p.slug,
@@ -125,6 +131,7 @@ export async function publicProductDetail(slug: string) {
       options: v.options ?? {},
       pricePiastres: v.price,
       compareAtPricePiastres: v.compareAtPrice ?? null,
+      flash: flash.has(v.id) ? { dealId: flash.get(v.id)!.id, dealPricePiastres: flash.get(v.id)!.dealPricePiastres, remainingQty: flash.get(v.id)!.remainingQty, endsAt: flash.get(v.id)!.endsAt.toISOString() } : null,
       // Availability only — never stock counts or reservations.
       available: v.stockOnHand - v.reserved > 0,
       specs: (d.variantSpecs[v.id] ?? []).map((s) => ({ code: s.code, name: s.name, value: s.value })),

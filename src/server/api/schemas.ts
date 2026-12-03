@@ -45,6 +45,8 @@ export const profile = z
     phoneVerified: z.boolean(),
     isStaff: z.boolean(),
     totpEnrolled: z.boolean(),
+    /** Marketing messages consent (OFF by default; withdrawable anytime). */
+    marketingOptIn: z.boolean(),
     permissions: z.array(z.string()),
   })
   .meta({ id: 'Profile' });
@@ -66,13 +68,14 @@ export const sessionList = z.object({ items: z.array(deviceSession) });
 export const revokedCount = z.object({ revoked: z.number().int() });
 export const ok = z.object({ ok: z.literal(true) }).meta({ id: 'Ok' });
 
-export const category: z.ZodType<{ id: string; slug: string; nameAr: string; nameEn: string; icon: string | null; children: unknown[] }> = z
+export const category: z.ZodType<{ id: string; slug: string; nameAr: string; nameEn: string; icon: string | null; descriptionAr: string | null; children: unknown[] }> = z
   .object({
     id: uuid,
     slug: z.string(),
     nameAr: z.string(),
     nameEn: z.string(),
     icon: z.string().nullable(),
+    descriptionAr: z.string().nullable().meta({ description: 'What is sold in this category (Arabic), shown on web + app category pages.' }),
     get children() {
       return z.array(category);
     },
@@ -133,6 +136,15 @@ export const productDetail = z
         label: z.string(),
         options: z.record(z.string(), z.string()),
         pricePiastres: piastres,
+        flash: z
+          .object({
+            dealId: uuid,
+            dealPricePiastres: piastres,
+            remainingQty: z.number().int().meta({ description: 'Indicative remaining deal quantity; the order transaction re-checks under lock.' }),
+            endsAt: z.string().meta({ format: 'date-time' }),
+          })
+          .nullable()
+          .meta({ description: 'PKG-PROMO-01: live flash deal pricing THIS variant (display only; the cart/order quote is authoritative).' }),
         compareAtPricePiastres: piastres.nullable(),
         available: z.boolean().meta({ description: 'Availability only; stock counts are never exposed.' }),
         specs: z.array(spec),

@@ -20,6 +20,29 @@ export function normalizeSearch(input: string): string {
     .trim();
 }
 
+/**
+ * PKG-CATEGORIES-02: Egyptian-Arabic search synonyms (owner list 2026-11-30), keys and values in
+ * normalizeSearch form. Each group is symmetric: any member expands to the whole group.
+ */
+const SYNONYM_GROUPS: string[][] = [
+  ['تكييف', 'مكيف'],
+  ['سخان', 'هيتر'],
+  ['شنطه', 'حقيبه'],
+  ['عده', 'عدد'],
+  ['شنيور', 'دريل'],
+  ['نضاره', 'نظارة'],
+  ['كشكول', 'دفتر'],
+  ['مكنسه', 'مكنسه كهربا'],
+  ['طرحه', 'ايشارب'],
+];
+const SYNONYMS = new Map<string, string[]>();
+for (const g of SYNONYM_GROUPS) for (const w of g) SYNONYMS.set(w, g);
+
+/** Expand one normalized term with its synonym group (itself included). */
+export function expandSynonyms(term: string): string[] {
+  return SYNONYMS.get(term) ?? [term];
+}
+
 /** Unicode-friendly slug (keeps Arabic letters; URL-encoded by the browser). */
 export function slugify(input: string): string {
   const s = normalizeArabic(input.toLowerCase())

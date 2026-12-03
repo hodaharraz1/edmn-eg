@@ -40,12 +40,12 @@ async function sellerWithRates(rates: Record<number, number>) {
 
 async function customerIn(governorateId: number) {
   const c = await makeCustomer();
-  const id = await saveAddress(c.actor, c.address.id, { recipientName: c.user.fullName, phone: c.user.phone!, governorateId, city: 'المدينة', street: 'شارع الاختبار', isDefault: true });
+  const id = await saveAddress(c.actor, c.address.id, { recipientName: c.user.fullName, phone: c.user.phone!, governorateId, city: 'المدينة', street: 'شارع الاختبار', building: '7', isDefault: true });
   return { ...c, addressId: id };
 }
 
 async function addAddress(c: Awaited<ReturnType<typeof customerIn>>, governorateId: number) {
-  return saveAddress(c.actor, null, { recipientName: c.user.fullName, phone: c.user.phone!, governorateId, city: 'مدينة أخرى', street: 'شارع آخر', isDefault: false });
+  return saveAddress(c.actor, null, { recipientName: c.user.fullName, phone: c.user.phone!, governorateId, city: 'مدينة أخرى', street: 'شارع آخر', building: '7', isDefault: false });
 }
 
 describe('canonical governorate dataset', () => {
@@ -168,7 +168,7 @@ describe('order destination snapshot is immutable', () => {
     const [soBefore] = await db.select().from(sellerOrders).where(eq(sellerOrders.orderId, order.id));
 
     // Customer edits the very same address to Cairo and adds a new default; seller re-prices Damietta.
-    await saveAddress(c.actor, c.addressId, { recipientName: c.user.fullName, phone: c.user.phone!, governorateId: CAIRO, city: 'القاهرة', street: 'شارع جديد', isDefault: false });
+    await saveAddress(c.actor, c.addressId, { recipientName: c.user.fullName, phone: c.user.phone!, governorateId: CAIRO, city: 'القاهرة', street: 'شارع جديد', building: '7', isDefault: false });
     await addAddress(c, DAKAHLIA);
     await setShippingRates(s.actor, [{ governorateId: DAMIETTA, enabled: true, fee: EGP(999), etaMinDays: 1, etaMaxDays: 3 }]);
 

@@ -30,6 +30,8 @@ class AdminHomeScreen extends ConsumerWidget {
           tooltip: t.signOut,
           icon: const Icon(Icons.logout),
           onPressed: () async {
+            // PKG-APP-ESSENTIALS-01: forget this staff device's push token BEFORE the session ends.
+            await ref.read(pushSyncProvider).onSignedOut().catchError((_) {});
             await ref.read(adminApiProvider).logout().catchError((_) {});
             ref.read(adminSessionProvider.notifier).set(AdminSessionState.signedOut);
           },
@@ -53,7 +55,7 @@ class AdminHomeScreen extends ConsumerWidget {
             ListTile(leading: const Icon(Icons.verified_user), title: Text(t.permissions), trailing: Text('${p.permissions.length}', key: const Key('permission-count'))),
             // Monitoring: an entry appears only when the server-issued profile carries that screen's permission.
             for (final spec in monitorSpecs)
-              if (p.permissions.contains(spec.permission))
+              if (spec.allowedFor(p.permissions))
                 ListTile(
                   key: Key('open-${spec.path}'),
                   leading: Icon(spec.icon),
@@ -61,6 +63,14 @@ class AdminHomeScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(spec.path),
                 ),
+            if (p.permissions.contains('safety.review'))
+              ListTile(
+                key: const Key('open-safety'),
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(t.adminSafetyReports),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/safety'),
+              ),
             if (canRevoke)
               ListTile(
                 key: const Key('revoke-user-sessions'),

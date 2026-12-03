@@ -20,7 +20,7 @@ import { POST as proofRoute } from '@/app/api/v1/payments/[paymentId]/proof/rout
 import type { Actor } from '@/server/core/actor';
 import { db } from '@/server/db/client';
 import { dealEvidence, files, externalDeals, journalEntries, paymentSubmissions } from '@/server/db/schema';
-import { confirmPayment } from '@/server/modules/payments/service';
+import { confirmPayment, startReview } from '@/server/modules/payments/service';
 import { ensurePaymentSetup, makeAdmin, makeUser, pdf, png } from '../helpers/factory';
 
 /**
@@ -113,7 +113,7 @@ describe('Flow C — Protected Deal between two app users', () => {
     for (const [step, body] of [
       [2, { unitPrice: '3000' }],
       [3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000).toISOString(), inspectionDays: 2 }],
-      [5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير' }],
+      [5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير' }],
     ] as const) {
       const r = await call(stepRoute, `/deals/${id}/steps/${step}`, { method: 'PUT', token: bt, params: { dealId: id, step: String(step) }, body });
       expect(r.status, `step ${step}: ${JSON.stringify(r.body)}`).toBe(200);
@@ -141,7 +141,7 @@ describe('Flow C — Protected Deal between two app users', () => {
       params: p,
       body: {
         details: { fullName: 'بائع الصفقة' },
-        location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم' },
+        location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12' },
         payout: { type: 'INSTAPAY', holderName: 'بائع الصفقة', instapayAddress: `d${key().slice(0, 6)}@instapay` },
         offer: { shippingFee: '0', deliveryMethod: 'شحن عبر شركة شحن', deliveryMinDays: 1, deliveryMaxDays: 3, processingDays: 1, defects: 'لا يوجد', accessories: 'الشاحن الأصلي' },
         returnPolicy: { type: 'VOLUNTARY', windowDays: 14 },
@@ -209,6 +209,7 @@ describe('Flow C — Protected Deal between two app users', () => {
     const pending = await call(dealRoute, `/deals/${id}`, { token: st, params: p });
     expect(pending.body.allowedActions).not.toContain('MARK_SHIPPED'); // not paid yet
     const [sub] = await db.select().from(paymentSubmissions).where(eq(paymentSubmissions.paymentId, paymentId));
+    await startReview(await makeAdmin(['PAYMENT_REVIEWER']), paymentId);
     await confirmPayment(admin, paymentId, sub.id);
 
     const active = await call(dealRoute, `/deals/${id}`, { token: st, params: p });

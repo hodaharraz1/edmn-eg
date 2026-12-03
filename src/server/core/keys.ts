@@ -12,12 +12,14 @@ import { runtimeEnvironment } from './runtime-env';
  * LOCAL / TEST derive a deterministic development key from a fixed, public label so a fresh checkout works — such a key
  * protects nothing and the environment policy refuses it on hosted deployments (they never fall back).
  */
-export type KeyPurpose = 'delivery-otp-hmac' | 'delivery-otp-enc' | 'mobile-access-token';
+export type KeyPurpose = 'delivery-otp-hmac' | 'delivery-otp-enc' | 'mobile-access-token' | 'social-link-token';
 
 const SOURCE: Record<KeyPurpose, 'DELIVERY_OTP_KEY' | 'MOBILE_TOKEN_KEY'> = {
   'delivery-otp-hmac': 'DELIVERY_OTP_KEY',
   'delivery-otp-enc': 'DELIVERY_OTP_KEY',
   'mobile-access-token': 'MOBILE_TOKEN_KEY',
+  // PKG-ENGAGE-01: short-lived «اربط حسابك» proof for Apple/Google sign-in (separate HKDF purpose, same dedicated secret).
+  'social-link-token': 'MOBILE_TOKEN_KEY',
 };
 
 export class KeyMaterialMissing extends Error {

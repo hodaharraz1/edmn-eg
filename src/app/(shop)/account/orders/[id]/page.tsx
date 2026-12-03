@@ -19,6 +19,8 @@ import { ActionForm, ConfirmSubmit, SubmitButton } from '@/ui/action-form';
 import { LinkButton } from '@/ui/button';
 import { mediaUrl } from '@/ui/commerce';
 import { Breadcrumbs, PageHeader, Timeline } from '@/ui/data';
+import { CopyButton } from '@/ui/client';
+import { carrierTrackingUrl } from '@/lib/carrier-tracking';
 import { Alert, StatusChip } from '@/ui/feedback';
 
 const STEPS = ['PAID', 'SELLER_CONFIRMED', 'READY_TO_SHIP', 'SHIPPED', 'DELIVERED'] as const;
@@ -75,7 +77,7 @@ export default async function OrderDetail(props: PageProps<'/account/orders/[id]
         breadcrumbs={<Breadcrumbs items={[{ label: 'طلباتي', href: '/account/orders' }, { label: `#${order.number}` }]} />}
         title={`طلب #${order.number}`}
         description={`اتطلب في ${formatDate(order.placedAt, true)}`}
-        actions={<StatusChip status={order.status} />}
+        actions={<div className="flex items-center gap-2"><LinkButton href={`/api/orders/${order.id}/receipt`} size="sm" variant="outline">تحميل الإيصال</LinkButton><StatusChip status={order.status} /></div>}
       />
 
       {order.status === 'PENDING_PAYMENT' && payment && (
@@ -166,6 +168,12 @@ export default async function OrderDetail(props: PageProps<'/account/orders/[id]
               {ship && (
                 <div className="rounded-xl bg-page p-4 text-sm">
                   <p className="mb-2 flex items-center gap-2 font-semibold"><Truck className="size-4 text-brand-600" /> {ship.carrierName} {ship.trackingNumber && <span className="ltr text-xs text-muted">· {ship.trackingNumber}</span>}</p>
+                  {ship.trackingNumber && (
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <CopyButton value={ship.trackingNumber} label="انسخ رقم التتبع" />
+                      {carrierTrackingUrl(ship.carrierCode, ship.trackingNumber) && <a href={carrierTrackingUrl(ship.carrierCode, ship.trackingNumber)!} target="_blank" rel="noopener noreferrer" className="rounded-md border border-line bg-white px-2 py-1 text-xs hover:bg-page">تتبع على موقع الشركة</a>}
+                    </div>
+                  )}
                   {ship.expectedDeliveryAt && <p className="mb-3 text-xs text-muted">التوصيل المتوقع: {formatDate(ship.expectedDeliveryAt)}</p>}
                   <Timeline items={evs.map((e) => ({ title: e.description ?? e.status, time: formatDate(e.occurredAt, true) }))} />
                   {docs.filter((d) => d.shipmentId === ship.id).length > 0 && <p className="mt-2 text-xs text-muted">البائع رفع بوليصة الشحن.</p>}

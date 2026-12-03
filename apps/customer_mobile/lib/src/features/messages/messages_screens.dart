@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../../common/file_pick.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
+import '../safety/safety_screens.dart';
 
 /// Buyer ↔ store and deal-party conversations (C01–C08). Every conversation belongs to one paid order or one deal; the
 /// app can open it only from there. Messages are evidence: «استلمت» or a new price in a message changes nothing — only
@@ -109,8 +110,8 @@ class _InboxTile extends StatelessWidget {
                   Container(
                     key: Key('unread-${c.id}'),
                     padding: const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.xs, vertical: 2),
-                    decoration: BoxDecoration(color: EdmnColors.brandRed, borderRadius: BorderRadius.circular(EdmnRadii.chip)),
-                    child: Text('${c.unread}', style: EdmnType.caption.copyWith(color: EdmnColors.onPrimary, fontWeight: FontWeight.w800)),
+                    decoration: BoxDecoration(color: EdmnColors.accent, borderRadius: BorderRadius.circular(EdmnRadii.chip)),
+                    child: Text('${c.unread}', style: EdmnType.caption.copyWith(color: EdmnColors.onAccent, fontWeight: FontWeight.w800)),
                   ),
               ]),
             ]),
@@ -247,6 +248,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Wi
     final c = conv.value;
     return EdmnAppScaffold(
       title: c?.otherParty ?? t.messages,
+      actions: [
+        if (c?.blockTarget != null)
+          SafetyMenuButton(
+            target: SafetyTarget(
+              kind: c!.blockTarget!.type == 'SELLER' ? SafetyKind.store : SafetyKind.user,
+              targetId: c.blockTarget!.id,
+              blockType: c.blockTarget!.type,
+              blockId: c.blockTarget!.id,
+            ),
+          ),
+      ],
       body: AsyncView(
         value: conv,
         onRetry: () => ref.invalidate(conversationProvider(_args)),
@@ -334,7 +346,7 @@ class _Composer extends StatelessWidget {
                 key: const Key('send'),
                 tooltip: t.send,
                 style: IconButton.styleFrom(backgroundColor: EdmnColors.primary),
-                icon: sending ? Semantics(label: t.send, child: const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))) : Icon(Icons.send_rounded, semanticLabel: t.send),
+                icon: sending ? Semantics(label: t.send, child: const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: EdmnColors.onPrimary))) : Icon(Icons.send_rounded, semanticLabel: t.send),
                 onPressed: sending ? null : onSend,
               ),
             ]),

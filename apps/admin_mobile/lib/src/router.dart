@@ -8,9 +8,11 @@ import 'features/auth/sign_in_screen.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/monitoring/detail_screens.dart';
+import 'features/promotions/coupon_usage_screen.dart';
 import 'features/monitoring/monitoring_screens.dart';
 import 'features/security/revoke_user_sessions_screen.dart';
 import 'providers.dart';
+import 'features/safety/safety_reports_screen.dart';
 
 /// The session state machine drives navigation: nothing past sign-in is reachable before TOTP verification.
 final routerProvider = Provider<GoRouter>((ref) {
@@ -34,11 +36,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/', builder: (c, s) => const AdminHomeScreen()),
       GoRoute(path: '/dashboard', builder: (c, s) => const AdminDashboardScreen()),
       for (final spec in monitorSpecs) GoRoute(path: spec.path, builder: (c, s) => MonitorListScreen(spec: spec)),
+      GoRoute(path: '/monitor/coupons/:id', builder: (c, s) => CouponUsageScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/monitor/sellers/:id', builder: (c, s) => SellerDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/monitor/identity/:id', builder: (c, s) => IdentityDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/monitor/orders/:id', builder: (c, s) => OrderDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/monitor/deals/:id', builder: (c, s) => DealDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/monitor/disputes/:id', builder: (c, s) => DisputeDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/monitor/returns/:id', builder: (c, s) => ReturnDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/monitor/customers/:id', builder: (c, s) => CustomerDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/monitor/support/:id', builder: (c, s) => SupportTicketDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/safety', builder: (c, s) => const SafetyReportsScreen()),
       GoRoute(path: '/security/revoke-sessions', builder: (c, s) => const RevokeUserSessionsScreen()),
     ],
   );

@@ -10,6 +10,9 @@ import {
   sellerSaveShipment,
   sellerSetStock,
 } from '@/server/modules/mobile/seller';
+import { couponApiRow, sellerOwnCoupons, setCouponPaused, createSellerCoupon } from '@/server/modules/promo/coupons';
+import { flashSubmitSchema, sellerOwnFlashDeals, submitFlashDeal } from '@/server/modules/promo/flash';
+import { requestCarrierPickup } from '@/server/modules/shipping/pickup';
 import { defineRoute } from '../http';
 import { isoDateTime, piastres, uuid } from '../schemas';
 
@@ -190,6 +193,36 @@ export const sellerShipmentRoute = defineRoute({
   handler: ({ actor, params, body, files }) => sellerSaveShipment(actor!, params.sellerOrderId, body, files.waybill?.[0] ?? null),
 });
 
+
+/** PKG-SHIPPING-01: «اطلب مندوب» — create a carrier shipment + printable waybill. Manual entry stays available. */
+export const requestCarrierPickupRoute = defineRoute({
+  ...base,
+  id: 'requestCarrierPickup',
+  method: 'POST',
+  path: '/api/v1/seller/orders/{sellerOrderId}/request-pickup',
+  summary: 'Request a carrier courier (creates the shipment and the waybill PDF)',
+  description: 'Carrier integration (mock/bosta by env, fail closed when unconfigured). Idempotent per seller order + carrier: re-clicking returns the existing carrier shipment.',
+  rate: 'write',
+  idempotency: 'required',
+  errors: ['forbidden', 'not_found', 'invalid_state', 'validation_failed'],
+  params: soParams,
+  body: z.object({
+    carrierCode: z.enum(['mock', 'bosta']),
+    weightGrams: z.number().int().min(1).max(200_000).optional(),
+    note: z.string().trim().max(500).optional(),
+  }),
+  response: z.object({
+    shipmentId: z.string().uuid(),
+    carrierCode: z.string(),
+    carrierNameAr: z.string(),
+    carrierShipmentId: z.string(),
+    trackingNumber: z.string(),
+    waybillFileId: z.string().uuid(),
+    alreadyRequested: z.boolean(),
+  }),
+  handler: ({ actor, params, body }) => requestCarrierPickup(actor!, params.sellerOrderId, body),
+});
+
 export const listSellerProducts = defineRoute({
   ...base,
   id: 'listSellerProducts',
@@ -265,5 +298,138 @@ export const sellerFundsRoute = defineRoute({
   }),
   handler: ({ actor }) => sellerFunds(actor!),
 });
+const couponOut = z
+  .object({
+    id: uuid,
+    code: z.string(),
+    type: z.enum(['PERCENT', 'FIXED', 'FREE_SHIPPING']),
+    percentBps: z.number().int().nullable(),
+    fixedPiastres: piastres.nullable(),
+    maxDiscountPiastres: piastres.nullable(),
+    minOrderPiastres: piastres,
+    startsAt: isoDateTime,
+    endsAt: isoDateTime,
+    usageLimitTotal: z.number().int().nullable(),
+    usageLimitPerCustomer: z.number().int(),
+    firstOrderOnly: z.boolean(),
+    condition: z.string(),
+    status: z.string(),
+  })
+  .meta({ id: 'SellerCoupon' });
 
-export const sellerRoutes = [myStore, sellerDashboardRoute, listSellerOrders, getSellerOrder, sellerOrderStepRoute, sellerShipmentRoute, listSellerProducts, setVariantStock, sellerFundsRoute];
+/** PKG-PROMO-01: my store's coupons (seller-funded, active immediately — no staff approval). */
+export const listSellerCoupons = defineRoute({
+  ...base,
+  id: 'listSellerCoupons',
+  method: 'GET',
+  path: '/api/v1/seller/coupons',
+  summary: "My store's coupons, newest first",
+  rate: 'read',
+  errors: ['forbidden'],
+  response: z.object({ items: z.array(couponOut) }).meta({ id: 'ListSellerCouponsResponse' }),
+  handler: async ({ actor }) => ({ items: (await sellerOwnCoupons(actor!)).map(couponApiRow) }),
+});
+
+export const createSellerCouponRoute = defineRoute({
+  ...base,
+  id: 'createSellerCoupon',
+  method: 'POST',
+  path: '/api/v1/seller/coupons',
+  summary: 'Create a coupon for MY store only — seller-funded, no approval needed',
+  rate: 'write',
+  errors: ['forbidden', 'validation_failed'],
+  // Mirrors couponInputSchema minus the scope/funding fields the module forces (STORE + SELLER); the schema has
+  // refinements so .omit() is not available on it.
+  body: z.object({
+    code: z.string().min(3).max(40),
+    type: z.enum(['PERCENT', 'FIXED', 'FREE_SHIPPING']),
+    percentBps: z.number().int().min(1).max(10_000).nullish(),
+    fixedPiastres: z.number().int().min(1).nullish(),
+    maxDiscountPiastres: z.number().int().min(1).nullish(),
+    minOrderPiastres: z.number().int().min(0).default(0),
+    startsAt: z.coerce.date(),
+    endsAt: z.coerce.date(),
+    usageLimitTotal: z.number().int().min(1).nullish(),
+    usageLimitPerCustomer: z.number().int().min(1).default(1),
+    firstOrderOnly: z.boolean().default(false),
+    condition: z.enum(['NEW_ONLY', 'NEW_AND_USED']).default('NEW_AND_USED'),
+    allowStackWithFlash: z.boolean().default(false),
+  }),
+  response: couponOut,
+  handler: async ({ actor, body }) => couponApiRow(await createSellerCoupon(actor!, body)),
+});
+
+export const setSellerCouponPaused = defineRoute({
+  ...base,
+  id: 'setSellerCouponPaused',
+  method: 'PUT',
+  path: '/api/v1/seller/coupons/{couponId}/paused',
+  summary: 'Pause or resume one of MY coupons',
+  rate: 'write',
+  errors: ['forbidden', 'not_found', 'invalid_state'],
+  params: z.object({ couponId: uuid }),
+  body: z.object({ paused: z.boolean() }),
+  response: couponOut,
+  handler: async ({ actor, params, body }) => couponApiRow(await setCouponPaused(actor!, params.couponId, body.paused)),
+});
+
+const flashOut = z
+  .object({
+    id: uuid,
+    status: z.string(),
+    dealPricePiastres: piastres,
+    quantityTotal: z.number().int(),
+    quantitySold: z.number().int(),
+    startsAt: isoDateTime,
+    endsAt: isoDateTime,
+    decisionNote: z.string().nullable(),
+    productId: uuid,
+    productTitleAr: z.string(),
+    productSlug: z.string(),
+  })
+  .meta({ id: 'SellerFlashDeal' });
+
+/** PKG-PROMO-01: my store's flash deal submissions (staff-approved). */
+export const listSellerFlashDeals = defineRoute({
+  ...base,
+  id: 'listSellerFlashDeals',
+  method: 'GET',
+  path: '/api/v1/seller/flash-deals',
+  summary: "My store's flash deal submissions, newest first",
+  rate: 'read',
+  errors: ['forbidden'],
+  response: z.object({ items: z.array(flashOut) }).meta({ id: 'ListSellerFlashDealsResponse' }),
+  handler: async ({ actor }) => ({
+    items: (await sellerOwnFlashDeals(actor!)).map((d) => ({ ...d, startsAt: d.startsAt.toISOString(), endsAt: d.endsAt.toISOString() })),
+  }),
+});
+
+export const submitSellerFlashDeal = defineRoute({
+  ...base,
+  id: 'submitSellerFlashDeal',
+  method: 'POST',
+  path: '/api/v1/seller/flash-deals',
+  summary: 'Submit one of MY LIVE products (or a variant) for a flash deal — staff review before it runs',
+  description: 'The deal price must undercut the lowest price seen in the last 30 days (per variant).',
+  rate: 'write',
+  errors: ['forbidden', 'not_found', 'validation_failed'],
+  body: flashSubmitSchema,
+  response: flashOut.extend({ productTitleAr: z.string().optional(), productSlug: z.string().optional(), decisionNote: z.string().nullable().optional(), quantitySold: z.number().int().optional() }),
+  handler: async ({ actor, body }) => {
+    const d = await submitFlashDeal(actor!, body);
+    return {
+      id: d.id,
+      status: d.status,
+      dealPricePiastres: d.dealPricePiastres,
+      quantityTotal: d.quantityTotal,
+      quantitySold: d.quantitySold,
+      startsAt: d.startsAt.toISOString(),
+      endsAt: d.endsAt.toISOString(),
+      decisionNote: d.decisionNote,
+      productId: d.productId,
+    };
+  },
+});
+
+
+export const sellerRoutes = [myStore, sellerDashboardRoute, listSellerOrders, getSellerOrder, sellerOrderStepRoute, sellerShipmentRoute, requestCarrierPickupRoute, listSellerProducts, setVariantStock, sellerFundsRoute, listSellerCoupons, createSellerCouponRoute, setSellerCouponPaused, listSellerFlashDeals, submitSellerFlashDeal];

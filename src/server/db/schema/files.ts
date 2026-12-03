@@ -25,6 +25,8 @@ export const FILE_PURPOSES = [
   'IDENTITY_DOCUMENT',
   /** Used-product condition evidence that must not be public (identifier photos, deal evidence, inspection reports). */
   'CONDITION_EVIDENCE',
+  /** PKG-SHIPPING-01: generated «إيصال طلب» PDF — private, readable by order owner, order sellers and staff with orders.view. */
+  'ORDER_RECEIPT',
 ] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 /**
@@ -56,6 +58,8 @@ export const files = pgTable(
     ownerUserId: uuid().references(() => users.id),
     createdAt: createdAt(),
     deletedAt: ts(),
+    /** Reserved: set if the stored bytes are ever removed for good by an owner-decided purge (none runs today, owner decision 2026-11-25). */
+    purgedAt: ts(),
     scanStatus: text({ enum: FILE_SCAN_STATUSES }).notNull().default('UNSCANNED'),
     scannedAt: ts(),
     scanEngine: text(),

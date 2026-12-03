@@ -1,3 +1,9 @@
+import { PriceAlertToggles } from '@/app/_components/price-alert-toggles';
+import { ProductQaSection } from '@/app/_components/qa';
+import { InstallmentTeaser } from '@/app/_components/installment-teaser';
+import { SafetyMenu } from '@/app/_components/safety-menu';
+import { viewerBlocksSeller } from '@/server/modules/safety/service';
+import { getWebSession } from '@/server/web/session';
 import type { Metadata } from 'next';
 import { listingReturnPolicy } from '@/server/modules/catalog/return-policy';
 import { ReturnPolicyView } from '@/app/_components/return-policy-view';
@@ -10,10 +16,10 @@ import { sellerShippingRates } from '@/server/db/schema';
 import { productDetailBySlug, relatedProducts } from '@/server/modules/catalog/search';
 import { productReviewsPublic, ratingHistogram, reviewerDisplayName, sellerReviewsPublic } from '@/server/modules/reviews/service';
 import { getSetting } from '@/server/modules/settings';
-import { deliveryGovernorate } from '@/server/web/context';
+import { deliveryGovernorate, deliveryQuickLocation } from '@/server/web/context';
 import { formatDate, formatEGP } from '@/lib/format';
 import { label } from '@/lib/i18n/labels';
-import { Gallery, RecordRecentlyViewed } from '@/ui/client';
+import { Gallery, RecordRecentlyViewed, RecordProductView } from '@/ui/client';
 import { DeliveryLine, Price, ProductCard, ProductRail, RailItem, Stars, mediaUrl } from '@/ui/commerce';
 import { Breadcrumbs } from '@/ui/data';
 import { Alert, Badge } from '@/ui/feedback';
@@ -28,12 +34,14 @@ export async function generateMetadata(props: PageProps<'/product/[slug]'>): Pro
   const d = await productDetailBySlug(decodeURIComponent((await props.params).slug));
   if (!d || !d.visible) return { title: d?.product.publishedAt ? 'منتج غير متاح' : 'غير موجود', robots: { index: false } };
   const img = d.images[0] ? mediaUrl(d.images[0].key, 'md') : undefined;
+  const description = d.product.seoDescription || (d.product.description ?? '').slice(0, 155);
   return {
     title: d.product.seoTitle || d.product.titleAr,
-    description: d.product.seoDescription || (d.product.description ?? '').slice(0, 155),
+    description,
     alternates: { canonical: `/product/${d.product.slug}` },
-    // Nested openGraph replaces the root one: repeat site name and locale.
-    openGraph: { title: d.product.titleAr, images: img ? [img] : undefined, type: 'website', siteName: 'اضمن | EDMN', locale: 'ar_EG' },
+    // Nested openGraph replaces the root one: repeat site name and locale. og:description added for
+    // messenger previews (WhatsApp) per PKG-APP-ESSENTIALS-01.
+    openGraph: { title: d.product.titleAr, description, images: img ? [img] : undefined, type: 'website', siteName: 'اضمن | EDMN', locale: 'ar_EG' },
   };
 }
 
@@ -45,12 +53,16 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
   // listings (later archived/suspended) keep an "unavailable" page so past buyers' links still resolve.
   if (!d || (!d.visible && !d.product.publishedAt)) notFound();
   const p = d.product;
+  // A store the signed-in viewer blocked is not shown to them any more (App Store 1.2).
+  if (await viewerBlocksSeller((await getWebSession())?.user.id, p.sellerId)) notFound();
   const variantId = typeof sp.v === 'string' ? sp.v : undefined;
   const v = d.variants.find((x) => x.id === variantId) ?? d.variants.find((x) => x.stockOnHand - x.reserved > 0) ?? d.variants[0];
   const available = v ? v.stockOnHand - v.reserved : 0;
   // Single source of truth: price, stock, SKU and specifications all come from the selected variant `v`.
   const specs = (v && d.variantSpecs[v.id]) ?? d.specs;
   const gov = await deliveryGovernorate();
+  // PKG-LOCATION-02: the visitor's quick location area (device-saved, no name/phone) rides with the governorate.
+  const quickLoc = await deliveryQuickLocation();
   const [rate] = gov ? await db.select().from(sellerShippingRates).where(and(eq(sellerShippingRates.sellerId, p.sellerId), eq(sellerShippingRates.governorateId, gov.id))) : [];
   const shipFee = rate?.enabled ? (d.store.freeShippingThreshold !== null && v && v.price >= d.store.freeShippingThreshold ? 0 : rate.fee) : null;
   const [reviews, hist, sellerReviews, related, statutoryDays, wished] = await Promise.all([
@@ -61,6 +73,9 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
     getSetting('returns.statutoryWindowDays'),
     wishlistSet([p.id]),
   ]);
+  // PKG-PROMO-01: a live flash deal on the SELECTED variant (display only — cart/checkout do the real math).
+  const { activeDealsForVariants } = await import('@/server/modules/promo/flash');
+  const flash = v ? (await activeDealsForVariants(db, [v.id])).get(v.id) ?? null : null;
   const policy = listingReturnPolicy(p, d.store);
   // Trusted Used Commerce: documented used listings carry a Product Passport (null for new or legacy listings).
   const used = p.condition === 'USED' ? await usedListingView(p.id, policy.type) : null;
@@ -91,6 +106,7 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
   return (
     <div className="container-page space-y-8 py-6">
       <RecordRecentlyViewed id={p.id} />
+      {d.visible && <RecordProductView id={p.id} />}
       <JsonLd data={productLd} />
       <JsonLd data={breadcrumbJsonLd(crumbs.map((c) => ({ name: c.label, url: c.href ?? `/product/${p.slug}` })))} />
       <Breadcrumbs items={crumbs} />
@@ -108,6 +124,9 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
             <Gallery alt={p.titleAr} images={d.images.map((i) => ({ src: mediaUrl(i.key, 'md')!, full: mediaUrl(i.key)!, actual: i.isActualItem }))} />
             <div className="absolute top-3 end-3">
               <WishlistButton productId={p.id} active={wished.has(p.id)} back={`/product/${p.slug}`} />
+            </div>
+            <div className="mt-3 space-y-1">
+              <SafetyMenu report={{ type: 'PRODUCT', id: p.id, label: 'الإعلان ده' }} block={{ type: 'SELLER', id: p.sellerId, label: 'المتجر' }} back={`/product/${p.slug}`} />
             </div>
           </div>
         </div>
@@ -161,7 +180,14 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
           {/* Purchase card */}
           <div className="card space-y-4 p-5">
             <div>
-              <div data-testid="product-price" data-variant={v?.id}><Price value={v?.price ?? p.minPrice} compareAt={v?.compareAtPrice} size="lg" className="[&>span:first-child]:text-3xl [&>span:first-child]:text-brand-950" /></div>
+              <div data-testid="product-price" data-variant={v?.id}><Price value={flash?.dealPricePiastres ?? v?.price ?? p.minPrice} compareAt={flash ? (v?.price ?? null) : v?.compareAtPrice} size="lg" className="[&>span:first-child]:text-3xl [&>span:first-child]:text-brand-950" /></div>
+              <InstallmentTeaser amountPiastres={flash?.dealPricePiastres ?? v?.price ?? p.minPrice} className="mt-2" />
+              <div className="mt-3"><PriceAlertToggles productId={p.id} inStock={p.totalAvailable > 0} back={`/product/${p.slug}`} /></div>
+              {flash && (
+                <p className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700" data-testid="product-flash-badge">
+                  عرض اليوم · كمية محدودة · بينتهي {flash.endsAt.toLocaleString('ar-EG-u-nu-latn')}
+                </p>
+              )}
               <p className="mt-1 text-xs text-muted">السعر شامل ضريبة القيمة المضافة لو موجودة. مصاريف الشحن بتتحسب وقت الدفع.</p>
             </div>
 
@@ -189,7 +215,7 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
 
             <div className="space-y-2 rounded-xl bg-soft/60 p-3.5">
               <DeliveryLine fee={shipFee} min={rate?.enabled ? rate.etaMinDays + (p.processingDays ?? d.store.defaultProcessingDays) : null} max={rate?.enabled ? rate.etaMaxDays + (p.processingDays ?? d.store.defaultProcessingDays) : null} />
-              <p className="text-xs text-muted" data-testid="product-delivery-governorate">التوصيل إلى: <span className="font-semibold text-ink">{gov?.nameAr}</span> (تقدر تغيّرها من أعلى الصفحة)</p>
+              <p className="text-xs text-muted" data-testid="product-delivery-governorate">التوصيل إلى: <span className="font-semibold text-ink">{quickLoc?.area ? `${quickLoc.area}، ${gov?.nameAr}` : gov?.nameAr}</span> (تقدر تغيّرها من أعلى الصفحة)</p>
               <p data-testid="product-availability" data-variant={v?.id} className={`text-sm font-semibold ${available > 0 ? 'text-emerald-700' : 'text-red-700'}`}>
                 {available > 5 ? 'متوفر' : available > 0 ? `فاضل ${available} بس` : 'نفدت الكمية'}
               </p>
@@ -357,6 +383,8 @@ export default async function ProductPage(props: PageProps<'/product/[slug]'>) {
           )}
         </div>
       </section>
+
+      {d.visible && <ProductQaSection productId={p.id} slug={p.slug} isUsed={p.condition === 'USED'} />}
 
       {related.length > 0 && (
         <ProductRail title="منتجات مشابهة">

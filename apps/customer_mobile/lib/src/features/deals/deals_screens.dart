@@ -7,9 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/file_pick.dart';
+import '../../common/share.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
 import '../messages/messages_screens.dart' show openConversation;
+import '../../common/screen_protect.dart';
 
 /// أضمن صفقة — escrow between two parties outside the marketplace. Buyer creates and invites; seller joins and offers;
 /// both agree (any material change is re-approved); buyer pays (EDMN verifies the receipt); seller ships; the buyer's
@@ -79,8 +81,8 @@ class _DealsHubScreenState extends ConsumerState<DealsHubScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Container(
                     padding: const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.sm, vertical: EdmnSpacing.xxs),
-                    decoration: BoxDecoration(color: EdmnColors.accentCyan, borderRadius: BorderRadius.circular(EdmnRadii.small)),
-                    child: Text(t.protectedDeal, style: EdmnType.section.copyWith(color: EdmnColors.primaryDeep, fontWeight: FontWeight.w800)),
+                    decoration: BoxDecoration(color: EdmnColors.accent, borderRadius: BorderRadius.circular(EdmnRadii.small)),
+                    child: Text(t.protectedDeal, style: EdmnType.section.copyWith(color: EdmnColors.onAccent, fontWeight: FontWeight.w800)),
                   ),
                   const SizedBox(height: EdmnSpacing.xs),
                   Text(t.dealHubBody, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.onPrimary)),
@@ -154,7 +156,7 @@ class _NewDealScreenState extends ConsumerState<NewDealScreen> {
   bool _photoAttempted = false;
   bool _photosUploaded = false;
   late final _c = {
-    for (final k in ['title', 'description', 'quantity', 'sourceUrl', 'unitPrice', 'deliveryMethod', 'deadlineDays', 'inspectionDays', 'customTerms', 'city', 'street', 'sellerName', 'sellerPhone']) k: TextEditingController(),
+    for (final k in ['title', 'description', 'quantity', 'sourceUrl', 'unitPrice', 'deliveryMethod', 'deadlineDays', 'inspectionDays', 'customTerms', 'city', 'street', 'building', 'sellerName', 'sellerPhone']) k: TextEditingController(),
   };
   int? _gov;
 
@@ -219,6 +221,7 @@ class _NewDealScreenState extends ConsumerState<NewDealScreen> {
             'loc_governorateId': '${_gov ?? 1}',
             'loc_city': _c['city']!.text.trim(),
             'loc_street': _c['street']!.text.trim(),
+            'loc_building': _c['building']!.text.trim(),
             'sellerName': _c['sellerName']!.text.trim(),
             'sellerPhone': _c['sellerPhone']!.text.trim(),
           });
@@ -316,6 +319,7 @@ class _NewDealScreenState extends ConsumerState<NewDealScreen> {
               const SizedBox(height: EdmnSpacing.sm),
               f('city', t.cityHint),
               f('street', t.streetHint),
+              f('building', t.buildingHint),
               f('sellerName', t.dealSellerNameHint),
               f('sellerPhone', t.dealSellerPhoneHint, type: TextInputType.phone, dir: TextDirection.ltr),
               EdmnNotice(message: t.dealLocationPrivacy),
@@ -447,7 +451,18 @@ class _DealScreenState extends ConsumerState<DealScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Text(t.inviteLinkReady, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary)),
                     SelectableText(_link!, textDirection: TextDirection.ltr, style: EdmnType.secondary.copyWith(color: EdmnColors.primary)),
-                    EdmnSecondaryButton(label: t.copyLink, icon: Icons.copy_rounded, onPressed: () => Clipboard.setData(ClipboardData(text: _link!))),
+                    Row(children: [
+                      Expanded(child: EdmnSecondaryButton(label: t.copyLink, icon: Icons.copy_rounded, onPressed: () => Clipboard.setData(ClipboardData(text: _link!)))),
+                      const SizedBox(width: EdmnSpacing.sm),
+                      Expanded(
+                        child: EdmnSecondaryButton(
+                          key: const Key('deal-share'),
+                          label: t.share,
+                          icon: Icons.share_rounded,
+                          onPressed: () => ref.read(shareServiceProvider).share(dealShareText(t, title: d.title, inviteLink: _link!)),
+                        ),
+                      ),
+                    ]),
                   ]),
                 ),
               ],
@@ -538,7 +553,7 @@ class _DealScreenState extends ConsumerState<DealScreen> {
                       return r;
                     })),
               if (d.payment != null && !a.contains('START_PAYMENT')) btn('payment', t.paymentTitle, () => context.push('/payments/${d.payment!.id}'), primary: false),
-              if (a.contains('VIEW_DELIVERY_CODE')) btn('code', t.showDeliveryCode, () => showEdmnBottomSheet(context, title: t.deliveryCode, child: _DeliveryCode(dealId: d.id))),
+              if (a.contains('VIEW_DELIVERY_CODE')) btn('code', t.showDeliveryCode, () => showEdmnBottomSheet(context, title: t.deliveryCode, child: SecureScreen(child: _DeliveryCode(dealId: d.id)))),
               if (a.contains('CONFIRM_RECEIPT')) btn('confirm', t.confirmReceipt, () => _act('confirm', (k) => api.confirmDealReceipt(d.id, idempotencyKey: k), confirm: (t.confirmReceipt, t.dealConfirmReceiptConfirm))),
               if (a.contains('REPORT_NOT_RECEIVED'))
                 btn('not-received', t.problemNotReceived, () async {
@@ -567,7 +582,7 @@ class _DealScreenState extends ConsumerState<DealScreen> {
                   if (context.mounted) context.pop();
                 }, danger: true),
               if (a.contains('MARK_SHIPPED')) btn('ship', t.markShippedDeal, () => showEdmnBottomSheet(context, title: t.markShippedDeal, child: _ShipForm(dealId: d.id))),
-              if (a.contains('VERIFY_DELIVERY_CODE')) btn('verify', t.enterDeliveryCode, () => showEdmnBottomSheet(context, title: t.enterDeliveryCode, child: _VerifyCode(dealId: d.id))),
+              if (a.contains('VERIFY_DELIVERY_CODE')) btn('verify', t.enterDeliveryCode, () => showEdmnBottomSheet(context, title: t.enterDeliveryCode, child: SecureScreen(child: _VerifyCode(dealId: d.id)))),
               if (a.contains('REGENERATE_DELIVERY_CODE')) btn('regen', t.newDeliveryCode, () => _act('regen', (k) => api.regenerateDealDeliveryCode(d.id, idempotencyKey: k)), primary: false),
               if (a.contains('MESSAGE')) btn('message', t.dealConversation, () => openConversation(context, ref, (api) => api.openDealConversation(d.id)), primary: false),
               btn('help', t.helpWithDeal, () => context.push('/support/new?type=EXTERNAL_DEAL&relatedType=DEAL&relatedId=${d.id}'), primary: false),
@@ -634,6 +649,8 @@ class _VerifyCode extends ConsumerStatefulWidget {
 class _VerifyCodeState extends ConsumerState<_VerifyCode> {
   final _c = TextEditingController();
   bool _busy = false;
+  // A snackbar would sit behind this sheet (and outside its semantics), so a rejected code is explained here.
+  Object? _error;
 
   @override
   void dispose() {
@@ -645,6 +662,10 @@ class _VerifyCodeState extends ConsumerState<_VerifyCode> {
   Widget build(BuildContext context) {
     final t = EdmnLocalizations.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (_error != null) ...[
+        EdmnNotice(key: const Key('verify-code-error'), message: apiErrorMessage(context, _error!), tone: EdmnTone.danger),
+        const SizedBox(height: EdmnSpacing.md),
+      ],
       EdmnTextField(key: const Key('verify-code'), controller: _c, hint: t.codeHint, keyboardType: TextInputType.number, textDirection: TextDirection.ltr, maxLength: 8),
       const SizedBox(height: EdmnSpacing.md),
       EdmnPrimaryButton(
@@ -652,11 +673,26 @@ class _VerifyCodeState extends ConsumerState<_VerifyCode> {
         label: t.verify,
         loading: _busy,
         onPressed: () async {
-          setState(() => _busy = true);
-          final ok = await runAction(context, () => ref.read(mobileApiProvider).verifyDealDeliveryCode(widget.dealId, _c.text.trim()), success: t.verified);
+          setState(() {
+            _busy = true;
+            _error = null;
+          });
+          Object? failure;
+          try {
+            await ref.read(mobileApiProvider).verifyDealDeliveryCode(widget.dealId, _c.text.trim());
+          } catch (e) {
+            failure = e;
+          }
           ref.invalidate(dealProvider(widget.dealId));
-          if (mounted) setState(() => _busy = false);
-          if (ok && context.mounted) Navigator.pop(context);
+          if (!mounted) return;
+          setState(() {
+            _busy = false;
+            _error = failure;
+          });
+          if (failure == null && context.mounted) {
+            showEdmnMessage(context, t.verified);
+            Navigator.pop(context);
+          }
         },
       ),
     ]);
@@ -726,7 +762,7 @@ class _OfferForm extends ConsumerStatefulWidget {
 class _OfferFormState extends ConsumerState<_OfferForm> {
   final _intent = IntentKey();
   late final _c = {
-    for (final k in ['fullName', 'city', 'street', 'holderName', 'instapay', 'unitPrice', 'shippingFee', 'deliveryMethod', 'minDays', 'maxDays', 'defects', 'returnDays']) k: TextEditingController(),
+    for (final k in ['fullName', 'city', 'street', 'building', 'holderName', 'instapay', 'unitPrice', 'shippingFee', 'deliveryMethod', 'minDays', 'maxDays', 'defects', 'returnDays']) k: TextEditingController(),
   };
   int? _gov;
   bool _returns = false;
@@ -768,6 +804,7 @@ class _OfferFormState extends ConsumerState<_OfferForm> {
         const SizedBox(height: EdmnSpacing.sm),
         f('city', t.cityHint),
         f('street', t.streetHint),
+        f('building', t.buildingHint),
         f('holderName', t.holderName),
         f('instapay', t.destInstapayAddress),
       ],
@@ -791,7 +828,7 @@ class _OfferFormState extends ConsumerState<_OfferForm> {
             context,
             () => ref.read(mobileApiProvider).submitDealOffer(widget.deal.id, {
               if (first) 'details': {'fullName': v['fullName']},
-              if (first) 'location': {'governorateId': _gov ?? 1, 'city': v['city'], 'street': v['street']},
+              if (first) 'location': {'governorateId': _gov ?? 1, 'city': v['city'], 'street': v['street'], 'building': v['building']},
               if (first) 'payout': {'type': 'INSTAPAY', 'holderName': v['holderName'], 'instapayAddress': v['instapay']},
               'offer': {
                 if (v['unitPrice']!.isNotEmpty) 'unitPrice': v['unitPrice'],

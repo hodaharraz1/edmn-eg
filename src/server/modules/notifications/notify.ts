@@ -49,6 +49,12 @@ export async function notify(tx: DbOrTx, input: NotifyInput): Promise<void> {
   const fresh = [...new Set(inserted.map((r) => r.userId))];
   if (!fresh.length) return;
 
+  /* PKG-APP-ESSENTIALS-01: device-push fan-out through the worker (never external I/O inside the
+     business transaction). The worker re-reads the per-category preference and the master switch
+     before sending; `link` rides in the push data so a tap routes into the app. Only fresh
+     notifications enqueue, so a deduped retry never pushes twice. */
+  await enqueueJob(tx, 'notify.device-push', { event: input.event, userIds: fresh, title, body, link: input.link ?? null });
+
   const recipients = await tx
     .select({ id: users.id, email: users.email, phone: users.phone })
     .from(users)

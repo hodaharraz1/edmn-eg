@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { acceptDialogs, adminLogin, customerLogin, png, q, verifyIdentityViaUi } from './helpers';
+import { acceptDialogs, adminLogin, customerLogin, png, q, reviewThenConfirmPayment, verifyIdentityViaUi } from './helpers';
 
 /**
  * External Protected Deal — invitation-first flow:
@@ -52,8 +52,12 @@ test('buyer creates a request without seller details, shares a secure link (GPS 
   await next(page);
   await page.waitForURL(/step=5/);
   await expect(page.getByTestId('seller-optional-note')).toContainText('مش لازم تكون عارف بيانات البائع كاملة');
-  await page.getByRole('button', { name: 'استخدم موقعي الحالي' }).click();
-  await expect(page.getByTestId('location-ok')).toBeVisible();
+  // PKG-LOCATION-01: the map picker replaced the GPS-only button. Open it, centre on the granted position, confirm.
+  await page.getByRole('button', { name: /حدد موقعي على الخريطة/ }).click();
+  await expect(page.getByTestId('map-dialog')).toBeVisible();
+  await page.getByTestId('map-my-location').click();
+  await page.getByTestId('map-confirm').click();
+  await expect(page.getByTestId('map-fill-note')).toBeVisible();
   await page.locator('select[name=loc_governorateId]').selectOption({ index: 1 });
   await page.locator('input[name=loc_city]').fill('مدينة نصر');
   await page.locator('input[name=loc_street]').fill('شارع عباس العقاد');
@@ -153,11 +157,15 @@ test('seller verifies phone, location denied → manual address, offers with "no
   await page.waitForLoadState('networkidle'); // hydrated before interacting (slow serverless cold starts)
 
   const form = page.getByTestId('seller-offer-form');
-  await form.getByRole('button', { name: 'استخدم موقعي الحالي' }).click(); // permission not granted
-  await expect(form.getByTestId('location-error')).toContainText('ما سمحتش بالوصول لموقعك');
+  await form.getByRole('button', { name: /حدد موقعي على الخريطة/ }).click();
+  await page.getByTestId('map-my-location').click(); // permission not granted
+  await expect(page.getByTestId('map-notice')).toContainText('ما سمحتش بالوصول لموقعك');
+  await page.keyboard.press('Escape'); // back to the written address, which always works
+  await expect(page.getByTestId('map-dialog')).toBeHidden();
   await form.locator('select[name=loc_governorateId]').selectOption({ index: 2 });
   await form.locator('input[name=loc_city]').fill('الهرم');
   await form.locator('input[name=loc_street]').fill('شارع فيصل الرئيسي');
+  await form.locator('input[name=loc_building]').fill('12');
   await form.locator('input[name=shippingFee]').fill('75');
   await form.locator('input[name=processingDays]').fill('2');
   await form.locator('textarea[name=defects]').fill('خدش بسيط في الإطار');
@@ -220,11 +228,7 @@ test('buyer pays and admin verifies; addresses become visible to the parties', a
   await page.getByRole('button', { name: 'رفع إثبات الدفع' }).click();
   await expect.poll(status).toBe('PAYMENT_UNDER_REVIEW');
   const [p] = await q<{ id: string }>(`select id from payments where deal_id = $1`, [dealId]);
-  const admin = await adminLogin(browser, 'payments@edmn.local');
-  acceptDialogs(admin);
-  await admin.goto(`/admin/payments/${p.id}`);
-  await admin.waitForLoadState('networkidle'); // hydrated before interacting (slow serverless cold starts)
-  await admin.getByRole('button', { name: /تأكيد دفع/ }).click();
+  await reviewThenConfirmPayment(browser, p.id); // two-person: payments@ reviews, admin@ confirms
   await expect.poll(status).toBe('ACTIVE');
   await page.reload();
   await page.waitForLoadState('networkidle'); // hydrated before interacting (slow serverless cold starts)
@@ -387,6 +391,7 @@ test('second deal reaches ACTIVE with the existing seller account (login path)',
   await buyer.locator('select[name=loc_governorateId]').selectOption({ index: 1 });
   await buyer.locator('input[name=loc_city]').fill('مدينة نصر');
   await buyer.locator('input[name=loc_street]').fill('شارع مكرم عبيد');
+  await buyer.locator('input[name=loc_building]').fill('12');
   await next(buyer);
   await buyer.waitForURL(/step=6/);
   await buyer.locator('input[name=acceptTerms]').check();
@@ -403,6 +408,7 @@ test('second deal reaches ACTIVE with the existing seller account (login path)',
   await form.locator('select[name=loc_governorateId]').selectOption({ index: 2 });
   await form.locator('input[name=loc_city]').fill('الهرم');
   await form.locator('input[name=loc_street]').fill('شارع فيصل الرئيسي');
+  await form.locator('input[name=loc_building]').fill('12');
   await form.locator('input[name=processingDays]').fill('1');
   await form.locator('textarea[name=defects]').fill('خدوش خفيفة على العلبة');
   await form.locator('input[name=rp_type][value=NONE]').check();
@@ -426,11 +432,7 @@ test('second deal reaches ACTIVE with the existing seller account (login path)',
   await buyer.getByRole('button', { name: 'رفع إثبات الدفع' }).click();
   await expect.poll(status2).toBe('PAYMENT_UNDER_REVIEW');
   const [p] = await q<{ id: string }>(`select id from payments where deal_id = $1`, [deal2]);
-  const admin = await adminLogin(browser, 'payments@edmn.local');
-  acceptDialogs(admin);
-  await admin.goto(`/admin/payments/${p.id}`);
-  await admin.waitForLoadState('networkidle'); // hydrated before interacting (slow serverless cold starts)
-  await admin.getByRole('button', { name: /تأكيد دفع/ }).click();
+  await reviewThenConfirmPayment(browser, p.id); // two-person: payments@ reviews, admin@ confirms
   await expect.poll(status2).toBe('ACTIVE');
 });
 

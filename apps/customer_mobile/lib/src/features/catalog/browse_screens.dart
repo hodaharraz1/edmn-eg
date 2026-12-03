@@ -4,11 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../common/category_images.dart';
+import '../../common/share.dart';
 import '../../common/ui.dart';
 import '../cart/cart_providers.dart';
 import 'catalog_home_screen.dart';
 import 'catalog_providers.dart';
+import 'recently_viewed.dart';
+import '../engage/engage_widgets.dart';
+import '../safety/safety_screens.dart';
 import '../wishlist/wishlist_screens.dart' show toggleWishlist, wishlistIdsProvider;
+import 'qa_section.dart';
 
 /// Board "الأقسام": search field and the category grid (from the database — no invented categories).
 class CategoriesScreen extends ConsumerStatefulWidget {
@@ -26,6 +32,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     final cats = ref.watch(categoriesProvider);
     final en = languageOf(context) == 'en';
     return EdmnAppScaffold(
+      sunburst: true,
       title: t.categories,
       showBack: false,
       body: Column(children: [
@@ -47,13 +54,21 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
               if (shown.isEmpty) return EdmnEmptyState(icon: Icons.category_outlined, title: t.noResults);
               return GridView.builder(
                 key: const PageStorageKey('categories'),
-                padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen),
+                // Bottom clearance keeps the last row above the floating nav pill (PKG-UI-01).
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  EdmnSpacing.screen,
+                  EdmnSpacing.screen,
+                  EdmnSpacing.screen,
+                  EdmnSpacing.screen + EdmnFloatingNavigation.clearanceOf(context),
+                ),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: EdmnSpacing.sm, crossAxisSpacing: EdmnSpacing.sm, childAspectRatio: 0.82),
                 itemCount: shown.length,
                 itemBuilder: (_, i) => EdmnCategoryItem(
                   key: Key('category-${shown[i].slug}'),
                   label: en ? shown[i].nameEn : shown[i].nameAr,
                   icon: categoryIcon(shown[i].icon),
+                  // Real photo when one is bundled for this slug (PKG-CATEGORIES-01); icon tile otherwise.
+                  image: categoryImage(shown[i].slug),
                   onTap: () => context.push('/categories/${shown[i].id}', extra: shown[i]),
                 ),
               );
@@ -76,6 +91,9 @@ class CategoryProductsScreen extends ConsumerStatefulWidget {
 
 class _CategoryProductsScreenState extends ConsumerState<CategoryProductsScreen> {
   late ProductQuery _q = ProductQuery(categoryId: widget.categoryId);
+  // PKG-CATEGORIES-02: a category with children opens on a photo grid of its
+  // subcategories; the shopper can flip to the full product list in place.
+  bool _showAll = false;
 
   Category? _find(List<Category> list, String id) {
     for (final c in list) {
@@ -88,31 +106,75 @@ class _CategoryProductsScreenState extends ConsumerState<CategoryProductsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final t = EdmnLocalizations.of(context);
     final cats = ref.watch(categoriesProvider).value ?? const [];
     final cat = widget.category ?? _find(cats, widget.categoryId);
     final en = languageOf(context) == 'en';
+    final children = cat?.children ?? const <Category>[];
     return EdmnAppScaffold(
-      title: cat == null ? EdmnLocalizations.of(context).categories : (en ? cat.nameEn : cat.nameAr),
-      actions: [IconButton(tooltip: EdmnLocalizations.of(context).searchTitle, color: EdmnColors.onPrimary, icon: Icon(Icons.search_rounded, semanticLabel: EdmnLocalizations.of(context).searchTitle), onPressed: () => context.push('/search'))],
-      body: ProductListView(
-        query: _q,
-        onQuery: (q) => setState(() => _q = q),
-        header: cat == null || cat.children.isEmpty
-            ? null
-            : SizedBox(
-                height: 48,
-                child: ListView.separated(
+      title: cat == null ? t.categories : (en ? cat.nameEn : cat.nameAr),
+      actions: [IconButton(tooltip: t.searchTitle, color: EdmnColors.onPrimary, icon: Icon(Icons.search_rounded, semanticLabel: t.searchTitle), onPressed: () => context.push('/search'))],
+      body: Column(children: [
+        // PKG-CATEGORIES-02 addendum: what is sold in this category, under its name.
+        if (cat?.descriptionAr != null && cat!.descriptionAr!.isNotEmpty)
+          Container(
+            width: double.infinity,
+            color: EdmnColors.subtle,
+            padding: const EdgeInsetsDirectional.fromSTEB(EdmnSpacing.screen, EdmnSpacing.xs, EdmnSpacing.screen, EdmnSpacing.xs),
+            child: Text(cat.descriptionAr!, style: EdmnType.caption.copyWith(color: EdmnColors.textSecondary)),
+          ),
+        Expanded(child: children.isEmpty || _showAll
+          ? ProductListView(
+              query: _q,
+              onQuery: (q) => setState(() => _q = q),
+              header: children.isEmpty
+                  ? null
+                  : SizedBox(
+                      height: 48,
+                      child: ListView.separated(
+                        padding: const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.screen),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: children.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: EdmnSpacing.xs),
+                        itemBuilder: (_, i) => ActionChip(
+                          label: Text(en ? children[i].nameEn : children[i].nameAr),
+                          onPressed: () => context.push('/categories/${children[i].id}', extra: children[i]),
+                        ),
+                      ),
+                    ),
+            )
+          : Column(children: [
+              const SizedBox(height: EdmnSpacing.sm),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
                   padding: const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.screen),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: cat.children.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: EdmnSpacing.xs),
-                  itemBuilder: (_, i) => ActionChip(
-                    label: Text(en ? cat.children[i].nameEn : cat.children[i].nameAr),
-                    onPressed: () => context.push('/categories/${cat.children[i].id}', extra: cat.children[i]),
+                  child: TextButton.icon(
+                    key: const Key('show-all-products'),
+                    onPressed: () => setState(() => _showAll = true),
+                    icon: const Icon(Icons.grid_view_outlined),
+                    label: Text(t.showAllProducts),
                   ),
                 ),
               ),
-      ),
+              Expanded(
+                child: GridView.builder(
+                  key: const PageStorageKey('subcategories'),
+                  padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: EdmnSpacing.sm, crossAxisSpacing: EdmnSpacing.sm, childAspectRatio: 0.82),
+                  itemCount: children.length,
+                  itemBuilder: (_, i) => EdmnCategoryItem(
+                    key: Key('subcategory-${children[i].slug}'),
+                    label: en ? children[i].nameEn : children[i].nameAr,
+                    icon: categoryIcon(children[i].icon),
+                    image: categoryImage(children[i].slug),
+                    onTap: () => context.push('/categories/${children[i].id}', extra: children[i]),
+                  ),
+                ),
+              ),
+            ]),
+        ),
+      ]),
     );
   }
 }
@@ -149,10 +211,32 @@ class ProductListView extends ConsumerWidget {
               if (n.metrics.pixels > n.metrics.maxScrollExtent - 400) ref.read(productListProvider(query).notifier).loadMore();
               return false;
             },
-            child: ProductGrid(
-              items: s.items,
-              footer: EdmnPagination(hasMore: s.hasMore, loading: s.loadingMore, error: s.error, onLoadMore: () => ref.read(productListProvider(query).notifier).loadMore()),
-            ),
+            child: Column(children: [
+              if (s.suggestion != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(EdmnSpacing.screen, EdmnSpacing.xs, EdmnSpacing.screen, 0),
+                  child: Card(
+                    color: EdmnColors.primaryLight,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.all(EdmnSpacing.sm),
+                      child: Row(children: [
+                        Expanded(child: Text(t.searchSuggestion(query.q, languageOf(context) == 'en' ? s.suggestion!.nameEn : s.suggestion!.nameAr), style: EdmnType.body.copyWith(color: EdmnColors.textPrimary))),
+                        TextButton(
+                          key: const Key('search-suggestion-link'),
+                          onPressed: () => context.push('/categories/${s.suggestion!.id}'),
+                          child: Text(t.browseCategory),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: ProductGrid(
+                  items: s.items,
+                  footer: EdmnPagination(hasMore: s.hasMore, loading: s.loadingMore, error: s.error, onLoadMore: () => ref.read(productListProvider(query).notifier).loadMore()),
+                ),
+              ),
+            ]),
           ),
         ),
       ),
@@ -246,10 +330,28 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
   String? _variantId;
   int _qty = 1;
   bool _adding = false;
+  bool _buying = false;
 
   @override
   Widget build(BuildContext context) {
     final t = EdmnLocalizations.of(context);
+    // PKG-APP-ESSENTIALS-01: opening a product records it in the recently-viewed history.
+    ref.listen(productProvider(widget.slug), (prev, next) {
+      final p = next.value;
+      if (p == null || prev?.value?.id == p.id) return;
+      // PKG-QA-SELLERSTATS-01: aggregate view ping (device-keyed, deduped on the server).
+      ref.read(productViewPingProvider(p.id).future).ignore();
+      recordProductView(
+        ref,
+        ViewedProduct(
+          id: p.id,
+          slug: widget.slug,
+          title: languageOf(context) == 'en' && p.titleEn != null ? p.titleEn! : p.titleAr,
+          pricePiastres: p.variants.isEmpty ? 0 : p.variants.first.pricePiastres,
+          imageUrl: p.images.isEmpty ? null : p.images.first.url,
+        ),
+      );
+    });
     final product = ref.watch(productProvider(widget.slug));
     final p = product.value;
     final variant = p == null || p.variants.isEmpty
@@ -259,27 +361,66 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     return EdmnAppScaffold(
       title: t.productTitle,
       actions: [
+        IconButton(
+          key: const Key('product-cart'),
+          tooltip: t.cartTitle,
+          color: EdmnColors.onPrimary,
+          onPressed: () => context.go('/cart'),
+          icon: Badge(
+            isLabelVisible: ref.watch(cartCountProvider) > 0,
+            backgroundColor: EdmnColors.accent,
+            textColor: EdmnColors.onAccent,
+            label: Text('${ref.watch(cartCountProvider)}'),
+            child: Icon(Icons.shopping_cart_outlined, semanticLabel: t.cartTitle),
+          ),
+        ),
         if (p != null)
           Padding(
             padding: const EdgeInsetsDirectional.only(end: EdmnSpacing.xs),
             child: Center(child: EdmnSaveButton(key: const Key('product-save'), saved: saved, label: saved ? t.wishlistRemove : t.wishlistAdd, onPressed: () => toggleWishlist(context, ref, p.id))),
           ),
+        if (p != null) SafetyMenuButton(target: SafetyTarget(kind: SafetyKind.product, targetId: p.id, storeSlug: p.store.slug, blockType: 'SELLER')),
       ],
       bottomBar: variant == null
           ? null
-          : EdmnPrimaryButton(
-              key: const Key('add-to-cart'),
-              label: variant.available ? t.addToCart : t.unavailable,
-              icon: Icons.add_shopping_cart_rounded,
-              loading: _adding,
-              onPressed: !variant.available
-                  ? null
-                  : () async {
-                      setState(() => _adding = true);
-                      await addToCart(context, ref, variant.id, quantity: _qty);
-                      if (mounted) setState(() => _adding = false);
-                    },
-            ),
+          : !variant.available
+              ? EdmnPrimaryButton(key: const Key('add-to-cart'), label: t.unavailable, icon: Icons.add_shopping_cart_rounded, onPressed: null)
+              : Row(children: [
+                  Expanded(
+                    child: EdmnSecondaryButton(
+                      key: const Key('add-to-cart'),
+                      label: t.addToCart,
+                      icon: Icons.add_shopping_cart_rounded,
+                      loading: _adding,
+                      onPressed: _adding || _buying
+                          ? null
+                          : () async {
+                              setState(() => _adding = true);
+                              await addToCart(context, ref, variant.id, quantity: _qty);
+                              if (mounted) setState(() => _adding = false);
+                            },
+                    ),
+                  ),
+                  const SizedBox(width: EdmnSpacing.sm),
+                  Expanded(
+                    child: EdmnPrimaryButton(
+                      key: const Key('buy-now'),
+                      label: t.buyNow,
+                      color: EdmnColors.accent,
+                      icon: Icons.flash_on_rounded,
+                      loading: _buying,
+                      onPressed: _adding || _buying
+                          ? null
+                          : () async {
+                              // «اشتري دلوقتي»: add it, then straight to the cart review (shipping, totals, checkout).
+                              setState(() => _buying = true);
+                              final ok = await addToCart(context, ref, variant.id, quantity: _qty, quiet: true);
+                              if (mounted) setState(() => _buying = false);
+                              if (ok && context.mounted) context.go('/cart');
+                            },
+                    ),
+                  ),
+                ]),
       body: AsyncView(
         value: product,
         onRetry: () => ref.invalidate(productProvider(widget.slug)),
@@ -289,7 +430,16 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
           Padding(
             padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(languageOf(context) == 'en' && p.titleEn != null ? p.titleEn! : p.titleAr, style: EdmnType.section.copyWith(color: EdmnColors.textPrimary, fontWeight: FontWeight.w800)),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: Text(languageOf(context) == 'en' && p.titleEn != null ? p.titleEn! : p.titleAr, style: EdmnType.section.copyWith(color: EdmnColors.textPrimary, fontWeight: FontWeight.w800))),
+                IconButton(
+                  key: const Key('product-share'),
+                  tooltip: t.share,
+                  color: EdmnColors.primary,
+                  icon: const Icon(Icons.share_rounded),
+                  onPressed: () => ref.read(shareServiceProvider).share(productShareText(t, name: languageOf(context) == 'en' && p.titleEn != null ? p.titleEn! : p.titleAr, pricePiastres: variant?.pricePiastres ?? (p.variants.isEmpty ? 0 : p.variants.first.pricePiastres), slug: widget.slug)),
+                ),
+              ]),
               if (p.brand != null) Text(t.brandLabel(languageOf(context) == 'en' ? p.brand!.name : (p.brand!.nameAr ?? p.brand!.name)), style: EdmnType.body.copyWith(color: EdmnColors.textSecondary)),
               if (p.ratingCount > 0) ...[
                 const SizedBox(height: EdmnSpacing.xxs),
@@ -303,14 +453,26 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
               Row(children: [
                 Expanded(
                   child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: EdmnSpacing.xs, children: [
-                    EgpText(variant?.pricePiastres, style: EdmnType.priceLarge.copyWith(color: EdmnColors.textPrimary)),
-                    if (variant?.compareAtPricePiastres != null && variant!.compareAtPricePiastres! > variant.pricePiastres)
+                    // PKG-PROMO-01: a live flash deal prices this variant — show the deal price with the normal price struck.
+                    EgpText(variant?.flash?.dealPricePiastres ?? variant?.pricePiastres,
+                        style: EdmnType.priceLarge.copyWith(color: variant?.flash != null ? EdmnColors.error : EdmnColors.textPrimary)),
+                    if (variant?.flash != null && variant!.flash!.dealPricePiastres < variant.pricePiastres)
+                      EgpText(variant.pricePiastres, style: EdmnType.body.copyWith(color: EdmnColors.textSecondary, decoration: TextDecoration.lineThrough))
+                    else if (variant?.compareAtPricePiastres != null && variant!.compareAtPricePiastres! > variant.pricePiastres)
                       EgpText(variant.compareAtPricePiastres, style: EdmnType.body.copyWith(color: EdmnColors.textSecondary, decoration: TextDecoration.lineThrough)),
+                    if (variant?.flash != null)
+                      Container(
+                        padding: const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.xs, vertical: EdmnSpacing.xxs),
+                        decoration: BoxDecoration(color: EdmnColors.error, borderRadius: BorderRadius.circular(EdmnRadii.small)),
+                        child: Text(t.flashDeal, style: EdmnType.caption.copyWith(color: EdmnColors.onPrimary, fontWeight: FontWeight.w800)),
+                      ),
                   ]),
                 ),
                 EdmnStatusChip(label: variant?.available == true ? t.available : t.unavailable, tone: variant?.available == true ? EdmnTone.success : EdmnTone.danger),
               ]),
+              if (variant != null) InstallmentLine(amountPiastres: variant.flash?.dealPricePiastres ?? variant.pricePiastres),
               const SizedBox(height: EdmnSpacing.sm),
+              PriceAlertButtons(productId: p.id, inStock: variant?.available == true),
               Row(children: [
                 EdmnStatusChip(label: p.condition == 'USED' ? t.conditionUsed : t.conditionNew, tone: EdmnTone.info),
                 const Spacer(),
@@ -367,6 +529,8 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
               ],
               const SizedBox(height: EdmnSpacing.md),
               _Reviews(slug: p.slug),
+              const SizedBox(height: EdmnSpacing.md),
+              ProductQaSection(key: const Key('product-qa'), productId: p.id, slug: p.slug, isUsed: p.condition == 'USED'),
             ]),
           ),
         ]),
@@ -453,6 +617,17 @@ class StoreScreen extends ConsumerWidget {
     final store = ref.watch(storeProvider(slug));
     return EdmnAppScaffold(
       title: store.value?.name ?? '',
+      actions: [
+        if (store.value != null)
+          IconButton(
+            key: const Key('store-share'),
+            tooltip: t.share,
+            color: EdmnColors.onPrimary,
+            icon: const Icon(Icons.share_rounded),
+            onPressed: () => ref.read(shareServiceProvider).share(storeShareText(t, name: store.value!.name, slug: slug)),
+          ),
+        SafetyMenuButton(target: SafetyTarget(kind: SafetyKind.store, targetId: null, storeSlug: slug, blockType: 'SELLER')),
+      ],
       body: AsyncView(
         value: store,
         onRetry: () => ref.invalidate(storeProvider(slug)),

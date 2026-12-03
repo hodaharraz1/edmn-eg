@@ -29,6 +29,7 @@ export default async function AccountConversationPage(props: PageProps<'/account
       messages={t.messages}
       cursor={t.cursor}
       write={t.write}
+      parties={{ buyerUserId: t.conv.buyerUserId, sellerId: t.conv.sellerId, sellerUserId: t.conv.sellerUserId }}
       backHref="/account/messages"
     />
     </MessagesWorkspace>

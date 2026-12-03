@@ -34,7 +34,7 @@ export function HomeHero() {
           </div>
         </div>
 
-        <div className="edmn-rise edmn-rise-delay min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <div className="edmn-rise-solid edmn-rise-delay min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <HeroVisual />
         </div>
 

@@ -6,8 +6,15 @@ import { toggleWishlistAction } from '@/app/_actions/shop';
 import { cn } from '@/lib/cn';
 import { db } from '@/server/db/client';
 import { productVariants, wishlistItems } from '@/server/db/schema';
+import { blockedStoreSlugs } from '@/server/modules/safety/service';
 import { getWebSession } from '@/server/web/session';
 import { ProductCard, type CardProduct } from '@/ui/commerce';
+
+/** Slugs of the stores the signed-in viewer blocked (empty for visitors). */
+export async function viewerBlockedStoreSlugs(): Promise<Set<string>> {
+  const s = await getWebSession();
+  return s ? new Set(await blockedStoreSlugs(s.user.id)) : new Set();
+}
 
 export async function wishlistSet(productIds: string[]): Promise<Set<string>> {
   const s = await getWebSession();
@@ -45,7 +52,10 @@ async function singleVariants(ids: string[]): Promise<Map<string, string>> {
  * Product cards with wishlist state and the purchase CTA: single-option products add to the cart directly
  * (same server action as the product page, quantity 1); others open the product to choose the option.
  */
-export async function Cards({ items, back, priorityCount = 0, withCta = true }: { items: CardProduct[]; back: string; priorityCount?: number; withCta?: boolean }) {
+export async function Cards({ items: all, back, priorityCount = 0, withCta = true }: { items: CardProduct[]; back: string; priorityCount?: number; withCta?: boolean }) {
+  // Stores the signed-in viewer blocked never show up again (App Store 1.2).
+  const blocked = await viewerBlockedStoreSlugs();
+  const items = blocked.size ? all.filter((p) => !p.storeSlug || !blocked.has(p.storeSlug)) : all;
   const [wished, single] = await Promise.all([wishlistSet(items.map((i) => i.id)), withCta ? singleVariants(items.map((i) => i.id)) : Promise.resolve(new Map<string, string>())]);
   return (
     <>

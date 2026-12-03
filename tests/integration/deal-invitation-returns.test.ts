@@ -28,7 +28,7 @@ import {
 } from '@/server/modules/deals/service';
 import { locationSchema, toStoredLocation } from '@/server/modules/locations';
 import { returnPolicySchema } from '@/domain/return-policy';
-import { confirmPayment, submitProof } from '@/server/modules/payments/service';
+import { confirmPayment, startReview, submitProof } from '@/server/modules/payments/service';
 import { openDispute } from '@/server/modules/postpurchase/disputes';
 import { requestReturn, returnWindow } from '@/server/modules/postpurchase/returns';
 import { submitForReview } from '@/server/modules/catalog/products';
@@ -42,8 +42,8 @@ beforeAll(async () => {
   await ensurePaymentSetup();
 });
 
-const BUYER_LOC = { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '25' };
-const SELLER_LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', lat: 29.98765, lng: 31.13456, accuracy: 30 };
+const BUYER_LOC = { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '25' };
+const SELLER_LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12', lat: 29.98765, lng: 31.13456, accuracy: 30 };
 const PAYOUT = { type: 'INSTAPAY' as const, holderName: 'بائع خارجي', instapayAddress: 'ext@instapay' };
 
 /** Buyer creates a complete request WITHOUT any seller details and gets a link. */
@@ -204,12 +204,12 @@ describe('external deal invitation', () => {
 
 describe('location privacy', () => {
   it('location schema: GPS optional and range-checked; manual address alone works', () => {
-    expect(locationSchema.safeParse({ governorateId: 1, city: 'القاهرة', street: 'شارع' }).success).toBe(true);
-    expect(locationSchema.safeParse({ governorateId: 1, city: 'القاهرة', street: 'شارع', lat: 123, lng: 31 }).success).toBe(false);
-    expect(locationSchema.safeParse({ governorateId: 1, city: 'القاهرة', street: 'شارع', lat: 30, lng: 500 }).success).toBe(false);
-    const stored = toStoredLocation(locationSchema.parse({ governorateId: 1, city: 'القاهرة', street: 'شارع', lat: '30.123456789', lng: '31.987654321', accuracy: '12.6' }));
+    expect(locationSchema.safeParse({ governorateId: 1, city: 'القاهرة', street: 'شارع', building: '12' }).success).toBe(true);
+    expect(locationSchema.safeParse({ governorateId: 1, city: 'القاهرة', street: 'شارع', building: '12', lat: 123, lng: 31 }).success).toBe(false);
+    expect(locationSchema.safeParse({ governorateId: 1, city: 'القاهرة', street: 'شارع', building: '12', lat: 30, lng: 500 }).success).toBe(false);
+    const stored = toStoredLocation(locationSchema.parse({ governorateId: 1, city: 'القاهرة', street: 'شارع', building: '12', lat: '30.123456789', lng: '31.987654321', accuracy: '12.6' }));
     expect(stored.gps).toEqual({ lat: 30.12346, lng: 31.98765, accuracy: 13 });
-    expect(toStoredLocation(locationSchema.parse({ governorateId: 1, city: 'القاهرة', street: 'شارع' })).gps).toBeNull();
+    expect(toStoredLocation(locationSchema.parse({ governorateId: 1, city: 'القاهرة', street: 'شارع', building: '12' })).gps).toBeNull();
   });
 
   it('coordinates are encrypted at rest and the counterparty sees them only after payment is confirmed', async () => {
@@ -234,6 +234,7 @@ describe('location privacy', () => {
     await respondToOffer(buyer, deal.id, version, 'ACCEPT');
     const p = await startDealPayment(buyer, deal.id, 'INSTAPAY');
     const { submission } = await submitProof(buyer, p.id, { claimedAmount: String(p.amountDue / 100), clientKey: randomUUID() }, { data: await png(), name: 'p.png' });
+    await startReview(await makeAdmin(['PAYMENT_REVIEWER']), p.id);
     await confirmPayment(admin, p.id, submission.id);
     gs = await dealGraph(seller, deal.id);
     expect(gs.buyerLocation?.street).toBe('شارع التحرير');
@@ -360,6 +361,7 @@ describe('seller return policy & negotiation (protected deals)', () => {
     await respondToOffer(buyer, deal.id, version, 'ACCEPT');
     const p = await startDealPayment(buyer, deal.id, 'INSTAPAY');
     const { submission } = await submitProof(buyer, p.id, { claimedAmount: String(p.amountDue / 100), clientKey: randomUUID() }, { data: await png(), name: 'p.png' });
+    await startReview(await makeAdmin(['PAYMENT_REVIEWER']), p.id);
     await confirmPayment(admin, p.id, submission.id);
     await markDealDelivered(seller, deal.id, 'تم الشحن');
     const dispute = await openDispute(buyer, { dealId: deal.id, reasonCode: 'DEFECTIVE', description: 'الجهاز لا يعمل بعد الاستلام مباشرة والشاشة سوداء' });

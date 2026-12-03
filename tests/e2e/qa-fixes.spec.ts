@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { DEMO_PASSWORD, q } from './helpers';
+import { dedicatedAccount, q, registerCustomer } from './helpers';
 
 /** Final QA / security review fix batch: one regression per finding. */
 
@@ -81,9 +81,16 @@ test('P1 CSP: core journeys render, hydrate and stay interactive with zero CSP v
 });
 
 test.describe('P1/P2 post-login return to the intended destination', () => {
-  const login = async (page: import('@playwright/test').Page, email = 'ahmed@demo.edmn.local') => {
-    await page.fill('input[name=identifier]', email);
-    await page.fill('input[name=password]', DEMO_PASSWORD);
+  // Every case in this block performs a real sign-in through the form, and a sign-in ends that account's earlier
+  // sessions by design. They therefore use accounts of their own — created for this block — and never an account
+  // the rest of the suite shares through the run-wide session cache.
+  const ACCOUNTS = [dedicatedAccount('ret1'), dedicatedAccount('ret2'), dedicatedAccount('ret3')];
+  test.beforeAll(async ({ browser }) => {
+    for (const a of ACCOUNTS) await (await registerCustomer(browser, a)).context().close();
+  });
+  const login = async (page: import('@playwright/test').Page, account = ACCOUNTS[0]) => {
+    await page.fill('input[name=identifier]', account.email);
+    await page.fill('input[name=password]', account.password);
     await page.locator('form button[type=submit]').first().click();
   };
 
@@ -100,19 +107,20 @@ test.describe('P1/P2 post-login return to the intended destination', () => {
   test('My Orders → login → back to My Orders (query string kept)', async ({ page }) => {
     await page.goto('/account/orders?x=1');
     await page.waitForURL(/\/login\?/);
-    await login(page);
+    await login(page, ACCOUNTS[1]);
     await page.waitForURL((u) => u.pathname === '/account/orders' && u.searchParams.get('x') === '1');
   });
 
-  // One real login per hostile value (alternating ?next= / ?returnTo=) keeps the suite well under the server-side
-  // per-identifier login rate limit; every value × param combination is covered by tests/unit/safe-next.test.ts.
+  // Each hostile value needs its own real login — the redirect target is only observable after signing in — so the
+  // cases are spread across several demo customers (alternating ?next= / ?returnTo=): no account comes near the
+  // server-side per-identifier login limit. Every value × param combination is covered by tests/unit/safe-next.test.ts.
   const evils = ['https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', '/%2F%2Fevil.example'];
   evils.forEach((evil, i) => {
     const param = i % 2 ? 'returnTo' : 'next';
     test(`open redirect is refused: ${param}=${evil}`, async ({ page }) => {
       await page.goto(`/login?${param}=${encodeURIComponent(evil)}`);
       const origin = new URL(page.url()).origin;
-      await login(page, 'mona@demo.edmn.local');
+      await login(page, ACCOUNTS[i % ACCOUNTS.length]);
       await page.waitForURL((u) => u.pathname !== '/login', { timeout: 15_000 });
       expect(new URL(page.url()).origin, `${param}=${evil}`).toBe(origin);
     });

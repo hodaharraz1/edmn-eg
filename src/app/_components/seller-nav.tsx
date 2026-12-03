@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, Boxes, CircleDollarSign, Gauge, HeartPulse, LayoutDashboard, LifeBuoy, MessagesSquare, Package, PackagePlus, RotateCcw, Settings, ShoppingBag, Star, Store, Truck, Wallet, Landmark } from 'lucide-react';
+import { HelpCircle, BarChart3, Boxes, Scale, CircleDollarSign, Gauge, HeartPulse, LayoutDashboard, LifeBuoy, MessagesSquare, Package, PackagePlus, RotateCcw, Settings, ShoppingBag, Star, Store, Truck, Wallet, Landmark, BadgePercent } from 'lucide-react';
 import Link from '@/ui/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
@@ -13,8 +13,11 @@ export const SELLER_NAV = [
   { href: '/seller/inventory', label: 'المخزون', icon: Boxes },
   { href: '/seller/orders', label: 'الطلبات', icon: ShoppingBag },
   { href: '/seller/messages', label: 'الرسائل', icon: MessagesSquare },
+  { href: '/seller/questions', label: 'أسئلة العملاء', icon: HelpCircle },
   { href: '/seller/shipping', label: 'الشحن', icon: Truck },
+  { href: '/seller/promotions', label: 'الكوبونات والعروض', icon: BadgePercent },
   { href: '/seller/returns', label: 'المرتجعات', icon: RotateCcw },
+  { href: '/seller/disputes', label: 'النزاعات', icon: Scale },
   { href: '/seller/reviews', label: 'التقييمات', icon: Star },
   { href: '/seller/finance', label: 'المالية', icon: CircleDollarSign },
   { href: '/seller/balance', label: 'الرصيد', icon: Landmark },

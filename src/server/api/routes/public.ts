@@ -2,9 +2,12 @@ import { z } from 'zod';
 import { SORTS } from '@/server/modules/catalog/search';
 import { publicCategoryTree, publicGovernorates, publicProductDetail, publicProductReviews, publicProductSearch, publicStoreView } from '@/server/modules/catalog/public-read';
 import { publicAppConfig, publicContentPage, publicLegalDocument } from '@/server/modules/mobile/app-config';
+import { publicActiveCouponsForHome } from '@/server/modules/promo/coupons';
+import { liveFlashDealsPublic } from '@/server/modules/promo/flash';
+import { publicMediaUrl } from '@/server/modules/catalog/public-read';
 import { ApiError } from '../errors';
 import { defineRoute } from '../http';
-import { category, page, productCard, productDetail, review, slug, storeView } from '../schemas';
+import { category, page, piastres, productCard, productDetail, review, slug, storeView, uuid } from '../schemas';
 
 /** Public, READ-ONLY Customer App endpoints (no authentication; per-installation rate limits). */
 
@@ -95,8 +98,15 @@ export const searchProducts = defineRoute({
     sort: z.enum(SORTS).optional(),
     page: int(1, 500).optional(),
     pageSize: int(1, 48).optional(),
+    cursor: z.string().max(600).optional().meta({ description: 'Keyset cursor from the previous response nextCursor; preferred over page for page 2+.' }),
   }),
-  response: page(productCard),
+  response: page(productCard).extend({
+    nextCursor: z.string().nullable(),
+    suggestion: z
+      .object({ id: z.uuid(), slug: z.string(), nameAr: z.string(), nameEn: z.string() })
+      .nullable()
+      .meta({ description: 'PKG-CATEGORIES-02 addendum: when the query matched nothing, the coverage dictionary maps it to this category and its products are returned.' }),
+  }),
   handler: ({ query }) => publicProductSearch({ ...query, pageSize: query.pageSize ?? 24 }),
 });
 
@@ -211,4 +221,97 @@ export const contentPage = defineRoute({
   },
 });
 
-export const publicRoutes = [appConfig, categories, governorates, searchProducts, productBySlug, productReviews, storeBySlug, legalDocument, contentPage];
+
+/** PKG-PROMO-01: live flash deals for the customer home «عروض اليوم» rail. Read-only, public, cheap. */
+export const listFlashDeals = defineRoute({
+  id: 'listFlashDeals',
+  api: 'mobile',
+  method: 'GET',
+  path: '/api/v1/catalog/flash-deals',
+  summary: 'Currently live flash deals (approved, in window, stock remaining)',
+  tags: ['Catalog'],
+  auth: 'none',
+  rate: 'read',
+  cacheSeconds: 30,
+  response: z
+    .object({
+      items: z.array(
+        z
+          .object({
+            dealId: uuid,
+            productSlug: z.string(),
+            variantId: uuid.nullable(),
+            titleAr: z.string(),
+            imageUrl: z.string().nullable(),
+            dealPricePiastres: piastres,
+            originalPricePiastres: piastres,
+            quantityTotal: z.number().int(),
+            quantitySold: z.number().int(),
+            endsAt: z.string().meta({ format: 'date-time' }),
+          })
+          .meta({ id: 'FlashDealCard' }),
+      ),
+    })
+    .meta({ id: 'ListFlashDealsResponse' }),
+  handler: async () => {
+    const rows = await liveFlashDealsPublic(20);
+    return {
+      items: rows.map((d) => ({
+        dealId: d.id,
+        productSlug: d.slug,
+        variantId: d.variantId,
+        titleAr: d.titleAr,
+        imageUrl: publicMediaUrl(d.imageKey, 'md'),
+        dealPricePiastres: d.dealPricePiastres,
+        originalPricePiastres: d.price,
+        quantityTotal: d.quantityTotal,
+        quantitySold: d.quantitySold,
+        endsAt: d.endsAt.toISOString(),
+      })),
+    };
+  },
+});
+
+/** PKG-PROMO-01: publicly displayable platform coupons for the home «كوبونات ليك» rail. Exhausted codes are hidden. */
+export const listPublicCoupons = defineRoute({
+  id: 'listPublicCoupons',
+  api: 'mobile',
+  method: 'GET',
+  path: '/api/v1/catalog/coupons',
+  summary: 'Active platform coupons that may be advertised (code + headline terms, never usage internals)',
+  tags: ['Catalog'],
+  auth: 'none',
+  rate: 'read',
+  cacheSeconds: 60,
+  response: z
+    .object({
+      items: z.array(
+        z
+          .object({
+            code: z.string(),
+            type: z.enum(['PERCENT', 'FIXED', 'FREE_SHIPPING']),
+            percentBps: z.number().int().nullable(),
+            fixedPiastres: piastres.nullable(),
+            minOrderPiastres: piastres,
+            endsAt: z.string().meta({ format: 'date-time' }),
+          })
+          .meta({ id: 'PublicCoupon' }),
+      ),
+    })
+    .meta({ id: 'ListPublicCouponsResponse' }),
+  handler: async () => {
+    const rows = await publicActiveCouponsForHome();
+    return {
+      items: rows.map((c) => ({
+        code: c.code,
+        type: c.type,
+        percentBps: c.percentBps,
+        fixedPiastres: c.fixedPiastres,
+        minOrderPiastres: c.minOrderPiastres,
+        endsAt: c.endsAt.toISOString(),
+      })),
+    };
+  },
+});
+
+export const publicRoutes = [appConfig, categories, governorates, searchProducts, productBySlug, productReviews, storeBySlug, legalDocument, contentPage, listFlashDeals, listPublicCoupons];

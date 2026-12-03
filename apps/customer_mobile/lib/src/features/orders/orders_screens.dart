@@ -5,7 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:flutter/services.dart';
+
+import '../../common/share.dart';
 import '../../common/status.dart';
+import '../notifications/push_host.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
 import '../messages/messages_screens.dart' show openConversation;
@@ -29,6 +33,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final signedIn = ref.watch(signedInProvider);
     final orders = ref.watch(ordersProvider);
     return EdmnAppScaffold(
+      sunburst: true,
       title: t.myOrders,
       showBack: false,
       body: !signedIn
@@ -37,6 +42,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(EdmnSpacing.screen, EdmnSpacing.md, EdmnSpacing.screen, EdmnSpacing.sm),
                 child: EdmnSearchBar(hint: t.searchOrdersHint, onChanged: (v) => setState(() => _q = v.trim().toUpperCase())),
+              ),
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(EdmnSpacing.screen, 0, EdmnSpacing.screen, EdmnSpacing.sm),
+                child: EdmnSecondaryButton(key: const Key('open-reorder'), label: t.reorder, icon: Icons.replay_rounded, onPressed: () => context.push('/reorder')),
               ),
               EdmnFilterPills<OrderFilter>(
                 options: [(OrderFilter.all, t.all), (OrderFilter.inProgress, t.filterInProgress), (OrderFilter.delivered, t.filterDelivered), (OrderFilter.cancelled, t.filterCancelled)],
@@ -58,7 +67,13 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                       onRefresh: () => ref.refresh(ordersProvider.future),
                       child: ListView.builder(
                         key: const PageStorageKey('orders'),
-                        padding: const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.screen),
+                        // Bottom clearance keeps the last order above the floating nav pill (PKG-UI-01).
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                          EdmnSpacing.screen,
+                          0,
+                          EdmnSpacing.screen,
+                          EdmnFloatingNavigation.clearanceOf(context),
+                        ),
                         itemCount: shown.length + 1,
                         itemBuilder: (_, i) {
                           if (i == shown.length) {
@@ -94,6 +109,10 @@ class OrderScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (justPlaced) {
+      // PKG-APP-ESSENTIALS-01: the first-order moment is one of the two times the push explainer shows.
+      WidgetsBinding.instance.addPostFrameCallback((_) => maybeShowPushExplainer(context, ref, fromSettings: false));
+    }
     final t = EdmnLocalizations.of(context);
     final order = ref.watch(orderProvider(orderId));
     return EdmnAppScaffold(
@@ -118,6 +137,20 @@ class OrderScreen extends ConsumerWidget {
                 ),
                 EdmnStatusChip(label: label, tone: tone),
               ]),
+              const SizedBox(height: EdmnSpacing.sm),
+              EdmnSecondaryButton(
+                label: t.downloadReceipt,
+                icon: Icons.receipt_long_rounded,
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  try {
+                    final bytes = await ref.read(mobileApiProvider).orderReceipt(o.id);
+                    await ref.read(shareServiceProvider).shareFile(bytes, fileName: 'receipt-${o.number}.pdf', mimeType: 'application/pdf');
+                  } catch (_) {
+                    messenger.showSnackBar(SnackBar(content: Text(t.receiptFailed)));
+                  }
+                },
+              ),
               if (o.cancelReasonAr != null) ...[const SizedBox(height: EdmnSpacing.sm), EdmnNotice(message: o.cancelReasonAr!, tone: EdmnTone.danger)],
               if (pay != null) ...[const SizedBox(height: EdmnSpacing.md), _PaymentCard(payment: pay)],
               for (final so in o.sellerOrders) _SellerOrderSection(order: o, so: so),
@@ -259,6 +292,11 @@ class _SellerOrderSection extends ConsumerWidget {
           Text(t.orderStatus, style: EdmnType.cardTitle.copyWith(color: EdmnColors.primaryDark, fontWeight: FontWeight.w800)),
           const SizedBox(height: EdmnSpacing.sm),
           EdmnTrackingTimeline(steps: trackingSteps(context, order, so)),
+          if (so.shipment?.trackingNumber != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: EdmnSecondaryButton(label: t.copyTrackingNumber, icon: Icons.copy_rounded, onPressed: () => Clipboard.setData(ClipboardData(text: so.shipment!.trackingNumber!))),
+            ),
           if (so.cancellationPending) ...[const SizedBox(height: EdmnSpacing.sm), EdmnNotice(message: t.cancellationRequested, tone: EdmnTone.warning)],
           if (so.openDispute) ...[const SizedBox(height: EdmnSpacing.sm), EdmnNotice(message: t.disputeOpen, tone: EdmnTone.warning)],
           for (final r in so.refunds) ...[
@@ -475,7 +513,6 @@ class ReorderScreen extends ConsumerWidget {
     final orders = ref.watch(ordersProvider);
     return EdmnAppScaffold(
       title: t.reorder,
-      showBack: false,
       body: !signedIn
           ? EdmnEmptyState(icon: Icons.replay_rounded, title: t.signInPromptTitle, message: t.signInPromptBody, actionLabel: t.signIn, onAction: () => context.push('/sign-in?next=/reorder'))
           : AsyncView(

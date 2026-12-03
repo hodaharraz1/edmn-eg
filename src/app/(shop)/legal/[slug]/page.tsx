@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { currentLegal, legalCodeForSlug, LEGAL_CODES } from '@/server/modules/cms/service';
 import { formatDate } from '@/lib/format';
+import { LEGAL_TEXTS, LEGAL_VERSION } from '@/server/db/seed/legal-texts';
+import Link from '@/ui/link';
 import { Breadcrumbs, PageHeader } from '@/ui/data';
 import { Alert } from '@/ui/feedback';
 
@@ -13,11 +15,19 @@ export async function generateMetadata(props: PageProps<'/legal/[slug]'>): Promi
 export default async function LegalPage(props: PageProps<'/legal/[slug]'>) {
   const code = legalCodeForSlug((await props.params).slug);
   if (!code) notFound();
-  const doc = await currentLegal(code);
+  // Production databases may not have the document published yet: show the built-in text (as a draft) instead of a 404.
+  const stored = await currentLegal(code);
+  const doc = stored ?? (LEGAL_TEXTS[code] ? { title: LEGAL_CODES[code].title, body: LEGAL_TEXTS[code], version: LEGAL_VERSION, status: 'DRAFT' as const, updatedAt: new Date(0) } : null);
   return (
     <div className="container-page max-w-3xl py-6">
-      <PageHeader breadcrumbs={<Breadcrumbs items={[{ label: 'السياسات', href: '/legal' }, { label: LEGAL_CODES[code].title }]} />} title={doc?.title ?? LEGAL_CODES[code].title} description={doc ? <>الإصدار <span dir="ltr">{doc.version}</span> · آخر تحديث {formatDate(doc.updatedAt)}</> : undefined} />
+      <PageHeader breadcrumbs={<Breadcrumbs items={[{ label: 'السياسات', href: '/legal' }, { label: LEGAL_CODES[code].title }]} />} title={doc?.title ?? LEGAL_CODES[code].title} description={doc ? <>الإصدار <span dir="ltr">{doc.version}</span>{stored ? <> · آخر تحديث {formatDate(doc.updatedAt)}</> : null}</> : undefined} />
       {(!doc || doc.status !== 'APPROVED') && <Alert tone="warning" className="mb-4" title="نص غير نهائي">هذه الوثيقة مسودة قيد المراجعة القانونية ولا تمثل الصيغة النهائية المعتمدة.</Alert>}
+      {code === 'DATA_DELETION' && (
+        <div className="card mb-4 space-y-2 p-5 text-sm" data-testid="deletion-entry">
+          <h2 className="font-bold">اطلب حذف حسابك دلوقتي</h2>
+          <p className="leading-7 text-muted">من الموقع: ادخل على <Link href="/account/security" className="font-semibold text-brand-700 underline">حسابي ثم الأمان</Link> في قسم «إغلاق الحساب» واضغط زرار الطلب. من تطبيق اضمن: الحساب ثم حذف الحساب. لو مش قادر تدخل حسابك، راسلنا من <Link href="/support" className="font-semibold text-brand-700 underline">صفحة الدعم</Link>.</p>
+        </div>
+      )}
       <article className="card space-y-3 p-6 text-sm leading-8">{doc ? <LegalBody body={doc.body} /> : 'لم يتم نشر هذه الوثيقة بعد.'}</article>
     </div>
   );

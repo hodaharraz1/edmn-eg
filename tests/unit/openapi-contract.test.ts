@@ -9,9 +9,11 @@ import { ADMIN_API_ROUTES, ALL_API_ROUTES, MOBILE_API_ROUTES } from '@/server/ap
 /** The committed OpenAPI documents are the reviewed contract: they must equal what the route definitions generate. */
 /** Seller fulfilment / inventory / catalog / store writes reviewed for the Customer App's Seller Center (no money movement). */
 const SELLER_WRITES = new Set([
-  'runSellerOrderStep', 'saveSellerShipment', 'setSellerVariantStock',
+  'runSellerOrderStep', 'saveSellerShipment', 'requestCarrierPickup', 'setSellerVariantStock',
   'createSellerProduct', 'saveSellerProductDetails', 'saveSellerProductLogistics', 'addSellerProductImages', 'deleteSellerProductImage',
   'saveSellerProductVariants', 'submitSellerProduct', 'setSellerProductVisibility', 'saveSellerShippingRates', 'saveSellerStoreSettings', 'saveSellerStoreMedia', 'archiveSellerProduct', 'markSellerProductOutOfStock',
+  // PKG-PROMO-01: seller-funded coupons for the OWN store + flash deal submissions (staff-approved before they run).
+  'createSellerCoupon', 'setSellerCouponPaused', 'submitSellerFlashDeal',
   // Payout REQUESTS only (owner-approved). The request is a claim reviewed by EDMN Maker/Checker; nothing is transferred.
   'previewSellerPayoutRequest', 'createSellerPayoutRequest', 'cancelSellerPayoutRequest',
 ]);
@@ -53,18 +55,44 @@ const BUYER_POSTPURCHASE_WRITES = new Set(['createReturn', 'shipBackReturn', 'es
 const STORE_POSTPURCHASE_WRITES = new Set(['runStoreReturnStep', 'escalateStoreReturn', 'replyStoreDispute']);
 /** Notification center writes: mark my notifications read, change my own preferences. Naturally idempotent. */
 const NOTIFICATION_WRITES = new Set(['markNotificationsRead', 'saveNotificationPreferences']);
+// PKG-APP-ESSENTIALS-01: per-user viewing history — upsert bump + clear, both idempotent and scoped to the
+// session user; the body carries only the product id in the path, no identity, no money.
+const RECENTLY_VIEWED_WRITES = new Set(['recordRecentlyViewed', 'clearRecentlyViewed']);
 /** Admin App (Batch 3): the only staff actions on mobile. Workflow-only, audited, no financial or KYC decision. */
-const ADMIN_SAFE_WRITES = new Set(['adminAssignDispute', 'adminAddDisputeNote']);
+const ADMIN_SAFE_WRITES = new Set(['adminAssignDispute', 'adminAddDisputeNote', 'adminReplySupportTicket']); // PKG-I02-06: owner-approved support reply added after review — body carries only `body`, no amount/decision/status
 const WALLET_WRITES = new Set(['previewAccountPayoutRequest', 'createAccountPayoutRequest', 'cancelAccountPayoutRequest', 'addReceivingAccount', 'archiveReceivingAccount']);
+/**
+ * PKG-CLASSIFIEDS-01: classified ads. Every write is scoped to the session user (the advertiser of their own ad, or
+ * the other party of an existing ad conversation); no amount, no balance, no identity from the client. A staff
+ * decision is a moderation decision on a listing that is not money: it sets PENDING→ACTIVE or →REJECTED/REMOVED with
+ * a written reason, needs `safety.review`, and is audited. Phone reveal is the advertiser approving one request.
+ */
+const CLASSIFIEDS_WRITES = new Set([
+  'createClassifiedListing', 'updateClassifiedListing', 'publishClassifiedListing', 'setClassifiedListingStatus',
+  'renewClassifiedListing', 'favoriteClassifiedListing', 'messageClassifiedAdvertiser', 'requestClassifiedPhone',
+  'decideClassifiedPhoneRequest', 'reportClassifiedListing', 'adminDecideClassified',
+]);
 
 /** Buyer writes (cart, addresses, checkout, order actions, payment proof) reviewed for the Customer App. */
 const BUYER_WRITES = new Set([
   'updateMe', 'changePassword', 'forgotPassword', 'resetPassword', 'sendVerificationCode', 'confirmVerificationCode',
   'createAddress', 'updateAddress', 'deleteAddress',
-  'addCartItem', 'setCartItemQuantity', 'acknowledgeCartPrices',
+  'addCartItem', 'setCartItemQuantity', 'clearCart', 'acknowledgeCartPrices',
+  // PKG-PROMO-01: cart coupon attach/remove (rate limited, server-computed discount).
+  'setCartCoupon', 'clearCartCoupon',
   'placeOrder', 'cancelUnpaidOrder', 'confirmReceipt', 'requestCancellation', 'reportOrderProblem',
   'submitPaymentProof',
   'addWishlistItem', 'removeWishlistItem',
+  // PKG-ENGAGE-01: price / stock alerts (idempotent set + cancel).
+  'setPriceAlert', 'cancelPriceAlert',
+  // PKG-ENGAGE-01: Google/Apple sign-in. The token is verified server-side; linking an existing account needs its
+  // password on the normal throttled login path; adding my own phone is scoped to the session user.
+  'socialSignIn', 'socialLink', 'setMyPhone',
+  // Account deletion REQUEST (C30): records a PENDING request for EDMN to complete; deletes/anonymizes nothing.
+  'requestAccountDeletion', 'cancelAccountDeletionRequest',
+  // PKG-QA-SELLERSTATS-01: product Q&A (verified phone to ask; seller/verified-buyer answers; one helpful vote)
+  // and the product-view ping (no identity from the client beyond the app installation key; aggregate only).
+  'askProductQuestion', 'answerProductQuestion', 'voteQaHelpful',
 ]);
 
 describe('mobile API contract (OpenAPI 3.1)', () => {
@@ -121,6 +149,7 @@ describe('mobile API contract (OpenAPI 3.1)', () => {
     // Every state-changing operation is listed here BY ID: a new write route fails this test until it is reviewed
     // and added on purpose. None of them moves money: proof upload only queues a TEST payment for staff review,
     // confirm-receipt only records the buyer's confirmation (release stays Maker/Checker in the admin console).
+    const SAFETY_WRITES = new Set(['createReport', 'addBlock', 'removeBlock', 'adminStartSafetyReview', 'adminDecideSafetyReport']);
     const ALLOWED_WRITES = new Set([
       // auth / account / security (Phase 1)
       ...ALL_API_ROUTES.filter((r) => r.method !== 'GET' && /Auth|Account|Security/.test(r.tags.join(' ')) && !BUYER_WRITES.has(r.id)).map((r) => r.id),
@@ -131,12 +160,32 @@ describe('mobile API contract (OpenAPI 3.1)', () => {
       ...CUSTOMER_MESSAGE_WRITES,
       ...STORE_MESSAGE_WRITES,
       ...WALLET_WRITES,
+      // PKG-WALLET-01: uploading a deposit receipt only QUEUES it for two-person staff review (and is refused while
+      // wallet.topUpEnabled is off); cancelling a pending deposit moves nothing. Crediting stays in the admin console.
+      'createWalletTopup', 'cancelWalletTopup',
       ...BUYER_POSTPURCHASE_WRITES,
       ...STORE_POSTPURCHASE_WRITES,
       ...NOTIFICATION_WRITES,
+      ...RECENTLY_VIEWED_WRITES,
       ...ADMIN_SAFE_WRITES,
+      ...SAFETY_WRITES,
+      ...CLASSIFIEDS_WRITES,
+      // PKG-LOCATION-01: reverse-geocoding a map pin returns address text only — it writes nothing but the
+      // anonymous shared coordinate cache (no user id, no money, no identity from the client).
+      'geoReverse',
+      // PKG-QA-SELLERSTATS-01: product-view ping (auth none like the public catalog). The only client-supplied
+      // value is the app installation key, used for in-memory 30-minute dedupe and never persisted.
+      'recordProductView',
     ]);
+    // App Store 1.2 user safety: report and block (customer) and the staff reports queue. None touches money; the queue
+    // decision is a moderation decision (REMOVED / REJECTED) with a written reason, needs `safety.review`, and is audited.
     const writes = ALL_API_ROUTES.filter((r) => r.method !== 'GET');
+    for (const r of writes.filter((w) => SAFETY_WRITES.has(w.id))) {
+      expect(r.idempotency, r.id).toBe('required');
+      expect(r.auth, r.id).toBe(r.api === 'admin' ? 'admin' : 'customer');
+      const body = r.body as { shape?: Record<string, unknown> } | undefined;
+      for (const f of Object.keys(body?.shape ?? {})) expect(f, `${r.id} accepts a client-supplied identity or amount`).not.toMatch(/^(userId|customerId|sellerId|buyerId|ownerId|actorId|reporterId|blockerId)$|amount|refund|release/i);
+    }
     for (const r of writes) expect(ALLOWED_WRITES.has(r.id), `unreviewed write route ${r.id}`).toBe(true);
     for (const r of writes.filter((w) => BUYER_WRITES.has(w.id))) {
       expect(r.api, r.id).toBe('mobile');
@@ -155,7 +204,15 @@ describe('mobile API contract (OpenAPI 3.1)', () => {
       for (const f of Object.keys(body?.shape ?? {})) expect(f, `${r.id} body field`).not.toMatch(/amount|decision|status|refund|release|internal|visibility/i);
     }
     // Admin writes outside that list do not exist on mobile (approvals, payments, refunds, KYC decisions stay on the web).
-    for (const r of writes.filter((w) => w.api === 'admin' && !/Auth|Account|Security/.test(w.tags.join(' ')))) expect(ADMIN_SAFE_WRITES.has(r.id), `unreviewed admin write ${r.id}`).toBe(true);
+    for (const r of writes.filter((w) => w.api === 'admin' && !/Auth|Account|Security/.test(w.tags.join(' ')))) expect(ADMIN_SAFE_WRITES.has(r.id) || SAFETY_WRITES.has(r.id) || CLASSIFIEDS_WRITES.has(r.id), `unreviewed admin write ${r.id}`).toBe(true);
+    for (const r of writes.filter((w) => CLASSIFIEDS_WRITES.has(w.id))) {
+      // A classified write acts for the session user: the advertiser of their own ad, or a party to the ad
+      // conversation. The staff decision is moderation only — no amount, no balance, no client-named identity.
+      expect(r.auth, r.id).toBe(r.api === 'admin' ? 'admin' : 'customer');
+      expect(r.idempotency, r.id).toBe('required');
+      const body = r.body as { shape?: Record<string, unknown> } | undefined;
+      for (const f of Object.keys(body?.shape ?? {})) expect(f, `${r.id} accepts a client-supplied identity or amount`).not.toMatch(/^(userId|customerId|sellerId|storeId|buyerId|ownerId|actorId|advertiserId|amount|price)$/i);
+    }
     for (const r of writes.filter((w) => SELLER_WRITES.has(w.id))) {
       // Seller writes act for the session user's own store only (auth `seller`), never for a client-named store.
       expect(r.auth, r.id).toBe('seller');

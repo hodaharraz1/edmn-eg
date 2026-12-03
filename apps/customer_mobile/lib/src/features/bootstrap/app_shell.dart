@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers.dart';
 import '../../version.dart';
+import '../notifications/push_host.dart';
 
 /// Wraps every screen: blocks unsupported app versions (server-driven). There is no global banner: while Real Money is
 /// OFF the payment, deal-payment, wallet and payout steps each show their own TEST notice (EdmnTestMoneyNotice).
@@ -31,6 +32,6 @@ class AppShell extends ConsumerWidget {
         ),
       );
     }
-    return child;
+    return PushHost(child: child);
   }
 }

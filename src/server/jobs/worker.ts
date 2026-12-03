@@ -1,4 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
+import { runPriceAlerts } from '@/server/modules/engage/price-alerts';
+import { flushProductViews } from '@/server/modules/qa/views';
 import { runAlertSweep } from '@/server/modules/alerts/engine';
 import { logger, safeErrorMessage } from '@/server/core/logger';
 import { db } from '@/server/db/client';
@@ -17,6 +19,7 @@ import { scanPendingFiles } from '@/server/storage/scanning';
 import { reconcilePrivateOrphans } from '@/server/storage/reconcile';
 import type { ScheduledJob } from './scheduler';
 import { dispatchDeliveries } from '@/server/modules/notifications/message-alerts';
+import { deliverDevicePush } from '@/server/modules/notifications/device-push';
 
 type Handler = (payload: Record<string, unknown>) => Promise<unknown>;
 
@@ -27,6 +30,7 @@ export const HANDLERS: Record<string, Handler> = {
   'outbound.flush': () => flushOutbound(),
   'orders.expire': (p) => expireOrder(String(p.orderId)),
   'notify.dispatch': () => dispatchDeliveries(),
+  'notify.device-push': (p) => deliverDevicePush(db, p as { event: string; userIds: string[]; title: string; body: string; link: string | null }),
   'files.scan': () => scanPendingFiles(),
 };
 
@@ -42,6 +46,10 @@ export const SCHEDULE: ScheduledJob[] = [
   { name: 'deals.expire_invitations', everyMs: 60 * 60_000, run: () => expireDealInvitations() },
   { name: 'deals.expire_delivery_otps', everyMs: 15 * 60_000, run: () => expireDeliveryOtps() },
   { name: 'settlement.scheduled', everyMs: 60 * 60_000, run: () => runScheduledSettlement() },
+  // PKG-ENGAGE-01: price-drop / back-in-stock alerts (read-only on prices; notifications only; idempotent).
+  { name: 'engage.price_alerts', everyMs: 60 * 60_000, run: () => runPriceAlerts() },
+  { name: 'qa.flush_product_views', everyMs: 60_000, run: () => flushProductViews().then(() => undefined) },
+  // PKG-QA-SELLERSTATS-01: flush buffered product-view counters (aggregate only).
   { name: 'outbound.flush', everyMs: 60_000, run: () => flushOutbound() },
   // Message push retries + delayed email fallback (re-checks read state, preferences and cooldown first).
   { name: 'notify.dispatch', everyMs: 60_000, run: () => dispatchDeliveries() },

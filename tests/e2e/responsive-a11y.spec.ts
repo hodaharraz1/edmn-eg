@@ -19,7 +19,23 @@ async function noHorizontalScroll(page: Page, label: string) {
   expect(r.sw, `${label} scrolls horizontally`).toBeLessThanOrEqual(r.cw + 1);
 }
 
+/**
+ * axe measures colour contrast on whatever is painted at that instant, so an entrance animation that fades text
+ * in over the hero photograph reads as a real violation (the «دفع آمن» badge measured 1.12:1 mid-fade, and passes
+ * once settled). Wait for finite animations to finish before analysing — bounded, so an infinite one cannot hang
+ * the run — and then measure the settled page.
+ */
+async function settled(page: Page) {
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
+      new Promise((resolve) => setTimeout(resolve, 2500)),
+    ]),
+  );
+}
+
 async function axeClean(page: Page, label: string) {
+  await settled(page);
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`);
   expect(bad, `${label} accessibility`).toEqual([]);
@@ -75,7 +91,10 @@ test('customer, seller and admin surfaces: responsive at 7 widths + accessibilit
       await page.setViewportSize({ width, height: 900 });
       const res = await page.goto(path);
       expect(res?.status(), `${path} status`).toBeLessThan(400);
-      await page.waitForLoadState('networkidle');
+      // networkidle never fires on signed-in surfaces: the /api/live long-poll is in flight continuously.
+      // 'load' + the SSR-rendered main landmark is enough for layout/a11y measurement.
+      await page.waitForLoadState('load');
+      await expect(page.locator('#main')).toBeAttached();
       await noHorizontalScroll(page, `${role} ${path} @${width}`);
       if (width === 390 || width === 1440) await axeClean(page, `${role} ${path} @${width}`);
     }
