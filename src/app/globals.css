@@ -166,6 +166,19 @@
 .edmn-rise-delay {
   animation-delay: 0.12s;
 }
+/* For a block that carries text over a photograph: it rises without fading, so the copy is never painted
+   translucent over the dark artwork mid-entrance (axe read the «دفع آمن» badge at 1.12:1 during the fade). */
+.edmn-rise-solid {
+  animation: edmn-rise-solid 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes edmn-rise-solid {
+  from {
+    transform: translateY(12px);
+  }
+  to {
+    transform: none;
+  }
+}
 @keyframes edmn-rise {
   from {
     opacity: 0;
@@ -249,6 +262,7 @@
   .edmn-pop,
   .edmn-chip,
   .edmn-rise,
+  .edmn-rise-solid,
   .edmn-pulse {
     animation: none !important;
   }

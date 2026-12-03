@@ -24,10 +24,17 @@ async function noOverflow(page: Page) {
   ).toBeLessThanOrEqual(1);
 }
 
-/** The classifieds pages must sit inside the shared page container, not flush against the screen edge. */
+/**
+ * The classifieds pages must sit inside the shared page container, not flush against the screen edge.
+ *
+ * `main` is the full-width layout landmark (x = 0 by design), so it cannot show a gutter: measure the page
+ * container inside it, and fall back to the level-1 heading on a page that has no container wrapper.
+ */
 async function hasGutter(page: Page) {
-  const box = await page.locator('main').boundingBox();
-  expect(box).not.toBeNull();
+  const container = page.locator('main .container-page').first();
+  const target = (await container.count()) > 0 ? container : page.locator('main').getByRole('heading', { level: 1 }).first();
+  const box = await target.boundingBox();
+  expect(box, 'gutter target is rendered').not.toBeNull();
   expect(box!.x).toBeGreaterThanOrEqual(8);
   expect(box!.width).toBeLessThanOrEqual(1440);
 }

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type BrowserContext } from '@playwright/test';
 import { customerLogin, q } from './helpers';
 
 test('admin console requires a staff session', async ({ page }) => {
@@ -49,6 +49,20 @@ test('security headers are present', async ({ request }) => {
   expect(h['referrer-policy']).toBeTruthy();
 });
 
+/**
+ * SEC-04 L5: on any secure deployment the session cookie is written as `__Host-edmn_sid`, and the plain
+ * `edmn_sid` name only survives on http dev servers. Read both, exactly as the server's readCookie does, so the
+ * spec does not depend on which name the deployment under test uses.
+ */
+const SID_COOKIE_NAMES = ['edmn_sid', '__Host-edmn_sid'];
+
+async function sessionCookie(ctx: BrowserContext) {
+  const jar = await ctx.cookies();
+  const found = SID_COOKIE_NAMES.map((n) => jar.find((c) => c.name === n)).find((c) => c?.value);
+  expect(found, 'a session cookie (edmn_sid or __Host-edmn_sid)').toBeTruthy();
+  return found!;
+}
+
 test('re-login revokes the previously presented session token (no stale session survives a new sign-in)', async ({ browser }) => {
   const { DEMO_PASSWORD } = await import('./helpers');
   // Two tabs of the same browser both show the sign-in form; the user signs in from both (realistic re-login).
@@ -66,10 +80,9 @@ test('re-login revokes the previously presented session token (no stale session 
     await t.waitForURL((u) => u.pathname !== '/login');
   };
   await submit(tab1);
-  const first = (await ctx.cookies()).find((c) => c.name === 'edmn_sid')!;
-  expect(first?.value).toBeTruthy();
+  const first = await sessionCookie(ctx);
   await submit(tab2);
-  const second = (await ctx.cookies()).find((c) => c.name === 'edmn_sid')!;
+  const second = await sessionCookie(ctx);
   expect(second.value).not.toBe(first.value);
   // The previously issued token no longer authenticates anywhere.
   const stale = await browser.newContext({ locale: 'ar-EG' });
