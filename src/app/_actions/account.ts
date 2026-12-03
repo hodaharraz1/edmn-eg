@@ -12,8 +12,8 @@ import { createProductReview, createSellerReview, reportReview } from '@/server/
 import { openTicket, replyToTicket } from '@/server/modules/support/service';
 import { respondToStaffInvitation } from '@/server/modules/sellers/service';
 import { db } from '@/server/db/client';
-import { users } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { orderItems, orders, sellerOrders, users } from '@/server/db/schema';
+import { and, eq } from 'drizzle-orm';
 import { fileOf, filesOf, int, runAction, str, type ActionState } from '@/server/web/action';
 import { requestMeta, requireCustomer, setSessionCookie, WEB_COOKIE } from '@/server/web/session';
 import { env } from '@/server/core/env';
@@ -242,5 +242,87 @@ export async function respondStoreInvitationAction(_p: ActionState, fd: FormData
     return { message: decision === 'ACCEPT' ? 'انضميت لفريق المتجر. تقدر تدخل مركز البائع دلوقتي.' : 'رفضت الدعوة.' };
   });
   revalidatePath('/account/store-invitations');
+  return res;
+}
+
+/* ───────── Account deletion request (PKG-WEB-PARITY-01 row 29) ───────── */
+
+export async function closureRequestAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireCustomer('/account/deletion');
+  const res = await runAction(async () => {
+    const { requestAccountClosure } = await import('@/server/modules/customers/closure');
+    const r = await requestAccountClosure(actor, str(fd, 'reason') || undefined);
+    return { message: r.status === 'PENDING' ? 'طلبك اتسجّل وهيتم مراجعته.' : undefined };
+  });
+  revalidatePath('/account/deletion');
+  return res;
+}
+
+export async function closureWithdrawAction(_p: ActionState, _fd: FormData): Promise<ActionState> {
+  const actor = await requireCustomer('/account/deletion');
+  const res = await runAction(async () => {
+    const { withdrawAccountClosure } = await import('@/server/modules/customers/closure');
+    await withdrawAccountClosure(actor);
+    return { message: 'تم سحب طلب الحذف.' };
+  });
+  revalidatePath('/account/deletion');
+  return res;
+}
+
+/* ───────── Reorder (PKG-WEB-PARITY-01 row 20) ───────── */
+
+export async function reorderAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireCustomer('/account/reorder');
+  const res = await runAction(async () => {
+    const { addToCart } = await import('@/server/modules/commerce/cart');
+    // Ownership check: only items of the requester's own order are re-added.
+    const items = await db
+      .select({ variantId: orderItems.variantId, quantity: orderItems.quantity })
+      .from(orderItems)
+      .innerJoin(sellerOrders, eq(sellerOrders.id, orderItems.sellerOrderId))
+      .innerJoin(orders, eq(orders.id, sellerOrders.orderId))
+      .where(and(eq(orders.id, str(fd, 'orderId')), eq(orders.customerId, actor.userId!)));
+    let added = 0;
+    let failed = 0;
+    for (const it of items) {
+      try {
+        await addToCart({ userId: actor.userId! }, it.variantId, it.quantity);
+        added++;
+      } catch {
+        failed++; // unavailable now / out of stock: reported, never silently swapped
+      }
+    }
+    if (added === 0 && failed > 0) return { ok: false, error: `المنتجات دي مش متاحة دلوقتي (${failed})`, at: Date.now() };
+    return { message: failed === 0 ? `اتضاف ${added} منتج للسلة` : `اتضاف ${added} منتج، و${failed} مش متاحين دلوقتي` };
+  });
+  revalidatePath('/cart');
+  revalidatePath('/account/reorder');
+  return res;
+}
+
+/* ───────── Wallet deposit (PKG-WEB-PARITY-01 row 52) ───────── */
+
+export async function walletDepositAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireCustomer('/account/wallet/deposit');
+  const res = await runAction(async () => {
+    const { submitTopup, topupSchema } = await import('@/server/modules/finance/wallet-topups');
+    const input = topupSchema.parse({ amount: str(fd, 'amount'), method: str(fd, 'method'), payerReference: str(fd, 'payerReference'), clientKey: str(fd, 'clientKey') });
+    await submitTopup(actor, input, await fileOf(fd, 'proof'));
+    return { message: 'الإيصال اتبعت للمراجعة. هيوصلك إشعار أول ما يتأكد.' };
+  });
+  revalidatePath('/account/wallet/deposit');
+  revalidatePath('/account/wallet');
+  return res;
+}
+
+export async function walletDepositCancelAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireCustomer('/account/wallet/deposit');
+  const res = await runAction(async () => {
+    const { cancelTopup } = await import('@/server/modules/finance/wallet-topups');
+    await cancelTopup(actor, str(fd, 'topupId'));
+    return { message: 'اتلغت الشحنة.' };
+  });
+  revalidatePath('/account/wallet/deposit');
+  revalidatePath('/account/wallet');
   return res;
 }

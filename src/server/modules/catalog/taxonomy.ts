@@ -67,10 +67,11 @@ export async function saveCategory(actor: Actor, id: string | null, input: z.inp
       await tx.update(categories).set({ ...values, path: newPath, depth: newPath.length - 1 }).where(eq(categories.id, id));
       if (old.parentId !== d.parentId) {
         // Re-root every descendant's path.
+        const newPathArr = sql`ARRAY[${sql.join(newPath.map((p) => sql`${p}::uuid`), sql`, `)}]::uuid[]`;
         await tx.execute(sql`
           update categories set
-            path = ${newPath}::uuid[] || path[array_position(path, ${id}::uuid) + 1 :],
-            depth = cardinality(${newPath}::uuid[] || path[array_position(path, ${id}::uuid) + 1 :]) - 1
+            path = ${newPathArr} || path[array_position(path, ${id}::uuid) + 1 :],
+            depth = cardinality(${newPathArr} || path[array_position(path, ${id}::uuid) + 1 :]) - 1
           where ${id}::uuid = any(path) and id <> ${id}::uuid`);
       }
       await audit(tx, actor, { action: 'catalog.category_updated', entityType: 'category', entityId: id, oldValues: { nameAr: old.nameAr, parentId: old.parentId, isActive: old.isActive, isRestricted: old.isRestricted, isProhibited: old.isProhibited }, newValues: values });

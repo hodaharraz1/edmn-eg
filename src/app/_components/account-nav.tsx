@@ -3,7 +3,7 @@
 import Link from '@/ui/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { Ban, Bell, CreditCard, Heart, IdCard, Landmark, LayoutDashboard, LifeBuoy, Lock, type LucideIcon, MapPin, MessageCircle, Package, Scale, ShieldCheck, Star, Undo2, User, Wallet } from 'lucide-react';
+import { Ban, Bell, CreditCard, Heart, HelpCircle, History, RotateCcw, Trash2, IdCard, Landmark, LayoutDashboard, LifeBuoy, Lock, type LucideIcon, MapPin, MessageCircle, Package, Scale, ShieldCheck, Star, Undo2, User, Wallet } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { CountBadge, messagesLabel, useCount } from './live/live-provider';
 
@@ -18,6 +18,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
       ['/account/returns', 'طلبات الإرجاع', Undo2],
       ['/account/disputes', 'النزاعات', Scale],
       ['/account/wishlist', 'المفضلة', Heart],
+      ['/account/recently-viewed', 'شوفتها مؤخراً', History],
+      ['/account/reorder', 'إعادة الطلب', RotateCcw],
       ['/account/reviews', 'تقييماتي', Star],
       ['/account/payments', 'المدفوعات', CreditCard],
     ],
@@ -27,6 +29,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       ['/account/messages', 'الرسائل', MessageCircle],
       ['/account/notifications', 'الإشعارات', Bell],
+      ['/account/questions', 'أسئلتي', HelpCircle],
       ['/account/support', 'الدعم', LifeBuoy],
     ],
   },
@@ -43,6 +46,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       ['/account/addresses', 'العناوين', MapPin],
       ['/account/profile', 'الملف الشخصي', User],
+      ['/account/deletion', 'حذف الحساب', Trash2],
       ['/account/security', 'الأمان', Lock],
       ['/account/blocked', 'المحظورين', Ban],
     ],
