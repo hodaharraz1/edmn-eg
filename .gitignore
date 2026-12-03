@@ -30,3 +30,9 @@ apps/*/ios/Runner/GoogleService-Info.plist
 
 # Golden-test failure artifacts (flutter test writes these on a mismatch)
 apps/customer_mobile/test/failures/
+
+# Playwright per-role auth state (session cookies; never committed)
+tests/e2e/.auth/
+
+# Kotlin build scratch written by Gradle
+apps/*/android/.kotlin/

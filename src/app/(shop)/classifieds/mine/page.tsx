@@ -17,7 +17,7 @@ export default async function MyClassifiedsPage() {
   const actor = await requireCustomer('/classifieds/mine');
   const [mine, reveals] = await Promise.all([myListings(actor), pendingPhoneReveals(actor)]);
   return (
-    <div className="space-y-4">
+    <div className="container-page space-y-4 py-6">
       <PageHeader
         breadcrumbs={<Breadcrumbs items={[{ label: 'حسابي', href: '/account' }, { label: 'إعلاناتي' }]} />}
         title="إعلاناتي"

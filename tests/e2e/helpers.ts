@@ -1,4 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { Client } from 'pg';
 import { totpCode } from '../../src/server/auth/totp';
 // Mirrors the development-only demo seed (src/server/db/seed/demo.ts).
@@ -47,13 +49,61 @@ export const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF'
  */
 const sessions = new Map<string, Awaited<ReturnType<import('@playwright/test').BrowserContext['storageState']>>>();
 
+/**
+ * PKG-QA-FIXES-03: optional per-role storageState reuse across runs.
+ *
+ * The suite signs in through the real UI, and the production login rate limit (30 logins / 15 min per IP) is
+ * deliberately not relaxed for tests, so a repeated run from one machine runs out of logins. With
+ * E2E_AUTH_DIR set, each account's storageState is cached on disk and reused by later runs.
+ *
+ * Refused outright unless the target is a local test server: a saved session must never be able to
+ * short-circuit a staging or production login.
+ */
+function authStatePath(email: string): string | null {
+  const dir = process.env.E2E_AUTH_DIR;
+  if (!dir) return null;
+  const base = process.env.E2E_BASE_URL ?? `http://localhost:${process.env.E2E_PORT ?? 3100}`;
+  const host = new URL(base).hostname;
+  const environment = (process.env.EDMN_ENVIRONMENT ?? process.env.NODE_ENV ?? '').toLowerCase();
+  const local = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+  if (!local || environment === 'staging' || environment === 'production') {
+    throw new Error(
+      `E2E_AUTH_DIR is refused here: saved browser sessions may only be reused against a local test server ` +
+        `(base ${base}, environment ${environment || 'unset'}). Staging and production always log in through the UI.`,
+    );
+  }
+  return join(dir, `${email.replace(/[^a-zA-Z0-9.@_-]/g, '_')}.json`);
+}
+
+function readAuthState(email: string): Awaited<ReturnType<Browser['newContext']>> extends never
+  ? never
+  : ReturnType<typeof JSON.parse> | null {
+  const path = authStatePath(email);
+  if (!path || !existsSync(path)) return null;
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function writeAuthState(email: string, state: unknown) {
+  const path = authStatePath(email);
+  if (!path) return;
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(state));
+}
+
 export async function customerLogin(browser: Browser, email: string, password = DEMO_PASSWORD): Promise<Page> {
-  const saved = sessions.get(email);
+  const saved = sessions.get(email) ?? readAuthState(email);
   if (saved) {
-    const ctx = await browser.newContext({ locale: 'ar-EG', storageState: saved });
+    const ctx = await browser.newContext({ locale: 'ar-EG', storageState: saved as never });
     const page = await ctx.newPage();
     await page.goto('/account');
-    if (!new URL(page.url()).pathname.startsWith('/login')) return page;
+    if (!new URL(page.url()).pathname.startsWith('/login')) {
+      sessions.set(email, await ctx.storageState());
+      return page;
+    }
     await ctx.close();
     sessions.delete(email);
   }
@@ -64,7 +114,9 @@ export async function customerLogin(browser: Browser, email: string, password = 
   await page.locator('input[name=password]').fill(password);
   await page.locator('form button[type=submit]').first().click();
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
-  sessions.set(email, await ctx.storageState());
+  const state = await ctx.storageState();
+  sessions.set(email, state);
+  writeAuthState(email, state);
   return page;
 }
 
@@ -76,6 +128,18 @@ let lastStep = 0;
 const adminSessions = new Map<string, { state: Awaited<ReturnType<import('@playwright/test').BrowserContext['storageState']>>; at: number }>();
 /** Staff login + TOTP. Codes are single-use, so wait for a fresh 30s step if the last one was consumed. */
 export async function adminLogin(browser: Browser, email = 'admin@edmn.local'): Promise<Page> {
+  const stored = readAuthState(`admin-${email}`);
+  if (stored) {
+    const c = await browser.newContext({ locale: 'ar-EG', storageState: stored as never });
+    const p = await c.newPage();
+    await p.goto('/admin');
+    const path = new URL(p.url()).pathname;
+    if (path === '/admin' || path === '/admin/') {
+      adminSessions.set(email, { state: stored as never, at: Date.now() });
+      return p;
+    }
+    await c.close();
+  }
   const saved = adminSessions.get(email);
   if (saved && Date.now() - saved.at < 8 * 60_000) {
     const c = await browser.newContext({ locale: 'ar-EG', storageState: saved.state });
@@ -98,7 +162,9 @@ export async function adminLogin(browser: Browser, email = 'admin@edmn.local'): 
   await page.locator('input[name=code]').fill(totpCode(DEMO_TOTP_SECRET));
   await page.locator('form button[type=submit]').click();
   await page.waitForURL((u) => u.pathname === '/admin' || u.pathname === '/admin/');
-  adminSessions.set(email, { state: await ctx.storageState(), at: Date.now() });
+  const state = await ctx.storageState();
+  adminSessions.set(email, { state, at: Date.now() });
+  writeAuthState(`admin-${email}`, state);
   return page;
 }
 

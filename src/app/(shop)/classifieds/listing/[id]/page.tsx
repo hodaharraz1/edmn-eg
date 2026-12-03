@@ -40,7 +40,7 @@ export default async function ClassifiedListingPage(props: PageProps<'/classifie
   }
   const shareText = `${listing.title} — ${formatEGP(listing.pricePiasters)}`;
   return (
-    <div className="space-y-4">
+    <div className="container-page space-y-4 py-6">
       <Breadcrumbs
         items={[
           { label: 'المبوبات', href: '/classifieds' },

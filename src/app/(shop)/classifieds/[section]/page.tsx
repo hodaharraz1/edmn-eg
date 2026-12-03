@@ -44,6 +44,16 @@ const n = (v: unknown) => {
   return Number.isFinite(x) ? x : undefined;
 };
 
+/**
+ * PKG-QA-FIXES-03: the price inputs are in pounds (ج.م), because that is what a buyer types.
+ * The service filters `price_piasters`, so convert at this boundary only — the stored value and
+ * the API stay in piasters, and the app's own filter already works this way.
+ */
+const toPiasters = (v: unknown) => {
+  const pounds = n(v);
+  return pounds === undefined ? undefined : Math.round(pounds * 100);
+};
+
 /** Section browse page: per-section filters, sub-category chips and الأحدث/الأرخص/الأغلى. */
 export default async function ClassifiedsSectionPage(props: PageProps<'/classifieds/[section]'>) {
   const { section } = await props.params;
@@ -56,8 +66,8 @@ export default async function ClassifiedsSectionPage(props: PageProps<'/classifi
     categorySlug: s(sp.category, 40) || undefined,
     governorateId: n(sp.gov),
     area: s(sp.area, 100) || undefined,
-    priceMin: n(sp.priceMin),
-    priceMax: n(sp.priceMax),
+    priceMin: toPiasters(sp.priceMin),
+    priceMax: toPiasters(sp.priceMax),
     brand: s(sp.brand, 30) || undefined,
     model: s(sp.model, 60) || undefined,
     yearFrom: n(sp.yearFrom),
@@ -83,7 +93,7 @@ export default async function ClassifiedsSectionPage(props: PageProps<'/classifi
   };
 
   return (
-    <div className="space-y-4">
+    <div className="container-page space-y-4 py-6">
       <PageHeader
         breadcrumbs={<Breadcrumbs items={[{ label: 'المبوبات', href: '/classifieds' }, { label: SECTION_LABELS[sec] }]} />}
         title={SECTION_LABELS[sec]}
@@ -158,8 +168,8 @@ export default async function ClassifiedsSectionPage(props: PageProps<'/classifi
             </select>
           </>
         )}
-        <input name="priceMin" defaultValue={filters.priceMin ?? ''} inputMode="numeric" placeholder="سعر من (قروش)" aria-label="سعر من" className="rounded-lg border border-line px-2 py-1.5 text-sm" />
-        <input name="priceMax" defaultValue={filters.priceMax ?? ''} inputMode="numeric" placeholder="سعر لحد (قروش)" aria-label="سعر لحد" className="rounded-lg border border-line px-2 py-1.5 text-sm" />
+        <input name="priceMin" defaultValue={filters.priceMin != null ? filters.priceMin / 100 : ''} inputMode="numeric" placeholder="سعر من (ج.م)" aria-label="سعر من" className="rounded-lg border border-line px-2 py-1.5 text-sm" />
+        <input name="priceMax" defaultValue={filters.priceMax != null ? filters.priceMax / 100 : ''} inputMode="numeric" placeholder="سعر لحد (ج.م)" aria-label="سعر لحد" className="rounded-lg border border-line px-2 py-1.5 text-sm" />
         <select name="gov" defaultValue={filters.governorateId ?? ''} aria-label="المحافظة" className="rounded-lg border border-line px-2 py-1.5 text-sm">
           <option value="">كل المحافظات</option>
           {govs.map((g) => (

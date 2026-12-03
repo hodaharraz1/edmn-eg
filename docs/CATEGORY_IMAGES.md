@@ -397,17 +397,23 @@ method as above; licences re-verified against the source sites on
 
 ---
 
-PKG-CLASSIFIEDS-01 (owner request 2026-12-02, iMessage): photos for the two new
-classifieds sections, bundled at
-`apps/customer_mobile/assets/categories/<slug>.jpg` (640×640 centre-crop JPEG,
-quality 74) and mapped in `lib/src/common/category_images.dart`. Same licence
-policy as above: CC0 1.0 / Public Domain only, no people, no readable number
-plates, no visible brand badge. Both photos were inspected before bundling.
+PKG-CLASSIFIEDS-01 / PKG-QA-FIXES-03 (owner request 2026-12-02, iMessage; photos replaced in QA-FIXES-03):
+photos for the two classifieds sections, bundled at
+`apps/customer_mobile/assets/categories/<slug>.jpg` and mapped in
+`lib/src/common/category_images.dart`. Same licence policy as above: CC0 1.0 /
+Public Domain only, no people, no readable number plates, no visible brand badge.
+Both photos were inspected before bundling. They were replaced in QA-FIXES-03
+because the first pair read as American (a US muscle car, US townhouses) and
+broke the 30 KB per-image budget that `test/category_images_test.dart` enforces.
 
 | Slug | File | Subject | Source page | Licence |
 | --- | --- | --- | --- | --- |
-| vehicles | vehicles.jpg | Yellow American car, front quarter, no badge or plate readable, no people | https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvYTAxMC1tYXJrdXNzcGlza2UtZGVjMTgtbXNwXzE4MDlfNzM0MC5qcGc.jpg | CC0 1.0 (rawpixel public-domain collection; found via the Openverse API with `license=cc0,pdm`) |
-| real-estate | real-estate.jpg | Two townhouse facades, shuttered windows, no people, no signage | https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvaXMyMzM1My1pbWFnZS1rd3Z5ZTkzMS5qcGc.jpg | CC0 1.0 (rawpixel public-domain collection; found via the Openverse API with `license=cc0,pdm`) |
+| vehicles | vehicles.jpg | Grey Toyota Corolla parked on a Cairo street, front three-quarter, no plate legible, no people (crop of the lower-left of the source) | https://www.flickr.com/photos/59081381@N03/40942281663 | CC0 1.0 (w_lemay, "Corniche El Nile Street, al-Qāhirah, CG, EGY", found via the Openverse API with `license=cc0,pdm`) |
+| real-estate | real-estate.jpg | Ordinary Cairo apartment block: curved balconies, AC units, satellite dishes, no people, no signage (crop of the upper part of the same source) | https://www.flickr.com/photos/59081381@N03/40942281663 | CC0 1.0 (w_lemay, same source photo) |
+
+Both are 480×360 JPEG, quality 60, progressive, optimized: 28,106 B (vehicles)
+and 27,687 B (real-estate), inside the 30 KB budget. The two crops come from one
+CC0 photo of a Cairo street, which keeps the pair visually consistent.
 
 The twelve classifieds sub-categories (cars-for-sale, cars-for-rent,
 motorcycles-vehicles, commercial-vehicles, vehicles-other, apartments-sale,

@@ -23,7 +23,7 @@ export default async function ClassifiedsHomePage() {
     browseListings({ userId: actor?.userId ?? null }, { section: 'real-estate', sort: 'newest', page: 1 }),
   ]);
   return (
-    <div className="space-y-6">
+    <div className="container-page space-y-6 py-6">
       <PageHeader
         breadcrumbs={<Breadcrumbs items={[{ label: 'الرئيسية', href: '/' }, { label: 'المبوبات' }]} />}
         title="المبوبات"

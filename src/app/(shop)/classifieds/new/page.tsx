@@ -13,7 +13,7 @@ export default async function NewClassifiedPage() {
   await requireCustomer('/classifieds/new');
   const govs = await publicGovernorates();
   return (
-    <div className="space-y-4">
+    <div className="container-page space-y-4 py-6">
       <PageHeader
         breadcrumbs={<Breadcrumbs items={[{ label: 'المبوبات', href: '/classifieds' }, { label: 'إعلان جديد' }]} />}
         title="إعلان جديد"

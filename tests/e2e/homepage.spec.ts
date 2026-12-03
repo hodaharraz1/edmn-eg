@@ -17,7 +17,13 @@ test('desktop homepage: header, hero, sections in the approved order, search rou
   // Section order follows the reference.
   const order = ['home-hero-title', 'home-cats', 'home-featured', 'escrow-title'];
   const ys = [];
-  for (const id of order) ys.push((await page.locator(`#${id}`).boundingBox())!.y);
+  // PKG-QA-FIXES-03: wait for each section to be visible before measuring. Under full-suite load the
+  // box can be null on the first paint, which used to fail this spec when it ran with everything else.
+  for (const id of order) {
+    const section = page.locator(`#${id}`);
+    await expect(section).toBeVisible();
+    ys.push((await section.boundingBox())!.y);
+  }
   expect([...ys].sort((a, b) => a - b)).toEqual(ys);
   await expect(page.getByLabel('ضمانات اضمن')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'ابدأ البيع على اضمن' })).toBeVisible();

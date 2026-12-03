@@ -1,10 +1,11 @@
 /// PKG-WEB-PARITY-01: app-side golden captures for the parity pairs. Each test pumps the real app
 /// against FakeMobileApi (the widget-test fake that mirrors the server contract) at 390x844 logical
-/// (the same viewport as the web captures) and writes docs/parity/app-<name>.png next to the
-/// web-<name>.png of the same screen. Run:
-///   flutter test test/parity_shots_test.dart --update-goldens
+/// (the same viewport as the web captures) and writes `docs/parity/app-<name>.png` next to the
+/// `web-<name>.png` of the same screen. Run:
+///   `flutter test test/parity_shots_test.dart --update-goldens`
+library;
+
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:edmn_api/mobile.dart';
 import 'package:edmn_core/edmn_core.dart';
@@ -256,8 +257,32 @@ Future<void> _loadFonts() async {
   cairo.addFont(Future.value(ByteData.view(File('../../packages/edmn_design/fonts/Cairo-Regular.ttf').readAsBytesSync().buffer)));
   await cairo.load();
   final icons = FontLoader('MaterialIcons');
-  icons.addFont(Future.value(ByteData.view(File('/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').readAsBytesSync().buffer)));
+  icons.addFont(Future.value(ByteData.view(File(_materialIconsPath()).readAsBytesSync().buffer)));
   await icons.load();
+}
+
+/// Locates the Material Icons font that ships with the Flutter SDK. The path must not be
+/// hard-coded: CI and other machines keep the SDK somewhere else. FLUTTER_ROOT wins, then the
+/// `flutter` executable on PATH tells us where the SDK lives.
+String _materialIconsPath() {
+  const rel = 'bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
+  final fromEnv = Platform.environment['FLUTTER_ROOT'];
+  if (fromEnv != null && fromEnv.isNotEmpty) {
+    final candidate = File('$fromEnv/$rel');
+    if (candidate.existsSync()) return candidate.path;
+  }
+  final which = Process.runSync('which', ['flutter']);
+  if (which.exitCode == 0) {
+    final bin = (which.stdout as String).trim();
+    if (bin.isNotEmpty) {
+      final root = Directory(bin).parent.parent.path;
+      final candidate = File('$root/$rel');
+      if (candidate.existsSync()) return candidate.path;
+    }
+  }
+  throw StateError(
+    'Cannot find MaterialIcons-Regular.otf: set FLUTTER_ROOT or put `flutter` on PATH.',
+  );
 }
 
 Future<void> _start(WidgetTester t, FakeMobileApi api, {bool signedIn = true}) async {
@@ -280,7 +305,7 @@ Future<void> _shot(WidgetTester t, String location, String name) async {
   final ctx = t.element(find.byType(Navigator).first);
   GoRouterHelper(ctx).go(location);
   await t.pumpAndSettle();
-  if (find.text('حصلت مشكلة').evaluate().isNotEmpty) debugPrint('PARITY-ERROR-STATE: ' + name);
+  if (find.text('حصلت مشكلة').evaluate().isNotEmpty) debugPrint('PARITY-ERROR-STATE: $name');
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('../../../docs/parity/app-$name.png'));
 }
 
@@ -387,7 +412,7 @@ void main() {
       'sellerQaInbox': () => api.sellerQaInbox(),
       'sellerApplication': () => api.sellerApplication(),
     }.entries) {
-      try { await f.value(); } catch (e) { failures.add(f.key + ': ' + e.toString()); }
+      try { await f.value(); } catch (e) { failures.add('${f.key}: ${e.toString()}'); }
     }
     expect(failures, isEmpty);
   });
