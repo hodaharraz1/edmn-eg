@@ -221,8 +221,13 @@ test.describe.serial('signed-in customer: header context vs checkout address', (
     let dam = addrsAfter.find((a) => a.governorate_id === 11);
     if (!dam) {
       await page.goto('/checkout');
-      await page.getByText('+ ضيف عنوان جديد').click();
+      // The checkout address block is a <details> that is rendered *open* when the account has no saved address
+      // (open={addrs.length === 0}), so on a fresh account «+ ضيف عنوان جديد» is the summary of an already-open
+      // panel and clicking it closes the panel. Only toggle it when there is a saved address to switch away from.
       const form = page.locator('form', { has: page.locator('#governorateId') });
+      if (addrsBefore.length > 0) await page.getByText('+ ضيف عنوان جديد').click();
+      await expect(form).toBeVisible();
+      await expect(form.locator('#recipientName')).toBeVisible();
       await form.locator('#recipientName').fill('أحمد اختبار دمياط');
       await form.locator('#phone').fill('01000000011');
       await form.locator('#governorateId').selectOption({ label: DAMIETTA });

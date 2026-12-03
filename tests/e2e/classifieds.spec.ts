@@ -133,22 +133,22 @@ async function firstGovernorateId(): Promise<number> {
 
 async function createDraft(page: Page, governorateId: number, title: string, pricePiasters: number): Promise<string> {
   const photo = await png();
-  const photos = [0, 1, 2].map((i) => ({ name: `p${i}.png`, mimeType: 'image/png', buffer: photo }));
-  const res = await page.request.post('/api/v1/classifieds/listings', {
-    headers: idem(),
-    multipart: {
-      section: 'vehicles',
-      category: 'cars-for-sale',
-      title,
-      description: 'عربية حالة جيدة، صيانة دورية، والمعاينة في المعادي.',
-      pricePiasters: String(pricePiasters),
-      governorateId: String(governorateId),
-      area: 'المعادي',
-      specs: JSON.stringify({ brand: 'toyota', model: 'Corolla', year: 2019, mileage: 90000, transmission: 'automatic', fuel: 'petrol', condition: 'used' }),
-      // Playwright accepts a repeated field as an array at runtime; its types describe a single file.
-      photos: photos as unknown as { name: string; mimeType: string; buffer: Buffer },
-    },
-  });
+  // Three photos in one field. Playwright's `multipart` object form takes one value per key — an array is not part
+  // of that option (its type is FormData or a single value), and passing one anyway makes the request serializer
+  // treat the value as a stream ("stream4.on is not a function"). The documented way to repeat a field is a
+  // FormData body with one append per file, which is what this is.
+  const form = new FormData();
+  form.append('section', 'vehicles');
+  form.append('category', 'cars-for-sale');
+  form.append('title', title);
+  form.append('description', 'عربية حالة جيدة، صيانة دورية، والمعاينة في المعادي.');
+  form.append('pricePiasters', String(pricePiasters));
+  form.append('governorateId', String(governorateId));
+  form.append('area', 'المعادي');
+  form.append('specs', JSON.stringify({ brand: 'toyota', model: 'Corolla', year: 2019, mileage: 90000, transmission: 'automatic', fuel: 'petrol', condition: 'used' }));
+  const bytes = Uint8Array.from(photo);
+  for (const i of [0, 1, 2]) form.append('photos', new File([bytes], `p${i}.png`, { type: 'image/png' }));
+  const res = await page.request.post('/api/v1/classifieds/listings', { headers: idem(), multipart: form });
   expect(res.status(), await res.text()).toBe(200);
   return (await res.json()).id as string;
 }

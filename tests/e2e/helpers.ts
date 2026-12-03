@@ -78,13 +78,16 @@ function authStatePath(email: string): string | null {
   return join(dir, `${email.replace(/[^a-zA-Z0-9.@_-]/g, '_')}.json`);
 }
 
-function readAuthState(email: string): Awaited<ReturnType<Browser['newContext']>> extends never
-  ? never
-  : ReturnType<typeof JSON.parse> | null {
+type SavedAuth = { state: unknown; at: number };
+
+function readAuthState(email: string): SavedAuth | null {
   const path = authStatePath(email);
   if (!path || !existsSync(path)) return null;
   try {
-    return JSON.parse(readFileSync(path, 'utf8'));
+    const parsed = JSON.parse(readFileSync(path, 'utf8'));
+    // { at, state } is what this helper writes; a bare storageState is a file from an older helper and is undated.
+    if (parsed && typeof parsed === 'object' && 'state' in parsed) return { state: parsed.state, at: Number(parsed.at) || 0 };
+    return { state: parsed, at: 0 };
   } catch {
     return null;
   }
@@ -100,7 +103,7 @@ function writeAuthState(email: string, state: unknown) {
   const path = authStatePath(email);
   if (!path) return;
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, JSON.stringify(state));
+  writeFileSync(path, JSON.stringify({ at: Date.now(), state }));
 }
 
 /**
@@ -169,7 +172,7 @@ export async function customerLogin(
   password = DEMO_PASSWORD,
   opts: { viewport?: { width: number; height: number }; fresh?: boolean } = {},
 ): Promise<Page> {
-  const saved = opts.fresh ? null : sessions.get(email) ?? readAuthState(email);
+  const saved = opts.fresh ? null : sessions.get(email) ?? readAuthState(email)?.state;
   if (saved) {
     const ctx = await browser.newContext({ locale: 'ar-EG', viewport: opts.viewport, storageState: saved as never });
     const page = await ctx.newPage();
@@ -198,6 +201,15 @@ export async function customerLogin(
 
 let lastStep = 0;
 /**
+ * PKG-QA-FIXES-08: a staff session is only reusable while its step-up is still valid. Money actions call
+ * requireStepUp(), which refuses anything whose stepUpAt is more than 10 minutes old (src/server/core/actor.ts).
+ * Reusing a cached staff session past that point let a two-person payment confirmation be silently refused and
+ * left the deal in PAYMENT_UNDER_REVIEW — a failure that only appeared late in a full run, never when the spec ran
+ * alone. So the on-disk cache is honoured for 8 minutes, exactly like the in-memory one, and after that the
+ * account signs in again (a fresh login also sets a fresh stepUpAt).
+ */
+const STAFF_REUSE_MS = 8 * 60_000;
+/**
  * Staff sessions are reused like customer sessions (same production login rate limit), but only while the
  * 2FA performed at login is still fresh for step-up actions (window 10 min → reuse for at most 8 min).
  */
@@ -205,18 +217,18 @@ const adminSessions = new Map<string, { state: Awaited<ReturnType<import('@playw
 /** Staff login + TOTP. Codes are single-use, so wait for a fresh 30s step if the last one was consumed. */
 export async function adminLogin(browser: Browser, email = 'admin@edmn.local'): Promise<Page> {
   const stored = readAuthState(`admin-${email}`);
-  if (stored) {
-    const c = await browser.newContext({ locale: 'ar-EG', storageState: stored as never });
+  if (stored && Date.now() - stored.at < STAFF_REUSE_MS) {
+    const c = await browser.newContext({ locale: 'ar-EG', storageState: stored.state as never });
     const p = await c.newPage();
     if (await adminSessionAlive(c, p)) {
-      adminSessions.set(email, { state: stored as never, at: Date.now() });
+      adminSessions.set(email, { state: stored.state as never, at: stored.at });
       return p;
     }
     await c.close();
     dropAuthState(`admin-${email}`);
   }
   const saved = adminSessions.get(email);
-  if (saved && Date.now() - saved.at < 8 * 60_000) {
+  if (saved && Date.now() - saved.at < STAFF_REUSE_MS) {
     const c = await browser.newContext({ locale: 'ar-EG', storageState: saved.state });
     const p = await c.newPage();
     if (await adminSessionAlive(c, p)) return p;
