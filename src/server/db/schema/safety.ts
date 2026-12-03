@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { check, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, enumCheck, ts } from './_helpers';
 import { products } from './catalog';
+import { classifiedListings } from './classifieds';
 import { users } from './identity';
 import { productAnswers, productQuestions } from './qa';
 import { sellers } from './sellers';
@@ -10,7 +11,7 @@ import { sellers } from './sellers';
  * User safety (App Store guideline 1.2): reports on listings, stores and users, and per-user blocks.
  * Reports are an audited review queue; a block is the blocker's own choice and never touches money, orders or deals.
  */
-export const CONTENT_REPORT_TARGETS = ['PRODUCT', 'SELLER', 'USER', 'QUESTION', 'ANSWER'] as const; // PKG-QA-SELLERSTATS-01: QUESTION/ANSWER
+export const CONTENT_REPORT_TARGETS = ['PRODUCT', 'SELLER', 'USER', 'QUESTION', 'ANSWER', 'LISTING'] as const; // PKG-QA-SELLERSTATS-01: QUESTION/ANSWER; PKG-CLASSIFIEDS-01: LISTING
 export type ContentReportTarget = (typeof CONTENT_REPORT_TARGETS)[number];
 export const CONTENT_REPORT_REASONS = ['SCAM', 'PROHIBITED_ITEM', 'COUNTERFEIT', 'INAPPROPRIATE', 'HARASSMENT', 'WRONG_INFO', 'OTHER'] as const;
 export type ContentReportReason = (typeof CONTENT_REPORT_REASONS)[number];
@@ -32,6 +33,8 @@ export const contentReports = pgTable(
     /** PKG-QA-SELLERSTATS-01: a reported question or answer. */
     questionId: uuid().references(() => productQuestions.id),
     answerId: uuid().references(() => productAnswers.id),
+    /** PKG-CLASSIFIEDS-01: a reported classified listing. */
+    listingId: uuid().references(() => classifiedListings.id),
     reason: text({ enum: CONTENT_REPORT_REASONS }).notNull(),
     note: text(),
     status: text({ enum: CONTENT_REPORT_STATUSES }).notNull().default('NEW'),
@@ -49,17 +52,19 @@ export const contentReports = pgTable(
     uniqueIndex('content_reports_open_user_uq').on(t.reporterUserId, t.targetUserId).where(sql`${t.targetType} = 'USER' and ${t.status} in ('NEW','UNDER_REVIEW')`),
     uniqueIndex('content_reports_open_question_uq').on(t.reporterUserId, t.questionId).where(sql`${t.targetType} = 'QUESTION' and ${t.status} in ('NEW','UNDER_REVIEW')`),
     uniqueIndex('content_reports_open_answer_uq').on(t.reporterUserId, t.answerId).where(sql`${t.targetType} = 'ANSWER' and ${t.status} in ('NEW','UNDER_REVIEW')`),
+    uniqueIndex('content_reports_open_listing_uq').on(t.reporterUserId, t.listingId).where(sql`${t.targetType} = 'LISTING' and ${t.status} in ('NEW','UNDER_REVIEW')`),
     enumCheck('content_reports_target_chk', t.targetType, CONTENT_REPORT_TARGETS),
     enumCheck('content_reports_reason_chk', t.reason, CONTENT_REPORT_REASONS),
     enumCheck('content_reports_status_chk', t.status, CONTENT_REPORT_STATUSES),
     check('content_reports_note_chk', sql`${t.note} is null or char_length(${t.note}) <= 500`),
     check(
       'content_reports_binding_chk',
-      sql`(${t.targetType} = 'PRODUCT' and ${t.productId} is not null and ${t.targetUserId} is null and ${t.questionId} is null and ${t.answerId} is null)
-       or (${t.targetType} = 'SELLER' and ${t.sellerId} is not null and ${t.productId} is null and ${t.targetUserId} is null and ${t.questionId} is null and ${t.answerId} is null)
-       or (${t.targetType} = 'USER' and ${t.targetUserId} is not null and ${t.productId} is null and ${t.sellerId} is null and ${t.questionId} is null and ${t.answerId} is null)
-       or (${t.targetType} = 'QUESTION' and ${t.questionId} is not null and ${t.productId} is null and ${t.sellerId} is null and ${t.targetUserId} is null and ${t.answerId} is null)
-       or (${t.targetType} = 'ANSWER' and ${t.answerId} is not null and ${t.productId} is null and ${t.sellerId} is null and ${t.targetUserId} is null and ${t.questionId} is null)`,
+      sql`(${t.targetType} = 'PRODUCT' and ${t.productId} is not null and ${t.targetUserId} is null and ${t.questionId} is null and ${t.answerId} is null and ${t.listingId} is null)
+       or (${t.targetType} = 'SELLER' and ${t.sellerId} is not null and ${t.productId} is null and ${t.targetUserId} is null and ${t.questionId} is null and ${t.answerId} is null and ${t.listingId} is null)
+       or (${t.targetType} = 'USER' and ${t.targetUserId} is not null and ${t.productId} is null and ${t.sellerId} is null and ${t.questionId} is null and ${t.answerId} is null and ${t.listingId} is null)
+       or (${t.targetType} = 'QUESTION' and ${t.questionId} is not null and ${t.productId} is null and ${t.sellerId} is null and ${t.targetUserId} is null and ${t.answerId} is null and ${t.listingId} is null)
+       or (${t.targetType} = 'ANSWER' and ${t.answerId} is not null and ${t.productId} is null and ${t.sellerId} is null and ${t.targetUserId} is null and ${t.questionId} is null and ${t.listingId} is null)
+       or (${t.targetType} = 'LISTING' and ${t.listingId} is not null and ${t.productId} is null and ${t.sellerId} is null and ${t.targetUserId} is null and ${t.questionId} is null and ${t.answerId} is null)`,
     ),
   ],
 );

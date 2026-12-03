@@ -17,6 +17,9 @@ const Map<String, String> _categoryAssets = {
   'arabic-books': 'assets/categories/arabic-books.jpg',
   'art-supplies': 'assets/categories/art-supplies.jpg',
   'automotive': 'assets/categories/automotive.jpg',
+  // PKG-CLASSIFIEDS-01: the two classifieds sections (ads, not catalog products).
+  'vehicles': 'assets/categories/vehicles.jpg',
+  'real-estate': 'assets/categories/real-estate.jpg',
   'baby': 'assets/categories/baby.jpg',
   'baby-bath-care': 'assets/categories/baby-bath-care.jpg',
   'baby-feeding': 'assets/categories/baby-feeding.jpg',

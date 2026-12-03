@@ -10,7 +10,7 @@ import { DataTable, PageHeader, Tabs } from '@/ui/data';
 import { Badge, EmptyState } from '@/ui/feedback';
 
 export const metadata = { title: 'بلاغات الإعلانات والمستخدمين' };
-const TARGET_LABELS = { PRODUCT: 'إعلان', SELLER: 'متجر', USER: 'مستخدم', QUESTION: 'سؤال منتج', ANSWER: 'رد على سؤال' } as const;
+const TARGET_LABELS = { PRODUCT: 'إعلان', SELLER: 'متجر', USER: 'مستخدم', QUESTION: 'سؤال منتج', ANSWER: 'رد على سؤال', LISTING: 'إعلان مبوبات' } as const;
 
 export default async function SafetyQueue(props: PageProps<'/admin/safety'>) {
   const { actor, allowed } = await adminWith('safety.review');

@@ -81,6 +81,12 @@ export const EVENT_TEMPLATES = {
   FINANCE_MOVEMENT_REQUESTED: { title: 'طلب حركة مالية بانتظار الاعتماد', body: '{{kind}} — فيه طلب جديد محتاج معتمد (Checker).', sms: false },
   SAFETY_REPORT_FILED: { title: 'بلاغ جديد بانتظار المراجعة', body: 'وصل بلاغ جديد ({{target}}) وهيظهر في قائمة مراجعة السلامة.', sms: false },
   SUPPORT_TICKET_REOPENED: { title: 'تمت إعادة فتح تذكرة الدعم', body: 'التذكرة #{{ticket}} اتفتحت تاني وبدأت دورة متابعة جديدة.', sms: false },
+  // PKG-CLASSIFIEDS-01: classified ads (vehicles + real estate). Free, no money ever moves.
+  CLASSIFIED_LISTING_SUBMITTED: { title: 'إعلانك وصلنا', body: 'إعلان "{{listing}}" اتسجل. لو ده أول إعلان ليك هيتراجع يدوي قبل ما ينزل.', sms: false },
+  CLASSIFIED_LISTING_APPROVED: { title: 'إعلانك اتنشر', body: 'إعلان "{{listing}}" بقى ظاهر للناس لمدة 60 يوم.', sms: true },
+  CLASSIFIED_LISTING_REJECTED: { title: 'إعلانك محتاج تعديل', body: 'إعلان "{{listing}}" ماتنشرش.{{#reason}} السبب: {{reason}}{{/reason}}', sms: false },
+  CLASSIFIED_PHONE_REVEAL_REQUESTED: { title: 'حد طلب رقم تليفونك', body: 'في حد مهتم بإعلان "{{listing}}" وطلب رقم تليفونك. وافق أو ارفض من صفحة إعلاناتك.', sms: false },
+  CLASSIFIED_PHONE_REVEAL_DECIDED: { title: 'رد المعلن على طلب الرقم', body: 'المعلن {{result}} طلب رقم تليفونه لإعلان "{{listing}}".', sms: false },
   /** Proactive alerts (deadline / SLA / aging / stock). Body is built from safe references only. */
   OPS_ALERT: { title: '{{title}}', body: '{{body}}', sms: false },
 } as const;

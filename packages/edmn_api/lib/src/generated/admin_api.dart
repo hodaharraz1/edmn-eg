@@ -5,8 +5,10 @@
 abstract final class AdminApiPaths {
   static const adminAddDisputeNote = (method: 'POST', path: '/api/v1/admin/disputes/{disputeId}/notes');
   static const adminAssignDispute = (method: 'POST', path: '/api/v1/admin/disputes/{disputeId}/assign');
+  static const adminClassifiedQueue = (method: 'GET', path: '/api/v1/admin/classifieds/listings');
   static const adminCodMonitor = (method: 'GET', path: '/api/v1/admin/cod');
   static const adminCustomerDetail = (method: 'GET', path: '/api/v1/admin/customers/{userId}');
+  static const adminDecideClassified = (method: 'POST', path: '/api/v1/admin/classifieds/listings/{listingId}/decision');
   static const adminDecideSafetyReport = (method: 'POST', path: '/api/v1/admin/safety/reports/{reportId}/decision');
   static const adminDeleteMyPushToken = (method: 'DELETE', path: '/api/v1/admin/me/devices/push-token');
   static const adminGetCouponUsage = (method: 'GET', path: '/api/v1/admin/promotions/coupons/{couponId}/usage');
@@ -68,6 +70,52 @@ class AdminAssignDisputeRequest {
   final String assigneeId;
 
   Map<String, dynamic> toJson() => {'assigneeId': assigneeId};
+}
+
+class AdminClassifiedQueueResponse {
+  const AdminClassifiedQueueResponse({required this.items, required this.pending});
+
+  factory AdminClassifiedQueueResponse.fromJson(Map<String, dynamic> json) => AdminClassifiedQueueResponse(items: (json['items'] as List).map((e) => AdminClassifiedQueueResponseItemsItem.fromJson(e as Map<String, dynamic>)).toList(), pending: (json['pending'] as num).toInt());
+
+  final List<AdminClassifiedQueueResponseItemsItem> items;
+
+  final int pending;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList(), 'pending': pending};
+}
+
+class AdminClassifiedQueueResponseItemsItem {
+  const AdminClassifiedQueueResponseItemsItem({required this.id, required this.section, required this.categoryLabel, required this.title, required this.description, required this.pricePiasters, required this.area, required this.governorateName, required this.advertiserName, required this.status, required this.rejectionReason, required this.createdAt});
+
+  factory AdminClassifiedQueueResponseItemsItem.fromJson(Map<String, dynamic> json) => AdminClassifiedQueueResponseItemsItem(id: json['id'] as String, section: json['section'] as String, categoryLabel: json['categoryLabel'] as String, title: json['title'] as String, description: json['description'] as String, pricePiasters: (json['pricePiasters'] as num).toInt(), area: json['area'] as String, governorateName: json['governorateName'] as String, advertiserName: json['advertiserName'] as String, status: json['status'] as String, rejectionReason: json['rejectionReason'] as String?, createdAt: json['createdAt'] as String);
+
+  final String id;
+
+  /// One of: vehicles, real-estate (kept as String for forward compatibility).
+  final String section;
+
+  final String categoryLabel;
+
+  final String title;
+
+  final String description;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int pricePiasters;
+
+  final String area;
+
+  final String governorateName;
+
+  final String advertiserName;
+
+  final String status;
+
+  final String? rejectionReason;
+
+  final String createdAt;
+
+  Map<String, dynamic> toJson() => {'id': id, 'section': section, 'categoryLabel': categoryLabel, 'title': title, 'description': description, 'pricePiasters': pricePiasters, 'area': area, 'governorateName': governorateName, 'advertiserName': advertiserName, 'status': status, 'rejectionReason': rejectionReason, 'createdAt': createdAt};
 }
 
 class AdminCodMonitorResponse {
@@ -244,6 +292,29 @@ class AdminCustomerDetailResponseRecentOrdersItem {
   final String? placedAt;
 
   Map<String, dynamic> toJson() => {'id': id, 'number': number, 'status': status, 'grandTotal': grandTotal, 'placedAt': placedAt};
+}
+
+class AdminDecideClassifiedRequest {
+  const AdminDecideClassifiedRequest({required this.decision, this.reason});
+
+  factory AdminDecideClassifiedRequest.fromJson(Map<String, dynamic> json) => AdminDecideClassifiedRequest(decision: json['decision'] as String, reason: json['reason'] == null ? null : json['reason'] as String);
+
+  /// One of: PUBLISH, REJECT (kept as String for forward compatibility).
+  final String decision;
+
+  final String? reason;
+
+  Map<String, dynamic> toJson() => {'decision': decision, if (reason != null) 'reason': reason};
+}
+
+class AdminDecideClassifiedResponse {
+  const AdminDecideClassifiedResponse({required this.status});
+
+  factory AdminDecideClassifiedResponse.fromJson(Map<String, dynamic> json) => AdminDecideClassifiedResponse(status: json['status'] as String);
+
+  final String status;
+
+  Map<String, dynamic> toJson() => {'status': status};
 }
 
 class AdminDecideSafetyReportRequest {
@@ -1381,7 +1452,7 @@ class AdminListSafetyReportsResponseItemsItem {
 
   final String id;
 
-  /// One of: PRODUCT, SELLER, USER, QUESTION, ANSWER (kept as String for forward compatibility).
+  /// One of: PRODUCT, SELLER, USER, QUESTION, ANSWER, LISTING (kept as String for forward compatibility).
   final String targetType;
 
   final String targetLabel;

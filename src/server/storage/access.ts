@@ -119,7 +119,7 @@ export async function canReadPrivateFile(actor: Actor, fileId: string): Promise<
         join conversations c on c.id = m.conversation_id
         where a.file_id = ${f.id} and m.hidden_at is null
           and ((c.context = 'SELLER_ORDER' and c.buyer_user_id = ${uid} and ${actor.type !== 'SELLER'})
-            or (c.context = 'DEAL' and (c.buyer_user_id = ${uid} or c.seller_user_id = ${uid}))
+            or (c.context in ('DEAL','LISTING') and (c.buyer_user_id = ${uid} or c.seller_user_id = ${uid}))
             ${storeSide})`);
     }
     default:

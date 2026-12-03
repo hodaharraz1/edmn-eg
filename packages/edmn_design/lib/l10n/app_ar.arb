@@ -1879,5 +1879,242 @@
       }
     }
   },
-  "installmentMockNote": "أسعار تجريبية للتجربة بس"
+  "installmentMockNote": "أسعار تجريبية للتجربة بس",
+  "classifieds": "الإعلانات",
+  "classifiedsTagline": "بيع واشتري عربيات وعقارات. مفيش عمولة ومفيش دفع جوه التطبيق.",
+  "classifiedsSearchHint": "دوّر في الإعلانات",
+  "classifiedsCategories": "الأقسام",
+  "classifiedsLatest": "أحدث الإعلانات",
+  "classifiedsBrowseAll": "شوف الكل",
+  "classifiedsMyAds": "إعلاناتي",
+  "classifiedsMyAdsCount": "{active} من {max} إعلان شغّال",
+  "@classifiedsMyAdsCount": {
+    "placeholders": {
+      "active": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "classifiedsFavorites": "المحفوظة",
+  "classifiedsPhoneRequests": "طلبات الأرقام",
+  "classifiedsNewAd": "أضف إعلان",
+  "classifiedsEmptyTitle": "مفيش إعلانات هنا لسه",
+  "classifiedsEmptyMessage": "جرّب تغيّر القسم أو الفلتر.",
+  "classifiedsEmptyMineTitle": "مفيش إعلانات ليك",
+  "classifiedsEmptyMineMessage": "أول إعلان ليك بيتراجع من فريقنا قبل ما ينشر.",
+  "classifiedsEmptyFavoritesTitle": "مفيش إعلانات محفوظة",
+  "classifiedsEmptyFavoritesMessage": "اضغط على علامة الحفظ في أي إعلان وهتلاقيه هنا.",
+  "classifiedsEmptyPhoneRequestsTitle": "مفيش طلبات أرقام",
+  "classifiedsEmptyPhoneRequestsMessage": "لما حد يطلب رقمك على إعلانك هيظهر هنا.",
+  "classifiedsFilters": "فلتر",
+  "classifiedsFiltersApply": "طبّق",
+  "classifiedsFiltersClear": "امسح الفلاتر",
+  "classifiedsSort": "الترتيب",
+  "classifiedsSortNewest": "الأحدث",
+  "classifiedsSortCheapest": "الأرخص",
+  "classifiedsSortPriciest": "الأغلى",
+  "classifiedsPriceRange": "السعر",
+  "classifiedsPriceFrom": "من (جنيه)",
+  "classifiedsPriceTo": "لـ (جنيه)",
+  "classifiedsGovernorate": "المحافظة",
+  "classifiedsArea": "المنطقة",
+  "classifiedsBrand": "الماركة",
+  "classifiedsModel": "الموديل",
+  "classifiedsYearFrom": "سنة الصنع من",
+  "classifiedsYearTo": "سنة الصنع لـ",
+  "classifiedsMileageMax": "أقصى كيلومترات",
+  "classifiedsTransmission": "ناقل الحركة",
+  "classifiedsFuel": "الوقود",
+  "classifiedsListingKind": "نوع الإعلان",
+  "classifiedsPropertyType": "نوع العقار",
+  "classifiedsAreaSqm": "المساحة (م²)",
+  "classifiedsRoomsMin": "أقل عدد غرف",
+  "classifiedsFinishing": "التشطيب",
+  "classifiedsNegotiable": "قابل للتفاوض",
+  "classifiedsSpecs": "المواصفات",
+  "classifiedsDescription": "الوصف",
+  "classifiedsLocation": "المكان",
+  "classifiedsAdvertiser": "المعلن",
+  "classifiedsMemberSince": "عضو من {date}",
+  "@classifiedsMemberSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "classifiedsRequestPhone": "اطلب رقم التليفون",
+  "classifiedsPhonePending": "طلبك وصل للمعلن ومستني موافقته.",
+  "classifiedsPhoneApproved": "المعلن وافق على طلبك.",
+  "classifiedsPhoneDeclined": "المعلن رفض طلب الرقم.",
+  "classifiedsMessageAdvertiser": "كلّم المعلن",
+  "classifiedsSaveAd": "احفظ الإعلان",
+  "classifiedsSavedAd": "متحفظ",
+  "classifiedsSavedToast": "اتحفظ — هتلاقيه في المحفوظة",
+  "classifiedsUnsavedToast": "اتشال من المحفوظة",
+  "classifiedsReport": "بلّغ عن الإعلان",
+  "classifiedsReportReason": "سبب البلاغ",
+  "classifiedsReportNote": "تفاصيل إضافية (اختياري)",
+  "classifiedsReportDone": "وصلنا بلاغك، شكرًا.",
+  "classifiedsReportPickReason": "اختار سبب البلاغ الأول",
+  "classifiedsSafetyTitle": "خد بالك قبل أي دفع",
+  "classifiedsExpiresAt": "الإعلان شغّال لحد {date}",
+  "@classifiedsExpiresAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "classifiedsMine": "إعلانك",
+  "classifiedsStatusDRAFT": "مسودة",
+  "classifiedsStatusPENDING": "تحت المراجعة",
+  "classifiedsStatusACTIVE": "شغّال",
+  "classifiedsStatusSOLD": "اتباع",
+  "classifiedsStatusRENTED": "اتأجر",
+  "classifiedsStatusEXPIRED": "منتهي",
+  "classifiedsStatusREJECTED": "مرفوض",
+  "classifiedsStatusREMOVED": "متشال",
+  "classifiedsActionPublish": "انشر الإعلان",
+  "classifiedsActionRenew": "جدّد الإعلان",
+  "classifiedsActionEdit": "عدّل",
+  "classifiedsActionSold": "خلاص اتباع",
+  "classifiedsActionRented": "خلاص اتأجر",
+  "classifiedsActionRemove": "شيل الإعلان",
+  "classifiedsPublishedReview": "الإعلان اتبعت للمراجعة وهينشر بعد موافقة فريقنا.",
+  "classifiedsPublishedLive": "الإعلان اتنشر.",
+  "classifiedsRenewed": "الإعلان اتجدّد.",
+  "classifiedsStatusUpdated": "الإعلان اتحدّث.",
+  "classifiedsPhoneRequestSent": "بعتنا طلبك للمعلن.",
+  "classifiedsDecisionDone": "اتسجل قرارك.",
+  "classifiedsMaxReached": "وصلت للحد الأقصى {max} إعلانات شغّالة.",
+  "@classifiedsMaxReached": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "classifiedsNeedVerifiedPhone": "لازم تأكد رقم تليفونك الأول قبل ما تنشر.",
+  "classifiedsWizardTitle": "إعلان جديد",
+  "classifiedsStepSection": "القسم",
+  "classifiedsStepDetails": "التفاصيل",
+  "classifiedsStepPrice": "السعر والمكان",
+  "classifiedsStepPhotos": "الصور",
+  "classifiedsStepReview": "مراجعة",
+  "classifiedsNext": "اللي بعده",
+  "classifiedsBack": "رجوع",
+  "classifiedsTitleField": "عنوان الإعلان",
+  "classifiedsTitleHint": "مثال: تويوتا كورولا ٢٠١٩ أوتوماتيك",
+  "classifiedsCategoryField": "القسم الفرعي",
+  "classifiedsDescriptionHint": "اكتب حالة العربية أو الشقة بالتفصيل",
+  "classifiedsPhotosHint": "من ٣ لـ ٢٠ صورة. أول صورة هي اللي بتظهر في القايمة.",
+  "classifiedsPhotosCount": "{count} صورة — محتاج {min} على الأقل",
+  "@classifiedsPhotosCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "classifiedsAddPhoto": "ضيف صورة",
+  "classifiedsSubmit": "ابعت الإعلان",
+  "classifiedsWizardDone": "الإعلان اتحفظ.",
+  "classifiedsRequired": "مطلوب",
+  "classifiedsInvalidNumber": "رقم غلط",
+  "classifiedsGovernoratePick": "اختار المحافظة",
+  "classifiedsOptional": "اختياري",
+  "classifiedsResultsCount": "{total} إعلان",
+  "@classifiedsResultsCount": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "classifiedsReviewNote": "راجع بياناتك قبل الإرسال. النشر مجاني ومفيش أي دفع في التطبيق.",
+  "classifiedsEditTitle": "عدّل الإعلان",
+  "classifiedsDraftSaved": "المسودة اتحفظت.",
+  "brandToyota": "تويوتا",
+  "brandHyundai": "هيونداي",
+  "brandKia": "كيا",
+  "brandChevrolet": "شيفروليه",
+  "brandNissan": "نيسان",
+  "brandBmw": "بي إم دبليو",
+  "brandMercedes": "مرسيدس",
+  "brandFiat": "فيات",
+  "brandRenault": "رينو",
+  "brandSkoda": "سكودا",
+  "brandMg": "إم جي",
+  "brandChery": "شيري",
+  "brandOther": "أخرى",
+  "transmissionAutomatic": "أوتوماتيك",
+  "transmissionManual": "مانيوال",
+  "fuelPetrol": "بنزين",
+  "fuelDiesel": "سولار",
+  "fuelGas": "غاز",
+  "fuelElectric": "كهرباء",
+  "fuelHybrid": "هايبرد",
+  "conditionZero": "زيرو",
+  "finishingBrick": "على الطوب",
+  "finishingSemiFinished": "نص تشطيب",
+  "finishingFullyFinished": "تشطيب كامل",
+  "finishingSuperLux": "سوبر لوكس",
+  "propertyApartment": "شقة",
+  "propertyVilla": "فيلا",
+  "propertyTownhouse": "تاون هاوس",
+  "propertyShop": "محل",
+  "propertyOffice": "مكتب",
+  "propertyClinic": "عيادة",
+  "propertyLand": "أرض",
+  "propertyChalet": "شاليه",
+  "propertyOther": "أخرى",
+  "listingKindSale": "بيع",
+  "listingKindRent": "إيجار",
+  "furnishedYes": "مفروش",
+  "furnishedNo": "مش مفروش",
+  "paymentCash": "كاش",
+  "paymentInstallment": "تقسيط",
+  "classifiedsEngineCc": "سعة المحرك (CC)",
+  "classifiedsColor": "اللون",
+  "classifiedsOwnersCount": "عدد الملاك",
+  "classifiedsLicenseValidUntil": "الرخصة سارية لحد (YYYY-MM)",
+  "classifiedsRooms": "عدد الغرف",
+  "classifiedsBathrooms": "عدد الحمامات",
+  "classifiedsFloor": "الدور",
+  "classifiedsDownPayment": "المقدم (جنيه)",
+  "classifiedsCompound": "الكمبوند",
+  "classifiedsSpecsInvalid": "كمّل مواصفات القسم الأول",
+  "reportReasonScam": "احتيال أو نصب",
+  "reportReasonWrongPrice": "السعر غلط",
+  "reportReasonDuplicate": "إعلان مكرر",
+  "reportReasonNotFound": "الحاجة مش موجودة",
+  "reportReasonOther": "سبب تاني",
+  "classifiedsApprove": "وافق",
+  "classifiedsDecline": "ارفض",
+  "classifiedsDescriptionTooShort": "الوصف لازم 30 حرف على الأقل",
+  "classifiedsPickSection": "اختار القسم الأول",
+  "classifiedsPickCategory": "اختار القسم الفرعي",
+  "classifiedsRemoveConfirm": "الإعلان هيتشال من القايمة ومش هيتشاف تاني. متأكد؟",
+  "classifiedsCondition": "الحالة",
+  "classifiedsShareText": "{title} — {price} على أضمن: {link}",
+  "@classifiedsShareText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  }
 }

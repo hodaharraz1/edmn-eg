@@ -202,7 +202,8 @@ export const CATEGORY_TREE: CatSeed[] = withOtherBucket([
     ],
   },
   {
-    slug: 'automotive', ar: 'السيارات', en: 'Automotive', icon: 'Car', bps: 1200,
+    // PKG-CLASSIFIEDS-01: renamed so it is never confused with the new classifieds section «سيارات ومركبات».
+    slug: 'automotive', ar: 'مستلزمات السيارات', en: 'Automotive', icon: 'Car', bps: 1200,
     children: [
       { slug: 'car-accessories', ar: 'إكسسوارات السيارات', en: 'Car Accessories', bps: 1200 , descAr: 'اكسسوارات عربيات: فرش ومساحات وستاير' },
       { slug: 'car-electronics', ar: 'إلكترونيات السيارة', en: 'Car Electronics', bps: 1000 , descAr: 'الكترونيات عربية: شاشات وكاسيت وكاميرات خلفية' },

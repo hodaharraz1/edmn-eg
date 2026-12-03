@@ -4612,4 +4612,556 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get installmentMockNote => 'أسعار تجريبية للتجربة بس';
+
+  @override
+  String get classifieds => 'الإعلانات';
+
+  @override
+  String get classifiedsTagline =>
+      'بيع واشتري عربيات وعقارات. مفيش عمولة ومفيش دفع جوه التطبيق.';
+
+  @override
+  String get classifiedsSearchHint => 'دوّر في الإعلانات';
+
+  @override
+  String get classifiedsCategories => 'الأقسام';
+
+  @override
+  String get classifiedsLatest => 'أحدث الإعلانات';
+
+  @override
+  String get classifiedsBrowseAll => 'شوف الكل';
+
+  @override
+  String get classifiedsMyAds => 'إعلاناتي';
+
+  @override
+  String classifiedsMyAdsCount(int active, int max) {
+    return '$active من $max إعلان شغّال';
+  }
+
+  @override
+  String get classifiedsFavorites => 'المحفوظة';
+
+  @override
+  String get classifiedsPhoneRequests => 'طلبات الأرقام';
+
+  @override
+  String get classifiedsNewAd => 'أضف إعلان';
+
+  @override
+  String get classifiedsEmptyTitle => 'مفيش إعلانات هنا لسه';
+
+  @override
+  String get classifiedsEmptyMessage => 'جرّب تغيّر القسم أو الفلتر.';
+
+  @override
+  String get classifiedsEmptyMineTitle => 'مفيش إعلانات ليك';
+
+  @override
+  String get classifiedsEmptyMineMessage =>
+      'أول إعلان ليك بيتراجع من فريقنا قبل ما ينشر.';
+
+  @override
+  String get classifiedsEmptyFavoritesTitle => 'مفيش إعلانات محفوظة';
+
+  @override
+  String get classifiedsEmptyFavoritesMessage =>
+      'اضغط على علامة الحفظ في أي إعلان وهتلاقيه هنا.';
+
+  @override
+  String get classifiedsEmptyPhoneRequestsTitle => 'مفيش طلبات أرقام';
+
+  @override
+  String get classifiedsEmptyPhoneRequestsMessage =>
+      'لما حد يطلب رقمك على إعلانك هيظهر هنا.';
+
+  @override
+  String get classifiedsFilters => 'فلتر';
+
+  @override
+  String get classifiedsFiltersApply => 'طبّق';
+
+  @override
+  String get classifiedsFiltersClear => 'امسح الفلاتر';
+
+  @override
+  String get classifiedsSort => 'الترتيب';
+
+  @override
+  String get classifiedsSortNewest => 'الأحدث';
+
+  @override
+  String get classifiedsSortCheapest => 'الأرخص';
+
+  @override
+  String get classifiedsSortPriciest => 'الأغلى';
+
+  @override
+  String get classifiedsPriceRange => 'السعر';
+
+  @override
+  String get classifiedsPriceFrom => 'من (جنيه)';
+
+  @override
+  String get classifiedsPriceTo => 'لـ (جنيه)';
+
+  @override
+  String get classifiedsGovernorate => 'المحافظة';
+
+  @override
+  String get classifiedsArea => 'المنطقة';
+
+  @override
+  String get classifiedsBrand => 'الماركة';
+
+  @override
+  String get classifiedsModel => 'الموديل';
+
+  @override
+  String get classifiedsYearFrom => 'سنة الصنع من';
+
+  @override
+  String get classifiedsYearTo => 'سنة الصنع لـ';
+
+  @override
+  String get classifiedsMileageMax => 'أقصى كيلومترات';
+
+  @override
+  String get classifiedsTransmission => 'ناقل الحركة';
+
+  @override
+  String get classifiedsFuel => 'الوقود';
+
+  @override
+  String get classifiedsListingKind => 'نوع الإعلان';
+
+  @override
+  String get classifiedsPropertyType => 'نوع العقار';
+
+  @override
+  String get classifiedsAreaSqm => 'المساحة (م²)';
+
+  @override
+  String get classifiedsRoomsMin => 'أقل عدد غرف';
+
+  @override
+  String get classifiedsFinishing => 'التشطيب';
+
+  @override
+  String get classifiedsNegotiable => 'قابل للتفاوض';
+
+  @override
+  String get classifiedsSpecs => 'المواصفات';
+
+  @override
+  String get classifiedsDescription => 'الوصف';
+
+  @override
+  String get classifiedsLocation => 'المكان';
+
+  @override
+  String get classifiedsAdvertiser => 'المعلن';
+
+  @override
+  String classifiedsMemberSince(String date) {
+    return 'عضو من $date';
+  }
+
+  @override
+  String get classifiedsRequestPhone => 'اطلب رقم التليفون';
+
+  @override
+  String get classifiedsPhonePending => 'طلبك وصل للمعلن ومستني موافقته.';
+
+  @override
+  String get classifiedsPhoneApproved => 'المعلن وافق على طلبك.';
+
+  @override
+  String get classifiedsPhoneDeclined => 'المعلن رفض طلب الرقم.';
+
+  @override
+  String get classifiedsMessageAdvertiser => 'كلّم المعلن';
+
+  @override
+  String get classifiedsSaveAd => 'احفظ الإعلان';
+
+  @override
+  String get classifiedsSavedAd => 'متحفظ';
+
+  @override
+  String get classifiedsSavedToast => 'اتحفظ — هتلاقيه في المحفوظة';
+
+  @override
+  String get classifiedsUnsavedToast => 'اتشال من المحفوظة';
+
+  @override
+  String get classifiedsReport => 'بلّغ عن الإعلان';
+
+  @override
+  String get classifiedsReportReason => 'سبب البلاغ';
+
+  @override
+  String get classifiedsReportNote => 'تفاصيل إضافية (اختياري)';
+
+  @override
+  String get classifiedsReportDone => 'وصلنا بلاغك، شكرًا.';
+
+  @override
+  String get classifiedsReportPickReason => 'اختار سبب البلاغ الأول';
+
+  @override
+  String get classifiedsSafetyTitle => 'خد بالك قبل أي دفع';
+
+  @override
+  String classifiedsExpiresAt(String date) {
+    return 'الإعلان شغّال لحد $date';
+  }
+
+  @override
+  String get classifiedsMine => 'إعلانك';
+
+  @override
+  String get classifiedsStatusDRAFT => 'مسودة';
+
+  @override
+  String get classifiedsStatusPENDING => 'تحت المراجعة';
+
+  @override
+  String get classifiedsStatusACTIVE => 'شغّال';
+
+  @override
+  String get classifiedsStatusSOLD => 'اتباع';
+
+  @override
+  String get classifiedsStatusRENTED => 'اتأجر';
+
+  @override
+  String get classifiedsStatusEXPIRED => 'منتهي';
+
+  @override
+  String get classifiedsStatusREJECTED => 'مرفوض';
+
+  @override
+  String get classifiedsStatusREMOVED => 'متشال';
+
+  @override
+  String get classifiedsActionPublish => 'انشر الإعلان';
+
+  @override
+  String get classifiedsActionRenew => 'جدّد الإعلان';
+
+  @override
+  String get classifiedsActionEdit => 'عدّل';
+
+  @override
+  String get classifiedsActionSold => 'خلاص اتباع';
+
+  @override
+  String get classifiedsActionRented => 'خلاص اتأجر';
+
+  @override
+  String get classifiedsActionRemove => 'شيل الإعلان';
+
+  @override
+  String get classifiedsPublishedReview =>
+      'الإعلان اتبعت للمراجعة وهينشر بعد موافقة فريقنا.';
+
+  @override
+  String get classifiedsPublishedLive => 'الإعلان اتنشر.';
+
+  @override
+  String get classifiedsRenewed => 'الإعلان اتجدّد.';
+
+  @override
+  String get classifiedsStatusUpdated => 'الإعلان اتحدّث.';
+
+  @override
+  String get classifiedsPhoneRequestSent => 'بعتنا طلبك للمعلن.';
+
+  @override
+  String get classifiedsDecisionDone => 'اتسجل قرارك.';
+
+  @override
+  String classifiedsMaxReached(int max) {
+    return 'وصلت للحد الأقصى $max إعلانات شغّالة.';
+  }
+
+  @override
+  String get classifiedsNeedVerifiedPhone =>
+      'لازم تأكد رقم تليفونك الأول قبل ما تنشر.';
+
+  @override
+  String get classifiedsWizardTitle => 'إعلان جديد';
+
+  @override
+  String get classifiedsStepSection => 'القسم';
+
+  @override
+  String get classifiedsStepDetails => 'التفاصيل';
+
+  @override
+  String get classifiedsStepPrice => 'السعر والمكان';
+
+  @override
+  String get classifiedsStepPhotos => 'الصور';
+
+  @override
+  String get classifiedsStepReview => 'مراجعة';
+
+  @override
+  String get classifiedsNext => 'اللي بعده';
+
+  @override
+  String get classifiedsBack => 'رجوع';
+
+  @override
+  String get classifiedsTitleField => 'عنوان الإعلان';
+
+  @override
+  String get classifiedsTitleHint => 'مثال: تويوتا كورولا ٢٠١٩ أوتوماتيك';
+
+  @override
+  String get classifiedsCategoryField => 'القسم الفرعي';
+
+  @override
+  String get classifiedsDescriptionHint =>
+      'اكتب حالة العربية أو الشقة بالتفصيل';
+
+  @override
+  String get classifiedsPhotosHint =>
+      'من ٣ لـ ٢٠ صورة. أول صورة هي اللي بتظهر في القايمة.';
+
+  @override
+  String classifiedsPhotosCount(int count, int min) {
+    return '$count صورة — محتاج $min على الأقل';
+  }
+
+  @override
+  String get classifiedsAddPhoto => 'ضيف صورة';
+
+  @override
+  String get classifiedsSubmit => 'ابعت الإعلان';
+
+  @override
+  String get classifiedsWizardDone => 'الإعلان اتحفظ.';
+
+  @override
+  String get classifiedsRequired => 'مطلوب';
+
+  @override
+  String get classifiedsInvalidNumber => 'رقم غلط';
+
+  @override
+  String get classifiedsGovernoratePick => 'اختار المحافظة';
+
+  @override
+  String get classifiedsOptional => 'اختياري';
+
+  @override
+  String classifiedsResultsCount(int total) {
+    return '$total إعلان';
+  }
+
+  @override
+  String get classifiedsReviewNote =>
+      'راجع بياناتك قبل الإرسال. النشر مجاني ومفيش أي دفع في التطبيق.';
+
+  @override
+  String get classifiedsEditTitle => 'عدّل الإعلان';
+
+  @override
+  String get classifiedsDraftSaved => 'المسودة اتحفظت.';
+
+  @override
+  String get brandToyota => 'تويوتا';
+
+  @override
+  String get brandHyundai => 'هيونداي';
+
+  @override
+  String get brandKia => 'كيا';
+
+  @override
+  String get brandChevrolet => 'شيفروليه';
+
+  @override
+  String get brandNissan => 'نيسان';
+
+  @override
+  String get brandBmw => 'بي إم دبليو';
+
+  @override
+  String get brandMercedes => 'مرسيدس';
+
+  @override
+  String get brandFiat => 'فيات';
+
+  @override
+  String get brandRenault => 'رينو';
+
+  @override
+  String get brandSkoda => 'سكودا';
+
+  @override
+  String get brandMg => 'إم جي';
+
+  @override
+  String get brandChery => 'شيري';
+
+  @override
+  String get brandOther => 'أخرى';
+
+  @override
+  String get transmissionAutomatic => 'أوتوماتيك';
+
+  @override
+  String get transmissionManual => 'مانيوال';
+
+  @override
+  String get fuelPetrol => 'بنزين';
+
+  @override
+  String get fuelDiesel => 'سولار';
+
+  @override
+  String get fuelGas => 'غاز';
+
+  @override
+  String get fuelElectric => 'كهرباء';
+
+  @override
+  String get fuelHybrid => 'هايبرد';
+
+  @override
+  String get conditionZero => 'زيرو';
+
+  @override
+  String get finishingBrick => 'على الطوب';
+
+  @override
+  String get finishingSemiFinished => 'نص تشطيب';
+
+  @override
+  String get finishingFullyFinished => 'تشطيب كامل';
+
+  @override
+  String get finishingSuperLux => 'سوبر لوكس';
+
+  @override
+  String get propertyApartment => 'شقة';
+
+  @override
+  String get propertyVilla => 'فيلا';
+
+  @override
+  String get propertyTownhouse => 'تاون هاوس';
+
+  @override
+  String get propertyShop => 'محل';
+
+  @override
+  String get propertyOffice => 'مكتب';
+
+  @override
+  String get propertyClinic => 'عيادة';
+
+  @override
+  String get propertyLand => 'أرض';
+
+  @override
+  String get propertyChalet => 'شاليه';
+
+  @override
+  String get propertyOther => 'أخرى';
+
+  @override
+  String get listingKindSale => 'بيع';
+
+  @override
+  String get listingKindRent => 'إيجار';
+
+  @override
+  String get furnishedYes => 'مفروش';
+
+  @override
+  String get furnishedNo => 'مش مفروش';
+
+  @override
+  String get paymentCash => 'كاش';
+
+  @override
+  String get paymentInstallment => 'تقسيط';
+
+  @override
+  String get classifiedsEngineCc => 'سعة المحرك (CC)';
+
+  @override
+  String get classifiedsColor => 'اللون';
+
+  @override
+  String get classifiedsOwnersCount => 'عدد الملاك';
+
+  @override
+  String get classifiedsLicenseValidUntil => 'الرخصة سارية لحد (YYYY-MM)';
+
+  @override
+  String get classifiedsRooms => 'عدد الغرف';
+
+  @override
+  String get classifiedsBathrooms => 'عدد الحمامات';
+
+  @override
+  String get classifiedsFloor => 'الدور';
+
+  @override
+  String get classifiedsDownPayment => 'المقدم (جنيه)';
+
+  @override
+  String get classifiedsCompound => 'الكمبوند';
+
+  @override
+  String get classifiedsSpecsInvalid => 'كمّل مواصفات القسم الأول';
+
+  @override
+  String get reportReasonScam => 'احتيال أو نصب';
+
+  @override
+  String get reportReasonWrongPrice => 'السعر غلط';
+
+  @override
+  String get reportReasonDuplicate => 'إعلان مكرر';
+
+  @override
+  String get reportReasonNotFound => 'الحاجة مش موجودة';
+
+  @override
+  String get reportReasonOther => 'سبب تاني';
+
+  @override
+  String get classifiedsApprove => 'وافق';
+
+  @override
+  String get classifiedsDecline => 'ارفض';
+
+  @override
+  String get classifiedsDescriptionTooShort => 'الوصف لازم 30 حرف على الأقل';
+
+  @override
+  String get classifiedsPickSection => 'اختار القسم الأول';
+
+  @override
+  String get classifiedsPickCategory => 'اختار القسم الفرعي';
+
+  @override
+  String get classifiedsRemoveConfirm =>
+      'الإعلان هيتشال من القايمة ومش هيتشاف تاني. متأكد؟';
+
+  @override
+  String get classifiedsCondition => 'الحالة';
+
+  @override
+  String classifiedsShareText(String title, String price, String link) {
+    return '$title — $price على أضمن: $link';
+  }
 }

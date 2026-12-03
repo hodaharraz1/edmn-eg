@@ -13,11 +13,11 @@ import { cn } from '@/lib/cn';
 type Side = 'BUYER' | 'SELLER';
 
 /** Context card: which order/deal this conversation belongs to — always visible above the messages. */
-export function ConversationContextCard({ ctx, side, context, href }: { ctx: ConversationContextInfo; side: Side | 'STAFF'; context: 'SELLER_ORDER' | 'DEAL'; href: string }) {
+export function ConversationContextCard({ ctx, side, context, href }: { ctx: ConversationContextInfo; side: Side | 'STAFF'; context: 'SELLER_ORDER' | 'DEAL' | 'LISTING'; href: string }) {
   return (
     <section className="card flex flex-wrap items-start justify-between gap-3 p-4" data-testid="conversation-context">
       <div className="min-w-0 space-y-0.5">
-        <p className="text-xs text-muted">{context === 'DEAL' ? 'صفقة محمية' : 'طلب من السوق'}</p>
+        <p className="text-xs text-muted">{context === 'LISTING' ? 'إعلان مبوبات' : context === 'DEAL' ? 'صفقة محمية' : 'طلب من السوق'}</p>
         <p className="font-bold" dir="auto">{ctx.ref}</p>
         {ctx.title && <p className="break-words text-sm [overflow-wrap:anywhere]">{ctx.title}</p>}
         <p className="text-xs text-muted">
@@ -33,7 +33,7 @@ export function ConversationContextCard({ ctx, side, context, href }: { ctx: Con
       <div className="flex flex-col items-end gap-2">
         <StatusChip status={context === 'DEAL' && ctx.status === 'DELIVERED' ? 'DEAL_SHIPPED' : ctx.status} kind={context === 'DEAL' ? 'deal' : undefined} />
         <Link href={href} className="text-sm font-semibold text-brand-700 hover:underline">
-          {context === 'DEAL' ? 'تفاصيل الصفقة' : 'تفاصيل الطلب'}
+          {context === 'DEAL' ? 'تفاصيل الصفقة' : context === 'LISTING' ? 'تفاصيل الإعلان' : 'تفاصيل الطلب'}
         </Link>
       </div>
     </section>
@@ -41,7 +41,7 @@ export function ConversationContextCard({ ctx, side, context, href }: { ctx: Con
 }
 
 /** Small, unobtrusive notices shown in every conversation. */
-export function ConversationNotices({ context }: { context: 'SELLER_ORDER' | 'DEAL' }) {
+export function ConversationNotices({ context }: { context: 'SELLER_ORDER' | 'DEAL' | 'LISTING' }) {
   return (
     <div className="space-y-1.5 rounded-xl bg-page p-3 text-xs text-muted" data-testid="conversation-notices">
       {context === 'DEAL' && (
@@ -73,7 +73,7 @@ export function ParticipantConversation({
   parties,
 }: {
   conversationId: string;
-  context: 'SELLER_ORDER' | 'DEAL';
+  context: 'SELLER_ORDER' | 'DEAL' | 'LISTING';
   ctx: ConversationContextInfo;
   side: Side;
   surface: 'account' | 'seller';

@@ -16,6 +16,7 @@ abstract final class MobileApiPaths {
   static const archiveSellerProduct = (method: 'POST', path: '/api/v1/seller/products/{productId}/archive');
   static const askProductQuestion = (method: 'POST', path: '/api/v1/products/{productId}/questions');
   static const authProviders = (method: 'GET', path: '/api/v1/auth/providers');
+  static const browseClassifieds = (method: 'GET', path: '/api/v1/classifieds/listings');
   static const cancelAccountDeletionRequest = (method: 'POST', path: '/api/v1/me/deletion-request/cancel');
   static const cancelAccountPayoutRequest = (method: 'POST', path: '/api/v1/wallet/payout-requests/{requestId}/cancel');
   static const cancelDeal = (method: 'POST', path: '/api/v1/deals/{dealId}/cancel');
@@ -33,6 +34,7 @@ abstract final class MobileApiPaths {
   static const confirmVerificationCode = (method: 'POST', path: '/api/v1/me/verification/confirm');
   static const createAccountPayoutRequest = (method: 'POST', path: '/api/v1/wallet/payout-requests');
   static const createAddress = (method: 'POST', path: '/api/v1/me/addresses');
+  static const createClassifiedListing = (method: 'POST', path: '/api/v1/classifieds/listings');
   static const createDeal = (method: 'POST', path: '/api/v1/deals');
   static const createReport = (method: 'POST', path: '/api/v1/reports');
   static const createReturn = (method: 'POST', path: '/api/v1/returns');
@@ -40,6 +42,7 @@ abstract final class MobileApiPaths {
   static const createSellerPayoutRequest = (method: 'POST', path: '/api/v1/seller/payout-requests');
   static const createSellerProduct = (method: 'POST', path: '/api/v1/seller/products');
   static const createWalletTopup = (method: 'POST', path: '/api/v1/wallet/topups');
+  static const decideClassifiedPhoneRequest = (method: 'POST', path: '/api/v1/classifieds/phone-reveals/{revealId}/decision');
   static const declineDealInvitation = (method: 'POST', path: '/api/v1/deals/{dealId}/decline');
   static const deleteAddress = (method: 'DELETE', path: '/api/v1/me/addresses/{addressId}');
   static const deleteMyPushToken = (method: 'DELETE', path: '/api/v1/me/devices/push-token');
@@ -47,6 +50,7 @@ abstract final class MobileApiPaths {
   static const escalateMyReturn = (method: 'POST', path: '/api/v1/returns/{returnId}/escalate');
   static const escalateStoreReturn = (method: 'POST', path: '/api/v1/seller/returns/{returnId}/escalate');
   static const exportSellerOrdersCsv = (method: 'GET', path: '/api/v1/seller/dashboard/orders.csv');
+  static const favoriteClassifiedListing = (method: 'POST', path: '/api/v1/classifieds/listings/{listingId}/favorite');
   static const forgotPassword = (method: 'POST', path: '/api/v1/auth/password/forgot');
   static const geoReverse = (method: 'POST', path: '/api/v1/geo/reverse');
   static const geoSearch = (method: 'GET', path: '/api/v1/geo/search');
@@ -55,6 +59,8 @@ abstract final class MobileApiPaths {
   static const getCart = (method: 'GET', path: '/api/v1/cart');
   static const getCategoryAttributes = (method: 'GET', path: '/api/v1/catalog/categories/{categoryId}/attributes');
   static const getCheckout = (method: 'GET', path: '/api/v1/checkout');
+  static const getClassifiedListing = (method: 'GET', path: '/api/v1/classifieds/listings/{listingId}');
+  static const getClassifiedTaxonomy = (method: 'GET', path: '/api/v1/classifieds/taxonomy');
   static const getContentPage = (method: 'GET', path: '/api/v1/content/pages/{slug}');
   static const getConversation = (method: 'GET', path: '/api/v1/conversations/{conversationId}');
   static const getDeal = (method: 'GET', path: '/api/v1/deals/{dealId}');
@@ -135,6 +141,10 @@ abstract final class MobileApiPaths {
   static const markNotificationsRead = (method: 'POST', path: '/api/v1/notifications/read');
   static const markSellerProductOutOfStock = (method: 'POST', path: '/api/v1/seller/products/{productId}/out-of-stock');
   static const markStoreConversationSeen = (method: 'POST', path: '/api/v1/seller/conversations/{conversationId}/seen');
+  static const messageClassifiedAdvertiser = (method: 'POST', path: '/api/v1/classifieds/listings/{listingId}/message');
+  static const myClassifiedFavorites = (method: 'GET', path: '/api/v1/classifieds/favorites');
+  static const myClassifiedListings = (method: 'GET', path: '/api/v1/classifieds/mine');
+  static const myClassifiedPhoneRequests = (method: 'GET', path: '/api/v1/classifieds/phone-reveals');
   static const myPushTokenStatus = (method: 'GET', path: '/api/v1/me/devices/push-token');
   static const openDealConversation = (method: 'POST', path: '/api/v1/deals/{dealId}/conversation');
   static const openDispute = (method: 'POST', path: '/api/v1/disputes');
@@ -144,6 +154,7 @@ abstract final class MobileApiPaths {
   static const placeOrder = (method: 'POST', path: '/api/v1/orders');
   static const previewAccountPayoutRequest = (method: 'POST', path: '/api/v1/wallet/payout-requests/preview');
   static const previewSellerPayoutRequest = (method: 'POST', path: '/api/v1/seller/payout-requests/preview');
+  static const publishClassifiedListing = (method: 'POST', path: '/api/v1/classifieds/listings/{listingId}/publish');
   static const rateSupportTicket = (method: 'POST', path: '/api/v1/support/tickets/{ticketId}/rating');
   static const recordProductView = (method: 'POST', path: '/api/v1/products/{productId}/view');
   static const recordRecentlyViewed = (method: 'PUT', path: '/api/v1/me/recently-viewed/{productId}');
@@ -153,10 +164,12 @@ abstract final class MobileApiPaths {
   static const register = (method: 'POST', path: '/api/v1/auth/register');
   static const removeBlock = (method: 'DELETE', path: '/api/v1/me/blocks/{targetType}/{targetId}');
   static const removeWishlistItem = (method: 'DELETE', path: '/api/v1/wishlist/{productId}');
+  static const renewClassifiedListing = (method: 'POST', path: '/api/v1/classifieds/listings/{listingId}/renew');
   static const reopenSupportTicket = (method: 'POST', path: '/api/v1/support/tickets/{ticketId}/reopen');
   static const replyDispute = (method: 'POST', path: '/api/v1/disputes/{disputeId}/messages');
   static const replyStoreDispute = (method: 'POST', path: '/api/v1/seller/disputes/{disputeId}/messages');
   static const replySupportTicket = (method: 'POST', path: '/api/v1/support/tickets/{ticketId}/replies');
+  static const reportClassifiedListing = (method: 'POST', path: '/api/v1/classifieds/listings/{listingId}/report');
   static const reportDealNotReceived = (method: 'POST', path: '/api/v1/deals/{dealId}/not-received');
   static const reportMessage = (method: 'POST', path: '/api/v1/conversations/messages/{messageId}/report');
   static const reportOrderProblem = (method: 'POST', path: '/api/v1/seller-orders/{sellerOrderId}/problem');
@@ -164,6 +177,7 @@ abstract final class MobileApiPaths {
   static const requestAccountDeletion = (method: 'POST', path: '/api/v1/me/deletion-request');
   static const requestCancellation = (method: 'POST', path: '/api/v1/seller-orders/{sellerOrderId}/cancellation-request');
   static const requestCarrierPickup = (method: 'POST', path: '/api/v1/seller/orders/{sellerOrderId}/request-pickup');
+  static const requestClassifiedPhone = (method: 'POST', path: '/api/v1/classifieds/listings/{listingId}/phone-reveal');
   static const resetPassword = (method: 'POST', path: '/api/v1/auth/password/reset');
   static const respondDealChangeRequest = (method: 'POST', path: '/api/v1/deals/{dealId}/change-response');
   static const respondDealOffer = (method: 'POST', path: '/api/v1/deals/{dealId}/offer-response');
@@ -194,6 +208,7 @@ abstract final class MobileApiPaths {
   static const sendVerificationCode = (method: 'POST', path: '/api/v1/me/verification/send');
   static const setCartCoupon = (method: 'PUT', path: '/api/v1/cart/coupon');
   static const setCartItemQuantity = (method: 'PUT', path: '/api/v1/cart/items/{variantId}');
+  static const setClassifiedListingStatus = (method: 'POST', path: '/api/v1/classifieds/listings/{listingId}/status');
   static const setMyPhone = (method: 'POST', path: '/api/v1/auth/phone');
   static const setPriceAlert = (method: 'PUT', path: '/api/v1/price-alerts/{productId}/{kind}');
   static const setSellerCouponPaused = (method: 'PUT', path: '/api/v1/seller/coupons/{couponId}/paused');
@@ -211,6 +226,7 @@ abstract final class MobileApiPaths {
   static const submitSellerFlashDeal = (method: 'POST', path: '/api/v1/seller/flash-deals');
   static const submitSellerProduct = (method: 'POST', path: '/api/v1/seller/products/{productId}/submit');
   static const updateAddress = (method: 'PUT', path: '/api/v1/me/addresses/{addressId}');
+  static const updateClassifiedListing = (method: 'POST', path: '/api/v1/classifieds/listings/{listingId}/edit');
   static const updateMe = (method: 'PATCH', path: '/api/v1/me');
   static const uploadSellerApplicationDocument = (method: 'POST', path: '/api/v1/seller/application/documents');
   static const verifyDealDeliveryCode = (method: 'POST', path: '/api/v1/deals/{dealId}/delivery-code/verify');
@@ -460,6 +476,58 @@ class AuthProviders {
   final bool apple;
 
   Map<String, dynamic> toJson() => {'google': google, 'apple': apple};
+}
+
+class BrowseClassifiedsResponse {
+  const BrowseClassifiedsResponse({required this.items, required this.total, required this.page, required this.limit});
+
+  factory BrowseClassifiedsResponse.fromJson(Map<String, dynamic> json) => BrowseClassifiedsResponse(items: (json['items'] as List).map((e) => BrowseClassifiedsResponseItemsItem.fromJson(e as Map<String, dynamic>)).toList(), total: (json['total'] as num).toInt(), page: (json['page'] as num).toInt(), limit: (json['limit'] as num).toInt());
+
+  final List<BrowseClassifiedsResponseItemsItem> items;
+
+  final int total;
+
+  final int page;
+
+  final int limit;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList(), 'total': total, 'page': page, 'limit': limit};
+}
+
+class BrowseClassifiedsResponseItemsItem {
+  const BrowseClassifiedsResponseItemsItem({required this.id, required this.section, required this.categorySlug, required this.categoryLabel, required this.title, required this.pricePiasters, required this.negotiable, required this.specLine, required this.area, required this.governorateName, required this.imageUrl, required this.publishedAt, required this.status});
+
+  factory BrowseClassifiedsResponseItemsItem.fromJson(Map<String, dynamic> json) => BrowseClassifiedsResponseItemsItem(id: json['id'] as String, section: json['section'] as String, categorySlug: json['categorySlug'] as String, categoryLabel: json['categoryLabel'] as String, title: json['title'] as String, pricePiasters: (json['pricePiasters'] as num).toInt(), negotiable: json['negotiable'] as bool, specLine: json['specLine'] as String, area: json['area'] as String, governorateName: json['governorateName'] as String, imageUrl: json['imageUrl'] as String?, publishedAt: json['publishedAt'] as String?, status: json['status'] as String);
+
+  final String id;
+
+  /// One of: vehicles, real-estate (kept as String for forward compatibility).
+  final String section;
+
+  final String categorySlug;
+
+  final String categoryLabel;
+
+  final String title;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int pricePiasters;
+
+  final bool negotiable;
+
+  final String specLine;
+
+  final String area;
+
+  final String governorateName;
+
+  final String? imageUrl;
+
+  final String? publishedAt;
+
+  final String status;
+
+  Map<String, dynamic> toJson() => {'id': id, 'section': section, 'categorySlug': categorySlug, 'categoryLabel': categoryLabel, 'title': title, 'pricePiasters': pricePiasters, 'negotiable': negotiable, 'specLine': specLine, 'area': area, 'governorateName': governorateName, 'imageUrl': imageUrl, 'publishedAt': publishedAt, 'status': status};
 }
 
 class CancelAccountDeletionRequestResponse {
@@ -1063,6 +1131,16 @@ class CreateAddressResponse {
   Map<String, dynamic> toJson() => {'id': id};
 }
 
+class CreateClassifiedListingResponse {
+  const CreateClassifiedListingResponse({required this.id});
+
+  factory CreateClassifiedListingResponse.fromJson(Map<String, dynamic> json) => CreateClassifiedListingResponse(id: json['id'] as String);
+
+  final String id;
+
+  Map<String, dynamic> toJson() => {'id': id};
+}
+
 class CreateDealRequest {
   const CreateDealRequest({required this.title, required this.description, this.productCategory, required this.condition, this.sourceUrl, required this.categoryId, required this.quantity});
 
@@ -1259,6 +1337,28 @@ class CreateWalletTopupResponseTopup {
   final bool cancellable;
 
   Map<String, dynamic> toJson() => {'id': id, 'amountPiastres': amountPiastres, 'method': method, 'status': status, 'payerReference': payerReference, 'rejectReasonAr': rejectReasonAr, 'createdAt': createdAt, 'decidedAt': decidedAt, 'cancellable': cancellable};
+}
+
+class DecideClassifiedPhoneRequestRequest {
+  const DecideClassifiedPhoneRequestRequest({required this.decision});
+
+  factory DecideClassifiedPhoneRequestRequest.fromJson(Map<String, dynamic> json) => DecideClassifiedPhoneRequestRequest(decision: json['decision'] as String);
+
+  /// One of: APPROVED, DECLINED (kept as String for forward compatibility).
+  final String decision;
+
+  Map<String, dynamic> toJson() => {'decision': decision};
+}
+
+class DecideClassifiedPhoneRequestResponse {
+  const DecideClassifiedPhoneRequestResponse({required this.status});
+
+  factory DecideClassifiedPhoneRequestResponse.fromJson(Map<String, dynamic> json) => DecideClassifiedPhoneRequestResponse(status: json['status'] as String);
+
+  /// One of: APPROVED, DECLINED (kept as String for forward compatibility).
+  final String status;
+
+  Map<String, dynamic> toJson() => {'status': status};
 }
 
 class DeclineDealInvitationRequest {
@@ -1563,6 +1663,26 @@ class EscalateStoreReturnRequest {
   Map<String, dynamic> toJson() => {'description': description};
 }
 
+class FavoriteClassifiedListingRequest {
+  const FavoriteClassifiedListingRequest({required this.saved});
+
+  factory FavoriteClassifiedListingRequest.fromJson(Map<String, dynamic> json) => FavoriteClassifiedListingRequest(saved: json['saved'] as bool);
+
+  final bool saved;
+
+  Map<String, dynamic> toJson() => {'saved': saved};
+}
+
+class FavoriteClassifiedListingResponse {
+  const FavoriteClassifiedListingResponse({required this.saved});
+
+  factory FavoriteClassifiedListingResponse.fromJson(Map<String, dynamic> json) => FavoriteClassifiedListingResponse(saved: json['saved'] as bool);
+
+  final bool saved;
+
+  Map<String, dynamic> toJson() => {'saved': saved};
+}
+
 class FlashDealCard {
   const FlashDealCard({required this.dealId, required this.productSlug, required this.variantId, required this.titleAr, required this.imageUrl, required this.dealPricePiastres, required this.originalPricePiastres, required this.quantityTotal, required this.quantitySold, required this.endsAt});
 
@@ -1751,6 +1871,129 @@ class GetCategoryAttributesResponseItemsItemOptionsItem {
   Map<String, dynamic> toJson() => {'value': value, 'labelAr': labelAr};
 }
 
+class GetClassifiedListingResponse {
+  const GetClassifiedListingResponse({required this.id, required this.section, required this.categorySlug, required this.categoryLabel, required this.title, required this.pricePiasters, required this.negotiable, required this.specLine, required this.area, required this.governorateName, required this.imageUrl, required this.publishedAt, required this.status, required this.description, required this.specs, required this.images, required this.advertiser, required this.mine, required this.phoneRequest, required this.phone, required this.saved, required this.safetyWarning, required this.expiresAt});
+
+  factory GetClassifiedListingResponse.fromJson(Map<String, dynamic> json) => GetClassifiedListingResponse(id: json['id'] as String, section: json['section'] as String, categorySlug: json['categorySlug'] as String, categoryLabel: json['categoryLabel'] as String, title: json['title'] as String, pricePiasters: (json['pricePiasters'] as num).toInt(), negotiable: json['negotiable'] as bool, specLine: json['specLine'] as String, area: json['area'] as String, governorateName: json['governorateName'] as String, imageUrl: json['imageUrl'] as String?, publishedAt: json['publishedAt'] as String?, status: json['status'] as String, description: json['description'] as String, specs: (json['specs'] as List).map((e) => GetClassifiedListingResponseSpecsItem.fromJson(e as Map<String, dynamic>)).toList(), images: (json['images'] as List).map((e) => e as String).toList(), advertiser: GetClassifiedListingResponseAdvertiser.fromJson(json['advertiser'] as Map<String, dynamic>), mine: json['mine'] as bool, phoneRequest: json['phoneRequest'] as String, phone: json['phone'] as String?, saved: json['saved'] as bool, safetyWarning: json['safetyWarning'] as String, expiresAt: json['expiresAt'] as String?);
+
+  final String id;
+
+  /// One of: vehicles, real-estate (kept as String for forward compatibility).
+  final String section;
+
+  final String categorySlug;
+
+  final String categoryLabel;
+
+  final String title;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int pricePiasters;
+
+  final bool negotiable;
+
+  final String specLine;
+
+  final String area;
+
+  final String governorateName;
+
+  final String? imageUrl;
+
+  final String? publishedAt;
+
+  final String status;
+
+  final String description;
+
+  final List<GetClassifiedListingResponseSpecsItem> specs;
+
+  final List<String> images;
+
+  final GetClassifiedListingResponseAdvertiser advertiser;
+
+  final bool mine;
+
+  /// One of: NONE, PENDING, APPROVED, DECLINED (kept as String for forward compatibility).
+  final String phoneRequest;
+
+  /// Only after the advertiser approves this viewer’s request, or for the advertiser.
+  final String? phone;
+
+  final bool saved;
+
+  final String safetyWarning;
+
+  final String? expiresAt;
+
+  Map<String, dynamic> toJson() => {'id': id, 'section': section, 'categorySlug': categorySlug, 'categoryLabel': categoryLabel, 'title': title, 'pricePiasters': pricePiasters, 'negotiable': negotiable, 'specLine': specLine, 'area': area, 'governorateName': governorateName, 'imageUrl': imageUrl, 'publishedAt': publishedAt, 'status': status, 'description': description, 'specs': specs.map((e) => e.toJson()).toList(), 'images': images.map((e) => e).toList(), 'advertiser': advertiser.toJson(), 'mine': mine, 'phoneRequest': phoneRequest, 'phone': phone, 'saved': saved, 'safetyWarning': safetyWarning, 'expiresAt': expiresAt};
+}
+
+class GetClassifiedListingResponseAdvertiser {
+  const GetClassifiedListingResponseAdvertiser({required this.name, required this.memberSince});
+
+  factory GetClassifiedListingResponseAdvertiser.fromJson(Map<String, dynamic> json) => GetClassifiedListingResponseAdvertiser(name: json['name'] as String, memberSince: json['memberSince'] as String);
+
+  final String name;
+
+  final String memberSince;
+
+  Map<String, dynamic> toJson() => {'name': name, 'memberSince': memberSince};
+}
+
+class GetClassifiedListingResponseSpecsItem {
+  const GetClassifiedListingResponseSpecsItem({required this.label, required this.value});
+
+  factory GetClassifiedListingResponseSpecsItem.fromJson(Map<String, dynamic> json) => GetClassifiedListingResponseSpecsItem(label: json['label'] as String, value: json['value'] as String);
+
+  final String label;
+
+  final String value;
+
+  Map<String, dynamic> toJson() => {'label': label, 'value': value};
+}
+
+class GetClassifiedTaxonomyResponse {
+  const GetClassifiedTaxonomyResponse({required this.sections, required this.safetyWarning, required this.searchWords});
+
+  factory GetClassifiedTaxonomyResponse.fromJson(Map<String, dynamic> json) => GetClassifiedTaxonomyResponse(sections: (json['sections'] as List).map((e) => GetClassifiedTaxonomyResponseSectionsItem.fromJson(e as Map<String, dynamic>)).toList(), safetyWarning: json['safetyWarning'] as String, searchWords: (json['searchWords'] as List).map((e) => e as String).toList());
+
+  final List<GetClassifiedTaxonomyResponseSectionsItem> sections;
+
+  final String safetyWarning;
+
+  final List<String> searchWords;
+
+  Map<String, dynamic> toJson() => {'sections': sections.map((e) => e.toJson()).toList(), 'safetyWarning': safetyWarning, 'searchWords': searchWords.map((e) => e).toList()};
+}
+
+class GetClassifiedTaxonomyResponseSectionsItem {
+  const GetClassifiedTaxonomyResponseSectionsItem({required this.slug, required this.label, required this.categories});
+
+  factory GetClassifiedTaxonomyResponseSectionsItem.fromJson(Map<String, dynamic> json) => GetClassifiedTaxonomyResponseSectionsItem(slug: json['slug'] as String, label: json['label'] as String, categories: (json['categories'] as List).map((e) => GetClassifiedTaxonomyResponseSectionsItemCategoriesItem.fromJson(e as Map<String, dynamic>)).toList());
+
+  /// One of: vehicles, real-estate (kept as String for forward compatibility).
+  final String slug;
+
+  final String label;
+
+  final List<GetClassifiedTaxonomyResponseSectionsItemCategoriesItem> categories;
+
+  Map<String, dynamic> toJson() => {'slug': slug, 'label': label, 'categories': categories.map((e) => e.toJson()).toList()};
+}
+
+class GetClassifiedTaxonomyResponseSectionsItemCategoriesItem {
+  const GetClassifiedTaxonomyResponseSectionsItemCategoriesItem({required this.slug, required this.label});
+
+  factory GetClassifiedTaxonomyResponseSectionsItemCategoriesItem.fromJson(Map<String, dynamic> json) => GetClassifiedTaxonomyResponseSectionsItemCategoriesItem(slug: json['slug'] as String, label: json['label'] as String);
+
+  final String slug;
+
+  final String label;
+
+  Map<String, dynamic> toJson() => {'slug': slug, 'label': label};
+}
+
 class GetContentPageResponse {
   const GetContentPageResponse({required this.slug, required this.title, required this.body, required this.updatedAt});
 
@@ -1774,7 +2017,7 @@ class GetConversationResponse {
 
   final String id;
 
-  /// One of: SELLER_ORDER, DEAL (kept as String for forward compatibility).
+  /// One of: SELLER_ORDER, DEAL, LISTING (kept as String for forward compatibility).
   final String context;
 
   /// One of: BUYER, SELLER (kept as String for forward compatibility).
@@ -1819,7 +2062,7 @@ class GetConversationResponseLink {
 
   factory GetConversationResponseLink.fromJson(Map<String, dynamic> json) => GetConversationResponseLink(kind: json['kind'] as String, id: json['id'] as String);
 
-  /// One of: ORDER, SELLER_ORDER, DEAL (kept as String for forward compatibility).
+  /// One of: ORDER, SELLER_ORDER, DEAL, LISTING (kept as String for forward compatibility).
   final String kind;
 
   final String id;
@@ -2328,7 +2571,7 @@ class GetStoreConversationResponse {
 
   final String id;
 
-  /// One of: SELLER_ORDER, DEAL (kept as String for forward compatibility).
+  /// One of: SELLER_ORDER, DEAL, LISTING (kept as String for forward compatibility).
   final String context;
 
   /// One of: BUYER, SELLER (kept as String for forward compatibility).
@@ -2373,7 +2616,7 @@ class GetStoreConversationResponseLink {
 
   factory GetStoreConversationResponseLink.fromJson(Map<String, dynamic> json) => GetStoreConversationResponseLink(kind: json['kind'] as String, id: json['id'] as String);
 
-  /// One of: ORDER, SELLER_ORDER, DEAL (kept as String for forward compatibility).
+  /// One of: ORDER, SELLER_ORDER, DEAL, LISTING (kept as String for forward compatibility).
   final String kind;
 
   final String id;
@@ -2896,7 +3139,7 @@ class ListConversationsResponseItemsItem {
 
   final String id;
 
-  /// One of: SELLER_ORDER, DEAL (kept as String for forward compatibility).
+  /// One of: SELLER_ORDER, DEAL, LISTING (kept as String for forward compatibility).
   final String context;
 
   final String ref;
@@ -3361,7 +3604,7 @@ class ListStoreConversationsResponseItemsItem {
 
   final String id;
 
-  /// One of: SELLER_ORDER, DEAL (kept as String for forward compatibility).
+  /// One of: SELLER_ORDER, DEAL, LISTING (kept as String for forward compatibility).
   final String context;
 
   final String ref;
@@ -3670,6 +3913,16 @@ class MarkStoreConversationSeenResponse {
   Map<String, dynamic> toJson() => {'unread': unread};
 }
 
+class MessageClassifiedAdvertiserResponse {
+  const MessageClassifiedAdvertiserResponse({required this.conversationId});
+
+  factory MessageClassifiedAdvertiserResponse.fromJson(Map<String, dynamic> json) => MessageClassifiedAdvertiserResponse(conversationId: json['conversationId'] as String);
+
+  final String conversationId;
+
+  Map<String, dynamic> toJson() => {'conversationId': conversationId};
+}
+
 class MyBlocks {
   const MyBlocks({required this.items, required this.sellerIds, required this.userIds});
 
@@ -3704,6 +3957,132 @@ class MyBlocksItemsItem {
   final String createdAt;
 
   Map<String, dynamic> toJson() => {'id': id, 'type': type, 'targetId': targetId, 'name': name, 'storeSlug': storeSlug, 'createdAt': createdAt};
+}
+
+class MyClassifiedFavoritesResponse {
+  const MyClassifiedFavoritesResponse({required this.items});
+
+  factory MyClassifiedFavoritesResponse.fromJson(Map<String, dynamic> json) => MyClassifiedFavoritesResponse(items: (json['items'] as List).map((e) => MyClassifiedFavoritesResponseItemsItem.fromJson(e as Map<String, dynamic>)).toList());
+
+  final List<MyClassifiedFavoritesResponseItemsItem> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
+}
+
+class MyClassifiedFavoritesResponseItemsItem {
+  const MyClassifiedFavoritesResponseItemsItem({required this.id, required this.section, required this.categorySlug, required this.categoryLabel, required this.title, required this.pricePiasters, required this.negotiable, required this.specLine, required this.area, required this.governorateName, required this.imageUrl, required this.publishedAt, required this.status});
+
+  factory MyClassifiedFavoritesResponseItemsItem.fromJson(Map<String, dynamic> json) => MyClassifiedFavoritesResponseItemsItem(id: json['id'] as String, section: json['section'] as String, categorySlug: json['categorySlug'] as String, categoryLabel: json['categoryLabel'] as String, title: json['title'] as String, pricePiasters: (json['pricePiasters'] as num).toInt(), negotiable: json['negotiable'] as bool, specLine: json['specLine'] as String, area: json['area'] as String, governorateName: json['governorateName'] as String, imageUrl: json['imageUrl'] as String?, publishedAt: json['publishedAt'] as String?, status: json['status'] as String);
+
+  final String id;
+
+  /// One of: vehicles, real-estate (kept as String for forward compatibility).
+  final String section;
+
+  final String categorySlug;
+
+  final String categoryLabel;
+
+  final String title;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int pricePiasters;
+
+  final bool negotiable;
+
+  final String specLine;
+
+  final String area;
+
+  final String governorateName;
+
+  final String? imageUrl;
+
+  final String? publishedAt;
+
+  final String status;
+
+  Map<String, dynamic> toJson() => {'id': id, 'section': section, 'categorySlug': categorySlug, 'categoryLabel': categoryLabel, 'title': title, 'pricePiasters': pricePiasters, 'negotiable': negotiable, 'specLine': specLine, 'area': area, 'governorateName': governorateName, 'imageUrl': imageUrl, 'publishedAt': publishedAt, 'status': status};
+}
+
+class MyClassifiedListingsResponse {
+  const MyClassifiedListingsResponse({required this.items, required this.activeCount, required this.max});
+
+  factory MyClassifiedListingsResponse.fromJson(Map<String, dynamic> json) => MyClassifiedListingsResponse(items: (json['items'] as List).map((e) => MyClassifiedListingsResponseItemsItem.fromJson(e as Map<String, dynamic>)).toList(), activeCount: (json['activeCount'] as num).toInt(), max: (json['max'] as num).toInt());
+
+  final List<MyClassifiedListingsResponseItemsItem> items;
+
+  final int activeCount;
+
+  final int max;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList(), 'activeCount': activeCount, 'max': max};
+}
+
+class MyClassifiedListingsResponseItemsItem {
+  const MyClassifiedListingsResponseItemsItem({required this.id, required this.section, required this.categorySlug, required this.categoryLabel, required this.title, required this.pricePiasters, required this.negotiable, required this.specLine, required this.area, required this.governorateName, required this.imageUrl, required this.publishedAt, required this.status, required this.expiresAt});
+
+  factory MyClassifiedListingsResponseItemsItem.fromJson(Map<String, dynamic> json) => MyClassifiedListingsResponseItemsItem(id: json['id'] as String, section: json['section'] as String, categorySlug: json['categorySlug'] as String, categoryLabel: json['categoryLabel'] as String, title: json['title'] as String, pricePiasters: (json['pricePiasters'] as num).toInt(), negotiable: json['negotiable'] as bool, specLine: json['specLine'] as String, area: json['area'] as String, governorateName: json['governorateName'] as String, imageUrl: json['imageUrl'] as String?, publishedAt: json['publishedAt'] as String?, status: json['status'] as String, expiresAt: json['expiresAt'] as String?);
+
+  final String id;
+
+  /// One of: vehicles, real-estate (kept as String for forward compatibility).
+  final String section;
+
+  final String categorySlug;
+
+  final String categoryLabel;
+
+  final String title;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int pricePiasters;
+
+  final bool negotiable;
+
+  final String specLine;
+
+  final String area;
+
+  final String governorateName;
+
+  final String? imageUrl;
+
+  final String? publishedAt;
+
+  final String status;
+
+  final String? expiresAt;
+
+  Map<String, dynamic> toJson() => {'id': id, 'section': section, 'categorySlug': categorySlug, 'categoryLabel': categoryLabel, 'title': title, 'pricePiasters': pricePiasters, 'negotiable': negotiable, 'specLine': specLine, 'area': area, 'governorateName': governorateName, 'imageUrl': imageUrl, 'publishedAt': publishedAt, 'status': status, 'expiresAt': expiresAt};
+}
+
+class MyClassifiedPhoneRequestsResponse {
+  const MyClassifiedPhoneRequestsResponse({required this.items});
+
+  factory MyClassifiedPhoneRequestsResponse.fromJson(Map<String, dynamic> json) => MyClassifiedPhoneRequestsResponse(items: (json['items'] as List).map((e) => MyClassifiedPhoneRequestsResponseItemsItem.fromJson(e as Map<String, dynamic>)).toList());
+
+  final List<MyClassifiedPhoneRequestsResponseItemsItem> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
+}
+
+class MyClassifiedPhoneRequestsResponseItemsItem {
+  const MyClassifiedPhoneRequestsResponseItemsItem({required this.id, required this.listingId, required this.listingTitle, required this.requesterName, required this.createdAt});
+
+  factory MyClassifiedPhoneRequestsResponseItemsItem.fromJson(Map<String, dynamic> json) => MyClassifiedPhoneRequestsResponseItemsItem(id: json['id'] as String, listingId: json['listingId'] as String, listingTitle: json['listingTitle'] as String, requesterName: json['requesterName'] as String, createdAt: json['createdAt'] as String);
+
+  final String id;
+
+  final String listingId;
+
+  final String listingTitle;
+
+  final String requesterName;
+
+  final String createdAt;
+
+  Map<String, dynamic> toJson() => {'id': id, 'listingId': listingId, 'listingTitle': listingTitle, 'requesterName': requesterName, 'createdAt': createdAt};
 }
 
 class MyPushTokenStatusResponse {
@@ -4963,6 +5342,18 @@ class PublicCoupon {
   Map<String, dynamic> toJson() => {'code': code, 'type': type, 'percentBps': percentBps, 'fixedPiastres': fixedPiastres, 'minOrderPiastres': minOrderPiastres, 'endsAt': endsAt};
 }
 
+class PublishClassifiedListingResponse {
+  const PublishClassifiedListingResponse({required this.status, required this.reviewRequired});
+
+  factory PublishClassifiedListingResponse.fromJson(Map<String, dynamic> json) => PublishClassifiedListingResponse(status: json['status'] as String, reviewRequired: json['reviewRequired'] as bool);
+
+  final String status;
+
+  final bool reviewRequired;
+
+  Map<String, dynamic> toJson() => {'status': status, 'reviewRequired': reviewRequired};
+}
+
 class QaHelpfulResult {
   const QaHelpfulResult({required this.helpfulCount});
 
@@ -5122,6 +5513,16 @@ class RegisterRequest {
   Map<String, dynamic> toJson() => {'fullName': fullName, 'email': email, 'phone': phone, 'password': password, if (marketingConsent != null) 'marketingConsent': marketingConsent, 'device': device.toJson()};
 }
 
+class RenewClassifiedListingResponse {
+  const RenewClassifiedListingResponse({required this.expiresAt});
+
+  factory RenewClassifiedListingResponse.fromJson(Map<String, dynamic> json) => RenewClassifiedListingResponse(expiresAt: json['expiresAt'] as String);
+
+  final String expiresAt;
+
+  Map<String, dynamic> toJson() => {'expiresAt': expiresAt};
+}
+
 class ReopenSupportTicketRequest {
   const ReopenSupportTicketRequest({required this.reason});
 
@@ -5234,6 +5635,28 @@ class ReplySupportTicketResponseMessagesItem {
   final String? attachmentFileId;
 
   Map<String, dynamic> toJson() => {'id': id, 'fromStaff': fromStaff, 'mine': mine, 'body': body, 'createdAt': createdAt, 'attachmentFileId': attachmentFileId};
+}
+
+class ReportClassifiedListingRequest {
+  const ReportClassifiedListingRequest({required this.reason, this.note});
+
+  factory ReportClassifiedListingRequest.fromJson(Map<String, dynamic> json) => ReportClassifiedListingRequest(reason: json['reason'] as String, note: json['note'] == null ? null : json['note'] as String);
+
+  final String reason;
+
+  final String? note;
+
+  Map<String, dynamic> toJson() => {'reason': reason, if (note != null) 'note': note};
+}
+
+class ReportClassifiedListingResponse {
+  const ReportClassifiedListingResponse({required this.id});
+
+  factory ReportClassifiedListingResponse.fromJson(Map<String, dynamic> json) => ReportClassifiedListingResponse(id: json['id'] as String);
+
+  final String id;
+
+  Map<String, dynamic> toJson() => {'id': id};
 }
 
 class ReportDealNotReceivedRequest {
@@ -5418,6 +5841,19 @@ class RequestCarrierPickupResponse {
   final bool alreadyRequested;
 
   Map<String, dynamic> toJson() => {'shipmentId': shipmentId, 'carrierCode': carrierCode, 'carrierNameAr': carrierNameAr, 'carrierShipmentId': carrierShipmentId, 'trackingNumber': trackingNumber, 'waybillFileId': waybillFileId, 'alreadyRequested': alreadyRequested};
+}
+
+class RequestClassifiedPhoneResponse {
+  const RequestClassifiedPhoneResponse({required this.id, required this.status});
+
+  factory RequestClassifiedPhoneResponse.fromJson(Map<String, dynamic> json) => RequestClassifiedPhoneResponse(id: json['id'] as String, status: json['status'] as String);
+
+  final String id;
+
+  /// One of: PENDING, APPROVED (kept as String for forward compatibility).
+  final String status;
+
+  Map<String, dynamic> toJson() => {'id': id, 'status': status};
 }
 
 class ResetPasswordRequest {
@@ -6903,6 +7339,27 @@ class SetCartItemQuantityRequest {
   Map<String, dynamic> toJson() => {'quantity': quantity};
 }
 
+class SetClassifiedListingStatusRequest {
+  const SetClassifiedListingStatusRequest({required this.status});
+
+  factory SetClassifiedListingStatusRequest.fromJson(Map<String, dynamic> json) => SetClassifiedListingStatusRequest(status: json['status'] as String);
+
+  /// One of: SOLD, RENTED, REMOVED (kept as String for forward compatibility).
+  final String status;
+
+  Map<String, dynamic> toJson() => {'status': status};
+}
+
+class SetClassifiedListingStatusResponse {
+  const SetClassifiedListingStatusResponse({required this.status});
+
+  factory SetClassifiedListingStatusResponse.fromJson(Map<String, dynamic> json) => SetClassifiedListingStatusResponse(status: json['status'] as String);
+
+  final String status;
+
+  Map<String, dynamic> toJson() => {'status': status};
+}
+
 class SetMyPhoneRequest {
   const SetMyPhoneRequest({required this.phone});
 
@@ -7290,6 +7747,16 @@ class UpdateAddressResponse {
   const UpdateAddressResponse({required this.id});
 
   factory UpdateAddressResponse.fromJson(Map<String, dynamic> json) => UpdateAddressResponse(id: json['id'] as String);
+
+  final String id;
+
+  Map<String, dynamic> toJson() => {'id': id};
+}
+
+class UpdateClassifiedListingResponse {
+  const UpdateClassifiedListingResponse({required this.id});
+
+  factory UpdateClassifiedListingResponse.fromJson(Map<String, dynamic> json) => UpdateClassifiedListingResponse(id: json['id'] as String);
 
   final String id;
 

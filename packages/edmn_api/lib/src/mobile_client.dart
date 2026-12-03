@@ -593,4 +593,107 @@ class MobileApi {
   /// Period orders as CSV text (no buyer personal data).
   Future<String> sellerOrdersCsv({String period = '30d', String? from, String? to}) async =>
       SellerOrdersCsv.fromJson(await client.getJson(MobileApiPaths.exportSellerOrdersCsv.path, query: {'period': period, 'from': ?from, 'to': ?to})).csv;
+
+  // ── PKG-CLASSIFIEDS-01: classified ads (vehicles + real estate) ────────────────────────────────────────────────
+  // Ads, not products: there is no cart, no checkout and no payment call here, and the app never asks for money.
+  // The two sections, their categories and the fixed safety warning come from the server so the app cannot drift.
+  Future<GetClassifiedTaxonomyResponse> classifiedTaxonomy() async =>
+      GetClassifiedTaxonomyResponse.fromJson(await client.getJson(MobileApiPaths.getClassifiedTaxonomy.path));
+
+  Future<BrowseClassifiedsResponse> browseClassifieds({
+    String? section,
+    String? category,
+    int? governorateId,
+    String? area,
+    int? priceMin,
+    int? priceMax,
+    String? brand,
+    String? model,
+    int? yearFrom,
+    int? yearTo,
+    int? mileageMax,
+    String? transmission,
+    String? fuel,
+    String? listingKind,
+    String? propertyType,
+    int? areaSqmMin,
+    int? areaSqmMax,
+    int? roomsMin,
+    String? finishing,
+    String? sort,
+    int page = 1,
+  }) async =>
+      BrowseClassifiedsResponse.fromJson(await client.getJson(MobileApiPaths.browseClassifieds.path, query: {
+        'section': ?section,
+        'category': ?category,
+        if (governorateId != null) 'governorateId': '$governorateId',
+        'area': ?area,
+        if (priceMin != null) 'priceMin': '$priceMin',
+        if (priceMax != null) 'priceMax': '$priceMax',
+        'brand': ?brand,
+        'model': ?model,
+        if (yearFrom != null) 'yearFrom': '$yearFrom',
+        if (yearTo != null) 'yearTo': '$yearTo',
+        if (mileageMax != null) 'mileageMax': '$mileageMax',
+        'transmission': ?transmission,
+        'fuel': ?fuel,
+        'listingKind': ?listingKind,
+        'propertyType': ?propertyType,
+        if (areaSqmMin != null) 'areaSqmMin': '$areaSqmMin',
+        if (areaSqmMax != null) 'areaSqmMax': '$areaSqmMax',
+        if (roomsMin != null) 'roomsMin': '$roomsMin',
+        'finishing': ?finishing,
+        'sort': ?sort,
+        'page': page,
+      }));
+
+  Future<GetClassifiedListingResponse> classifiedListing(String listingId) async =>
+      GetClassifiedListingResponse.fromJson(await client.getJson(fillPath(MobileApiPaths.getClassifiedListing.path, {'listingId': listingId})));
+  Future<MyClassifiedListingsResponse> myClassifiedListings() async =>
+      MyClassifiedListingsResponse.fromJson(await client.getJson(MobileApiPaths.myClassifiedListings.path));
+  Future<MyClassifiedFavoritesResponse> myClassifiedFavorites() async =>
+      MyClassifiedFavoritesResponse.fromJson(await client.getJson(MobileApiPaths.myClassifiedFavorites.path));
+
+  /// Draft + photos in one multipart request (`specs` is the category's own JSON object as a string field).
+  /// Saving a draft is free: nothing is charged and nothing goes to a cart.
+  Future<CreateClassifiedListingResponse> createClassifiedListing({required Map<String, String> fields, required List<(Uint8List, String)> photos, required String idempotencyKey}) async =>
+      CreateClassifiedListingResponse.fromJson(await _multipart(MobileApiPaths.createClassifiedListing.path, fields: fields, files: {'photos': photos}, idempotencyKey: idempotencyKey));
+
+  Future<UpdateClassifiedListingResponse> updateClassifiedListing(String listingId, {required Map<String, String> fields, required List<(Uint8List, String)> photos, required String idempotencyKey}) async =>
+      UpdateClassifiedListingResponse.fromJson(await _multipart(fillPath(MobileApiPaths.updateClassifiedListing.path, {'listingId': listingId}), fields: fields, files: {'photos': photos}, idempotencyKey: idempotencyKey));
+
+  /// Sends the ad for publication. `reviewRequired` means the first ad of this user waits for a staff review.
+  Future<PublishClassifiedListingResponse> publishClassifiedListing(String listingId, {required String idempotencyKey}) async =>
+      PublishClassifiedListingResponse.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.publishClassifiedListing.path, {'listingId': listingId}), idempotencyKey: idempotencyKey));
+  Future<RenewClassifiedListingResponse> renewClassifiedListing(String listingId, {required String idempotencyKey}) async =>
+      RenewClassifiedListingResponse.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.renewClassifiedListing.path, {'listingId': listingId}), idempotencyKey: idempotencyKey));
+
+  /// SOLD / RENTED / REMOVED on my own ad.
+  Future<SetClassifiedListingStatusResponse> setClassifiedListingStatus(String listingId, String status, {required String idempotencyKey}) async =>
+      SetClassifiedListingStatusResponse.fromJson(
+          await client.sendJson('POST', fillPath(MobileApiPaths.setClassifiedListingStatus.path, {'listingId': listingId}), body: {'status': status}, idempotencyKey: idempotencyKey));
+
+  Future<FavoriteClassifiedListingResponse> favoriteClassifiedListing(String listingId, bool saved, {required String idempotencyKey}) async =>
+      FavoriteClassifiedListingResponse.fromJson(
+          await client.sendJson('POST', fillPath(MobileApiPaths.favoriteClassifiedListing.path, {'listingId': listingId}), body: {'saved': saved}, idempotencyKey: idempotencyKey));
+
+  /// Opens (or reopens) the one conversation with this ad's advertiser and returns its id; messages then go through
+  /// [sendMessage] like every other conversation.
+  Future<MessageClassifiedAdvertiserResponse> messageClassifiedAdvertiser(String listingId, {required String idempotencyKey}) async =>
+      MessageClassifiedAdvertiserResponse.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.messageClassifiedAdvertiser.path, {'listingId': listingId}), idempotencyKey: idempotencyKey));
+
+  /// Asks the advertiser for the number. The number is never public: it appears only after the advertiser approves.
+  Future<RequestClassifiedPhoneResponse> requestClassifiedPhone(String listingId, {required String idempotencyKey}) async =>
+      RequestClassifiedPhoneResponse.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.requestClassifiedPhone.path, {'listingId': listingId}), idempotencyKey: idempotencyKey));
+
+  /// My own ads' waiting number requests.
+  Future<MyClassifiedPhoneRequestsResponse> myClassifiedPhoneRequests() async =>
+      MyClassifiedPhoneRequestsResponse.fromJson(await client.getJson(MobileApiPaths.myClassifiedPhoneRequests.path));
+  Future<DecideClassifiedPhoneRequestResponse> decideClassifiedPhoneRequest(String revealId, String decision, {required String idempotencyKey}) async =>
+      DecideClassifiedPhoneRequestResponse.fromJson(
+          await client.sendJson('POST', fillPath(MobileApiPaths.decideClassifiedPhoneRequest.path, {'revealId': revealId}), body: {'decision': decision}, idempotencyKey: idempotencyKey));
+
+  Future<ReportClassifiedListingResponse> reportClassifiedListing(String listingId, {required String reason, String? note, required String idempotencyKey}) async =>
+      ReportClassifiedListingResponse.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.reportClassifiedListing.path, {'listingId': listingId}),
+          body: {'reason': reason, if (note != null && note.isNotEmpty) 'note': note}, idempotencyKey: idempotencyKey));
 }

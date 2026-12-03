@@ -61,6 +61,17 @@ const RECENTLY_VIEWED_WRITES = new Set(['recordRecentlyViewed', 'clearRecentlyVi
 /** Admin App (Batch 3): the only staff actions on mobile. Workflow-only, audited, no financial or KYC decision. */
 const ADMIN_SAFE_WRITES = new Set(['adminAssignDispute', 'adminAddDisputeNote', 'adminReplySupportTicket']); // PKG-I02-06: owner-approved support reply added after review — body carries only `body`, no amount/decision/status
 const WALLET_WRITES = new Set(['previewAccountPayoutRequest', 'createAccountPayoutRequest', 'cancelAccountPayoutRequest', 'addReceivingAccount', 'archiveReceivingAccount']);
+/**
+ * PKG-CLASSIFIEDS-01: classified ads. Every write is scoped to the session user (the advertiser of their own ad, or
+ * the other party of an existing ad conversation); no amount, no balance, no identity from the client. A staff
+ * decision is a moderation decision on a listing that is not money: it sets PENDING→ACTIVE or →REJECTED/REMOVED with
+ * a written reason, needs `safety.review`, and is audited. Phone reveal is the advertiser approving one request.
+ */
+const CLASSIFIEDS_WRITES = new Set([
+  'createClassifiedListing', 'updateClassifiedListing', 'publishClassifiedListing', 'setClassifiedListingStatus',
+  'renewClassifiedListing', 'favoriteClassifiedListing', 'messageClassifiedAdvertiser', 'requestClassifiedPhone',
+  'decideClassifiedPhoneRequest', 'reportClassifiedListing', 'adminDecideClassified',
+]);
 
 /** Buyer writes (cart, addresses, checkout, order actions, payment proof) reviewed for the Customer App. */
 const BUYER_WRITES = new Set([
@@ -158,6 +169,7 @@ describe('mobile API contract (OpenAPI 3.1)', () => {
       ...RECENTLY_VIEWED_WRITES,
       ...ADMIN_SAFE_WRITES,
       ...SAFETY_WRITES,
+      ...CLASSIFIEDS_WRITES,
       // PKG-LOCATION-01: reverse-geocoding a map pin returns address text only — it writes nothing but the
       // anonymous shared coordinate cache (no user id, no money, no identity from the client).
       'geoReverse',
@@ -192,7 +204,15 @@ describe('mobile API contract (OpenAPI 3.1)', () => {
       for (const f of Object.keys(body?.shape ?? {})) expect(f, `${r.id} body field`).not.toMatch(/amount|decision|status|refund|release|internal|visibility/i);
     }
     // Admin writes outside that list do not exist on mobile (approvals, payments, refunds, KYC decisions stay on the web).
-    for (const r of writes.filter((w) => w.api === 'admin' && !/Auth|Account|Security/.test(w.tags.join(' ')))) expect(ADMIN_SAFE_WRITES.has(r.id) || SAFETY_WRITES.has(r.id), `unreviewed admin write ${r.id}`).toBe(true);
+    for (const r of writes.filter((w) => w.api === 'admin' && !/Auth|Account|Security/.test(w.tags.join(' ')))) expect(ADMIN_SAFE_WRITES.has(r.id) || SAFETY_WRITES.has(r.id) || CLASSIFIEDS_WRITES.has(r.id), `unreviewed admin write ${r.id}`).toBe(true);
+    for (const r of writes.filter((w) => CLASSIFIEDS_WRITES.has(w.id))) {
+      // A classified write acts for the session user: the advertiser of their own ad, or a party to the ad
+      // conversation. The staff decision is moderation only — no amount, no balance, no client-named identity.
+      expect(r.auth, r.id).toBe(r.api === 'admin' ? 'admin' : 'customer');
+      expect(r.idempotency, r.id).toBe('required');
+      const body = r.body as { shape?: Record<string, unknown> } | undefined;
+      for (const f of Object.keys(body?.shape ?? {})) expect(f, `${r.id} accepts a client-supplied identity or amount`).not.toMatch(/^(userId|customerId|sellerId|storeId|buyerId|ownerId|actorId|advertiserId|amount|price)$/i);
+    }
     for (const r of writes.filter((w) => SELLER_WRITES.has(w.id))) {
       // Seller writes act for the session user's own store only (auth `seller`), never for a client-named store.
       expect(r.auth, r.id).toBe('seller');

@@ -6,6 +6,7 @@ import { conflict, invalidState, notFound, validation } from '@/server/core/erro
 import { db, type DbOrTx } from '@/server/db/client';
 import {
   CONTENT_REPORT_REASONS,
+  classifiedListings,
   productAnswers,
   productQuestions,
   CONTENT_REPORT_STATUSES,
@@ -46,7 +47,7 @@ const clean = (raw: string | undefined | null, max: number) => (raw ?? '').repla
 
 /* ───────────────────────── Reports (any signed-in user) ───────────────────────── */
 
-export type ReportTargetInput = { type: 'PRODUCT'; id: string } | { type: 'SELLER'; id: string } | { type: 'USER'; id: string } | { type: 'QUESTION'; id: string } | { type: 'ANSWER'; id: string };
+export type ReportTargetInput = { type: 'PRODUCT'; id: string } | { type: 'SELLER'; id: string } | { type: 'USER'; id: string } | { type: 'QUESTION'; id: string } | { type: 'ANSWER'; id: string } | { type: 'LISTING'; id: string };
 
 export async function fileReport(actor: Actor, target: ReportTargetInput, input: { reason: string; note?: string | null }) {
   const uid = requireUser(actor);
@@ -78,6 +79,12 @@ export async function fileReport(actor: Actor, target: ReportTargetInput, input:
       if (!q) throw notFound('السؤال');
       if (q.asker === uid) throw validation('مينفعش تبلّغ عن سؤالك');
       values.questionId = q.id;
+    } else if (target.type === 'LISTING') {
+      // PKG-CLASSIFIEDS-01: report a classified listing.
+      const [l] = await tx.select({ id: classifiedListings.id, advertiser: classifiedListings.advertiserUserId }).from(classifiedListings).where(eq(classifiedListings.id, target.id));
+      if (!l) throw notFound('الإعلان');
+      if (l.advertiser === uid) throw validation('مينفعش تبلّغ عن إعلانك');
+      values.listingId = l.id;
     } else {
       // PKG-QA-SELLERSTATS-01: report a product answer.
       const [a] = await tx.select({ id: productAnswers.id, answerer: productAnswers.answererUserId }).from(productAnswers).where(eq(productAnswers.id, target.id));

@@ -56,6 +56,7 @@ class CatalogHomeScreen extends ConsumerWidget {
                 key: const PageStorageKey('home'),
                 slivers: [
                   SliverToBoxAdapter(child: _CategoryChips(categories: ref.watch(categoriesProvider))),
+                  const SliverToBoxAdapter(child: _ClassifiedsStrip()),
                   SliverToBoxAdapter(
                     child: AsyncView(
                       value: featured,
@@ -862,3 +863,35 @@ class _CountdownState extends State<_Countdown> {
 
 /// Test-only probe (PKG-PROMO-01): render the flash countdown label on its own.
 Widget buildFlashCountdownForTest(DateTime endsAt) => _Countdown(endsAt: endsAt);
+
+/// PKG-CLASSIFIEDS-01: the entry to the classifieds sections (ads, not products). One strip keeps the catalog first.
+class _ClassifiedsStrip extends StatelessWidget {
+  const _ClassifiedsStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EdmnLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(EdmnSpacing.screen, EdmnSpacing.sm, EdmnSpacing.screen, 0),
+      child: EdmnCard(
+        onTap: () => context.push('/classifieds'),
+        padding: const EdgeInsetsDirectional.all(EdmnSpacing.sm),
+        child: Row(children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(EdmnRadii.small),
+            child: Image(image: categoryImage('vehicles') ?? const AssetImage('assets/categories/vehicles.jpg'), width: 56, height: 56, fit: BoxFit.cover),
+          ),
+          const SizedBox(width: EdmnSpacing.sm),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t.classifieds, style: EdmnType.bodyStrong),
+              const SizedBox(height: EdmnSpacing.xxs),
+              Text(t.classifiedsTagline, maxLines: 2, overflow: TextOverflow.ellipsis, style: EdmnType.caption),
+            ]),
+          ),
+          const Icon(Icons.chevron_left, color: EdmnColors.textSecondary),
+        ]),
+      ),
+    );
+  }
+}

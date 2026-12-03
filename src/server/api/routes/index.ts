@@ -26,8 +26,9 @@ import { adminSafetyRoutes } from './admin-safety';
 import { customerRoutes } from './customer';
 import { publicRoutes } from './public';
 import { qaRoutes } from './qa';
+import { adminClassifiedRoutes, classifiedRoutes } from './classifieds';
 
 /** Every mobile API route, by contract. The OpenAPI documents and the route-file coverage test are generated from these. */
-export const MOBILE_API_ROUTES: RouteDef[] = [...publicRoutes, ...customerRoutes, ...accountClosureRoutes, ...buyerRoutes, ...sellerRoutes, ...sellerSetupRoutes, ...dealRoutes, ...messageRoutes, ...walletRoutes, ...postPurchaseRoutes, ...notificationRoutes, ...wishlistRoutes, ...priceAlertRoutes, ...installmentRoutes, ...authSocialRoutes, ...recentlyViewedRoutes, ...safetyRoutes, ...geoRoutes, ...qaRoutes] as unknown as RouteDef[];
-export const ADMIN_API_ROUTES: RouteDef[] = [...adminRoutes, ...adminMonitoringRoutes, ...adminReturnsRoutes, ...adminCodRoutes, ...adminAlertsRoutes, ...adminCustomersRoutes, ...adminSupportRoutes, ...adminSafetyRoutes] as unknown as RouteDef[];
+export const MOBILE_API_ROUTES: RouteDef[] = [...publicRoutes, ...customerRoutes, ...accountClosureRoutes, ...buyerRoutes, ...sellerRoutes, ...sellerSetupRoutes, ...dealRoutes, ...messageRoutes, ...walletRoutes, ...postPurchaseRoutes, ...notificationRoutes, ...wishlistRoutes, ...priceAlertRoutes, ...installmentRoutes, ...authSocialRoutes, ...recentlyViewedRoutes, ...safetyRoutes, ...geoRoutes, ...qaRoutes, ...classifiedRoutes] as unknown as RouteDef[];
+export const ADMIN_API_ROUTES: RouteDef[] = [...adminRoutes, ...adminMonitoringRoutes, ...adminReturnsRoutes, ...adminCodRoutes, ...adminAlertsRoutes, ...adminCustomersRoutes, ...adminSupportRoutes, ...adminSafetyRoutes, ...adminClassifiedRoutes] as unknown as RouteDef[];
 export const ALL_API_ROUTES: RouteDef[] = [...MOBILE_API_ROUTES, ...ADMIN_API_ROUTES];

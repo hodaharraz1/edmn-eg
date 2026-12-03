@@ -4655,4 +4655,560 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get installmentMockNote => 'Test prices for trials only';
+
+  @override
+  String get classifieds => 'Classifieds';
+
+  @override
+  String get classifiedsTagline =>
+      'Buy and sell cars and property. No commission, no payment in the app.';
+
+  @override
+  String get classifiedsSearchHint => 'Search classifieds';
+
+  @override
+  String get classifiedsCategories => 'Categories';
+
+  @override
+  String get classifiedsLatest => 'Latest ads';
+
+  @override
+  String get classifiedsBrowseAll => 'See all';
+
+  @override
+  String get classifiedsMyAds => 'My ads';
+
+  @override
+  String classifiedsMyAdsCount(int active, int max) {
+    return '$active of $max live ads';
+  }
+
+  @override
+  String get classifiedsFavorites => 'Saved ads';
+
+  @override
+  String get classifiedsPhoneRequests => 'Number requests';
+
+  @override
+  String get classifiedsNewAd => 'Post an ad';
+
+  @override
+  String get classifiedsEmptyTitle => 'No ads here yet';
+
+  @override
+  String get classifiedsEmptyMessage => 'Try another section or filter.';
+
+  @override
+  String get classifiedsEmptyMineTitle => 'You have no ads yet';
+
+  @override
+  String get classifiedsEmptyMineMessage =>
+      'Your first ad is reviewed by our team before it goes live.';
+
+  @override
+  String get classifiedsEmptyFavoritesTitle => 'No saved ads yet';
+
+  @override
+  String get classifiedsEmptyFavoritesMessage =>
+      'Tap save on any ad and it lands here.';
+
+  @override
+  String get classifiedsEmptyPhoneRequestsTitle => 'No number requests';
+
+  @override
+  String get classifiedsEmptyPhoneRequestsMessage =>
+      'When someone asks for your number on your ad it shows here.';
+
+  @override
+  String get classifiedsFilters => 'Filters';
+
+  @override
+  String get classifiedsFiltersApply => 'Apply';
+
+  @override
+  String get classifiedsFiltersClear => 'Clear filters';
+
+  @override
+  String get classifiedsSort => 'Sort';
+
+  @override
+  String get classifiedsSortNewest => 'Newest';
+
+  @override
+  String get classifiedsSortCheapest => 'Cheapest';
+
+  @override
+  String get classifiedsSortPriciest => 'Most expensive';
+
+  @override
+  String get classifiedsPriceRange => 'Price';
+
+  @override
+  String get classifiedsPriceFrom => 'From (EGP)';
+
+  @override
+  String get classifiedsPriceTo => 'To (EGP)';
+
+  @override
+  String get classifiedsGovernorate => 'Governorate';
+
+  @override
+  String get classifiedsArea => 'Area';
+
+  @override
+  String get classifiedsBrand => 'Brand';
+
+  @override
+  String get classifiedsModel => 'Model';
+
+  @override
+  String get classifiedsYearFrom => 'Year from';
+
+  @override
+  String get classifiedsYearTo => 'Year to';
+
+  @override
+  String get classifiedsMileageMax => 'Max km';
+
+  @override
+  String get classifiedsTransmission => 'Transmission';
+
+  @override
+  String get classifiedsFuel => 'Fuel';
+
+  @override
+  String get classifiedsListingKind => 'Ad type';
+
+  @override
+  String get classifiedsPropertyType => 'Property type';
+
+  @override
+  String get classifiedsAreaSqm => 'Area (m²)';
+
+  @override
+  String get classifiedsRoomsMin => 'Min rooms';
+
+  @override
+  String get classifiedsFinishing => 'Finishing';
+
+  @override
+  String get classifiedsNegotiable => 'Negotiable';
+
+  @override
+  String get classifiedsSpecs => 'Specs';
+
+  @override
+  String get classifiedsDescription => 'Description';
+
+  @override
+  String get classifiedsLocation => 'Location';
+
+  @override
+  String get classifiedsAdvertiser => 'Advertiser';
+
+  @override
+  String classifiedsMemberSince(String date) {
+    return 'Member since $date';
+  }
+
+  @override
+  String get classifiedsRequestPhone => 'Request the number';
+
+  @override
+  String get classifiedsPhonePending => 'Your request reached the advertiser.';
+
+  @override
+  String get classifiedsPhoneApproved =>
+      'The advertiser approved your request.';
+
+  @override
+  String get classifiedsPhoneDeclined => 'The advertiser declined the number.';
+
+  @override
+  String get classifiedsMessageAdvertiser => 'Message the advertiser';
+
+  @override
+  String get classifiedsSaveAd => 'Save ad';
+
+  @override
+  String get classifiedsSavedAd => 'Saved';
+
+  @override
+  String get classifiedsSavedToast =>
+      'Saved — you will find it in your saved ads';
+
+  @override
+  String get classifiedsUnsavedToast => 'Removed from saved ads';
+
+  @override
+  String get classifiedsReport => 'Report ad';
+
+  @override
+  String get classifiedsReportReason => 'Reason';
+
+  @override
+  String get classifiedsReportNote => 'More details (optional)';
+
+  @override
+  String get classifiedsReportDone => 'Thanks, we got your report.';
+
+  @override
+  String get classifiedsReportPickReason => 'Pick a reason first';
+
+  @override
+  String get classifiedsSafetyTitle => 'Before you pay';
+
+  @override
+  String classifiedsExpiresAt(String date) {
+    return 'Live until $date';
+  }
+
+  @override
+  String get classifiedsMine => 'Your ad';
+
+  @override
+  String get classifiedsStatusDRAFT => 'Draft';
+
+  @override
+  String get classifiedsStatusPENDING => 'In review';
+
+  @override
+  String get classifiedsStatusACTIVE => 'Live';
+
+  @override
+  String get classifiedsStatusSOLD => 'Sold';
+
+  @override
+  String get classifiedsStatusRENTED => 'Rented';
+
+  @override
+  String get classifiedsStatusEXPIRED => 'Expired';
+
+  @override
+  String get classifiedsStatusREJECTED => 'Rejected';
+
+  @override
+  String get classifiedsStatusREMOVED => 'Removed';
+
+  @override
+  String get classifiedsActionPublish => 'Publish ad';
+
+  @override
+  String get classifiedsActionRenew => 'Renew ad';
+
+  @override
+  String get classifiedsActionEdit => 'Edit';
+
+  @override
+  String get classifiedsActionSold => 'Mark as sold';
+
+  @override
+  String get classifiedsActionRented => 'Mark as rented';
+
+  @override
+  String get classifiedsActionRemove => 'Remove ad';
+
+  @override
+  String get classifiedsPublishedReview =>
+      'Sent for review; it goes live once our team approves it.';
+
+  @override
+  String get classifiedsPublishedLive => 'Your ad is live.';
+
+  @override
+  String get classifiedsRenewed => 'Your ad was renewed.';
+
+  @override
+  String get classifiedsStatusUpdated => 'Your ad was updated.';
+
+  @override
+  String get classifiedsPhoneRequestSent =>
+      'Your request was sent to the advertiser.';
+
+  @override
+  String get classifiedsDecisionDone => 'Your decision was saved.';
+
+  @override
+  String classifiedsMaxReached(int max) {
+    return 'You already have $max live ads.';
+  }
+
+  @override
+  String get classifiedsNeedVerifiedPhone =>
+      'Verify your phone before publishing.';
+
+  @override
+  String get classifiedsWizardTitle => 'New ad';
+
+  @override
+  String get classifiedsStepSection => 'Section';
+
+  @override
+  String get classifiedsStepDetails => 'Details';
+
+  @override
+  String get classifiedsStepPrice => 'Price and place';
+
+  @override
+  String get classifiedsStepPhotos => 'Photos';
+
+  @override
+  String get classifiedsStepReview => 'Review';
+
+  @override
+  String get classifiedsNext => 'Next';
+
+  @override
+  String get classifiedsBack => 'Back';
+
+  @override
+  String get classifiedsTitleField => 'Ad title';
+
+  @override
+  String get classifiedsTitleHint => 'e.g. Toyota Corolla 2019 automatic';
+
+  @override
+  String get classifiedsCategoryField => 'Category';
+
+  @override
+  String get classifiedsDescriptionHint =>
+      'Describe the car or the flat in detail';
+
+  @override
+  String get classifiedsPhotosHint =>
+      '3 to 20 photos; the first one is the cover.';
+
+  @override
+  String classifiedsPhotosCount(int count, int min) {
+    return '$count photos — at least $min needed';
+  }
+
+  @override
+  String get classifiedsAddPhoto => 'Add photo';
+
+  @override
+  String get classifiedsSubmit => 'Submit ad';
+
+  @override
+  String get classifiedsWizardDone => 'Your ad was saved.';
+
+  @override
+  String get classifiedsRequired => 'Required';
+
+  @override
+  String get classifiedsInvalidNumber => 'Invalid number';
+
+  @override
+  String get classifiedsGovernoratePick => 'Pick a governorate';
+
+  @override
+  String get classifiedsOptional => 'Optional';
+
+  @override
+  String classifiedsResultsCount(int total) {
+    return '$total ads';
+  }
+
+  @override
+  String get classifiedsReviewNote =>
+      'Check your details. Publishing is free and nothing is paid in the app.';
+
+  @override
+  String get classifiedsEditTitle => 'Edit ad';
+
+  @override
+  String get classifiedsDraftSaved => 'Draft saved.';
+
+  @override
+  String get brandToyota => 'Toyota';
+
+  @override
+  String get brandHyundai => 'Hyundai';
+
+  @override
+  String get brandKia => 'Kia';
+
+  @override
+  String get brandChevrolet => 'Chevrolet';
+
+  @override
+  String get brandNissan => 'Nissan';
+
+  @override
+  String get brandBmw => 'BMW';
+
+  @override
+  String get brandMercedes => 'Mercedes';
+
+  @override
+  String get brandFiat => 'Fiat';
+
+  @override
+  String get brandRenault => 'Renault';
+
+  @override
+  String get brandSkoda => 'Skoda';
+
+  @override
+  String get brandMg => 'MG';
+
+  @override
+  String get brandChery => 'Chery';
+
+  @override
+  String get brandOther => 'Other';
+
+  @override
+  String get transmissionAutomatic => 'Automatic';
+
+  @override
+  String get transmissionManual => 'Manual';
+
+  @override
+  String get fuelPetrol => 'Petrol';
+
+  @override
+  String get fuelDiesel => 'Diesel';
+
+  @override
+  String get fuelGas => 'Gas';
+
+  @override
+  String get fuelElectric => 'Electric';
+
+  @override
+  String get fuelHybrid => 'Hybrid';
+
+  @override
+  String get conditionZero => 'Zero';
+
+  @override
+  String get finishingBrick => 'Brick';
+
+  @override
+  String get finishingSemiFinished => 'Semi finished';
+
+  @override
+  String get finishingFullyFinished => 'Fully finished';
+
+  @override
+  String get finishingSuperLux => 'Super lux';
+
+  @override
+  String get propertyApartment => 'Apartment';
+
+  @override
+  String get propertyVilla => 'Villa';
+
+  @override
+  String get propertyTownhouse => 'Townhouse';
+
+  @override
+  String get propertyShop => 'Shop';
+
+  @override
+  String get propertyOffice => 'Office';
+
+  @override
+  String get propertyClinic => 'Clinic';
+
+  @override
+  String get propertyLand => 'Land';
+
+  @override
+  String get propertyChalet => 'Chalet';
+
+  @override
+  String get propertyOther => 'Other';
+
+  @override
+  String get listingKindSale => 'Sale';
+
+  @override
+  String get listingKindRent => 'Rent';
+
+  @override
+  String get furnishedYes => 'Furnished';
+
+  @override
+  String get furnishedNo => 'Not furnished';
+
+  @override
+  String get paymentCash => 'Cash';
+
+  @override
+  String get paymentInstallment => 'Installment';
+
+  @override
+  String get classifiedsEngineCc => 'Engine (CC)';
+
+  @override
+  String get classifiedsColor => 'Color';
+
+  @override
+  String get classifiedsOwnersCount => 'Number of owners';
+
+  @override
+  String get classifiedsLicenseValidUntil => 'Licence valid until (YYYY-MM)';
+
+  @override
+  String get classifiedsRooms => 'Rooms';
+
+  @override
+  String get classifiedsBathrooms => 'Bathrooms';
+
+  @override
+  String get classifiedsFloor => 'Floor';
+
+  @override
+  String get classifiedsDownPayment => 'Down payment (EGP)';
+
+  @override
+  String get classifiedsCompound => 'Compound';
+
+  @override
+  String get classifiedsSpecsInvalid => 'Fill in the section specs first';
+
+  @override
+  String get reportReasonScam => 'Scam or fraud';
+
+  @override
+  String get reportReasonWrongPrice => 'Wrong price';
+
+  @override
+  String get reportReasonDuplicate => 'Duplicate ad';
+
+  @override
+  String get reportReasonNotFound => 'Item not available';
+
+  @override
+  String get reportReasonOther => 'Other reason';
+
+  @override
+  String get classifiedsApprove => 'Approve';
+
+  @override
+  String get classifiedsDecline => 'Decline';
+
+  @override
+  String get classifiedsDescriptionTooShort =>
+      'The description needs at least 30 characters';
+
+  @override
+  String get classifiedsPickSection => 'Pick the section first';
+
+  @override
+  String get classifiedsPickCategory => 'Pick a category';
+
+  @override
+  String get classifiedsRemoveConfirm =>
+      'The ad leaves the listings and will not be shown again. Sure?';
+
+  @override
+  String get classifiedsCondition => 'Condition';
+
+  @override
+  String classifiedsShareText(String title, String price, String link) {
+    return '$title — $price on Edmn: $link';
+  }
 }

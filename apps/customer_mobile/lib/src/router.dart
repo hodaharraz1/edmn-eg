@@ -13,6 +13,8 @@ import 'features/auth/sign_in_screen.dart';
 import 'features/auth/splash_onboarding.dart';
 import 'features/cart/cart_providers.dart';
 import 'features/cart/cart_screen.dart';
+import 'features/classifieds/classifieds_screens.dart';
+import 'features/classifieds/classifieds_wizard.dart';
 import 'features/catalog/browse_screens.dart';
 import 'features/catalog/recently_viewed.dart';
 import 'features/catalog/catalog_home_screen.dart';
@@ -37,7 +39,7 @@ import 'common/screen_protect.dart';
 import 'features/catalog/qa_section.dart';
 
 /// Routes that need a session; signed-out users go to sign-in and come back.
-const _protected = ['/returns', '/disputes', '/reviews', '/account/', '/checkout', '/payments', '/orders/', '/wallet', '/deals', '/seller', '/notifications', '/support', '/messages'];
+const _protected = ['/classifieds/mine', '/classifieds/new', '/classifieds/favorites', '/classifieds/phone-requests', '/returns', '/disputes', '/reviews', '/account/', '/checkout', '/payments', '/orders/', '/wallet', '/deals', '/seller', '/notifications', '/support', '/messages'];
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SignedInListenable(ref);
@@ -89,6 +91,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/payments/:id', builder: (c, s) => SecureScreen(child: PaymentScreen(paymentId: s.pathParameters['id']!))),
       GoRoute(path: '/account', builder: (c, s) => const AccountScreen()),
       GoRoute(path: '/account/wishlist', builder: (c, s) => const WishlistScreen()),
+      // PKG-CLASSIFIEDS-01: ads, not products. The section browse route stays last so it never swallows the others.
+      GoRoute(path: '/classifieds', builder: (c, s) => const ClassifiedsHomeScreen()),
+      GoRoute(path: '/classifieds/mine', builder: (c, s) => const ClassifiedsMineScreen()),
+      GoRoute(path: '/classifieds/favorites', builder: (c, s) => const ClassifiedsFavoritesScreen()),
+      GoRoute(path: '/classifieds/phone-requests', builder: (c, s) => const ClassifiedsPhoneRequestsScreen()),
+      GoRoute(path: '/classifieds/new', builder: (c, s) => const ClassifiedsWizardScreen()),
+      GoRoute(path: '/classifieds/listing/:id', builder: (c, s) => ClassifiedsListingScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/classifieds/:section', builder: (c, s) => ClassifiedsBrowseScreen(section: s.pathParameters['section']!, category: s.uri.queryParameters['category'])),
       GoRoute(path: '/account/profile', builder: (c, s) => const ProfileScreen()),
       GoRoute(path: '/account/security', builder: (c, s) => SecureScreen(child: const SecurityScreen())),
       GoRoute(path: '/account/devices', builder: (c, s) => const DevicesScreen()),

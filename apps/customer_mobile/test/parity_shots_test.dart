@@ -75,6 +75,101 @@ class ParityApi extends FakeMobileApi {
   @override
   Future<IdentityStatus> myIdentity() async =>
       IdentityStatus.fromJson({'status': 'VERIFIED', 'legalName': 'أحمد علي محمد', 'last4': '1234', 'hasFront': true, 'hasBack': true, 'reason': null});
+  // PKG-CLASSIFIEDS-01: ads, not products. The warning text is the server's own constant, copied here so the shot
+  // shows exactly what the API returns.
+  static const _warning = 'متدفعش أي عربون أو فلوس قبل ما تعاين بنفسك وتتأكد من الأوراق. أضمن مش طرف في البيع ده.';
+  static Map<String, dynamic> _card(String id, {String status = 'ACTIVE'}) => {
+        'id': id, 'section': 'vehicles', 'categorySlug': 'cars-for-sale', 'categoryLabel': 'عربيات للبيع',
+        'title': 'تويوتا كورولا 2019 أوتوماتيك', 'pricePiasters': 78500000, 'negotiable': true,
+        'specLine': '2019 · 85,000 كم · أوتوماتيك', 'area': 'مدينة نصر', 'governorateName': 'القاهرة',
+        'imageUrl': null, 'publishedAt': '2026-11-28T10:00:00Z', 'status': status,
+      };
+
+  @override
+  Future<GetClassifiedTaxonomyResponse> classifiedTaxonomy() async => GetClassifiedTaxonomyResponse.fromJson({
+        'sections': [
+          {'slug': 'vehicles', 'label': 'سيارات ومركبات', 'categories': [
+            {'slug': 'cars-for-sale', 'label': 'عربيات للبيع'},
+            {'slug': 'cars-for-rent', 'label': 'عربيات للإيجار'},
+            {'slug': 'motorcycles-vehicles', 'label': 'موتوسيكلات وسكوتر'},
+          ]},
+          {'slug': 'real-estate', 'label': 'عقارات', 'categories': [
+            {'slug': 'apartments-sale', 'label': 'شقق للبيع'},
+            {'slug': 'villas', 'label': 'فيلات وتاون هاوس'},
+          ]},
+        ],
+        'safetyWarning': _warning,
+        'searchWords': const ['عربية', 'شقة'],
+      });
+
+  @override
+  Future<BrowseClassifiedsResponse> browseClassifieds({
+    String? section,
+    String? category,
+    int? governorateId,
+    String? area,
+    int? priceMin,
+    int? priceMax,
+    String? brand,
+    String? model,
+    int? yearFrom,
+    int? yearTo,
+    int? mileageMax,
+    String? transmission,
+    String? fuel,
+    String? listingKind,
+    String? propertyType,
+    int? areaSqmMin,
+    int? areaSqmMax,
+    int? roomsMin,
+    String? finishing,
+    String? sort,
+    int page = 1,
+  }) async =>
+      BrowseClassifiedsResponse.fromJson({'items': [_card('l1'), _card('l2'), _card('l3')], 'total': 3, 'page': page, 'limit': 20});
+
+  @override
+  Future<GetClassifiedListingResponse> classifiedListing(String listingId) async => GetClassifiedListingResponse.fromJson({
+        ..._card(listingId),
+        'description': 'عربية حالتها ممتازة، صيانة دورية في التوكيل، رخصة سارية، ومعاينة في مدينة نصر. الجاد بس.',
+        'specs': [
+          {'label': 'الماركة', 'value': 'تويوتا'},
+          {'label': 'الموديل', 'value': 'كورولا'},
+          {'label': 'سنة الصنع', 'value': '2019'},
+          {'label': 'الكيلومترات', 'value': '85,000 كم'},
+          {'label': 'ناقل الحركة', 'value': 'أوتوماتيك'},
+          {'label': 'الوقود', 'value': 'بنزين'},
+        ],
+        'images': const <String>[],
+        'advertiser': {'name': 'أحمد ع.', 'memberSince': '2025-03-01T00:00:00Z'},
+        'mine': false,
+        'phoneRequest': 'NONE',
+        'phone': null,
+        'saved': false,
+        'safetyWarning': _warning,
+        'expiresAt': '2027-01-27T10:00:00Z',
+      });
+
+  @override
+  Future<MyClassifiedListingsResponse> myClassifiedListings() async => MyClassifiedListingsResponse.fromJson({
+        'items': [
+          {..._card('l1', status: 'ACTIVE'), 'expiresAt': '2027-01-27T10:00:00Z'},
+          {..._card('l2', status: 'PENDING'), 'expiresAt': null},
+        ],
+        'activeCount': 1,
+        'max': 5,
+      });
+
+  @override
+  Future<MyClassifiedFavoritesResponse> myClassifiedFavorites() async => MyClassifiedFavoritesResponse.fromJson({'items': [_card('l1')]});
+
+  @override
+  Future<MyClassifiedPhoneRequestsResponse> myClassifiedPhoneRequests() async => MyClassifiedPhoneRequestsResponse.fromJson({
+        'items': [
+          {'id': 'pr1', 'listingId': 'l1', 'listingTitle': 'تويوتا كورولا 2019 أوتوماتيك', 'requesterName': 'محمود', 'createdAt': '2026-12-01T09:00:00Z'},
+        ],
+      });
+
   @override
   Future<ListSellerOrdersResponse> sellerOrders({String? status, int page = 1}) async => ListSellerOrdersResponse.fromJson({
         'page': page, 'pageSize': 20,
@@ -270,6 +365,11 @@ void main() {
     ('/wallet/deposit', 'account-wallet-deposit'),
     ('/wallet/payout', 'account-wallet-payout'),
     ('/seller/statement', 'seller-statement'),
+    // PKG-CLASSIFIEDS-01
+    ('/classifieds/vehicles', 'classifieds-vehicles'),
+    ('/classifieds/listing/l1', 'classifieds-listing'),
+    ('/classifieds/mine', 'classifieds-mine'),
+    ('/classifieds/new', 'classifieds-new'),
   ];
   for (final (location, name) in screens) {
     testWidgets('shot $name ($location)', (t) async {

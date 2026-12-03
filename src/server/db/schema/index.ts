@@ -19,3 +19,4 @@ export * from './safety';
 export * from './geo';
 export * from './promo';
 export * from './qa';
+export * from './classifieds';

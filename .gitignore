@@ -27,3 +27,6 @@ drills/
 # Firebase config files carry project credentials: written by CI from Secrets at build time, never committed.
 apps/*/android/app/google-services.json
 apps/*/ios/Runner/GoogleService-Info.plist
+
+# Golden-test failure artifacts (flutter test writes these on a mismatch)
+apps/customer_mobile/test/failures/

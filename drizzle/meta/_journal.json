@@ -351,6 +351,13 @@
       "when": 1796398819684,
       "tag": "0049_qa_sellerstats",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796398819685,
+      "tag": "0050_classifieds",
+      "breakpoints": true
     }
   ]
 }

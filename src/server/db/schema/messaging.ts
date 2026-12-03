@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { check, index, pgTable, primaryKey, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, enumCheck, ts } from './_helpers';
 import { orders, sellerOrders } from './commerce';
+import { classifiedListings } from './classifieds';
 import { externalDeals } from './deals';
 import { files } from './files';
 import { users } from './identity';
@@ -15,7 +16,7 @@ import { sellers } from './sellers';
  * Messages are SUPPORTING EVIDENCE only. They never change money, deal terms, payment, shipment,
  * OTP or dispute state — those live in their own authoritative records.
  */
-export const CONVERSATION_CONTEXTS = ['SELLER_ORDER', 'DEAL'] as const;
+export const CONVERSATION_CONTEXTS = ['SELLER_ORDER', 'DEAL', 'LISTING'] as const; // PKG-CLASSIFIEDS-01: LISTING
 export type ConversationContext = (typeof CONVERSATION_CONTEXTS)[number];
 /** ACTIVE = participants may write (subject to the context's communication window); LOCKED = closed by staff. */
 export const CONVERSATION_STATUSES = ['ACTIVE', 'LOCKED'] as const;
@@ -33,6 +34,8 @@ export const conversations = pgTable(
     orderId: uuid().references(() => orders.id),
     sellerOrderId: uuid().references(() => sellerOrders.id),
     dealId: uuid().references(() => externalDeals.id),
+    /** PKG-CLASSIFIEDS-01: the classified listing this conversation is about. */
+    listingId: uuid().references(() => classifiedListings.id),
     buyerUserId: uuid()
       .notNull()
       .references(() => users.id),
@@ -50,15 +53,19 @@ export const conversations = pgTable(
   (t) => [
     uniqueIndex('conversations_so_uq').on(t.sellerOrderId).where(sql`${t.sellerOrderId} is not null`),
     uniqueIndex('conversations_deal_uq').on(t.dealId).where(sql`${t.dealId} is not null`),
+    // One thread per interested buyer per listing.
+    uniqueIndex('conversations_listing_uq').on(t.listingId, t.buyerUserId).where(sql`${t.listingId} is not null`),
     index('conversations_buyer_idx').on(t.buyerUserId, t.lastMessageAt),
     index('conversations_seller_idx').on(t.sellerId, t.lastMessageAt),
     index('conversations_seller_user_idx').on(t.sellerUserId, t.lastMessageAt),
+    index('conversations_listing_idx').on(t.listingId, t.lastMessageAt),
     enumCheck('conversations_context_chk', t.context, CONVERSATION_CONTEXTS),
     enumCheck('conversations_status_chk', t.status, CONVERSATION_STATUSES),
     check(
       'conversations_binding_chk',
-      sql`(${t.context} = 'SELLER_ORDER' and ${t.sellerOrderId} is not null and ${t.orderId} is not null and ${t.sellerId} is not null and ${t.dealId} is null and ${t.sellerUserId} is null)
-       or (${t.context} = 'DEAL' and ${t.dealId} is not null and ${t.sellerUserId} is not null and ${t.sellerOrderId} is null and ${t.orderId} is null and ${t.sellerId} is null)`,
+      sql`(${t.context} = 'SELLER_ORDER' and ${t.sellerOrderId} is not null and ${t.orderId} is not null and ${t.sellerId} is not null and ${t.dealId} is null and ${t.sellerUserId} is null and ${t.listingId} is null)
+       or (${t.context} = 'DEAL' and ${t.dealId} is not null and ${t.sellerUserId} is not null and ${t.sellerOrderId} is null and ${t.orderId} is null and ${t.sellerId} is null and ${t.listingId} is null)
+       or (${t.context} = 'LISTING' and ${t.listingId} is not null and ${t.sellerUserId} is not null and ${t.sellerOrderId} is null and ${t.orderId} is null and ${t.sellerId} is null and ${t.dealId} is null)`,
     ),
   ],
 );
