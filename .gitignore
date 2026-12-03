@@ -36,3 +36,6 @@ tests/e2e/.auth/
 
 # Kotlin build scratch written by Gradle
 apps/*/android/.kotlin/
+
+# E2E: per-run session cache marker (PKG-QA-FIXES-07)
+/.e2e-auth-run

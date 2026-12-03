@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { formatEGP } from '../../src/lib/format';
-import { DEMO_PASSWORD, customerLogin, q } from './helpers';
+import { customerLogin, dedicatedAccount, q, registerCustomer } from './helpers';
 
 /**
  * Header delivery governorate ⇄ shipping, end to end. Expected fees are read (read-only) from the
@@ -9,7 +9,6 @@ import { DEMO_PASSWORD, customerLogin, q } from './helpers';
 const CAIRO = 'القاهرة';
 const DAMIETTA = 'دمياط';
 const GOV_NAMES = ['القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الشرقية', 'الدقهلية', 'البحيرة', 'الغربية', 'المنوفية', 'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر', 'الوادي الجديد', 'مطروح', 'شمال سيناء', 'جنوب سيناء'];
-const BUYER = 'ahmed@demo.edmn.local';
 
 const nameOf = (page: Page) => page.getByTestId('delivery-location-name');
 const dialog = (page: Page) => page.getByTestId('delivery-location-dialog');
@@ -177,21 +176,26 @@ test.describe('header delivery governorate', () => {
 });
 
 test.describe.serial('signed-in customer: header context vs checkout address', () => {
+  // This block signs the customer out on purpose, and a sign-out (like a second sign-in) ends that account's
+  // sessions for everyone holding them. So it runs on an account of its own, never on one the suite shares.
+  const ACCOUNT = dedicatedAccount('gov');
+  let registered = false;
   for (const width of [1440, 390]) test(`header choice never rewrites addresses; checkout shipping comes from the chosen address and recalculates (${width}px)`, async ({ browser }) => {
     test.setTimeout(180_000);
     const prod = await pickProduct();
-    // Sign in through the shared customer helper: the buyer's session is cached for the run, so this spec does not
-    // spend a fresh login of its own (the production per-account login limit is not relaxed for tests).
-    const page = await customerLogin(browser, BUYER, undefined, { viewport: { width, height: 900 } });
+    const page = registered
+      ? await customerLogin(browser, ACCOUNT.email, ACCOUNT.password, { viewport: { width, height: 900 }, fresh: true })
+      : await registerCustomer(browser, ACCOUNT, { viewport: { width, height: 900 } });
+    registered = true;
     await page.waitForLoadState('networkidle');
 
     const addrsBefore = await q<{ id: string; governorate_id: number; is_default: boolean }>(
       `select a.id, a.governorate_id, a.is_default from addresses a join users u on u.id = a.user_id where u.email = $1 and a.archived_at is null order by a.created_at`,
-      [BUYER],
+      [ACCOUNT.email],
     );
     const cartBefore = await q<{ n: number }>(
       `select coalesce(sum(ci.quantity), 0)::int as n from cart_items ci join carts c on c.id = ci.cart_id join users u on u.id = c.user_id join product_variants v on v.id = ci.variant_id join products p on p.id = v.product_id where u.email = $1 and p.slug = $2`,
-      [BUYER, prod.slug],
+      [ACCOUNT.email, prod.slug],
     );
 
     // Authenticated selection.
@@ -201,7 +205,7 @@ test.describe.serial('signed-in customer: header context vs checkout address', (
     await expect(nameOf(page)).toHaveText(DAMIETTA);
     const addrsAfter = await q<{ id: string; governorate_id: number; is_default: boolean }>(
       `select a.id, a.governorate_id, a.is_default from addresses a join users u on u.id = a.user_id where u.email = $1 and a.archived_at is null order by a.created_at`,
-      [BUYER],
+      [ACCOUNT.email],
     );
     expect(addrsAfter, 'header selection must not silently overwrite saved addresses').toEqual(addrsBefore);
 
@@ -259,8 +263,8 @@ test.describe.serial('signed-in customer: header context vs checkout address', (
     // Restore the buyer's cart to its previous state (shared demo account).
     if (cartBefore[0].n === 0) {
       await page.goto('/login');
-      await page.locator('input[name=identifier]').fill(BUYER);
-      await page.locator('input[name=password]').fill(DEMO_PASSWORD);
+      await page.locator('input[name=identifier]').fill(ACCOUNT.email);
+      await page.locator('input[name=password]').fill(ACCOUNT.password);
       await page.locator('form button[type=submit]').first().click();
       await page.waitForURL((u) => !u.pathname.startsWith('/login'));
       await expect(nameOf(page)).toHaveText(DAMIETTA);

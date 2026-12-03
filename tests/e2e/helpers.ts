@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Client } from 'pg';
@@ -103,18 +103,77 @@ function writeAuthState(email: string, state: unknown) {
   writeFileSync(path, JSON.stringify(state));
 }
 
+/**
+ * PKG-QA-FIXES-07: a run-wide unique account, used by the specs that deliberately end a session (logout, a second
+ * sign-in that revokes the first, a password change). Those specs must never touch an account other specs share,
+ * because ending a session ends it for everyone holding the same cached one.
+ */
+let dedicatedSeq = 0;
+export function dedicatedAccount(tag: string) {
+  dedicatedSeq += 1;
+  const tail = `${Date.now()}`.slice(-6) + String(dedicatedSeq).padStart(2, '0');
+  return { name: `حساب اختبار ${tag}`, email: `${tag}-${Date.now().toString(36)}-${dedicatedSeq}@e2e.local`, phone: `011${tail}`, password: 'E2e@Dedicated2026' };
+}
+
+/** Register a brand-new customer through the real form and return the signed-in page. Never cached. */
+export async function registerCustomer(
+  browser: Browser,
+  account: { name: string; email: string; phone: string; password: string },
+  opts: { viewport?: { width: number; height: number } } = {},
+): Promise<Page> {
+  const ctx = await browser.newContext({ locale: 'ar-EG', viewport: opts.viewport });
+  const page = await ctx.newPage();
+  await page.goto('/register');
+  await page.locator('input[name=fullName]').fill(account.name);
+  await page.locator('input[name=email]').fill(account.email);
+  await page.locator('input[name=phone]').fill(account.phone);
+  await page.locator('input[name=password]').fill(account.password);
+  await page.locator('input[name=terms]').check();
+  await page.getByRole('button', { name: 'إنشاء حساب' }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/register'));
+  return page;
+}
+
+/**
+ * Is a cached session still accepted? Two checks, because Next can answer 200 and then move the browser to the
+ * sign-in page on the client: a status check on the request context (no navigation, no ERR_ABORTED) and a short
+ * wait for a marker that only renders for a signed-in user. Anything other than "clearly signed in" counts as
+ * stale, and the caller signs in again.
+ */
+async function customerSessionAlive(ctx: BrowserContext, page: Page): Promise<boolean> {
+  const res = await ctx.request.get('/account', { maxRedirects: 0 }).catch(() => null);
+  if (!res || res.status() !== 200) return false;
+  await page.goto('/account', { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+  return page
+    .getByRole('button', { name: 'تسجيل الخروج' })
+    .first()
+    .waitFor({ state: 'visible', timeout: 15_000 })
+    .then(() => true)
+    .catch(() => false);
+}
+
+async function adminSessionAlive(ctx: BrowserContext, page: Page): Promise<boolean> {
+  const res = await ctx.request.get('/admin', { maxRedirects: 0 }).catch(() => null);
+  if (!res || res.status() !== 200) return false;
+  await page.goto('/admin', { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+  const bounced = await page
+    .waitForURL((u) => u.pathname.startsWith('/admin/login'), { timeout: 4_000 })
+    .then(() => true)
+    .catch(() => false);
+  return !bounced;
+}
+
 export async function customerLogin(
   browser: Browser,
   email: string,
   password = DEMO_PASSWORD,
-  opts: { viewport?: { width: number; height: number } } = {},
+  opts: { viewport?: { width: number; height: number }; fresh?: boolean } = {},
 ): Promise<Page> {
-  const saved = sessions.get(email) ?? readAuthState(email);
+  const saved = opts.fresh ? null : sessions.get(email) ?? readAuthState(email);
   if (saved) {
     const ctx = await browser.newContext({ locale: 'ar-EG', viewport: opts.viewport, storageState: saved as never });
     const page = await ctx.newPage();
-    await page.goto('/account');
-    if (!new URL(page.url()).pathname.startsWith('/login')) {
+    if (await customerSessionAlive(ctx, page)) {
       sessions.set(email, await ctx.storageState());
       return page;
     }
@@ -130,8 +189,10 @@ export async function customerLogin(
   await page.locator('form button[type=submit]').first().click();
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
   const state = await ctx.storageState();
-  sessions.set(email, state);
-  writeAuthState(email, state);
+  if (!opts.fresh) {
+    sessions.set(email, state);
+    writeAuthState(email, state);
+  }
   return page;
 }
 
@@ -147,9 +208,7 @@ export async function adminLogin(browser: Browser, email = 'admin@edmn.local'): 
   if (stored) {
     const c = await browser.newContext({ locale: 'ar-EG', storageState: stored as never });
     const p = await c.newPage();
-    await p.goto('/admin');
-    const path = new URL(p.url()).pathname;
-    if (path === '/admin' || path === '/admin/') {
+    if (await adminSessionAlive(c, p)) {
       adminSessions.set(email, { state: stored as never, at: Date.now() });
       return p;
     }
@@ -160,9 +219,7 @@ export async function adminLogin(browser: Browser, email = 'admin@edmn.local'): 
   if (saved && Date.now() - saved.at < 8 * 60_000) {
     const c = await browser.newContext({ locale: 'ar-EG', storageState: saved.state });
     const p = await c.newPage();
-    await p.goto('/admin');
-    const path = new URL(p.url()).pathname;
-    if (path === '/admin' || path === '/admin/') return p;
+    if (await adminSessionAlive(c, p)) return p;
     await c.close();
   }
   adminSessions.delete(email);

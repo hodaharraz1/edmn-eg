@@ -100,7 +100,9 @@ test('listing page: the mandatory safety warning is shown and no phone number le
 test('«إعلاناتي» is behind login and shows the live-ads allowance once signed in', async ({ browser }) => {
   const anonymous = await (await browser.newContext({ locale: 'ar-EG' })).newPage();
   await anonymous.goto('/classifieds/mine');
-  expect(new URL(anonymous.url()).pathname).toBe('/login');
+  // The sign-in page can be reached by a server redirect or by a client one, so wait for it rather than reading
+  // the URL the instant goto resolves.
+  await expect(anonymous).toHaveURL(/\/login(\?|$)/);
 
   const page = await customerLogin(browser, 'ahmed@demo.edmn.local');
   await page.goto('/classifieds/mine');

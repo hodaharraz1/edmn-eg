@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
-import { customerLogin, q } from './helpers';
+import { customerLogin, dedicatedAccount, q, registerCustomer } from './helpers';
 
 test('admin console requires a staff session', async ({ page }) => {
   await page.goto('/admin/payments');
@@ -64,7 +64,10 @@ async function sessionCookie(ctx: BrowserContext) {
 }
 
 test('re-login revokes the previously presented session token (no stale session survives a new sign-in)', async ({ browser }) => {
-  const { DEMO_PASSWORD } = await import('./helpers');
+  // This test ends a session by design (the second sign-in revokes the first), so it runs on an account of its own
+  // and never on one the rest of the suite shares through the run-wide session cache.
+  const account = dedicatedAccount('relogin');
+  await (await registerCustomer(browser, account)).context().close();
   // Two tabs of the same browser both show the sign-in form; the user signs in from both (realistic re-login).
   const ctx = await browser.newContext({ locale: 'ar-EG' });
   const tab1 = await ctx.newPage();
@@ -74,8 +77,8 @@ test('re-login revokes the previously presented session token (no stale session 
     await t.waitForLoadState('networkidle');
   }
   const submit = async (t: import('@playwright/test').Page) => {
-    await t.fill('input[name=identifier]', 'omar@demo.edmn.local');
-    await t.fill('input[name=password]', DEMO_PASSWORD);
+    await t.fill('input[name=identifier]', account.email);
+    await t.fill('input[name=password]', account.password);
     await t.locator('form button[type=submit]').first().click();
     await t.waitForURL((u) => u.pathname !== '/login');
   };
