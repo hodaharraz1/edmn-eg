@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { Client } from 'pg';
+import type { VehicleSpec } from '../../src/domain/classifieds';
 import { DB_URL, adminLogin, customerLogin, mobileAccessToken, png } from './helpers';
 
 /**
@@ -133,6 +134,22 @@ async function firstGovernorateId(): Promise<number> {
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
+/**
+ * PKG-QA-FIXES-10: the vehicle specs a draft sends, typed by the schema's own inferred type.
+ * `vehicleSpecSchema` (src/domain/classifieds.ts) is `.strict()` and takes `mileageKm` (not `mileage`) with the
+ * upper-case enum values, so `satisfies VehicleSpec` makes any rename over there — field, brand key or enum value —
+ * a `tsc` failure here instead of a 422 at run time.
+ */
+const VEHICLE_SPECS = {
+  brand: 'toyota',
+  model: 'Corolla',
+  year: 2019,
+  mileageKm: 90_000,
+  transmission: 'AUTOMATIC',
+  fuel: 'PETROL',
+  condition: 'USED',
+} satisfies VehicleSpec;
+
 async function createDraft(request: APIRequestContext, token: string, governorateId: number, title: string, pricePiasters: number): Promise<string> {
   const photo = await png();
   // Three photos in one field. Playwright's `multipart` object form takes one value per key — an array is not part
@@ -147,7 +164,7 @@ async function createDraft(request: APIRequestContext, token: string, governorat
   form.append('pricePiasters', String(pricePiasters));
   form.append('governorateId', String(governorateId));
   form.append('area', 'المعادي');
-  form.append('specs', JSON.stringify({ brand: 'toyota', model: 'Corolla', year: 2019, mileage: 90000, transmission: 'automatic', fuel: 'petrol', condition: 'used' }));
+  form.append('specs', JSON.stringify(VEHICLE_SPECS));
   const bytes = Uint8Array.from(photo);
   for (const i of [0, 1, 2]) form.append('photos', new File([bytes], `p${i}.png`, { type: 'image/png' }));
   const res = await request.post('/api/v1/classifieds/listings', { headers: { ...idem(), ...bearer(token) }, multipart: form });
