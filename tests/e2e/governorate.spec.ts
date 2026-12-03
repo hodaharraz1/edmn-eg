@@ -238,7 +238,38 @@ test.describe.serial('signed-in customer: header context vs checkout address', (
       await page.waitForURL(/\/checkout\?address=/);
       dam = { id: new URL(page.url()).searchParams.get('address')!, governorate_id: 11, is_default: false };
     }
-    const other = addrsAfter.find((a) => a.governorate_id !== 11 && a.governorate_id === 1) ?? addrsAfter.find((a) => a.governorate_id !== 11)!;
+    // The same account needs a saved address in a second governorate for the switch below. A dedicated account
+    // starts with no addresses at all, so create it through the same real checkout form (never a direct insert) and
+    // assert it does not become the default: only the account's first address is defaulted by the server.
+    const saved = await q<{ id: string; governorate_id: number; is_default: boolean }>(
+      `select a.id, a.governorate_id, a.is_default from addresses a join users u on u.id = a.user_id where u.email = $1 and a.archived_at is null order by a.created_at`,
+      [ACCOUNT.email],
+    );
+    let other = saved.find((a) => a.governorate_id === 1) ?? saved.find((a) => a.governorate_id !== 11);
+    if (!other) {
+      await page.goto('/checkout');
+      // Same <details> rule as above: open already when the account has no address, closed once it has one.
+      const otherForm = page.locator('form', { has: page.locator('#governorateId') });
+      if (saved.length > 0) await page.getByText('+ ضيف عنوان جديد').click();
+      await expect(otherForm).toBeVisible();
+      await otherForm.locator('#recipientName').fill('أحمد اختبار القاهرة');
+      await otherForm.locator('#phone').fill('01000000013');
+      await otherForm.locator('#governorateId').selectOption({ label: CAIRO });
+      await otherForm.locator('#city').fill('مدينة نصر');
+      await otherForm.locator('#street').fill('شارع الاختبار');
+      await otherForm.locator('#building').fill('7');
+      await otherForm.getByRole('button', { name: 'حفظ العنوان' }).click();
+      await page.waitForURL(/\/checkout\?address=/);
+      const id = new URL(page.url()).searchParams.get('address')!;
+      const [row] = await q<{ id: string; governorate_id: number; is_default: boolean }>(
+        `select a.id, a.governorate_id, a.is_default from addresses a where a.id = $1`,
+        [id],
+      );
+      expect(row, 'the Cairo address is saved').toBeTruthy();
+      expect(row.governorate_id, 'the Cairo address is in Cairo').toBe(1);
+      expect(row.is_default, 'the second address must not take the default flag from the first').toBe(false);
+      other = row;
+    }
     const [otherRate] = await q<{ fee: number; name: string }>(
       `select r.fee, g.name_ar as name from seller_shipping_rates r join governorates g on g.id = r.governorate_id join stores s on s.seller_id = r.seller_id where s.name = $1 and r.governorate_id = $2 and r.enabled`,
       [prod.store, other.governorate_id],

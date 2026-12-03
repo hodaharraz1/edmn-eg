@@ -1,4 +1,5 @@
-import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Client } from 'pg';
@@ -104,6 +105,23 @@ function writeAuthState(email: string, state: unknown) {
   if (!path) return;
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify({ at: Date.now(), state }));
+}
+
+/**
+ * PKG-QA-FIXES-09: an access token from the official mobile login. /api/v1 accepts Bearer tokens only
+ * (src/server/api/authenticate.ts) and never reads the web session cookie, so an API-level test authenticates the
+ * way the apps do. The mobile sign-in creates its own MOBILE-scope session and revokes nothing — login() inserts a
+ * new session row and no code path revokes an existing one — so the web session the same account holds, and every
+ * page this suite opens with it, stays signed in.
+ */
+export async function mobileAccessToken(request: APIRequestContext, identifier: string, password = DEMO_PASSWORD): Promise<string> {
+  const installationId = randomBytes(18).toString('base64url');
+  const res = await request.post('/api/v1/auth/login', {
+    headers: { 'x-edmn-installation': installationId },
+    data: { identifier, password, device: { installationId, platform: 'ANDROID', deviceName: 'E2E Pixel', appVersion: '1.0.0' } },
+  });
+  expect(res.status(), await res.text()).toBe(200);
+  return (await res.json()).tokens.accessToken as string;
 }
 
 /**

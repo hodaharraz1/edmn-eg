@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { Client } from 'pg';
-import { DB_URL, adminLogin, customerLogin, png } from './helpers';
+import { DB_URL, adminLogin, customerLogin, mobileAccessToken, png } from './helpers';
 
 /**
  * PKG-QA-FIXES-03: classifieds (المبوبات) — the public surfaces plus the logged-in «إعلاناتي» page.
@@ -131,7 +131,9 @@ async function firstGovernorateId(): Promise<number> {
   }
 }
 
-async function createDraft(page: Page, governorateId: number, title: string, pricePiasters: number): Promise<string> {
+const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
+
+async function createDraft(request: APIRequestContext, token: string, governorateId: number, title: string, pricePiasters: number): Promise<string> {
   const photo = await png();
   // Three photos in one field. Playwright's `multipart` object form takes one value per key — an array is not part
   // of that option (its type is FormData or a single value), and passing one anyway makes the request serializer
@@ -148,73 +150,96 @@ async function createDraft(page: Page, governorateId: number, title: string, pri
   form.append('specs', JSON.stringify({ brand: 'toyota', model: 'Corolla', year: 2019, mileage: 90000, transmission: 'automatic', fuel: 'petrol', condition: 'used' }));
   const bytes = Uint8Array.from(photo);
   for (const i of [0, 1, 2]) form.append('photos', new File([bytes], `p${i}.png`, { type: 'image/png' }));
-  const res = await page.request.post('/api/v1/classifieds/listings', { headers: idem(), multipart: form });
+  const res = await request.post('/api/v1/classifieds/listings', { headers: { ...idem(), ...bearer(token) }, multipart: form });
   expect(res.status(), await res.text()).toBe(200);
   return (await res.json()).id as string;
 }
 
-test('publish, first-ad review, phone request and approve, then the 5-live cap', async ({ browser }) => {
+/**
+ * The first-ad review, made the way a staff member makes it: the admin console's own «نشر» form
+ * (adminDecideListingAction in src/app/_actions/classifieds.ts). The admin API would need an ADMIN_MOBILE session
+ * with TOTP on top of the staff web session this suite already uses, and that second login flow has nothing to do
+ * with what this test is about.
+ */
+async function publishFromReviewQueue(admin: Page, title: string) {
+  await admin.goto('/admin/classifieds?status=PENDING');
+  const row = admin.locator('li', { hasText: title }).first();
+  await expect(row, `«${title}» is in the review queue`).toBeVisible();
+  await row.getByRole('button', { name: 'نشر' }).click();
+  await expect(row, `«${title}» left the review queue after the decision`).toHaveCount(0);
+}
+
+test('publish, first-ad review, phone request and approve, then the 5-live cap', async ({ browser, request }) => {
   const governorateId = await firstGovernorateId();
-  const seller = await customerLogin(browser, 'ahmed@demo.edmn.local');
+  // /api/v1 is Bearer-only by design (src/server/api/authenticate.ts) and never reads the web session cookie, so the
+  // API calls authenticate the way the apps do, with an access token from the official login endpoint. A mobile
+  // sign-in adds its own MOBILE-scope session and revokes nothing, so the web sessions — and every page below —
+  // stay signed in.
+  const sellerToken = await mobileAccessToken(request, 'ahmed@demo.edmn.local');
+  const buyerToken = await mobileAccessToken(request, 'mona@demo.edmn.local');
   const admin = await adminLogin(browser);
+  const seller = bearer(sellerToken);
+  const buyer = bearer(buyerToken);
 
   const stamp = Date.now();
-  const firstId = await createDraft(seller, governorateId, `تويوتا كورولا ${stamp}`, 950_000_00);
-  const publish = await seller.request.post(`/api/v1/classifieds/listings/${firstId}/publish`, { headers: idem() });
+  const firstTitle = `تويوتا كورولا ${stamp}`;
+  const firstId = await createDraft(request, sellerToken, governorateId, firstTitle, 950_000_00);
+  const publish = await request.post(`/api/v1/classifieds/listings/${firstId}/publish`, { headers: { ...idem(), ...seller } });
   expect(publish.status(), await publish.text()).toBe(200);
   expect((await publish.json()).reviewRequired).toBe(true);
 
-  // Held for review: it is not visible to buyers yet, and the admin queue lists it.
-  const publicView = await seller.request.get(`/api/v1/classifieds/listings/${firstId}`);
-  expect((await publicView.json()).listing?.status ?? 'PENDING').toBe('PENDING');
+  // Held for review: not live yet, and the admin queue lists it. The detail route answers with the listing itself
+  // (no wrapper), and only the owner can see a listing that is not ACTIVE.
+  const publicView = await request.get(`/api/v1/classifieds/listings/${firstId}`, { headers: seller });
+  const viewText = await publicView.text();
+  expect(publicView.status(), viewText).toBe(200);
+  const viewBody = JSON.parse(viewText);
+  expect(viewBody.status, 'the first ad is held for review').toBe('PENDING');
+  expect(viewBody.mine, 'the Bearer identity is the advertiser').toBe(true);
 
-  const decide = await admin.request.post(`/api/v1/admin/classifieds/listings/${firstId}/decision`, {
-    headers: idem(),
-    data: { decision: 'PUBLISH' },
-  });
-  expect(decide.status(), await decide.text()).toBe(200);
+  await publishFromReviewQueue(admin, firstTitle);
 
   // A second customer asks for the number; the advertiser approves it.
-  const buyer = await customerLogin(browser, 'mona@demo.edmn.local');
-  const request = await buyer.request.post(`/api/v1/classifieds/listings/${firstId}/phone-reveal`, { headers: idem() });
-  expect(request.status(), await request.text()).toBe(200);
-  const reveal = await request.json();
+  const ask = await request.post(`/api/v1/classifieds/listings/${firstId}/phone-reveal`, { headers: { ...idem(), ...buyer } });
+  expect(ask.status(), await ask.text()).toBe(200);
+  const reveal = await ask.json();
 
-  const pending = await seller.request.get('/api/v1/classifieds/phone-reveals');
+  const pending = await request.get('/api/v1/classifieds/phone-reveals', { headers: seller });
   expect((await pending.json()).items.map((i: { id: string }) => i.id)).toContain(reveal.id);
 
-  const approve = await seller.request.post(`/api/v1/classifieds/phone-reveals/${reveal.id}/decision`, {
-    headers: idem(),
+  const approve = await request.post(`/api/v1/classifieds/phone-reveals/${reveal.id}/decision`, {
+    headers: { ...idem(), ...seller },
     data: { decision: 'APPROVED' },
   });
   expect(approve.status(), await approve.text()).toBe(200);
 
-  const afterApprove = await buyer.request.get(`/api/v1/classifieds/listings/${firstId}`);
-  const afterBody = await afterApprove.json();
-  expect(afterBody.listing?.phone ?? afterBody.phone ?? '').toMatch(/01\d{9}/);
+  const afterApprove = await request.get(`/api/v1/classifieds/listings/${firstId}`, { headers: buyer });
+  const afterText = await afterApprove.text();
+  expect(afterApprove.status(), afterText).toBe(200);
+  const afterBody = JSON.parse(afterText);
+  expect(afterBody.phoneRequest, 'the buyer’s request is approved').toBe('APPROVED');
+  expect(afterBody.phone ?? '', 'the buyer now reads the advertiser’s number').toMatch(/01\d{9}/);
 
   // Fill the allowance to five live ads, then the sixth publish is refused with the cap message.
   for (let i = 2; i <= 5; i++) {
-    const id = await createDraft(seller, governorateId, `عربية ${i} ${stamp}`, 500_000_00);
-    const res = await seller.request.post(`/api/v1/classifieds/listings/${id}/publish`, { headers: idem() });
+    const title = `عربية ${i} ${stamp}`;
+    const id = await createDraft(request, sellerToken, governorateId, title, 500_000_00);
+    const res = await request.post(`/api/v1/classifieds/listings/${id}/publish`, { headers: { ...idem(), ...seller } });
     expect(res.status(), await res.text()).toBe(200);
     const body = await res.json();
-    if (body.reviewRequired) {
-      const ok = await admin.request.post(`/api/v1/admin/classifieds/listings/${id}/decision`, { headers: idem(), data: { decision: 'PUBLISH' } });
-      expect(ok.status(), await ok.text()).toBe(200);
-    }
+    if (body.reviewRequired) await publishFromReviewQueue(admin, title);
   }
-  const sixthId = await createDraft(seller, governorateId, `زيادة ${stamp}`, 400_000_00);
-  const sixth = await seller.request.post(`/api/v1/classifieds/listings/${sixthId}/publish`, { headers: idem() });
+  const sixthId = await createDraft(request, sellerToken, governorateId, `زيادة ${stamp}`, 400_000_00);
+  const sixth = await request.post(`/api/v1/classifieds/listings/${sixthId}/publish`, { headers: { ...idem(), ...seller } });
   expect(sixth.status()).toBe(409);
   expect(await sixth.text()).toContain('إعلانات نشطة');
 
   // Free the allowance again so a second run of this spec on the same database starts from the same place.
-  const mine = await seller.request.get('/api/v1/classifieds/mine');
+  const mine = await request.get('/api/v1/classifieds/mine', { headers: seller });
   const live = ((await mine.json()).items as { id: string; status: string }[]).filter((l) => l.status === 'ACTIVE' || l.status === 'PENDING');
   for (const listing of live) {
-    await seller.request.post(`/api/v1/classifieds/listings/${listing.id}/status`, {
-      headers: idem(),
+    await request.post(`/api/v1/classifieds/listings/${listing.id}/status`, {
+      headers: { ...idem(), ...seller },
       data: { status: 'SOLD' },
     });
   }
