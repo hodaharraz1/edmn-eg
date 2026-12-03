@@ -408,11 +408,11 @@ broke the 30 KB per-image budget that `test/category_images_test.dart` enforces.
 
 | Slug | File | Subject | Source page | Licence |
 | --- | --- | --- | --- | --- |
-| vehicles | vehicles.jpg | Grey Toyota Corolla parked on a Cairo street, front three-quarter, no plate legible, no people (crop of the lower-left of the source) | https://www.flickr.com/photos/59081381@N03/40942281663 | CC0 1.0 (w_lemay, "Corniche El Nile Street, al-Qāhirah, CG, EGY", found via the Openverse API with `license=cc0,pdm`) |
+| vehicles | vehicles.jpg | Grey Toyota Corolla on a Cairo street, rear three-quarter body and wheel only: no people, no plate, no shop sign or logo in frame (tight crop of the source) | https://www.flickr.com/photos/59081381@N03/40942281663 | CC0 1.0 (w_lemay, "Corniche El Nile Street, al-Qāhirah, CG, EGY", found via the Openverse API with `license=cc0,pdm`) |
 | real-estate | real-estate.jpg | Ordinary Cairo apartment block: curved balconies, AC units, satellite dishes, no people, no signage (crop of the upper part of the same source) | https://www.flickr.com/photos/59081381@N03/40942281663 | CC0 1.0 (w_lemay, same source photo) |
 
-Both are 480×360 JPEG, quality 60, progressive, optimized: 28,106 B (vehicles)
-and 27,687 B (real-estate), inside the 30 KB budget. The two crops come from one
+Both are 480×360 JPEG, progressive, optimized: 23,501 B (vehicles, quality 66) and
+27,687 B (real-estate, quality 60), inside the 30 KB budget. The two crops come from one
 CC0 photo of a Cairo street, which keeps the pair visually consistent.
 
 The twelve classifieds sub-categories (cars-for-sale, cars-for-rent,

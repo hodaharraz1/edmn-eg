@@ -252,6 +252,33 @@ class ParityApi extends FakeMobileApi {
       });
 }
 
+/// PKG-QA-FIXES-04: the parity shots are documentation captures taken on a developer machine, and glyph
+/// rasterisation is not byte-identical across machines — the CI ubuntu runner drifts by 0.04%-0.42% of
+/// pixels on 23 of these images while the layout itself is unchanged. This comparator is installed for
+/// this file only: it keeps every shot in the suite and allows that much rendering drift, nothing more.
+/// A real visual change (a moved element, a different colour, a missing label) is far above 1% of pixels.
+class ParityToleranceComparator extends LocalFileComparator {
+  ParityToleranceComparator(super.testFile);
+
+  /// 1% of pixels, roughly three times the worst drift seen on CI.
+  static const double tolerance = 0.01;
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    final ComparisonResult result = await GoldenFileComparator.compareLists(
+      imageBytes,
+      await getGoldenBytes(golden),
+    );
+    if (result.passed || result.diffPercent <= tolerance) {
+      result.dispose();
+      return true;
+    }
+    final String error = await generateFailureOutput(result, golden, basedir);
+    result.dispose();
+    throw FlutterError(error);
+  }
+}
+
 Future<void> _loadFonts() async {
   final cairo = FontLoader('packages/edmn_design/Cairo');
   cairo.addFont(Future.value(ByteData.view(File('../../packages/edmn_design/fonts/Cairo-Regular.ttf').readAsBytesSync().buffer)));
@@ -301,16 +328,25 @@ Future<void> _start(WidgetTester t, FakeMobileApi api, {bool signedIn = true}) a
   await t.pumpAndSettle();
 }
 
-Future<void> _shot(WidgetTester t, String location, String name) async {
+Future<void> _shot(WidgetTester t, String location, String name, {List<String> precache = const []}) async {
   final ctx = t.element(find.byType(Navigator).first);
   GoRouterHelper(ctx).go(location);
   await t.pumpAndSettle();
+  // PKG-QA-FIXES-04: asset photos decode asynchronously. Without this the shot can capture the card before
+  // the image lands, which is why the classifieds hub was left out of the suite before.
+  for (final asset in precache) {
+    await t.runAsync(() => precacheImage(AssetImage(asset), ctx));
+  }
+  if (precache.isNotEmpty) await t.pumpAndSettle();
   if (find.text('حصلت مشكلة').evaluate().isNotEmpty) debugPrint('PARITY-ERROR-STATE: $name');
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('../../../docs/parity/app-$name.png'));
 }
 
 void main() {
-  setUpAll(_loadFonts);
+  setUpAll(() async {
+    goldenFileComparator = ParityToleranceComparator(Uri.parse('test/parity_shots_test.dart'));
+    await _loadFonts();
+  });
 
   // name pairs with docs/parity/web-<name>.png. App routes from lib/src/router.dart.
   const screens = <(String, String)>[
@@ -403,6 +439,17 @@ void main() {
       await _shot(t, location, name);
     });
   }
+
+  // PKG-QA-FIXES-04: the classifieds hub renders two section photos; both are precached so the capture is
+  // deterministic instead of racing the image decode.
+  testWidgets('shot classifieds-hub (/classifieds)', (t) async {
+    final api = ParityApi();
+    await _start(t, api);
+    await _shot(t, '/classifieds', 'classifieds-hub', precache: const [
+      'assets/categories/vehicles.jpg',
+      'assets/categories/real-estate.jpg',
+    ]);
+  });
   test('ZZ seller fakes parse', () async {
     final api = ParityApi();
     final failures = <String>[];

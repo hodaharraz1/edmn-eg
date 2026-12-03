@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/edmn_localizations.dart';
-import '../tokens.dart';
+import '../theme.dart';
 
 /// Pill primary button. `loading` disables it and shows a spinner, so a second tap can never send the request twice.
 class EdmnPrimaryButton extends StatelessWidget {
@@ -83,7 +83,9 @@ class EdmnSecondaryButton extends StatelessWidget {
         padding: compact
             ? const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.sm)
             : null,
-        textStyle: compact ? EdmnType.bodyStrong : null,
+        // PKG-QA-FIXES-04: the compact style must carry the app font family. Without it the button fell
+        // back to the default test font (Ahem) and the label rendered as empty boxes in widget tests.
+        textStyle: compact ? EdmnType.bodyStrong.copyWith(fontFamily: edmnFontFamily) : null,
       ),
       child: loading
           ? const SizedBox.square(

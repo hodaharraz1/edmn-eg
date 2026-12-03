@@ -194,4 +194,14 @@ test('publish, first-ad review, phone request and approve, then the 5-live cap',
   const sixth = await seller.request.post(`/api/v1/classifieds/listings/${sixthId}/publish`, { headers: idem() });
   expect(sixth.status()).toBe(409);
   expect(await sixth.text()).toContain('إعلانات نشطة');
+
+  // Free the allowance again so a second run of this spec on the same database starts from the same place.
+  const mine = await seller.request.get('/api/v1/classifieds/mine');
+  const live = ((await mine.json()).items as { id: string; status: string }[]).filter((l) => l.status === 'ACTIVE' || l.status === 'PENDING');
+  for (const listing of live) {
+    await seller.request.post(`/api/v1/classifieds/listings/${listing.id}/status`, {
+      headers: idem(),
+      data: { status: 'SOLD' },
+    });
+  }
 });
