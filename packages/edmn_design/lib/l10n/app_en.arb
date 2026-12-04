@@ -1890,5 +1890,6 @@
   "classifiedsPickCategory": "Pick a category",
   "classifiedsRemoveConfirm": "The ad leaves the listings and will not be shown again. Sure?",
   "classifiedsCondition": "Condition",
-  "classifiedsShareText": "{title} — {price} on Edmn: {link}"
+  "classifiedsShareText": "{title} — {price} on Edmn: {link}",
+  "retInspecting": "Being inspected by the seller"
 }

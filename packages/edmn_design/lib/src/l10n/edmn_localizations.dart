@@ -9805,6 +9805,12 @@ abstract class EdmnLocalizations {
   /// In ar, this message translates to:
   /// **'{title} — {price} على أضمن: {link}'**
   String classifiedsShareText(String title, String price, String link);
+
+  /// No description provided for @retInspecting.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد الفحص لدى البائع'**
+  String get retInspecting;
 }
 
 class _EdmnLocalizationsDelegate

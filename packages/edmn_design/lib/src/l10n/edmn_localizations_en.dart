@@ -5211,4 +5211,7 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String classifiedsShareText(String title, String price, String link) {
     return '$title — $price on Edmn: $link';
   }
+
+  @override
+  String get retInspecting => 'Being inspected by the seller';
 }

@@ -5164,4 +5164,7 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String classifiedsShareText(String title, String price, String link) {
     return '$title — $price على أضمن: $link';
   }
+
+  @override
+  String get retInspecting => 'قيد الفحص لدى البائع';
 }
