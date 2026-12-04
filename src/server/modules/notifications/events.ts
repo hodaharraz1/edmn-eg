@@ -9,6 +9,8 @@ export const EVENT_TEMPLATES = {
   PRODUCT_APPROVED: { title: 'تمت الموافقة على المنتج', body: 'تمت الموافقة على "{{product}}" وأصبح متاحاً للعملاء.', sms: false },
   PRODUCT_REJECTED: { title: 'المنتج يحتاج تعديلات', body: 'لم تتم الموافقة على "{{product}}".{{#reason}} السبب: {{reason}}{{/reason}}', sms: false },
   PRODUCT_SUSPENDED: { title: 'تم إيقاف منتج', body: 'تم إيقاف "{{product}}".{{#reason}} السبب: {{reason}}{{/reason}}', sms: false },
+  // PKG-PROMO-01: staff decision on a seller-submitted flash deal.
+  FLASH_DEAL_REVIEWED: { title: 'عرض الفلاش بتاعك {{result}}', body: 'عرض "{{product}}" {{result}}.', sms: false },
   ORDER_CREATED: { title: 'طلبك #{{order}} اتسجل', body: 'المبلغ المطلوب {{amount}}. ادفع وارفع إثبات الدفع قبل {{due}}.', sms: true },
   PAYMENT_SUBMITTED: { title: 'إثبات الدفع وصلنا', body: 'إثبات الدفع للطلب #{{order}} وصلنا، وبنراجعه دلوقتي.', sms: false },
   PAYMENT_CONFIRMED: { title: 'الدفع اتأكد', body: 'دفع الطلب #{{order}} اتأكد. البائع هيبدأ يجهّز طلبك.', sms: true },
@@ -17,6 +19,15 @@ export const EVENT_TEMPLATES = {
   SELLER_ORDER_CONFIRMED: { title: 'البائع أكّد طلبك', body: '{{store}} أكّد طلبك #{{order}} وبيجهّزه دلوقتي.', sms: false },
   SELLER_ORDER_CANCELLED: { title: 'جزء من طلبك اتلغى', body: 'الطلب #{{order}} من {{store}} اتلغى. السبب: {{reason}}. لو كنت دفعت، طلب استرداد المبلغ اتسجل وبيتراجع من الإدارة قبل التحويل.', sms: true },
   ORDER_SHIPPED: { title: 'طلبك اتشحن', body: 'الطلب #{{order}} اتشحن مع {{carrier}}. رقم التتبع: {{tracking}}', sms: true },
+  /** PKG-SHIPPING-01: carrier webhook moved the shipment (IN_TRANSIT/DELIVERED/FAILED/... ). */
+  /** PKG-ENGAGE-01: wishlist/product alerts (price fell ≥5% / back in stock). */
+  // PKG-QA-SELLERSTATS-01: product Q&A.
+  SELLER_NEW_QUESTION: { title: 'سؤال جديد على منتجك', body: 'عميل سأل عن "{{product}}". الرد السريع بيرفع تقييمك.', sms: false },
+  QUESTION_ANSWERED: { title: 'سؤالك اترد عليه', body: 'في رد جديد على سؤالك عن "{{product}}".', sms: false },
+  QA_HELD_FOR_REVIEW: { title: '{{kind}} محجوز للمراجعة', body: 'في {{kind}} في أسئلة المنتجات محتاج قرار مراجعة.', sms: false },
+  PRICE_DROP_ALERT: { title: 'السعر نزل على منتج في تنبيهاتك', body: '{{product}} بقى {{price}} بدل {{was}}.', sms: false },
+  BACK_IN_STOCK_ALERT: { title: 'منتج رجع متاح', body: '{{product}} رجع متاح تاني. الحق قبل ما يخلص.', sms: false },
+  ORDER_SHIPMENT_UPDATE: { title: 'تحديث شحن طلبك', body: 'الطلب #{{order}}: {{status}}', sms: false },
   BUYER_RECEIPT_CONFIRMED: { title: 'المشتري أكّد استلام الطلب', body: 'أكّد المشتري استلام الطلب #{{order}}. مستحقاتك ({{amount}}) بقت «مستحقة وفي انتظار موافقة الإدارة» — لسه مش متاحة للسحب.', sms: false },
   SELLER_FUNDS_RELEASED: { title: 'الإدارة أتاحت مستحقات طلب', body: 'تمت إتاحة {{amount}} من الطلب #{{order}} في رصيدك المتاح للسحب بعد موافقة الإدارة.', sms: false },
   SELLER_DELIVERY_REPORT_DUE: { title: 'مطلوب دليل التسليم خلال 24 ساعة', body: 'شركة الشحن أفادت بتسليم الطلب #{{order}}. ارفع دليل التسليم قبل {{due}}، وإلا الطلب يتحول لمراجعة فريق العمليات.', sms: false },
@@ -63,8 +74,19 @@ export const EVENT_TEMPLATES = {
   // ── Batch 1.5 (never any identity number, document, bank / wallet detail in these bodies)
   IDENTITY_UPDATED: { title: 'تحديث على التحقق من الهوية', body: 'حالة التحقق من هويتك: {{status}}. {{reason}}', sms: false },
   RECEIVING_DESTINATION_UPDATED: { title: 'تحديث على بيانات استلام الأموال', body: 'حالة {{destination}}: {{status}}. {{reason}}', sms: false },
+  WALLET_TOPUP_SUBMITTED: { title: 'إيصال الإيداع وصلنا', body: 'إيصال إيداع {{amount}} وصلنا وبنراجعه دلوقتي.', sms: false },
+  WALLET_TOPUP_CREDITED: { title: 'اتضاف لرصيد محفظتك', body: 'اتضاف {{amount}} لرصيد محفظتك في أضمن بعد مراجعة الإيصال.', sms: true },
+  WALLET_TOPUP_REJECTED: { title: 'إيصال الإيداع اترفض', body: 'مقدرناش نضيف إيداع {{amount}} لمحفظتك. السبب: {{reason}}', sms: true },
   FINANCE_MOVEMENT_DECIDED: { title: 'قرار على طلب حركة مالية', body: '{{kind}}: {{decision}}', sms: false },
+  FINANCE_MOVEMENT_REQUESTED: { title: 'طلب حركة مالية بانتظار الاعتماد', body: '{{kind}} — فيه طلب جديد محتاج معتمد (Checker).', sms: false },
+  SAFETY_REPORT_FILED: { title: 'بلاغ جديد بانتظار المراجعة', body: 'وصل بلاغ جديد ({{target}}) وهيظهر في قائمة مراجعة السلامة.', sms: false },
   SUPPORT_TICKET_REOPENED: { title: 'تمت إعادة فتح تذكرة الدعم', body: 'التذكرة #{{ticket}} اتفتحت تاني وبدأت دورة متابعة جديدة.', sms: false },
+  // PKG-CLASSIFIEDS-01: classified ads (vehicles + real estate). Free, no money ever moves.
+  CLASSIFIED_LISTING_SUBMITTED: { title: 'إعلانك وصلنا', body: 'إعلان "{{listing}}" اتسجل. لو ده أول إعلان ليك هيتراجع يدوي قبل ما ينزل.', sms: false },
+  CLASSIFIED_LISTING_APPROVED: { title: 'إعلانك اتنشر', body: 'إعلان "{{listing}}" بقى ظاهر للناس لمدة 60 يوم.', sms: true },
+  CLASSIFIED_LISTING_REJECTED: { title: 'إعلانك محتاج تعديل', body: 'إعلان "{{listing}}" ماتنشرش.{{#reason}} السبب: {{reason}}{{/reason}}', sms: false },
+  CLASSIFIED_PHONE_REVEAL_REQUESTED: { title: 'حد طلب رقم تليفونك', body: 'في حد مهتم بإعلان "{{listing}}" وطلب رقم تليفونك. وافق أو ارفض من صفحة إعلاناتك.', sms: false },
+  CLASSIFIED_PHONE_REVEAL_DECIDED: { title: 'رد المعلن على طلب الرقم', body: 'المعلن {{result}} طلب رقم تليفونه لإعلان "{{listing}}".', sms: false },
   /** Proactive alerts (deadline / SLA / aging / stock). Body is built from safe references only. */
   OPS_ALERT: { title: '{{title}}', body: '{{body}}', sms: false },
 } as const;

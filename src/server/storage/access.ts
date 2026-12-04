@@ -44,8 +44,17 @@ export async function canReadPrivateFile(actor: Actor, fileId: string): Promise<
       if (hasPermission(actor, 'sellers.documents.view')) return !!actor.stepUpAt && Date.now() - actor.stepUpAt.getTime() < DOC_STEP_UP_MS;
       return one(sql`select 1 from seller_documents d join sellers s on s.id = d.seller_id where d.file_id = ${f.id} and s.owner_user_id = ${uid}`);
     case 'PAYMENT_PROOF':
-      if (hasPermission(actor, 'payments.view')) return true;
+      // SEC-04 L6: a proof of payment shows the payer's bank/InstaPay details. Staff may open it only with the
+      // permission AND a 2FA re-check inside the hour (same rule as identity scans); the submitter always can.
+      if (hasPermission(actor, 'payments.view')) return freshDocStepUp;
       return one(sql`select 1 from payment_submissions ps where ps.proof_file_id = ${f.id} and ps.submitted_by = ${uid}`);
+    case 'ORDER_RECEIPT':
+      if (hasPermission(actor, 'orders.view')) return true;
+      return one(sql`
+        select 1 from orders o where o.receipt_file_id = ${f.id} and (o.customer_id = ${uid} or exists (
+          select 1 from seller_orders so join sellers s on s.id = so.seller_id
+          left join seller_members m on m.seller_id = so.seller_id and m.user_id = ${uid} and m.is_active
+          where so.order_id = o.id and (s.owner_user_id = ${uid} or m.user_id is not null)))`);
     case 'SHIPPING_WAYBILL':
       if (hasPermission(actor, 'shipping.view')) return true;
       return one(sql`
@@ -110,7 +119,7 @@ export async function canReadPrivateFile(actor: Actor, fileId: string): Promise<
         join conversations c on c.id = m.conversation_id
         where a.file_id = ${f.id} and m.hidden_at is null
           and ((c.context = 'SELLER_ORDER' and c.buyer_user_id = ${uid} and ${actor.type !== 'SELLER'})
-            or (c.context = 'DEAL' and (c.buyer_user_id = ${uid} or c.seller_user_id = ${uid}))
+            or (c.context in ('DEAL','LISTING') and (c.buyer_user_id = ${uid} or c.seller_user_id = ${uid}))
             ${storeSide})`);
     }
     default:

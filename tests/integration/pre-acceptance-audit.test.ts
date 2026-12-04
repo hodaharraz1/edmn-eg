@@ -22,7 +22,7 @@ import {
   verifyDeliveryOtp,
   releaseDeal,
 } from '@/server/modules/deals/service';
-import { confirmPayment, submitProof } from '@/server/modules/payments/service';
+import { confirmPayment, startReview, submitProof } from '@/server/modules/payments/service';
 import { openDispute, resolveDispute } from '@/server/modules/postpurchase/disputes';
 import { confirmReceipt, releaseSellerOrder, setFinancialHold } from '@/server/modules/commerce/fulfilment';
 import { createAdjustment } from '@/server/modules/finance/withdrawals';
@@ -45,7 +45,7 @@ async function joined() {
   const deal = await createDeal(buyer, { title: 'جهاز للمراجعة النهائية', description: 'وصف كافٍ للمنتج قبل المراجعة', condition: 'NEW', quantity: 1 });
   await saveDealStep(buyer, deal.id, 2, { unitPrice: '3000' });
   await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'شحن', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع الاختبار' });
+  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع الاختبار' });
   const { token } = await inviteSeller(buyer, deal.id, true);
   const sellerUser = await makeUser();
   const seller = customerActor(sellerUser.id);
@@ -58,7 +58,7 @@ async function agreed() {
   const { version } = await submitSellerOffer(
     d.seller,
     d.dealId,
-    { details: { fullName: 'بائع المراجعة' }, location: { governorateId: 2, city: 'الجيزة', street: 'شارع' }, payout: { type: 'INSTAPAY', holderName: 'بائع المراجعة', instapayAddress: 'audit@instapay' }, offer: OFFER, returnPolicy: { type: 'NONE' } },
+    { details: { fullName: 'بائع المراجعة' }, location: { governorateId: 2, city: 'الجيزة', street: 'شارع', building: '12' }, payout: { type: 'INSTAPAY', holderName: 'بائع المراجعة', instapayAddress: 'audit@instapay' }, offer: OFFER, returnPolicy: { type: 'NONE' } },
     true,
   );
   await respondToOffer(d.buyer, d.dealId, version, 'ACCEPT');
@@ -69,6 +69,7 @@ async function verifiedHandover() {
   const d = await agreed();
   const p = await startDealPayment(d.buyer, d.dealId, 'INSTAPAY');
   const { submission } = await submitProof(d.buyer, p.id, { claimedAmount: String(p.amountDue / 100), clientKey: randomUUID() }, { data: await png(), name: 'p.png' });
+  await startReview(await makeAdmin(['PAYMENT_REVIEWER']), p.id); // two-person rule: a different staff member reviews first
   await confirmPayment(admin, p.id, submission.id);
   await markDealDelivered(d.seller, d.dealId, 'شحن');
   await verifyDeliveryOtp(d.seller, d.dealId, (await deliveryOtpForBuyer(d.buyer, d.dealId))!.testCode!);
@@ -134,6 +135,7 @@ describe('pre-acceptance audit — protected deal fixes', () => {
     const d = await agreed();
     const p = await startDealPayment(d.buyer, d.dealId, 'INSTAPAY');
     const { submission } = await submitProof(d.buyer, p.id, { claimedAmount: String(p.amountDue / 100), clientKey: randomUUID() }, { data: await png(), name: 'p.png' });
+    await startReview(await makeAdmin(['PAYMENT_REVIEWER']), p.id); // two-person rule: a different staff member reviews first
     await confirmPayment(admin, p.id, submission.id);
     await markDealDelivered(d.seller, d.dealId, 'شحن');
     await flushOutbound(500);

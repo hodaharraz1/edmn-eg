@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../common/ui.dart';
 import '../../providers.dart';
-import '../catalog/catalog_home_screen.dart' show pickGovernorate;
+import '../location/quick_location_sheet.dart';
 import 'cart_providers.dart';
 
 /// Board "السلة": lines grouped by seller (multi-seller), quantity stepper, delete, server totals, "إتمام الشراء".
@@ -21,6 +21,19 @@ class CartScreen extends ConsumerStatefulWidget {
 class _CartScreenState extends ConsumerState<CartScreen> {
   final Set<String> _busy = {};
   bool _acking = false;
+  bool _clearing = false;
+
+  /// PKG-CLEARCART-01: «تفريغ السلة» — empties every line + the coupon after a destructive confirmation.
+  Future<void> _clear() async {
+    final t = EdmnLocalizations.of(context);
+    if (!await showEdmnConfirmation(context, title: t.clearCart, message: t.clearCartConfirm, confirmLabel: t.clearCart, destructive: true)) return;
+    if (!mounted) return;
+    setState(() => _clearing = true);
+    await runAction(context, () => ref.read(mobileApiProvider).clearCart(idempotencyKey: newIdempotencyKey()));
+    ref.invalidate(cartProvider);
+    await ref.read(cartProvider.future).catchError((_) => null);
+    if (mounted) setState(() => _clearing = false);
+  }
 
   Future<void> _setQty(String variantId, int qty) async {
     setState(() => _busy.add(variantId));
@@ -40,10 +53,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       title: c == null || c.itemCount == 0 ? t.cartTitle : '${t.cartTitle} ${t.cartCount(c.itemCount)}',
       bottomBar: c == null || c.groups.isEmpty
           ? null
-          : EdmnPrimaryButton(
-              key: const Key('checkout'),
-              label: t.checkoutCta,
-              onPressed: c.hasIssues ? null : () => context.push('/checkout'),
+          : Padding(
+              // The cart is a main tab: keep «إتمام الشراء» above the floating bar.
+              padding: const EdgeInsetsDirectional.only(bottom: EdmnFloatingNavigation.barHeight + EdmnSpacing.sm),
+              child: EdmnPrimaryButton(
+                key: const Key('checkout'),
+                label: t.checkoutCta,
+                onPressed: c.hasIssues ? null : () => context.push('/checkout'),
+              ),
             ),
       body: !signedIn
           ? EdmnEmptyState(
@@ -62,6 +79,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   : RefreshIndicator(
                       onRefresh: () => ref.refresh(cartProvider.future),
                       child: ListView(padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen), children: [
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton.icon(
+                            key: const Key('clear-cart'),
+                            onPressed: _clearing ? null : _clear,
+                            icon: Icon(Icons.delete_sweep_outlined, color: EdmnColors.error, size: EdmnSizes.iconSm, semanticLabel: t.clearCart),
+                            label: Text(t.clearCart, style: EdmnType.secondary.copyWith(color: EdmnColors.error, fontWeight: FontWeight.w700)),
+                          ),
+                        ),
                         if (c.groups.any((g) => g.lines.any((l) => l.issues.contains('PRICE_CHANGED')))) ...[
                           EdmnNotice(message: t.priceChangedReview, tone: EdmnTone.warning),
                           const SizedBox(height: EdmnSpacing.xs),
@@ -79,12 +105,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                           const SizedBox(height: EdmnSpacing.sm),
                         ],
                         for (final g in c.groups) _SellerGroup(group: g, busy: _busy, onQty: _setQty),
+                        _CouponCard(cart: c),
                         if (!c.shippingResolved)
                           Padding(
                             padding: const EdgeInsetsDirectional.only(bottom: EdmnSpacing.sm),
                             child: EdmnCard(
                               key: const Key('cart-governorate'),
-                              onTap: () => pickGovernorate(context, ref),
+                              onTap: () => pickQuickLocation(context, ref),
                               padding: const EdgeInsetsDirectional.all(EdmnSpacing.sm),
                               child: Row(children: [
                                 const Icon(Icons.location_on_outlined, color: EdmnColors.primary),
@@ -131,7 +158,7 @@ class _SellerGroup extends StatelessWidget {
           const Icon(Icons.storefront_outlined, color: EdmnColors.primary, size: EdmnSizes.iconSm),
           const SizedBox(width: EdmnSpacing.xxs),
           Expanded(child: Text(g.store.name, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.primaryDark, fontWeight: FontWeight.w700))),
-          if (g.store.verified) const Icon(Icons.verified_rounded, color: EdmnColors.accentCyan, size: EdmnSizes.iconSm),
+          if (g.store.verified) const Icon(Icons.verified_rounded, color: EdmnColors.primary, size: EdmnSizes.iconSm),
         ]),
         const Divider(height: EdmnSpacing.md),
         for (final l in g.lines) _CartLine(line: l, busy: busy.contains(l.variantId), onQty: onQty),
@@ -211,3 +238,92 @@ class _CartLine extends StatelessWidget {
 }
 
 String formatEgpFor(BuildContext context, int? piastres) => formatEgp(piastres, languageCode: languageOf(context));
+
+/// Coupon entry / applied state (PKG-PROMO-01). The server validates the code and computes the
+/// discount on every cart view; the app only displays [Cart.coupon] and [Cart.couponErrorAr].
+class _CouponCard extends ConsumerStatefulWidget {
+  const _CouponCard({required this.cart});
+  final Cart cart;
+  @override
+  ConsumerState<_CouponCard> createState() => _CouponCardState();
+}
+
+class _CouponCardState extends ConsumerState<_CouponCard> {
+  final TextEditingController _code = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() op) async {
+    setState(() => _busy = true);
+    await runAction(context, op);
+    ref.invalidate(cartProvider);
+    await ref.read(cartProvider.future).catchError((_) => null);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EdmnLocalizations.of(context);
+    final coupon = widget.cart.coupon;
+    return EdmnCard(
+      key: const Key('cart-coupon'),
+      margin: const EdgeInsetsDirectional.only(bottom: EdmnSpacing.sm),
+      padding: const EdgeInsetsDirectional.all(EdmnSpacing.sm),
+      child: coupon == null
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(t.couponHint, style: EdmnType.secondary.copyWith(color: EdmnColors.textSecondary)),
+              const SizedBox(height: EdmnSpacing.xs),
+              Row(children: [
+                Expanded(
+                  child: EdmnTextField(
+                    controller: _code,
+                    hint: t.couponCode,
+                    textDirection: TextDirection.ltr,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                const SizedBox(width: EdmnSpacing.xs),
+                EdmnSecondaryButton(
+                  key: const Key('apply-coupon'),
+                  label: t.applyCoupon,
+                  // compact: the default minimumSize is Size.fromHeight (infinite width), which
+                  // cannot lay out inside this Row — compact sizes to the label.
+                  compact: true,
+                  loading: _busy,
+                  onPressed: _code.text.trim().length < 3
+                      ? null
+                      : () => _run(() => ref.read(mobileApiProvider).setCartCoupon(_code.text.trim(), governorateId: ref.read(governorateProvider))),
+                ),
+              ]),
+              if (widget.cart.couponErrorAr != null) ...[
+                const SizedBox(height: EdmnSpacing.xs),
+                Text(widget.cart.couponErrorAr!, style: EdmnType.secondary.copyWith(color: EdmnColors.error, fontWeight: FontWeight.w700)),
+              ],
+            ])
+          : Row(children: [
+              const Icon(Icons.local_offer_outlined, color: EdmnColors.primary, size: EdmnSizes.iconSm),
+              const SizedBox(width: EdmnSpacing.xs),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t.couponApplied(coupon.code), style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary, fontWeight: FontWeight.w700)),
+                  if (coupon.discountPiastres > 0)
+                    Text('- ${formatEgp(coupon.discountPiastres, languageCode: languageOf(context))}', style: EdmnType.secondary.copyWith(color: EdmnColors.success, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+              TextButton(
+                key: const Key('remove-coupon'),
+                onPressed: _busy ? null : () => _run(() => ref.read(mobileApiProvider).clearCartCoupon()),
+                child: Text(t.removeCoupon),
+              ),
+            ]),
+    );
+  }
+}
+
+/// Test-only probe (PKG-PROMO-01): render the coupon card without the full cart screen.
+Widget buildCartCouponCardForTest(Cart cart) => _CouponCard(cart: cart);

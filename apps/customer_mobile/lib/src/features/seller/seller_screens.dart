@@ -10,6 +10,8 @@ import '../../common/status.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
 import '../messages/messages_screens.dart' show openConversation;
+import 'seller_dashboard.dart';
+import 'seller_questions.dart';
 
 /// Seller Center inside the same app. The store and its permissions come from the server (membership of the
 /// signed-in user); menus and actions show only what the member's role allows and what the server allows now.
@@ -123,16 +125,21 @@ class _SellerHome extends ConsumerWidget {
             EdmnMenuItem(key: const Key('seller-products'), icon: Icons.inventory_2_outlined, title: t.manageProducts, onTap: () => context.push('/seller/products')),
           if (p.contains('orders.communicate')) EdmnMenuItem(key: const Key('seller-messages'), icon: Icons.chat_bubble_outline_rounded, title: t.storeMessages, onTap: () => context.push('/seller/messages')),
           if (p.contains('orders.manage')) EdmnMenuItem(key: const Key('seller-orders'), icon: Icons.shopping_cart_outlined, title: t.sellerOrders, onTap: () => context.push('/seller/orders')),
+          EdmnMenuItem(key: const Key('seller-questions'), icon: Icons.help_outline_rounded, title: t.sellerQaTitle, trailing: const _SellerQaBadge(), onTap: () => context.push('/seller/questions')),
           if (p.contains('finance.view')) EdmnMenuItem(key: const Key('seller-funds'), icon: Icons.account_balance_wallet_outlined, title: t.earningsBalance, onTap: () => context.push('/seller/funds')),
           if (p.contains('returns.manage')) EdmnMenuItem(key: const Key('seller-returns'), icon: Icons.assignment_return_outlined, title: t.storeReturnRequests, onTap: () => context.push('/seller/returns')),
           if (p.contains('orders.manage') || p.contains('returns.manage')) EdmnMenuItem(key: const Key('seller-disputes'), icon: Icons.gavel_outlined, title: t.storeDisputes, onTap: () => context.push('/seller/disputes')),
           if (p.contains('finance.view')) EdmnMenuItem(key: const Key('seller-statement'), icon: Icons.receipt_long_outlined, title: t.financialStatement, onTap: () => context.push('/seller/statement')),
           if (p.contains('finance.view')) EdmnMenuItem(key: const Key('seller-payouts'), icon: Icons.outbound_outlined, title: t.payoutRequests, onTap: () => context.push('/seller/payouts')),
+          // PKG-PROMO-01: coupons/deals need no extra store permission — the server scopes everything to the session user's own store.
+          EdmnMenuItem(key: const Key('seller-promotions'), icon: Icons.local_offer_outlined, title: t.sellerPromotions, onTap: () => context.push('/seller/promotions')),
           if (p.contains('store.manage')) EdmnMenuItem(key: const Key('seller-shipping'), icon: Icons.local_shipping_outlined, title: t.shippingRates, onTap: () => context.push('/seller/shipping')),
           if (p.contains('store.manage')) EdmnMenuItem(key: const Key('seller-store'), icon: Icons.settings_outlined, title: t.storeSettings, onTap: () => context.push('/seller/store')),
           if (membership.store != null)
             EdmnMenuItem(icon: Icons.storefront_outlined, title: t.viewMyStore, onTap: () => context.push('/stores/${Uri.encodeComponent(membership.store!.slug)}')),
         ]),
+        // PKG-QA-SELLERSTATS-01: sales dashboard (read-only, server-computed).
+        const SellerDashboardSection(),
       ]),
     );
   }
@@ -564,3 +571,15 @@ String sellerRoleLabel(EdmnLocalizations t, String role) => switch (role) {
       'SUPPORT' => t.roleSupport,
       _ => role,
     };
+
+/// Pending unanswered-questions badge on the «أسئلة العملاء» menu item.
+class _SellerQaBadge extends ConsumerWidget {
+  const _SellerQaBadge();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(sellerQaPendingProvider).asData?.value ?? 0;
+    if (count == 0) return const SizedBox.shrink();
+    return EdmnStatusChip(key: const Key('seller-qa-badge'), label: '$count', tone: EdmnTone.warning);
+  }
+}

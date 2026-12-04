@@ -52,7 +52,8 @@ test('C2: creating a SUPER_ADMIN without the explicit privileged confirmation is
   await form.locator('input[name="phone"]').fill('01099999999');
   await form.locator('select[name="role"]').selectOption('SUPER_ADMIN');
   await form.getByRole('button', { name: 'إضافة' }).click();
-  await expect(admin.getByText(/أكّد الإجراء صراحةً/)).toBeVisible();
+  // M1 (PKG-SEC-04): new accounts can't be born privileged at all — the refusal copy changed accordingly.
+  await expect(admin.getByText(/ما ينفعش تعمل حساب جديد بدور ذو صلاحيات عليا/)).toBeVisible();
   expect(await q(`select id from users where email = $1`, [email])).toHaveLength(0);
   await admin.context().close();
 });

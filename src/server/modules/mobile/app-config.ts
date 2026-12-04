@@ -29,7 +29,12 @@ export async function publicLegalDocument(slug: string) {
   const code = legalCodeForSlug(slug);
   if (!code) return null;
   const d = await currentLegal(code);
-  if (!d) return null;
+  if (!d) {
+    // Not published in this database yet: serve the built-in text, flagged as a draft (never a 404 for the privacy link).
+    const { LEGAL_TEXTS, LEGAL_VERSION } = await import('@/server/db/seed/legal-texts');
+    const body = LEGAL_TEXTS[code];
+    return body ? { code, slug: LEGAL_CODES[code].slug, title: LEGAL_CODES[code].title, version: LEGAL_VERSION, body, approved: false, updatedAt: new Date(0).toISOString() } : null;
+  }
   return { code, slug: LEGAL_CODES[code].slug, title: d.title, version: d.version, body: d.body, approved: d.status === 'APPROVED', updatedAt: d.updatedAt.toISOString() };
 }
 

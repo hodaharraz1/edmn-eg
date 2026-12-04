@@ -1,4 +1,6 @@
 import 'package:edmn_api/mobile.dart';
+import 'package:edmn_customer/src/features/notifications/firebase_push_service.dart';
+import 'package:edmn_customer/src/features/notifications/push_service.dart';
 import 'package:edmn_core/edmn_core.dart';
 import 'package:edmn_design/edmn_design.dart';
 import 'package:flutter/widgets.dart';
@@ -7,6 +9,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Composition root. Every dependency is a provider so tests (and previews) override it — no globals.
 final buildConfigProvider = Provider<BuildConfig>((ref) => BuildConfig.fromDefines());
+
+/// SEC-194: shows the server's CAPTCHA challenge (a web view of the server-hosted page) and returns its token. Tests override it.
+final captchaSolverProvider = Provider<CaptchaSolver>((ref) => showCaptchaChallenge);
 final telemetryProvider = Provider<Telemetry>((ref) => Telemetry());
 
 /// Customer App credentials live in their own namespace: they are never shared with the Admin App.
@@ -27,6 +32,28 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 });
 
 final mobileApiProvider = Provider<MobileApi>((ref) => MobileApi(ref.watch(apiClientProvider)));
+
+/// PKG-APP-ESSENTIALS-01: device push. Builds without Firebase credentials get the unavailable
+/// service (fails closed — no prompt, no token). The Firebase impl is selected at build time by
+/// the EDMN_PUSH_FIREBASE dart-define (CI sets it only when the google-services files exist).
+final devicePushServiceProvider = Provider<DevicePushService>((_) => _devicePushService);
+
+/// Resolved once at startup: the Firebase driver when built with EDMN_PUSH_FIREBASE=1 and complete
+/// build-time options, otherwise the fail-closed unavailable service. Set before runApp in main().
+DevicePushService _devicePushService = const UnavailableDevicePushService();
+
+/// Called from main() before runApp. Without the define this is a no-op.
+Future<void> initDevicePushService() async {
+  const enabled = bool.fromEnvironment('EDMN_PUSH_FIREBASE');
+  if (!enabled) return;
+  _devicePushService = await FirebaseDevicePushService.create() ?? const UnavailableDevicePushService();
+}
+
+final pushSyncProvider = Provider<PushSync>((ref) {
+  final sync = PushSync(api: ref.watch(mobileApiProvider), service: ref.watch(devicePushServiceProvider), idempotencyKey: newIdempotencyKey);
+  ref.onDispose(sync.dispose);
+  return sync;
+});
 
 /// Server-side app configuration (minimum versions, Real Money flag). Nothing here is hardcoded in the app.
 final appConfigProvider = FutureProvider<AppConfig>((ref) => ref.watch(mobileApiProvider).appConfig());

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- PKG-APP-ESSENTIALS-01: staff push notifications (APNs). Xcode cloud signing flips this to production at export. -->
+	<key>aps-environment</key>
+	<string>development</string>
+</dict>
+</plist>

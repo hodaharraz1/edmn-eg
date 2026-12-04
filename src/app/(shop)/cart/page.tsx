@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import Link from '@/ui/link';
 import { BadgeCheck, ShieldCheck, ShoppingCart, Store, Trash2 } from 'lucide-react';
-import { updateCartAction } from '@/app/_actions/shop';
+import { clearCartAction, updateCartAction } from '@/app/_actions/shop';
 import { QtySelect } from '@/app/_components/qty-select';
 import { cartView } from '@/server/modules/commerce/cart';
+import { CouponForm } from './coupon-form';
 import { deliveryGovernorate } from '@/server/web/context';
 import { cartRef, currentUser } from '@/server/web/session';
 import { formatEGP } from '@/lib/format';
 import { LinkButton } from '@/ui/button';
+import { ConfirmSubmit } from '@/ui/action-form';
 import { DeliveryLine, mediaUrl } from '@/ui/commerce';
 import { PageHeader } from '@/ui/data';
 import { Alert, EmptyState } from '@/ui/feedback';
@@ -32,7 +34,7 @@ export default async function CartPage() {
   if (!cart || cart.groups.length === 0) {
     return (
       <div className="container-page py-10">
-        <EmptyState icon={ShoppingCart} title="السلة فاضية" description="تصفّح منتجات البائعين الموثّقين وضيف اللي يعجبك." action={<LinkButton href="/">ابدأ التسوق</LinkButton>} />
+        <EmptyState icon={ShoppingCart} title="السلة فاضية" description="ضيف منتجات من الأقسام وارجع هنا." action={<LinkButton href="/">تصفح المنتجات</LinkButton>} />
       </div>
     );
   }
@@ -44,6 +46,14 @@ export default async function CartPage() {
   return (
     <div className="container-page pb-28 pt-6 lg:pb-6">
       <PageHeader title={`السلة (${cart.itemCount})`} description={`التوصيل إلى ${gov?.nameAr} · لو طلبت من أكتر من متجر، كل بائع بيشحن منتجاته لوحده.`} />
+      {/* PKG-CLEARCART-01: «تفريغ السلة» — empties every line + the coupon, behind a confirmation. */}
+      <div className="-mt-2 mb-4 flex justify-end">
+        <form action={clearCartAction}>
+          <ConfirmSubmit confirm="تفريغ السلة؟ هتمسح كل المنتجات والكوبون." variant="ghost" size="sm" className="text-red-700 hover:bg-red-50">
+            <Trash2 className="size-4" aria-hidden /> تفريغ السلة
+          </ConfirmSubmit>
+        </form>
+      </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <ProtectionNote className="text-sm">
@@ -101,6 +111,8 @@ export default async function CartPage() {
           <div className="card sticky top-44 overflow-hidden">
             <h2 className="bg-brand-950 px-5 py-3.5 font-bold text-white">ملخص الطلب</h2>
             <div className="space-y-3 p-5">
+              {/* PKG-PROMO-01: «عندك كود خصم؟» — validated and computed on the server. */}
+              <CouponForm activeCode={cart.coupon?.code ?? null} errorAr={cart.couponError} />
               <dl className="space-y-2.5 text-sm">
                 <div className="flex justify-between"><dt className="text-muted">المنتجات</dt><dd className="font-semibold">{formatEGP(cart.merchandiseTotal)}</dd></div>
                 <div className="flex justify-between"><dt className="text-muted">الشحن ({cart.groups.length} متجر)</dt><dd className="font-semibold">{cart.shippingResolved ? formatEGP(cart.shippingTotal) : 'بيتحدد عند الدفع'}</dd></div>

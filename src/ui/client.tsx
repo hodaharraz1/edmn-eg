@@ -171,3 +171,28 @@ export function RecordRecentlyViewed({ id }: { id: string }) {
   }, [id]);
   return null;
 }
+
+/**
+ * PKG-QA-SELLERSTATS-01: records a product page view for seller stats. The server dedupes
+ * (30 minutes per device), excludes the seller's own views, and never stores the device key —
+ * only a daily-rotating salted hash of it. Anonymous and best-effort: failures are ignored.
+ */
+export function RecordProductView({ id }: { id: string }) {
+  useEffect(() => {
+    try {
+      let key = localStorage.getItem('edmn_installation_key');
+      if (!key) {
+        key = crypto.randomUUID();
+        localStorage.setItem('edmn_installation_key', key);
+      }
+      void fetch(`/api/v1/products/${id}/view`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ installationKey: key }),
+      }).catch(() => {});
+    } catch {
+      /* storage disabled */
+    }
+  }, [id]);
+  return null;
+}

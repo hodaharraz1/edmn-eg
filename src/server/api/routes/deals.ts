@@ -25,6 +25,7 @@ import {
 } from '@/server/modules/mobile/deals';
 import { defineRoute } from '../http';
 import { isoDateTime, piastres, uuid } from '../schemas';
+import { PAYMENT_METHOD_CODES } from '@/domain/machines';
 
 /**
  * Protected Deal routes. The caller's role (buyer / seller) is derived from the session and the deal; every action
@@ -132,12 +133,12 @@ export const addDealPhotosRoute = defineRoute({
   id: 'addDealPhotos',
   method: 'POST',
   path: '/api/v1/deals/{dealId}/photos',
-  summary: 'Add item photos (buyer, before the seller joins)',
+  summary: 'Add up to six item photos per request (buyer, before the seller joins)',
   rate: 'write',
   idempotency: 'required',
   errors,
   params: id,
-  multipart: { files: { photos: { max: 8, required: true } } },
+  multipart: { files: { photos: { max: 6, required: true } } },
   response: deal,
   handler: ({ actor, params, files }) => addPhotos(actor!, params.dealId, files.photos!),
 });
@@ -252,7 +253,7 @@ export const startDealPaymentRoute = defineRoute({
   idempotency: 'required',
   errors,
   params: id,
-  body: z.object({ method: z.enum(['BANK_TRANSFER', 'INSTAPAY', 'VODAFONE_CASH']) }),
+  body: z.object({ method: z.enum(PAYMENT_METHOD_CODES) }),
   response: z.object({ paymentId: uuid, deal }),
   handler: ({ actor, params, body }) => pay(actor!, params.dealId, body.method),
 });

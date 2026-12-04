@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:edmn_api/mobile.dart';
 import 'package:edmn_core/edmn_core.dart';
-import 'package:edmn_design/edmn_design.dart' show EdmnSaveButton, EdmnThumb;
+import 'package:edmn_design/edmn_design.dart' show CaptchaSolver, EdmnBackButton, EdmnBottomNavigation, EdmnSaveButton, EdmnThumb;
 import 'package:edmn_customer/src/app.dart';
 import 'package:edmn_customer/src/features/messages/messages_screens.dart';
 import 'package:edmn_customer/src/common/file_pick.dart';
@@ -34,6 +34,7 @@ Map<String, dynamic> _cart({int qty = 1, List<String> issues = const [], bool pr
         'store': {'name': 'متجر القاهرة', 'slug': 'cairo', 'verified': true},
         'lines': [_line(qty: qty, issues: issues)],
         'merchandiseSubtotalPiastres': sub, 'shippingFeePiastres': priced ? ship : null, 'freeShippingApplied': false,
+        'discountPiastres': 0, // PKG-PROMO-01: per-group coupon allocation (required by the API model)
         'etaMinDays': 1, 'etaMaxDays': 3, 'processingDays': 1, 'buyerFeePiastres': 729, 'totalPiastres': sub + ship + 729,
       },
     ],
@@ -251,6 +252,41 @@ class FakeMobileApi extends MobileApi {
 
   // Wallet
   String? walletBlock;
+  // ── PKG-WALLET-01 phase 1: deposit (wallet.topUpEnabled) ──
+  bool topUpEnabled = false;
+  final topupKeys = <String>[];
+  final topupAmounts = <String>[];
+  final cancelledTopups = <String>[];
+  List<Map<String, dynamic>> topupItems = [
+    {'id': 'tp-pending', 'amountPiastres': 50000, 'method': 'INSTAPAY', 'status': 'PENDING_REVIEW', 'payerReference': null, 'rejectReasonAr': null, 'createdAt': '2030-01-01T10:00:00Z', 'decidedAt': null, 'cancellable': true},
+    {'id': 'tp-credited', 'amountPiastres': 120000, 'method': 'BANK_TRANSFER', 'status': 'CREDITED', 'payerReference': 'R1', 'rejectReasonAr': null, 'createdAt': '2030-01-01T09:00:00Z', 'decidedAt': '2030-01-01T09:30:00Z', 'cancellable': false},
+    {'id': 'tp-rejected', 'amountPiastres': 70000, 'method': 'INSTAPAY', 'status': 'REJECTED', 'payerReference': null, 'rejectReasonAr': 'الإيصال غير واضح', 'createdAt': '2030-01-01T08:00:00Z', 'decidedAt': '2030-01-01T08:30:00Z', 'cancellable': false},
+    {'id': 'tp-cancelled', 'amountPiastres': 10000, 'method': 'INSTAPAY', 'status': 'CANCELLED', 'payerReference': null, 'rejectReasonAr': null, 'createdAt': '2030-01-01T07:00:00Z', 'decidedAt': '2030-01-01T07:10:00Z', 'cancellable': false},
+  ];
+  @override
+  Future<ListWalletTopupsResponse> walletTopups() async => ListWalletTopupsResponse.fromJson({
+        'items': topupItems,
+        'methods': [
+          {'code': 'INSTAPAY', 'nameAr': 'إنستاباي', 'nameEn': 'InstaPay', 'instructionsAr': null, 'destinations': [{'label': 'حساب أضمن', 'details': {'instapayAddress': 'edmn@instapay'}, 'instructionsAr': null, 'isTest': true}]},
+          {'code': 'BANK_TRANSFER', 'nameAr': 'تحويل بنكي', 'nameEn': 'Bank transfer', 'instructionsAr': null, 'destinations': [{'label': 'بنك مصر', 'details': {'bankName': 'بنك مصر', 'accountNumber': '123456'}, 'instructionsAr': null, 'isTest': true}]},
+          {'code': 'VODAFONE_CASH', 'nameAr': 'فودافون كاش', 'nameEn': 'Vodafone Cash', 'instructionsAr': null, 'destinations': [{'label': 'محفظة أضمن', 'details': {'walletNumber': '01000000000'}, 'instructionsAr': null, 'isTest': true}]},
+        ],
+        'balancePiastres': 120000, 'dailyLimitPiastres': 25000000, 'usedTodayPiastres': 24900000,
+      });
+  @override
+  Future<CreateWalletTopupResponse> createWalletTopup({required Uint8List bytes, required String fileName, required String amount, required String method, String? payerReference, required String clientKey}) async {
+    topupKeys.add(clientKey);
+    topupAmounts.add('$method:$amount');
+    final t = {'id': 'tp-new', 'amountPiastres': 5000, 'method': method, 'status': 'PENDING_REVIEW', 'payerReference': payerReference, 'rejectReasonAr': null, 'createdAt': '2030-01-02T10:00:00Z', 'decidedAt': null, 'cancellable': true};
+    topupItems = [t, ...topupItems];
+    return CreateWalletTopupResponse.fromJson({'created': true, 'topup': t});
+  }
+  @override
+  Future<CancelWalletTopupResponse> cancelWalletTopup(String id, {required String idempotencyKey}) async {
+    cancelledTopups.add(id);
+    topupItems = [for (final x in topupItems) x['id'] == id ? {...x, 'status': 'CANCELLED', 'cancellable': false} : x];
+    return CancelWalletTopupResponse.fromJson(topupItems.firstWhere((x) => x['id'] == id));
+  }
   int requestFailures = 0;
   final requestKeys = <String>[];
   @override
@@ -268,7 +304,12 @@ class FakeMobileApi extends MobileApi {
         'destinations': [{'key': 'STORE_PAYOUT_METHOD', 'label': 'إنستاباي ••••ab', 'scope': 'STORE_AND_DEALS'}],
         'minimumPiastres': 10000, 'blockReason': walletBlock,
       },
-      'topUpAvailable': false, 'realMoney': false,
+      'topUp': {
+        'enabled': topUpEnabled, 'balancePiastres': topUpEnabled ? 120000 : 0,
+        'pending': topUpEnabled ? [{'id': 'tp-pending', 'amountPiastres': 50000, 'method': 'INSTAPAY', 'createdAt': '2030-01-01T10:00:00Z'}] : <Map<String, dynamic>>[],
+        'dailyLimitPiastres': 25000000, 'usedTodayPiastres': 24900000,
+      },
+      'realMoney': false,
     });
   }
   @override
@@ -381,6 +422,23 @@ class FakeMobileApi extends MobileApi {
           {'id': 'd1', 'ref': 'PD-000001', 'title': 'لابتوب مستعمل', 'status': dealJson['status'], 'role': dealJson['role'], 'counterparty': 'أحمد', 'totalPiastres': 1520050, 'createdAt': '2030-01-01T10:00:00Z'},
         ],
       });
+  final photoKeys = <String>[];
+  final photoCounts = <int>[];
+  bool failPhotoOnce = false;
+  @override
+  Future<ProtectedDeal> createDeal(Map<String, dynamic> body, {required String idempotencyKey}) async => ProtectedDeal.fromJson(dealJson);
+  @override
+  Future<ProtectedDeal> saveDealStep(String id, int step, Map<String, dynamic> body) async => ProtectedDeal.fromJson(dealJson);
+  @override
+  Future<ProtectedDeal> addDealPhotos(String id, List<(Uint8List, String)> photos, {required String idempotencyKey}) async {
+    photoKeys.add(idempotencyKey);
+    photoCounts.add(photos.length);
+    if (failPhotoOnce) {
+      failPhotoOnce = false;
+      throw const ApiFailure(code: ApiErrorCode.network);
+    }
+    return ProtectedDeal.fromJson(dealJson);
+  }
   @override
   Future<ProtectedDeal> deal(String id) async => ProtectedDeal.fromJson(dealJson);
   @override
@@ -410,7 +468,7 @@ class FakeMobileApi extends MobileApi {
 
   @override
   Future<ListCategoriesResponse> categories() async => ListCategoriesResponse(items: [
-        Category(id: 'c1', slug: 'electronics', nameAr: 'إلكترونيات', nameEn: 'Electronics', icon: 'Cpu', children: const []),
+        Category(id: 'c1', slug: 'electronics', nameAr: 'إلكترونيات', nameEn: 'Electronics', icon: 'Cpu', descriptionAr: null, children: const []),
       ]);
 
   @override
@@ -423,7 +481,7 @@ class FakeMobileApi extends MobileApi {
           ProductCard(id: 'p1', slug: 'headphones', titleAr: 'سماعة لاسلكية', condition: 'NEW', usedGrade: null, minPricePiastres: 125050, compareAtPricePiastres: null,
               inStock: true, ratingAvg: 4.5, ratingCount: 3, store: const ProductCardStore(name: 'متجر القاهرة', slug: 'cairo', verified: true), imageUrl: null, defaultVariantId: 'v1', variantCount: 1),
         ],
-        page: 1, pageSize: pageSize, total: 1, pages: 1,
+        page: 1, pageSize: pageSize, total: 1, pages: 1, nextCursor: null, suggestion: null,
       );
 
   @override
@@ -442,8 +500,16 @@ class FakeMobileApi extends MobileApi {
   @override
   Future<ListProductReviewsResponse> productReviews(String slug) async => const ListProductReviewsResponse(items: []);
 
+  /// SEC-194: when set, sign-in is refused (the way the server does) until the request carries a captchaToken.
+  bool captchaRequired = false;
+  final loginCaptchaTokens = <String?>[];
+
   @override
-  Future<SessionResult> login({required String identifier, required String password, required DeviceInfo device}) async {
+  Future<SessionResult> login({required String identifier, required String password, required DeviceInfo device, String? captchaToken}) async {
+    loginCaptchaTokens.add(captchaToken);
+    if (captchaRequired && captchaToken != 'solved-token') {
+      throw const ApiFailure(code: ApiErrorCode.validationFailed, status: 422, fieldErrors: {'captcha': ['التحقق مطلوب']});
+    }
     if (loginError != null) throw loginError!;
     return SessionResult(
         user: const SessionResultUser(id: 'u', fullName: 'عميل', isStaff: false),
@@ -453,7 +519,7 @@ class FakeMobileApi extends MobileApi {
 
   @override
   Future<Profile> me() async => const Profile(
-      id: 'u', fullName: 'منى السيد', email: 'mona@test.local', phone: '+201012345678', locale: 'ar', emailVerified: true, phoneVerified: true, isStaff: false, totpEnrolled: false, permissions: []);
+      id: 'u', fullName: 'منى السيد', email: 'mona@test.local', phone: '+201012345678', locale: 'ar', emailVerified: true, phoneVerified: true, isStaff: false, totpEnrolled: false, marketingOptIn: false, permissions: []);
 
   @override
   Future<Cart> cart({int? governorateId}) async => Cart.fromJson(cartQty == 0
@@ -470,13 +536,16 @@ class FakeMobileApi extends MobileApi {
   Future<void> setCartQuantity(String variantId, int quantity) async => cartQty = quantity;
 
   @override
+  Future<void> clearCart({required String idempotencyKey}) async => cartQty = 0;
+
+  @override
   Future<Checkout> checkout({String? addressId}) async => Checkout.fromJson({
         'selectedAddressId': 'a1', 'addresses': [_address], 'cart': _cart(qty: cartQty == 0 ? 1 : cartQty),
         'paymentMethods': [
           {'code': 'INSTAPAY', 'nameAr': 'إنستاباي', 'nameEn': 'InstaPay', 'instructionsAr': null},
           {'code': 'BANK_TRANSFER', 'nameAr': 'تحويل بنكي', 'nameEn': 'Bank transfer', 'instructionsAr': null},
         ],
-        'paymentWindowHours': 48, 'realMoneyEnabled': false, 'mandatoryRightsNoticeAr': 'حقوقك كمستهلك محفوظة',
+        'codFeePiastres': 0, 'paymentWindowHours': 48, 'realMoneyEnabled': false, 'mandatoryRightsNoticeAr': 'حقوقك كمستهلك محفوظة',
       });
 
   @override
@@ -581,6 +650,30 @@ class FakeMobileApi extends MobileApi {
     revokeCalls++;
     return 1;
   }
+
+  // ── Account deletion request (C30) ──
+  GetAccountDeletionRequestResponseRequest? deletionState;
+  ApiFailure? deletionError;
+  final deletionCalls = <(String?, String)>[];
+  final deletionCancelKeys = <String>[];
+
+  @override
+  Future<GetAccountDeletionRequestResponse> accountDeletionRequest() async => GetAccountDeletionRequestResponse(request: deletionState);
+
+  @override
+  Future<RequestAccountDeletionResponse> requestAccountDeletion({String? reason, required String idempotencyKey}) async {
+    deletionCalls.add((reason, idempotencyKey));
+    if (deletionError != null) throw deletionError!;
+    deletionState = GetAccountDeletionRequestResponseRequest(id: 'r1', status: 'PENDING', reason: reason, blockers: const [], createdAt: '2030-01-01T10:00:00Z', completedAt: null);
+    return RequestAccountDeletionResponse(request: RequestAccountDeletionResponseRequest(id: 'r1', status: 'PENDING', reason: reason, blockers: const [], createdAt: '2030-01-01T10:00:00Z', completedAt: null));
+  }
+
+  @override
+  Future<CancelAccountDeletionRequestResponse> cancelAccountDeletionRequest({required String idempotencyKey}) async {
+    deletionCancelKeys.add(idempotencyKey);
+    deletionState = GetAccountDeletionRequestResponseRequest(id: 'r1', status: 'WITHDRAWN', reason: null, blockers: const [], createdAt: '2030-01-01T10:00:00Z', completedAt: null);
+    return CancelAccountDeletionRequestResponse(request: CancelAccountDeletionRequestResponseRequest(id: 'r1', status: 'WITHDRAWN', reason: null, blockers: const [], createdAt: '2030-01-01T10:00:00Z', completedAt: null));
+  }
 }
 
 class _FakePicker implements FilePickerService {
@@ -595,10 +688,11 @@ class _FakeSaver implements FileSaverService {
 }
 final _saver = _FakeSaver();
 
-Widget _app(FakeMobileApi api, {bool signedIn = false}) => ProviderScope(overrides: [
+Widget _app(FakeMobileApi api, {bool signedIn = false, CaptchaSolver? solver, MemoryAppPrefs? prefs}) => ProviderScope(overrides: [
+      if (solver != null) captchaSolverProvider.overrideWithValue(solver),
       buildConfigProvider.overrideWithValue(_config),
       sessionStoreProvider.overrideWithValue(MemorySessionStore()),
-      appPrefsProvider.overrideWithValue(MemoryAppPrefs({'onboarded': '1'})),
+      appPrefsProvider.overrideWithValue(prefs ?? MemoryAppPrefs({'onboarded': '1'})),
       mobileApiProvider.overrideWithValue(api),
       filePickerProvider.overrideWithValue(_FakePicker()),
       fileSaverProvider.overrideWithValue(_saver),
@@ -612,11 +706,11 @@ class _AlwaysSignedIn extends SignedIn {
   void set(bool v) {}
 }
 
-Future<void> _start(WidgetTester t, FakeMobileApi api, {bool signedIn = false}) async {
+Future<void> _start(WidgetTester t, FakeMobileApi api, {bool signedIn = false, CaptchaSolver? solver, MemoryAppPrefs? prefs}) async {
   t.view.physicalSize = const Size(1170, 2532);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
-  await t.pumpWidget(_app(api, signedIn: signedIn));
+  await t.pumpWidget(_app(api, signedIn: signedIn, solver: solver, prefs: prefs));
   await t.pumpAndSettle();
 }
 
@@ -633,11 +727,119 @@ Future<void> _go(WidgetTester t, String location) async {
   await t.pumpAndSettle();
 }
 
+/// PKG-CATEGORIES-02: fake API whose «beauty» category has two subcategories.
+class FakeMobileApiWithSubs extends FakeMobileApi {
+  @override
+  Future<ListCategoriesResponse> categories() async => ListCategoriesResponse(items: [
+        Category(id: 'c1', slug: 'electronics', nameAr: 'إلكترونيات', nameEn: 'Electronics', icon: 'Cpu', descriptionAr: null, children: const []),
+        Category(id: 'cb', slug: 'beauty', nameAr: 'الجمال والعناية', nameEn: 'Beauty', icon: 'Sparkles', descriptionAr: null, children: const [
+          Category(id: 'cb1', slug: 'makeup', nameAr: 'ميكب', nameEn: 'Makeup', icon: 'Palette', descriptionAr: null, children: []),
+          Category(id: 'cb2', slug: 'eyewear', nameAr: 'نضارات', nameEn: 'Eyewear', icon: 'Glasses', descriptionAr: null, children: []),
+          Category(id: 'cb3', slug: 'skincare', nameAr: 'العناية بالبشرة', nameEn: 'Skincare', icon: 'Droplets', descriptionAr: null, children: []),
+        ]),
+      ]);
+}
+
+/// PKG-CATEGORIES-02 addendum: «makeup» carries a description, and a text search with no exact
+/// results comes back with the dictionary suggestion (the returned items are that category's).
+class FakeMobileApiWithCoverage extends FakeMobileApiWithSubs {
+  @override
+  Future<ListCategoriesResponse> categories() async => ListCategoriesResponse(items: [
+        Category(id: 'cb', slug: 'beauty', nameAr: 'الجمال والعناية', nameEn: 'Beauty', icon: 'Sparkles', descriptionAr: null, children: const [
+          Category(id: 'cb1', slug: 'makeup', nameAr: 'ميكب', nameEn: 'Makeup', icon: 'Palette', descriptionAr: 'ميكب ومكياج: روج وكحل وفاونديشن', children: []),
+        ]),
+      ]);
+
+  @override
+  Future<SearchProductsResponse> searchProducts({String? q, String? categoryId, String? sort, String? condition, String? storeSlug, bool? inStock, int page = 1, int pageSize = 24}) async {
+    final base = await super.searchProducts(q: q, categoryId: categoryId, sort: sort, condition: condition, storeSlug: storeSlug, page: page, pageSize: pageSize);
+    if (q != null && q.isNotEmpty && categoryId == null) {
+      return SearchProductsResponse(items: base.items, page: base.page, pageSize: base.pageSize, total: base.total, pages: base.pages, nextCursor: base.nextCursor,
+          suggestion: const SearchProductsResponseSuggestion(id: 'cb1', slug: 'makeup', nameAr: 'ميكب', nameEn: 'Makeup'));
+    }
+    return base;
+  }
+}
+
 void main() {
+  // PKG-LOCATION-02 (owner answers 2026-12-01): the quick location picker is separate from the profile —
+  // a visitor picks governorate + area (+ optional pin), only those are saved ON THE DEVICE, and the home
+  // pill shows them. Phone verification at order confirmation is untouched.
+  testWidgets('visitor picks a quick location (governorate + area); it is device-saved and shown on the pill', (t) async {
+    final prefs = MemoryAppPrefs({'onboarded': '1'});
+    await _start(t, FakeMobileApi(), prefs: prefs);
+    await t.tap(find.byKey(const Key('governorate')));
+    await t.pumpAndSettle();
+    expect(find.text('موقع التوصيل'), findsOneWidget);
+    expect(find.textContaining('من غير اسم أو رقم موبايل'), findsOneWidget);
+    await t.tap(find.byKey(const Key('quick-governorate')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('القاهرة').last);
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('quick-area')), 'مدينة نصر');
+    // Close the keyboard: it covers the sheet's save button and a missed tap lands on the home behind.
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('quick-save')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('quick-save')));
+    await t.pumpAndSettle();
+    expect(find.text('مدينة نصر، القاهرة'), findsOneWidget);
+    final saved = await prefs.read('quick-location');
+    expect(saved, isNotNull);
+    expect(saved, contains('"governorateId":1'));
+    expect(saved, contains('"area":"مدينة نصر"'));
+    expect(saved, isNot(contains('phone')));
+  });
+
+  testWidgets('a device-saved quick location is restored on start and shown on the pill', (t) async {
+    final prefs = MemoryAppPrefs({'onboarded': '1', 'quick-location': '{"governorateId":1,"area":"مدينة نصر","lat":30.05,"lng":31.34}'});
+    await _start(t, FakeMobileApi(), prefs: prefs);
+    await t.pumpAndSettle();
+    expect(find.text('مدينة نصر، القاهرة'), findsOneWidget);
+  });
+
+  testWidgets('checkout puts the quick-location card in front of the address book; the book stays unchanged', (t) async {
+    final prefs = MemoryAppPrefs({'onboarded': '1', 'quick-location': '{"governorateId":1,"area":"مدينة نصر"}'});
+    final api = FakeMobileApi()..cartQty = 1;
+    await _start(t, api, signedIn: true, prefs: prefs);
+    await t.pumpAndSettle();
+    await _go(t, '/cart');
+    await t.tap(find.byKey(const Key('checkout')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('quick-location-card')), findsOneWidget);
+    expect(find.text('موقعك السريع'), findsOneWidget);
+    expect(find.text('مدينة نصر، القاهرة'), findsOneWidget);
+    // The address book itself is unchanged: the saved address is still listed and stays selected.
+    expect(find.text('عنوان التوصيل'), findsOneWidget);
+    expect(find.byKey(const Key('use-quick-location')), findsOneWidget);
+  });
   test('the picker offers only formats the server accepts (no HEIC)', () {
     expect(pickableExtensions(allowPdf: true), ['jpg', 'jpeg', 'png', 'webp', 'pdf']);
     expect(pickableExtensions(allowPdf: false), isNot(contains('pdf')));
     expect(pickableExtensions(allowPdf: true), isNot(contains('heic')));
+  });
+
+  testWidgets('deal photos: selection, removal and retry reuse the same upload key', (t) async {
+    final api = FakeMobileApi()..failPhotoOnce = true;
+    await _start(t, api, signedIn: true);
+    await _go(t, '/deals/new');
+    final pick = find.byKey(const Key('deal-pick-photo'));
+    await _reveal(t, pick);
+    await t.tap(pick); await t.pumpAndSettle();
+    await _reveal(t, find.text('receipt.png'));
+    await t.tap(find.byKey(const Key('deal-remove-photo-0'))); await t.pumpAndSettle();
+    expect(find.text('receipt.png'), findsNothing);
+    await _reveal(t, pick);
+    await t.tap(pick); await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('deal-next'))); await t.pumpAndSettle();
+    expect(api.photoCounts, [1]);
+    expect(find.byKey(const Key('deal-pick-photo')), findsNothing);
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('deal-next'))); await t.pumpAndSettle();
+    expect(api.photoCounts, [1, 1]);
+    expect(api.photoKeys[0], api.photoKeys[1]);
   });
 
   testWidgets('starts in Arabic (RTL) on the home tab: products with EGP prices, no global TEST banner, board navigation', (t) async {
@@ -647,9 +849,55 @@ void main() {
     // Real Money is OFF, but the TEST notice belongs to money steps only — never app-wide.
     expect(find.textContaining('وضع تجريبي'), findsNothing);
     expect(find.byKey(const Key('test-money-notice')), findsNothing);
-    for (final tab in ['الرئيسية', 'الأقسام', 'إعادة الطلب', 'طلباتي']) {
+    for (final tab in ['الرئيسية', 'الأقسام', 'المحفظة', 'السلة', 'طلباتي']) {
       expect(find.text(tab), findsOneWidget);
     }
+    // PKG-LOCATION-02: the «اشترى حسب الفئة» row shows bundled photos instead of icons
+    // (electronics has a verified CC0 photo); the «عروض» hub chip keeps its icon.
+    expect(find.byKey(const Key('home-category-electronics')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('home-category-electronics')), matching: find.byType(Image)), findsOneWidget);
+    expect(find.byIcon(Icons.local_offer_rounded), findsOneWidget);
+  });
+
+  // PKG-CATEGORIES-02: a category with children opens on a photo grid of its
+  // subcategories (photo where verified — PKG-CATEGORIES-03 for eyewear — icon tile
+  // otherwise, e.g. skincare); «عرض كل المنتجات»
+  // flips to the full product list in place.
+  testWidgets('category with children shows the subcategory photo grid with icon fallback and an all-products toggle', (t) async {
+    await _start(t, FakeMobileApiWithSubs());
+    await _go(t, '/categories/cb');
+    expect(find.byKey(const Key('subcategory-makeup')), findsOneWidget);
+    expect(find.byKey(const Key('subcategory-eyewear')), findsOneWidget);
+    // makeup and eyewear have bundled photos (PKG-CATEGORIES-03); skincare keeps the icon tile.
+    final makeupTile = find.descendant(of: find.byKey(const Key('subcategory-makeup')), matching: find.byType(Image));
+    expect(makeupTile, findsOneWidget);
+    expect(find.byKey(const Key('subcategory-skincare')), findsOneWidget);
+    final eyewearTile = find.descendant(of: find.byKey(const Key('subcategory-eyewear')), matching: find.byType(Image));
+    expect(eyewearTile, findsOneWidget);
+    final skincareIcon = find.descendant(of: find.byKey(const Key('subcategory-skincare')), matching: find.byIcon(Icons.water_drop_outlined));
+    expect(skincareIcon, findsOneWidget);
+    // RTL on a small phone too.
+    expect(Directionality.of(t.element(find.byKey(const Key('subcategory-makeup')))), TextDirection.rtl);
+    await t.tap(find.byKey(const Key('show-all-products')));
+    await t.pumpAndSettle();
+    expect(find.text('سماعة لاسلكية'), findsWidgets);
+  });
+
+  // PKG-CATEGORIES-02 addendum: the category page shows its «what is sold here» description under the title.
+  testWidgets('a category page shows its Arabic description under the title', (t) async {
+    await _start(t, FakeMobileApiWithCoverage());
+    await _go(t, '/categories/cb1');
+    expect(find.text('ميكب ومكياج: روج وكحل وفاونديشن'), findsOneWidget);
+  });
+
+  // PKG-CATEGORIES-02 addendum: an unmatched search shows the dictionary suggestion banner with the
+  // category's products instead of a dead empty page.
+  testWidgets('search with no exact results shows the coverage suggestion banner', (t) async {
+    await _start(t, FakeMobileApiWithCoverage());
+    await _go(t, '/search?q=روج');
+    expect(find.textContaining('ملقيناش'), findsOneWidget);
+    expect(find.byKey(const Key('search-suggestion-link')), findsOneWidget);
+    expect(find.text('سماعة لاسلكية'), findsWidgets); // the suggested category's products are shown
   });
 
   testWidgets('the TEST notice appears inside the payment step while Real Money is OFF', (t) async {
@@ -670,13 +918,68 @@ void main() {
     expect(find.text('مش لاقيين اللي بتدور عليه'), findsOneWidget);
   });
 
+  testWidgets('product page: «اشتري دلوقتي» adds and opens the cart; «أضف إلى السلة» offers «شوف السلة»; cart icon in the header', (t) async {
+    final api = FakeMobileApi();
+    await _start(t, api, signedIn: true);
+    await _go(t, '/products/headphones');
+    expect(find.byKey(const Key('product-cart')), findsOneWidget);
+    await t.tap(find.byKey(const Key('add-to-cart')));
+    await t.pumpAndSettle();
+    expect(api.cartQty, 1);
+    expect(find.text('شوف السلة'), findsOneWidget);
+    await t.tap(find.byKey(const Key('snack-action')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('السلة'), findsWidgets);
+    expect(find.byKey(const Key('buy-now')), findsNothing); // we left the product page for the cart
+    await _go(t, '/products/headphones');
+    await t.tap(find.byKey(const Key('buy-now')));
+    await t.pumpAndSettle();
+    expect(api.cartQty, 2);
+    expect(find.byKey(const Key('buy-now')), findsNothing);
+    expect(find.textContaining('السلة'), findsWidgets);
+  });
+
+  testWidgets('السلة is a main tab: it opens the cart with «إتمام الشراء» and shows the item count on the tab', (t) async {
+    final api = FakeMobileApi()..cartQty = 2;
+    await _start(t, api, signedIn: true);
+    await t.tap(find.byKey(const Key('nav-cart')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('checkout')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('nav-cart')), matching: find.text('2')), findsOneWidget);
+  });
+
+
+  testWidgets('«تفريغ السلة» asks for confirmation; confirming empties the cart, cancelling keeps it (PKG-CLEARCART-01)', (t) async {
+    final api = FakeMobileApi()..cartQty = 2;
+    await _start(t, api, signedIn: true);
+    await _go(t, '/cart');
+    expect(find.byKey(const Key('clear-cart')), findsOneWidget);
+    // Cancel keeps everything.
+    await t.tap(find.byKey(const Key('clear-cart')));
+    await t.pumpAndSettle();
+    expect(find.text('هتمسح كل المنتجات والكوبون من السلة. مش هتقدر ترجع في ده.'), findsOneWidget);
+    await t.tap(find.byKey(const Key('dialog-cancel')));
+    await t.pumpAndSettle();
+    expect(api.cartQty, 2);
+    // Confirm empties the cart: the empty state replaces the groups and «إتمام الشراء» goes away.
+    await t.tap(find.byKey(const Key('clear-cart')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('dialog-confirm')));
+    await t.pumpAndSettle();
+    expect(api.cartQty, 0);
+    expect(find.text('السلة فاضية'), findsOneWidget);
+    expect(find.byKey(const Key('checkout')), findsNothing);
+  });
+
   testWidgets('a guest who taps "أضف" is sent to sign-in (the mobile cart belongs to an account)', (t) async {
     final api = FakeMobileApi();
     await _start(t, api);
-    final add = find.text('أضف').first;
-    await t.ensureVisible(add);
+    // PKG-UI-01: the video home puts the hero carousel first, so the product cards start below the fold —
+    // scroll the first card into view before tapping "أضف" (same behaviour, new layout).
+    await t.scrollUntilVisible(find.text('أضف'), 300, scrollable: _mainList);
+    await t.ensureVisible(find.text('أضف').first);
     await t.pumpAndSettle();
-    await t.tap(add);
+    await t.tap(find.text('أضف').first);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('sign-in')), findsOneWidget);
     expect(api.cartQty, 0);
@@ -696,6 +999,52 @@ void main() {
     expect(find.textContaining('سجّل دخولك'), findsWidgets);
   });
 
+  testWidgets('SEC-194: no CAPTCHA is shown or sent while the server does not ask for one', (t) async {
+    var solverCalls = 0;
+    final api = FakeMobileApi();
+    await _start(t, api, solver: (context, url) async {
+      solverCalls++;
+      return 'solved-token';
+    });
+    await _go(t, '/account/devices');
+    await t.enterText(find.byKey(const Key('identifier')), 'a@b.c');
+    await t.enterText(find.byKey(const Key('password')), 'x');
+    await t.tap(find.byKey(const Key('sign-in')));
+    await t.pumpAndSettle();
+    expect(solverCalls, 0);
+    expect(api.loginCaptchaTokens, [null]);
+  });
+
+  testWidgets('SEC-194: when the server asks, the app shows the CAPTCHA and retries the same sign-in with the token', (t) async {
+    Uri? shown;
+    final api = FakeMobileApi()..captchaRequired = true;
+    await _start(t, api, solver: (context, url) async {
+      shown = url;
+      return 'solved-token';
+    });
+    await _go(t, '/account/devices');
+    await t.enterText(find.byKey(const Key('identifier')), 'a@b.c');
+    await t.enterText(find.byKey(const Key('password')), 'x');
+    await t.tap(find.byKey(const Key('sign-in')));
+    await t.pumpAndSettle();
+    expect(shown?.path, '/captcha/mobile');
+    expect(api.loginCaptchaTokens, [null, 'solved-token']);
+    expect(find.byKey(const Key('sign-in')), findsNothing); // signed in: the sign-in screen is gone
+  });
+
+  testWidgets('SEC-194: closing the CAPTCHA does not sign in and shows the reason', (t) async {
+    final api = FakeMobileApi()..captchaRequired = true;
+    await _start(t, api, solver: (context, url) async => null);
+    await _go(t, '/account/devices');
+    await t.enterText(find.byKey(const Key('identifier')), 'a@b.c');
+    await t.enterText(find.byKey(const Key('password')), 'x');
+    await t.tap(find.byKey(const Key('sign-in')));
+    await t.pumpAndSettle();
+    expect(api.loginCaptchaTokens, [null]);
+    expect(find.textContaining('مش روبوت'), findsWidgets);
+    expect(find.byKey(const Key('sign-in')), findsOneWidget);
+  });
+
   testWidgets('cart → checkout: the server total is sent as expected total, and a retry reuses ONE checkout key', (t) async {
     final api = FakeMobileApi()..cartQty = 2;
     await _start(t, api, signedIn: true);
@@ -704,10 +1053,12 @@ void main() {
     expect(find.byKey(const Key('grand-total')), findsOneWidget);
     await t.tap(find.byKey(const Key('checkout')));
     await t.pumpAndSettle();
-    for (var i = 0; i < 2; i++) {
-      await t.tap(find.byKey(const Key('checkout-next')));
-      await t.pumpAndSettle();
-    }
+    // Step 1 «التوصيل»: address and per-store shipping on one screen (no separate «العنوان» step).
+    expect(find.text('عنوان التوصيل'), findsOneWidget);
+    expect(find.text('الشحن من كل متجر'), findsOneWidget);
+    expect(find.text('العنوان'), findsNothing);
+    await t.tap(find.byKey(const Key('checkout-next')));
+    await t.pumpAndSettle();
     // Payment step: only server-enabled methods; nothing is preselected.
     expect(find.text('إنستاباي'), findsOneWidget);
     expect(find.text('الدفع عند الاستلام'), findsNothing);
@@ -873,6 +1224,61 @@ void main() {
     await t.tap(find.byKey(const Key('revoke-others')));
     await t.pumpAndSettle();
     expect(api.revokeCalls, 1);
+  });
+
+  testWidgets('account deletion: request with a reason, then cancel the pending request', (t) async {
+    final api = FakeMobileApi();
+    await _start(t, api, signedIn: true);
+    await _go(t, '/account/deletion');
+    expect(find.byKey(const Key('deletion-reason')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('deletion-reason')), 'مش محتاج الحساب');
+    await t.tap(find.byKey(const Key('deletion-submit')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('dialog-confirm')));
+    await t.pumpAndSettle();
+    expect(api.deletionCalls, [('مش محتاج الحساب', api.deletionCalls.single.$2)]);
+    expect(find.byKey(const Key('deletion-pending')), findsOneWidget);
+    expect(find.byKey(const Key('deletion-submit')), findsNothing);
+    await t.tap(find.byKey(const Key('deletion-cancel')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('dialog-confirm')));
+    await t.pumpAndSettle();
+    expect(api.deletionCancelKeys, hasLength(1));
+    expect(find.byKey(const Key('deletion-submit')), findsOneWidget);
+  });
+
+  testWidgets('account deletion: a blocked request shows the Arabic reasons from the server', (t) async {
+    final api = FakeMobileApi()
+      ..deletionState = GetAccountDeletionRequestResponseRequest(id: 'r9', status: 'BLOCKED', reason: null, createdAt: '2030-01-01T10:00:00Z', completedAt: null, blockers: [
+        GetAccountDeletionRequestResponseRequestBlockersItem(code: 'OPEN_ORDERS', label: 'طلبات شراء لسه مفتوحة', count: 2),
+        GetAccountDeletionRequestResponseRequestBlockersItem(code: 'NON_ZERO_BALANCE', label: 'رصيد (معلق/متاح/محجوز/مديونية) لا يساوي صفر', count: 1),
+      ]);
+    await _start(t, api, signedIn: true);
+    await _go(t, '/account/deletion');
+    expect(find.byKey(const Key('deletion-blocked')), findsOneWidget);
+    expect(find.text('طلبات شراء لسه مفتوحة'), findsOneWidget);
+    expect(find.byKey(const Key('blocker-NON_ZERO_BALANCE')), findsOneWidget);
+    expect(find.byKey(const Key('deletion-submit')), findsOneWidget);
+  });
+
+  testWidgets('account deletion: a refusal refreshes into the recorded BLOCKED state', (t) async {
+    final api = FakeMobileApi()..deletionError = const ApiFailure(code: ApiErrorCode.validationFailed, status: 422);
+    await _start(t, api, signedIn: true);
+    await _go(t, '/account/deletion');
+    await t.tap(find.byKey(const Key('deletion-submit')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('dialog-confirm')));
+    await t.pumpAndSettle();
+    expect(api.deletionCalls, hasLength(1));
+  });
+
+  testWidgets('account menu carries the deletion entry under security', (t) async {
+    await _start(t, FakeMobileApi(), signedIn: true);
+    await _go(t, '/account');
+    await _reveal(t, find.byKey(const Key('menu-account-deletion')));
+    await t.tap(find.byKey(const Key('menu-account-deletion')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('deletion-reason')), findsOneWidget);
   });
 
   testWidgets('seller center: a buyer without a store sees an honest status, not a dashboard', (t) async {
@@ -1108,6 +1514,111 @@ void main() {
     await _reveal(t, find.byKey(const Key('no-topup')));
   });
 
+  testWidgets('reorder lives inside طلباتي, not in the bottom bar; its page has a back arrow', (t) async {
+    await _start(t, FakeMobileApi(), signedIn: true);
+    expect(find.descendant(of: find.byType(EdmnBottomNavigation), matching: find.text('إعادة الطلب')), findsNothing);
+    await _go(t, '/orders');
+    await t.tap(find.byKey(const Key('open-reorder')));
+    await t.pumpAndSettle();
+    expect(find.text('إعادة الطلب'), findsWidgets);
+    expect(find.byType(EdmnBottomNavigation), findsNothing);
+    expect(find.byType(EdmnBackButton), findsOneWidget);
+  });
+
+  testWidgets('wallet deposit: button and balance card are hidden while the server says topUp.enabled is false', (t) async {
+    await _start(t, FakeMobileApi(), signedIn: true);
+    await _go(t, '/wallet');
+    expect(find.byKey(const Key('wallet-deposit')), findsNothing);
+    expect(find.byKey(const Key('wallet-topup-card')), findsNothing);
+    expect(find.text('إيداع'), findsNothing);
+    await _reveal(t, find.byKey(const Key('no-topup')));
+    expect(find.byKey(const Key('no-topup')), findsOneWidget);
+  });
+
+  testWidgets('wallet deposit: when enabled the wallet shows رصيد المحفظة, pending count and the إيداع button that opens the form', (t) async {
+    await _start(t, FakeMobileApi()..topUpEnabled = true, signedIn: true);
+    await _go(t, '/wallet');
+    expect(find.byKey(const Key('wallet-topup-card')), findsOneWidget);
+    expect(find.text('رصيد المحفظة'), findsWidgets);
+    expect(find.descendant(of: find.byKey(const Key('wallet-topup-card')), matching: find.text('1,200 ج.م')), findsOneWidget);
+    expect(find.byKey(const Key('no-topup')), findsNothing);
+    await t.tap(find.byKey(const Key('wallet-deposit')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('deposit-submit')), findsOneWidget);
+  });
+
+  testWidgets('wallet deposit form: validates amount, receipt and the remaining daily limit; a valid submit is queued for review, never credited', (t) async {
+    final api = FakeMobileApi()..topUpEnabled = true;
+    await _start(t, api, signedIn: true);
+    await _go(t, '/wallet/deposit');
+    // remaining today = 250,000 − 249,000 = 1,000 EGP is shown
+    expect(find.byKey(const Key('deposit-remaining')), findsOneWidget);
+    expect(find.textContaining('1,000 ج.م'), findsWidgets);
+    // EDMN's account details with a copy button for the selected method
+    expect(find.text('حساب أضمن'), findsOneWidget);
+    expect(find.byKey(const Key('copy-instapayAddress')), findsOneWidget);
+    // nothing sent with an empty form / no receipt
+    await _reveal(t, find.byKey(const Key('deposit-submit')));
+    await t.tap(find.byKey(const Key('deposit-submit')));
+    await t.pumpAndSettle();
+    expect(api.topupKeys, isEmpty);
+    // over the remaining daily limit is refused client-side
+    await _reveal(t, find.byKey(const Key('upload-field')));
+    await t.tap(find.byKey(const Key('upload-field')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('deposit-amount')), '1500');
+    await _reveal(t, find.byKey(const Key('deposit-submit')));
+    await t.tap(find.byKey(const Key('deposit-submit')));
+    await t.pumpAndSettle();
+    expect(api.topupKeys, isEmpty);
+    expect(find.textContaining('أكبر من المتاح'), findsOneWidget);
+    // a valid amount goes through once
+    await t.enterText(find.byKey(const Key('deposit-amount')), '50');
+    await _reveal(t, find.byKey(const Key('deposit-submit')));
+    await t.tap(find.byKey(const Key('deposit-submit')));
+    await t.pumpAndSettle();
+    expect(api.topupKeys, hasLength(1));
+    expect(api.topupAmounts.single, 'INSTAPAY:50');
+    await t.scrollUntilVisible(find.byKey(const Key('deposit-submitted')), -250, scrollable: _mainList);
+    expect(find.byKey(const Key('deposit-submitted')), findsOneWidget);
+    await _reveal(t, find.byKey(const Key('deposit-tp-new')));
+    expect(find.byKey(const Key('deposit-tp-new')), findsOneWidget);
+    await _reveal(t, find.text('اتضاف لرصيدك'));
+    expect(find.text('اتضاف لرصيدك'), findsOneWidget); // only the already-credited one; the new one is pending
+  });
+
+  testWidgets('wallet deposit: the mobile wallet option (Vodafone Cash and every wallet) shows EDMN\'s wallet number with a copy button', (t) async {
+    final api = FakeMobileApi()..topUpEnabled = true;
+    await _start(t, api, signedIn: true);
+    await _go(t, '/wallet/deposit');
+    expect(find.text('محفظة إلكترونية'), findsOneWidget);
+    expect(find.textContaining('فودافون كاش، أورانج كاش'), findsOneWidget);
+    await t.tap(find.text('محفظة إلكترونية'));
+    await t.pumpAndSettle();
+    await _reveal(t, find.byKey(const Key('copy-walletNumber')));
+    expect(find.text('01000000000'), findsOneWidget);
+  });
+
+  testWidgets('wallet deposit list: every status has its own chip, the rejection reason is shown, and only pending can be cancelled', (t) async {
+    final api = FakeMobileApi()..topUpEnabled = true;
+    await _start(t, api, signedIn: true);
+    await _go(t, '/wallet/deposit');
+    await _reveal(t, find.byKey(const Key('deposit-tp-cancelled')));
+    expect(find.text('قيد المراجعة'), findsOneWidget);
+    expect(find.text('اتضاف لرصيدك'), findsOneWidget);
+    expect(find.text('مرفوض'), findsOneWidget);
+    expect(find.text('ملغي'), findsOneWidget);
+    expect(find.textContaining('الإيصال غير واضح'), findsOneWidget);
+    expect(find.byKey(const Key('deposit-cancel-tp-pending')), findsOneWidget);
+    expect(find.byKey(const Key('deposit-cancel-tp-credited')), findsNothing);
+    expect(find.byKey(const Key('deposit-cancel-tp-rejected')), findsNothing);
+    await t.tap(find.byKey(const Key('deposit-cancel-tp-pending')));
+    await t.pumpAndSettle();
+    expect(api.cancelledTopups, ['tp-pending']);
+    expect(find.byKey(const Key('deposit-cancel-tp-pending')), findsNothing);
+    expect(find.text('ملغي'), findsNWidgets(2));
+  });
+
   testWidgets('wallet: a blocked payout says why (identity) and offers no request button', (t) async {
     final api = FakeMobileApi()..walletBlock = 'IDENTITY';
     await _start(t, api, signedIn: true);
@@ -1234,6 +1745,10 @@ void main() {
     final api = FakeMobileApi();
     await _start(t, api, signedIn: true);
     // Home card: not saved → tap → saved (filled heart), announced, one ADD with its own key.
+    // PKG-UI-01: cards start below the fold on the new home; scroll the card into view first.
+    await t.scrollUntilVisible(find.byKey(const Key('product-headphones')), 300, scrollable: _mainList);
+    await t.ensureVisible(find.byKey(const Key('product-headphones')).first);
+    await t.pumpAndSettle();
     final heart = find.descendant(of: find.byKey(const Key('product-headphones')).first, matching: find.byType(EdmnSaveButton));
     expect(t.widget<EdmnSaveButton>(heart).saved, isFalse);
     await t.tap(heart);
@@ -1264,6 +1779,9 @@ void main() {
   testWidgets('wishlist (B22): signed-out heart goes to sign-in; a server refusal is shown and nothing changes', (t) async {
     final api = FakeMobileApi();
     await _start(t, api);
+    await t.scrollUntilVisible(find.byKey(const Key('product-headphones')), 300, scrollable: _mainList);
+    await t.ensureVisible(find.byKey(const Key('product-headphones')).first);
+    await t.pumpAndSettle();
     await t.tap(find.descendant(of: find.byKey(const Key('product-headphones')).first, matching: find.byType(EdmnSaveButton)));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('sign-in')), findsOneWidget);
@@ -1273,6 +1791,9 @@ void main() {
   testWidgets('wishlist (B22): a server refusal (product no longer available) is shown and the heart stays empty', (t) async {
     final api = FakeMobileApi()..wishlistError = const ApiFailure(code: ApiErrorCode.notFound, status: 404);
     await _start(t, api, signedIn: true);
+    await t.scrollUntilVisible(find.byKey(const Key('product-headphones')), 300, scrollable: _mainList);
+    await t.ensureVisible(find.byKey(const Key('product-headphones')).first);
+    await t.pumpAndSettle();
     final heart = find.descendant(of: find.byKey(const Key('product-headphones')).first, matching: find.byType(EdmnSaveButton));
     await t.tap(heart);
     await t.pumpAndSettle();

@@ -414,14 +414,14 @@ describe('chat and notifications are never financial commands', () => {
     const deal = await createDeal(buyer, { title: 'لابتوب', description: 'لابتوب مستعمل بحالة ممتازة', condition: 'NEW', quantity: 1 });
     await saveDealStep(buyer, deal.id, 2, { unitPrice: '9000' });
     await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-    await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير' });
+    await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير' });
     const { token } = await inviteSeller(buyer, deal.id, true);
     const sellerUser = await makeUser();
     const seller = customerActor(sellerUser.id);
     await claimInvitation(seller, token);
     await submitSellerOffer(seller, deal.id, {
       details: { fullName: 'بائع اللابتوب' },
-      location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم' },
+      location: { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12' },
       payout: { type: 'INSTAPAY', holderName: 'بائع اللابتوب', instapayAddress: 'laptop@instapay' },
       offer: { shippingFee: '0', deliveryMethod: 'تسليم يد بيد', deliveryMinDays: 1, deliveryMaxDays: 2, processingDays: 1 },
       returnPolicy: { type: 'NONE' },

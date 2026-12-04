@@ -29,7 +29,7 @@ import { storeUpload } from '@/server/storage/uploads';
 import { parse, requireReason, transition } from '../_shared';
 import { refreshProductReadModel } from './read-model';
 import { assertNotSelfDealing } from '@/server/modules/finance/self-dealing';
-import { effectiveAttributes, evaluateListingPolicy } from './taxonomy';
+import { categoryProhibitsUsed, effectiveAttributes, evaluateListingPolicy, isGroceryCategory } from './taxonomy';
 
 export type Product = typeof products.$inferSelect;
 
@@ -81,6 +81,8 @@ export async function createDraft(actor: Actor, input: { categoryId: string; tit
     const [cat] = await tx.select().from(categories).where(eq(categories.id, d.categoryId));
     if (!cat || !cat.isActive) throw validation('التصنيف غير متاح');
     if (cat.isProhibited) throw validation('هذا التصنيف غير مسموح بالبيع فيه على اضمن');
+    // PKG-CATEGORIES-02: categories that forbid used items reject condition=USED (inherited down the tree).
+    if (d.condition === 'USED' && (await categoryProhibitsUsed(d.categoryId, tx))) throw validation('هذا القسم لا يقبل منتجات مستعملة');
     const [p] = await tx
       .insert(products)
       .values({ sellerId, categoryId: d.categoryId, titleAr: d.titleAr, condition: d.condition, slug: await uniqueSlug(tx, d.titleAr) })
@@ -165,6 +167,8 @@ export async function updateDetails(actor: Actor, productId: string, input: Deta
     const p = await loadOwned(tx, actor, productId);
     const [cat] = await tx.select().from(categories).where(eq(categories.id, d.categoryId));
     if (!cat?.isActive || cat.isProhibited) throw validation('التصنيف غير متاح');
+    // PKG-CATEGORIES-02: the target category must accept the listing's condition.
+    if (d.condition === 'USED' && (await categoryProhibitsUsed(d.categoryId, tx))) throw validation('هذا القسم لا يقبل منتجات مستعملة');
     const fields = {
       titleAr: d.titleAr,
       titleEn: d.titleEn || null,
@@ -399,6 +403,10 @@ export async function submissionProblems(conn: DbOrTx, p: Product): Promise<stri
     for (const a of schema) {
       if (a.ca.isRequired && !a.ca.isVariantAxis && !(values[a.attr.code] ?? []).length) problems.push(`السمة "${a.attr.nameAr}" مطلوبة`);
     }
+    // PKG-CATEGORIES-02: used is forbidden in some categories (backstop for drafts created before the rule).
+    if (p.condition === 'USED' && (await categoryProhibitsUsed(p.categoryId, conn))) problems.push('هذا القسم لا يقبل منتجات مستعملة');
+    // PKG-CATEGORIES-02: groceries need a brand (expiry date and weight/volume are the required attributes above).
+    if (!p.brandId && (await isGroceryCategory(p.categoryId, conn))) problems.push('اختر الماركة (مطلوبة في أقسام السوبر ماركت)');
   }
   return problems;
 }
@@ -413,7 +421,7 @@ export async function submitForReview(actor: Actor, productId: string) {
     if (!DIRECT_EDIT.includes(p.status)) throw invalidState('المنتج ليس في حالة تسمح بالإرسال للمراجعة');
     const problems = await submissionProblems(tx, p);
     if (problems.length) throw validation(problems.join('، '));
-    const verdict = await evaluateListingPolicy(tx, `${p.titleAr} ${p.titleEn ?? ''} ${p.description ?? ''} ${(p.keyFeatures ?? []).join(' ')}`, p.categoryId);
+    const verdict = await evaluateListingPolicy(tx, `${p.titleAr} ${p.titleEn ?? ''} ${p.description ?? ''} ${(p.keyFeatures ?? []).join(' ')}`, p.categoryId, { condition: p.condition });
     if (verdict.blocked.length) {
       await audit(tx, actor, { action: 'product.submission_blocked', entityType: 'product', entityId: p.id, newValues: { verdict } });
       throw validation(`هذا المنتج مخالف لسياسة المنتجات المحظورة (${verdict.blocked.map((b) => b.reasonCode).join(', ')})`);

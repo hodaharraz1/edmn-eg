@@ -43,6 +43,8 @@ export const carts = pgTable(
     userId: uuid().references(() => users.id, { onDelete: 'cascade' }),
     /** sha256 of the anonymous cart cookie token (guest carts) */
     guestTokenHash: text(),
+    /** PKG-PROMO-01: coupon code entered on this cart (validated server-side at display and again inside the order transaction). */
+    couponCode: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -120,6 +122,8 @@ export const orders = pgTable(
     discountTotal: money().notNull().default(0),
     /** Buyer share of the transparent EDMN fee (Fb). Legacy orders: 0 (the fee was fully seller-borne). */
     buyerFeeTotal: money().notNull().default(0),
+    /** Cash-on-delivery fee charged to the customer on collection (0 for prepaid methods). */
+    codFee: money().notNull().default(0),
     grandTotal: money().notNull(),
     /** Immutable economic snapshot (fee config/version, rounding, shipping payer/payee, terms version). */
     economicSnapshot: jsonb(),
@@ -127,6 +131,8 @@ export const orders = pgTable(
     paymentDueAt: ts().notNull(),
     checkoutKey: text().notNull(), // idempotency key of the checkout submission
     customerNote: text(),
+    /** PKG-SHIPPING-01: cached «إيصال طلب» PDF (regenerated when missing). */
+    receiptFileId: uuid().references(() => files.id),
     placedAt: ts().notNull().defaultNow(),
     paidAt: ts(),
     completedAt: ts(),
@@ -143,7 +149,7 @@ export const orders = pgTable(
     enumCheck('orders_status_chk', t.status, ORDER_STATUSES),
     check(
       'orders_totals_chk',
-      sql`${t.grandTotal} = ${t.merchandiseTotal} + ${t.shippingTotal} + ${t.buyerFeeTotal} - ${t.discountTotal} and ${t.grandTotal} >= 0 and ${t.buyerFeeTotal} >= 0`,
+      sql`${t.grandTotal} = ${t.merchandiseTotal} + ${t.shippingTotal} + ${t.buyerFeeTotal} + ${t.codFee} - ${t.discountTotal} and ${t.grandTotal} >= 0 and ${t.buyerFeeTotal} >= 0`,
     ),
   ],
 );
@@ -164,6 +170,8 @@ export const sellerOrders = pgTable(
     merchandiseSubtotal: money().notNull(),
     shippingFee: money().notNull(),
     discountTotal: money().notNull().default(0),
+    /** PKG-PROMO-01: the PLATFORM-funded part of discountTotal — the seller is made whole for it (MARKETING_DISCOUNTS). */
+    platformDiscountTotal: money().notNull().default(0),
     /** Fb: buyer share of the EDMN fee, included in grossTotal (what the buyer pays for this sub-order). */
     buyerFeeTotal: money().notNull().default(0),
     /** Fs: seller share of the EDMN fee. commissionTotal = Fb + Fs (the total fee F). */
@@ -242,7 +250,8 @@ export const sellerOrders = pgTable(
     check(
       'seller_orders_fin_chk',
       sql`${t.grossTotal} = ${t.merchandiseSubtotal} + ${t.shippingFee} + ${t.buyerFeeTotal} - ${t.discountTotal}
-          and ${t.sellerNet} = ${t.grossTotal} - ${t.commissionTotal}
+          and ${t.sellerNet} = ${t.grossTotal} - ${t.commissionTotal} + ${t.platformDiscountTotal}
+          and ${t.platformDiscountTotal} >= 0 and ${t.platformDiscountTotal} <= ${t.discountTotal}
           and ${t.commissionTotal} >= 0 and ${t.refundedTotal} >= 0 and ${t.refundedTotal} <= ${t.grossTotal}`,
     ),
     check('seller_orders_fee_split_chk', sql`${t.buyerFeeTotal} >= 0 and ${t.sellerFeeTotal} >= 0 and (${t.buyerFeeTotal} + ${t.sellerFeeTotal} = ${t.commissionTotal} or (${t.buyerFeeTotal} = 0 and ${t.sellerFeeTotal} = 0))`),
@@ -358,6 +367,8 @@ export const payments = pgTable(
     /** Snapshot: created while real money was disabled (pilot/staging) — never a real receipt. */
     isTest: boolean().notNull().default(true),
     dueAt: ts().notNull(),
+    /** Staff member who started the review; the confirmer must be a DIFFERENT person (DB CHECK below). */
+    reviewStartedBy: uuid().references(() => users.id),
     confirmedAt: ts(),
     confirmedBy: uuid().references(() => users.id),
     confirmedAmount: money(),
@@ -371,6 +382,9 @@ export const payments = pgTable(
     enumCheck('payments_status_chk', t.status, PAYMENT_STATUSES),
     check('payments_target_chk', sql`(${t.orderId} is null) <> (${t.dealId} is null)`),
     check('payments_amount_chk', sql`${t.amountDue} > 0`),
+    // Two-person confirmation: a payment can only be confirmed after a review started by someone else.
+    // PKG-WALLET-02: a WALLET payment is confirmed by its own payer (no staff money arrives); 0036 (NOT VALID, like 0026).
+    check('payments_two_person_chk', sql`${t.confirmedBy} is null or (${t.reviewStartedBy} is not null and ${t.confirmedBy} <> ${t.reviewStartedBy}) or (${t.method} = 'WALLET' and ${t.confirmedBy} = ${t.payerUserId})`),
   ],
 );
 
@@ -421,6 +435,10 @@ export const shipments = pgTable(
       .references(() => sellerOrders.id),
     status: text({ enum: SHIPMENT_STATUSES }).notNull().default('CREATED'),
     carrierName: text().notNull(),
+    /** PKG-SHIPPING-01: carrier registry code ('manual' | 'mock' | 'bosta'). 'manual' = seller-typed carrier, no integration. */
+    carrierCode: text().notNull().default('manual'),
+    /** The carrier's own shipment id, for webhook/track correlation. NULL for manual shipments. */
+    carrierShipmentId: text(),
     trackingNumber: text(),
     shippedAt: ts(),
     expectedDeliveryAt: ts(),
@@ -436,6 +454,7 @@ export const shipments = pgTable(
     uniqueIndex('shipments_so_uq').on(t.sellerOrderId),
     index('shipments_status_idx').on(t.status, t.updatedAt),
     index('shipments_tracking_idx').on(t.trackingNumber),
+    index('shipments_carrier_shipment_idx').on(t.carrierCode, t.carrierShipmentId),
     index('shipments_carrier_idx').on(t.carrierName, t.shippedAt),
     enumCheck('shipments_status_chk', t.status, SHIPMENT_STATUSES),
   ],

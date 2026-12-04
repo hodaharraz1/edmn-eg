@@ -9,9 +9,9 @@ class AdminApi {
   AdminApi(this.client);
   final ApiClient client;
 
-  Future<SessionResult> login({required String identifier, required String password, required DeviceInfo device}) async {
+  Future<SessionResult> login({required String identifier, required String password, required DeviceInfo device, String? captchaToken}) async {
     final r = SessionResult.fromJson(
-        await client.sendJson('POST', AdminApiPaths.adminLogin.path, body: AdminLoginRequest(identifier: identifier, password: password, device: device).toJson(), skipAuth: true));
+        await client.sendJson('POST', AdminApiPaths.adminLogin.path, body: AdminLoginRequest(identifier: identifier, password: password, device: device, captchaToken: captchaToken).toJson(), skipAuth: true));
     await client.adoptTokens(SessionTokens.fromJson(r.tokens.toJson()));
     return r;
   }
@@ -28,6 +28,13 @@ class AdminApi {
     }
   }
 
+  /// Push token of THIS staff installation (PKG-PUSH-01): registration only; the server sends nothing while the flag is OFF.
+  Future<AdminSaveMyPushTokenResponse> registerPushToken({required String token, required String idempotencyKey}) async =>
+      AdminSaveMyPushTokenResponse.fromJson(await client.sendJson('POST', AdminApiPaths.adminSaveMyPushToken.path, body: AdminSaveMyPushTokenRequest(token: token).toJson(), idempotencyKey: idempotencyKey));
+  Future<AdminDeleteMyPushTokenResponse> unregisterPushToken({required String idempotencyKey}) async =>
+      AdminDeleteMyPushTokenResponse.fromJson(await client.sendJson('DELETE', AdminApiPaths.adminDeleteMyPushToken.path, idempotencyKey: idempotencyKey));
+  Future<AdminMyPushTokenStatusResponse> pushTokenStatus() async => AdminMyPushTokenStatusResponse.fromJson(await client.getJson(AdminApiPaths.adminMyPushTokenStatus.path));
+
   /// Read-only operational dashboard (dashboard.view). [range]: today, 7d, 30d, 90d or 365d.
   Future<AdminGetDashboardResponse> dashboard({String range = '30d'}) async =>
       AdminGetDashboardResponse.fromJson(await client.getJson(AdminApiPaths.adminGetDashboard.path, query: {'range': range}));
@@ -42,6 +49,9 @@ class AdminApi {
   Future<AdminListDealsResponse> deals({String tab = 'active'}) async => AdminListDealsResponse.fromJson(await client.getJson(AdminApiPaths.adminListDeals.path, query: {'tab': tab}));
   Future<AdminListDisputesResponse> disputes({String tab = 'open'}) async =>
       AdminListDisputesResponse.fromJson(await client.getJson(AdminApiPaths.adminListDisputes.path, query: {'tab': tab}));
+  /// Account-closure requests, read-only (same permission as the web /admin/closures page). [tab]: open or closed.
+  Future<AdminListClosureRequestsResponse> closureRequests({String tab = 'open'}) async =>
+      AdminListClosureRequestsResponse.fromJson(await client.getJson(AdminApiPaths.adminListClosureRequests.path, query: {'tab': tab}));
   Future<AdminListAuditLogResponse> auditLog({int? before, String? action, String? actorType}) async => AdminListAuditLogResponse.fromJson(await client.getJson(AdminApiPaths.adminListAuditLog.path, query: {
         if (before != null) 'before': '$before',
         if (action != null && action.trim().isNotEmpty) 'action': action.trim(),
@@ -63,6 +73,28 @@ class AdminApi {
   Future<void> addDisputeNote(String disputeId, String body, {required String idempotencyKey}) => client.sendJson('POST', fillPath(AdminApiPaths.adminAddDisputeNote.path, {'disputeId': disputeId}),
       body: AdminAddDisputeNoteRequest(body: body).toJson(), idempotencyKey: idempotencyKey);
 
+  // Batch I02 (read-only mirrors of the console pages; permission enforced server-side on every call).
+  Future<AdminListReturnsResponse> returns({String tab = 'pending', String? q, int page = 1}) async => AdminListReturnsResponse.fromJson(
+      await client.getJson(AdminApiPaths.adminListReturns.path, query: {'tab': tab, if (q != null && q.trim().isNotEmpty) 'q': q.trim(), 'page': '$page'}));
+  Future<AdminCodMonitorResponse> codMonitor({String tab = 'awaiting', int page = 1}) async =>
+      AdminCodMonitorResponse.fromJson(await client.getJson(AdminApiPaths.adminCodMonitor.path, query: {'tab': tab, 'page': '$page'}));
+  Future<AdminReturnDetailResponse> returnDetail(String id) async =>
+      AdminReturnDetailResponse.fromJson(await client.getJson(fillPath(AdminApiPaths.adminReturnDetail.path, {'returnId': id})));
+  Future<AdminListAlertsResponse> alerts({String? stage, String? rule, int page = 1}) async => AdminListAlertsResponse.fromJson(
+      await client.getJson(AdminApiPaths.adminListAlerts.path, query: {'stage': ?stage, 'rule': ?rule, 'page': '$page'}));
+  Future<AdminListCustomersResponse> customers({String? q, int page = 1}) async => AdminListCustomersResponse.fromJson(
+      await client.getJson(AdminApiPaths.adminListCustomers.path, query: {if (q != null && q.trim().isNotEmpty) 'q': q.trim(), 'page': '$page'}));
+  Future<AdminCustomerDetailResponse> customer(String userId) async =>
+      AdminCustomerDetailResponse.fromJson(await client.getJson(fillPath(AdminApiPaths.adminCustomerDetail.path, {'userId': userId})));
+  Future<AdminListSupportTicketsResponse> supportTickets({String tab = 'open', int page = 1}) async =>
+      AdminListSupportTicketsResponse.fromJson(await client.getJson(AdminApiPaths.adminListSupportTickets.path, query: {'tab': tab, 'page': '$page'}));
+  Future<AdminSupportTicketDetailResponse> supportTicket(String id) async =>
+      AdminSupportTicketDetailResponse.fromJson(await client.getJson(fillPath(AdminApiPaths.adminSupportTicketDetail.path, {'ticketId': id})));
+
+  /// The one support write on mobile: a staff reply (never internal, never closes the ticket). One key per intent.
+  Future<void> replySupportTicket(String ticketId, String body, {required String idempotencyKey}) => client.sendJson('POST', fillPath(AdminApiPaths.adminReplySupportTicket.path, {'ticketId': ticketId}),
+      body: AdminReplySupportTicketRequest(body: body).toJson(), idempotencyKey: idempotencyKey);
+
   Future<Profile> me() async => Profile.fromJson(await client.getJson(AdminApiPaths.adminGetMe.path));
   Future<AdminListMySessionsResponse> mySessions() async => AdminListMySessionsResponse.fromJson(await client.getJson(AdminApiPaths.adminListMySessions.path));
   Future<void> revokeSession(String sessionId, {required String idempotencyKey}) =>
@@ -72,4 +104,21 @@ class AdminApi {
   Future<int> revokeUserSessions(String userId, {required String reason, required String idempotencyKey}) async => AdminRevokeUserSessionsResponse.fromJson(
           await client.sendJson('POST', fillPath(AdminApiPaths.adminRevokeUserSessions.path, {'userId': userId}), body: AdminRevokeUserSessionsRequest(reason: reason).toJson(), idempotencyKey: idempotencyKey))
       .revoked;
+
+  // ── Safety reports queue (safety.review) ────────────────────────────────────────────────────────────────────
+  Future<AdminListSafetyReportsResponse> safetyReports({String? status}) async =>
+      AdminListSafetyReportsResponse.fromJson(await client.getJson(AdminApiPaths.adminListSafetyReports.path, query: {'status': ?status}));
+  Future<void> startSafetyReview(String reportId, {required String idempotencyKey}) =>
+      client.sendJson('POST', fillPath(AdminApiPaths.adminStartSafetyReview.path, {'reportId': reportId}), idempotencyKey: idempotencyKey);
+  Future<void> decideSafetyReport(String reportId, {required String decision, required String note, required String idempotencyKey}) => client.sendJson(
+      'POST', fillPath(AdminApiPaths.adminDecideSafetyReport.path, {'reportId': reportId}), body: AdminDecideSafetyReportRequest(decision: decision, note: note).toJson(), idempotencyKey: idempotencyKey);
+
+  // ── Promotions (PKG-PROMO-01, promo.manage) — READ-ONLY: coupon list, usage/cost report, flash queue. ────────
+  // Creation and maker→checker approval stay on the web console (no financial mutation on this API).
+  Future<AdminListCouponsResponse> adminCoupons({String? status, int page = 1}) async =>
+      AdminListCouponsResponse.fromJson(await client.getJson(AdminApiPaths.adminListCoupons.path, query: {'status': ?status, 'page': page}));
+  Future<AdminCouponUsageResponse> adminCouponUsage(String couponId) async =>
+      AdminCouponUsageResponse.fromJson(await client.getJson(fillPath(AdminApiPaths.adminGetCouponUsage.path, {'couponId': couponId})));
+  Future<AdminListFlashDealsResponse> adminFlashDeals({String? status}) async =>
+      AdminListFlashDealsResponse.fromJson(await client.getJson(AdminApiPaths.adminListFlashDeals.path, query: {'status': ?status}));
 }

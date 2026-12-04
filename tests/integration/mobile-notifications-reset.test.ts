@@ -104,7 +104,7 @@ describe('C27 — notification center', () => {
     expect(msg).toBeTruthy();
 
     // Preferences: defaults, partial update, per user.
-    expect((await call(prefsGet, '/notifications/preferences', { token: at })).body).toEqual({ messagesInApp: true, messagesSound: true, messagesPush: true, messagesEmail: true, pushPreview: false });
+    expect((await call(prefsGet, '/notifications/preferences', { token: at })).body).toEqual({ messagesInApp: true, messagesSound: true, messagesPush: true, messagesEmail: true, pushPreview: false, ordersPush: true, dealsPush: true, walletPush: true, staffPush: true }); // PKG-APP-ESSENTIALS-01 added the four push-category toggles (default ON)
     const saved = await call(prefsPut, '/notifications/preferences', { method: 'PUT', token: at, body: { messagesEmail: false } });
     expect(saved.body).toMatchObject({ messagesEmail: false, messagesPush: true });
     expect((await call(prefsGet, '/notifications/preferences', { token: bt })).body.messagesEmail).toBe(true);

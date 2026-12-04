@@ -75,6 +75,28 @@ Any new photo or illustration must be added here with a one-line justification c
 | `public/brand/home/hero-visual-m-785.avif` | Same, 785px (high-DPI phones) | Same artwork, cropped and resized only |
 | `public/brand/home/hero-visual-m-785.webp` | Same, WebP fallback | Same artwork, cropped and resized only |
 
+| `public/images/categories/appliances.jpg` | Category photo for «appliances» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/automotive.jpg` | Category photo for «automotive» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/baby.jpg` | Category photo for «baby» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/beauty.jpg` | Category photo for «beauty» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/books.jpg` | Category photo for «books» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/electronics.jpg` | Category photo for «electronics» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/fashion.jpg` | Category photo for «fashion» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/garden.jpg` | Category photo for «garden» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/groceries.jpg` | Category photo for «groceries» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/health.jpg` | Category photo for «health» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/hobbies-crafts.jpg` | Category photo for «hobbies-crafts» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/home.jpg` | Category photo for «home» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/office-school.jpg` | Category photo for «office-school» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/pet-supplies.jpg` | Category photo for «pet-supplies» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/sports.jpg` | Category photo for «sports» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/tools-diy.jpg` | Category photo for «tools-diy» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+| `public/images/categories/toys.jpg` | Category photo for «toys» (480×360, web category cards) | CC0 1.0 / Public Domain Mark 1.0, licence trail in `docs/CATEGORY_IMAGES.md`; product/object photography, no people, no Gulf imagery (§1, §2) |
+
+Web category photos (PKG-CATEGORIES-02, 2026-11-30): the 17 files above cover every top-level category on the web storefront (480×360 JPEG). Sources and licences: `docs/CATEGORY_IMAGES.md`. Forty-one further 480×360 category photos are bundled in the customer app at `apps/customer_mobile/assets/categories/*.jpg` (mobile asset bundle, outside the §4 guardrail).
+
+Customer-app category photos (PKG-CATEGORIES-01, 2026-11-30): twelve 640×640 JPEGs bundled at `apps/customer_mobile/assets/categories/*.jpg` (mobile asset bundle, not `public/`, so outside the §4 raster guardrail). All CC0 1.0 / Public Domain Mark 1.0, product and object photography only — no people, no Gulf imagery. Full per-image source and licence trail: `docs/CATEGORY_IMAGES.md`.
+
 ## 6. Audit status (2026-10-15)
 - No human imagery anywhere in the product, except the owner-approved Egyptian seller in the homepage seller banner (2026-10-16, listed in §5). Product placeholders are generated abstract icons (`src/server/db/seed/demo-images.ts`).
 - All prices use `formatEGP` (EGP, `ج.م`).

@@ -5,6 +5,7 @@ import {
   listForUser,
   markRead,
   openDealConversation,
+  openListingConversation,
   openSellerOrderConversation,
   participantThread,
   reportMessage,
@@ -65,7 +66,16 @@ export async function thread(actor: Actor, conversationId: string) {
     status: t.context.status,
     otherParty: t.side === 'BUYER' ? t.context.sellerName : t.context.buyerName,
     /** Where the app opens the order / deal this conversation belongs to. */
-    link: t.conv.context === 'DEAL' ? { kind: 'DEAL' as const, id: t.conv.dealId! } : t.side === 'BUYER' ? { kind: 'ORDER' as const, id: t.conv.orderId! } : { kind: 'SELLER_ORDER' as const, id: t.conv.sellerOrderId! },
+    link:
+      t.conv.context === 'LISTING'
+        ? { kind: 'LISTING' as const, id: t.conv.listingId! }
+        : t.conv.context === 'DEAL'
+          ? { kind: 'DEAL' as const, id: t.conv.dealId! }
+          : t.side === 'BUYER'
+            ? { kind: 'ORDER' as const, id: t.conv.orderId! }
+            : { kind: 'SELLER_ORDER' as const, id: t.conv.sellerOrderId! },
+    /** The OTHER party, for Report / Block in the app. A store is blocked as a store; a deal party as a user. */
+    blockTarget: (t.side === 'BUYER' ? (t.conv.sellerId ? { type: 'SELLER' as const, id: t.conv.sellerId } : t.conv.sellerUserId ? { type: 'USER' as const, id: t.conv.sellerUserId } : null) : { type: 'USER' as const, id: t.conv.buyerUserId }),
     canWrite: t.write.canWrite,
     readOnlyReason: t.write.reason,
     messages: t.messages.map((m) => ({
@@ -84,6 +94,12 @@ export async function thread(actor: Actor, conversationId: string) {
 
 export async function openForSellerOrder(actor: Actor, sellerOrderId: string) {
   const c = await openSellerOrderConversation(actor, sellerOrderId);
+  return { conversationId: c.id };
+}
+
+/** PKG-CLASSIFIEDS-01: open (or reopen) the thread with a listing's advertiser. */
+export async function openForListing(actor: Actor, listingId: string) {
+  const c = await openListingConversation(actor, listingId);
   return { conversationId: c.id };
 }
 

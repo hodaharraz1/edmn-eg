@@ -11,7 +11,7 @@ import { acknowledgePrices, cartView } from '@/server/modules/commerce/cart';
 import { customerOrders, orderForCustomer, orderLabel } from '@/server/modules/commerce/orders';
 import type { PricedCart } from '@/server/modules/commerce/pricing';
 import { myAddresses } from '@/server/modules/customers/addresses';
-import { enabledPaymentMethods } from '@/server/modules/payments/service';
+import { codCheckoutConfig, enabledPaymentMethods } from '@/server/modules/payments/service';
 import { getSetting, realMoneyEnabled } from '@/server/modules/settings';
 
 /**
@@ -43,10 +43,13 @@ export function cartOut(c: PricedCart) {
         buyerFeePiastres: l.fee?.buyer ?? 0,
         issues: l.issues,
         returnPolicy: policyOut(l.returnPolicy),
+        // PKG-PROMO-01: set when a live flash deal prices this line (show «was/now» + countdown).
+        flash: l.flash ? { dealId: l.flash.dealId, originalPricePiastres: l.flash.originalPrice, endsAt: l.flash.endsAt.toISOString() } : null,
       })),
       merchandiseSubtotalPiastres: g.merchandiseSubtotal,
-      shippingFeePiastres: g.shippingFee,
+      shippingFeePiastres: g.shippingCharged,
       freeShippingApplied: g.freeShippingApplied,
+      discountPiastres: g.discount,
       etaMinDays: g.etaMinDays,
       etaMaxDays: g.etaMaxDays,
       processingDays: g.processingDays,
@@ -63,8 +66,13 @@ export function cartOut(c: PricedCart) {
     shippingResolved: c.shippingResolved,
     pricingVersionId: c.pricingVersionId,
     pricingUnavailableAr: c.pricingUnavailable,
+    // PKG-PROMO-01: the applied coupon (server-computed) or a generic refusal — never which rule failed.
+    coupon: c.coupon
+      ? { code: c.coupon.code, type: c.coupon.type, funder: c.coupon.funder, discountPiastres: c.coupon.discountTotal, customerValuePiastres: c.coupon.customerValue }
+      : null,
+    couponErrorAr: c.couponError,
     /** The server's verdict: every line is purchasable, shipping is priced and fees are available. */
-    canCheckout: c.itemCount > 0 && !c.hasIssues && c.shippingResolved && !!c.pricingVersionId,
+    canCheckout: c.itemCount > 0 && !c.hasIssues && c.shippingResolved && !!c.pricingVersionId && !c.couponError,
   };
 }
 
@@ -108,18 +116,30 @@ export async function buyerCheckout(actor: Actor, addressId: string | null) {
   const addrs = await myAddresses(userId);
   const chosen = addressId ? addrs.find((a) => a.id === addressId) : (addrs.find((a) => a.isDefault) ?? addrs[0]);
   if (addressId && !chosen) throw notFound('العنوان');
-  const [cart, methods, windowHours, live, notice] = await Promise.all([
+  const [cart, methods, windowHours, live, notice, cod] = await Promise.all([
     cartView({ userId }, chosen?.governorateId ?? null),
     enabledPaymentMethods(),
     getSetting('payments.paymentWindowHours'),
     realMoneyEnabled(),
     getSetting('returns.mandatoryRightsNotice'),
+    codCheckoutConfig(),
   ]);
+  const methodList = methods.map((m) => ({ code: m.code, nameAr: m.nameAr, nameEn: m.nameEn, instructionsAr: m.instructionsAr ?? null }));
+  // COD has no transfer destination, so it is never in enabledPaymentMethods; it is appended when the
+  // feature is on (market orders only — the server re-checks the cap and fee at placement).
+  if (cod.enabled)
+    methodList.push({
+      code: 'COD' as const,
+      nameAr: 'الدفع عند الاستلام',
+      nameEn: 'Cash on delivery',
+      instructionsAr: cod.fee > 0 ? `تدفع نقدًا للمندوب عند الاستلام (+ رسوم تحصيل ${cod.fee / 100} ج.م)` : 'تدفع نقدًا للمندوب عند الاستلام',
+    });
   return {
     selectedAddressId: chosen?.id ?? null,
     addresses: addrs.map(addressOut),
     cart: cartOut(cart),
-    paymentMethods: methods.map((m) => ({ code: m.code, nameAr: m.nameAr, nameEn: m.nameEn, instructionsAr: m.instructionsAr ?? null })),
+    paymentMethods: methodList,
+    codFeePiastres: cod.enabled ? cod.fee : 0,
     paymentWindowHours: windowHours,
     realMoneyEnabled: live,
     mandatoryRightsNoticeAr: notice,

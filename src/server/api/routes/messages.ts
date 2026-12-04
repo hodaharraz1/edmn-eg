@@ -17,10 +17,10 @@ const customer = { api: 'mobile' as const, auth: 'customer' as const, tags: ['Me
 const store = { api: 'mobile' as const, auth: 'seller' as const, tags: ['Messaging', 'Seller'] };
 const support = { api: 'mobile' as const, auth: 'customer' as const, tags: ['Support'] };
 
-const listQuery = z.object({ filter: z.enum(['all', 'unread', 'orders', 'deals']).optional(), q: z.string().trim().max(60).optional() });
+const listQuery = z.object({ filter: z.enum(['all', 'unread', 'orders', 'deals', 'listings']).optional(), q: z.string().trim().max(60).optional() });
 const conversationItem = z.object({
   id: uuid,
-  context: z.enum(['SELLER_ORDER', 'DEAL']),
+  context: z.enum(['SELLER_ORDER', 'DEAL', 'LISTING']),
   ref: z.string(),
   title: z.string(),
   status: z.string(),
@@ -34,13 +34,14 @@ const inboxOut = z.object({ items: z.array(conversationItem), unread: z.number()
 const unreadOut = z.object({ unread: z.number().int() });
 const threadOut = z.object({
   id: uuid,
-  context: z.enum(['SELLER_ORDER', 'DEAL']),
+  context: z.enum(['SELLER_ORDER', 'DEAL', 'LISTING']),
   side: z.enum(['BUYER', 'SELLER']),
   ref: z.string(),
   title: z.string(),
   status: z.string(),
   otherParty: z.string(),
-  link: z.object({ kind: z.enum(['ORDER', 'SELLER_ORDER', 'DEAL']), id: uuid }),
+  link: z.object({ kind: z.enum(['ORDER', 'SELLER_ORDER', 'DEAL', 'LISTING']), id: uuid }),
+  blockTarget: z.object({ type: z.enum(['SELLER', 'USER']), id: uuid }).nullable(),
   canWrite: z.boolean(),
   readOnlyReason: z.string().nullable(),
   messages: z.array(

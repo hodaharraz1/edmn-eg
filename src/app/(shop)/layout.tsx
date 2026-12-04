@@ -19,7 +19,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         {children}
       </main>
       <ShopFooter />
-      <BottomNav signedIn={!!boot} unreadMessages={hs.unreadMessages} />
+      <BottomNav signedIn={!!boot} unreadMessages={hs.unreadMessages} cartCount={hs.cartCount} />
     </>
   );
   if (!boot) return page;

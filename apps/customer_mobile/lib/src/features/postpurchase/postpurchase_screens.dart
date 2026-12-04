@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/file_pick.dart';
+import '../../common/photo_pick.dart';
 import '../../common/status.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
@@ -108,7 +109,7 @@ class _Evidence extends ConsumerWidget {
           label: t.evidenceLabel(max),
           hint: t.attachmentHint,
           onPick: () async {
-            final f = await ref.read(filePickerProvider).pick();
+            final f = await pickPhoto(context, ref, allowPdf: true);
             if (f != null) onChanged([...files, f]);
           },
         ),
@@ -777,7 +778,7 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
               EdmnTextField(key: const Key('dsp-reply'), controller: _reply, hint: t.writeReply, maxLines: 4, maxLength: 4000),
               const SizedBox(height: EdmnSpacing.xs),
               EdmnUploadField(label: t.addEvidenceFile, hint: t.attachmentHint, fileName: _file?.name, onPick: () async {
-                final f = await ref.read(filePickerProvider).pick();
+                final f = await pickPhoto(context, ref, allowPdf: true);
                 if (f != null) setState(() => _file = f);
               }, onClear: () => setState(() => _file = null)),
               const SizedBox(height: EdmnSpacing.xs),
@@ -889,8 +890,8 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
           for (var i = 1; i <= 5; i++)
             IconButton(
               key: Key('${widget.key is ValueKey ? (widget.key as ValueKey).value : ''}-star-$i'),
-              tooltip: '$i',
-              icon: Icon(i <= _stars ? Icons.star_rounded : Icons.star_outline_rounded, color: EdmnColors.warning, size: 34, semanticLabel: '$i'),
+              tooltip: t.starRatingLabel(i),
+              icon: Icon(i <= _stars ? Icons.star_rounded : Icons.star_outline_rounded, color: EdmnColors.warning, size: 34, semanticLabel: t.starRatingLabel(i)),
               onPressed: () => setState(() => _stars = i),
             ),
         ]),
@@ -914,4 +915,12 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
       ]),
     );
   }
+}
+
+/// Test-visible wrapper around the private [_ReviewForm] so widget tests can pump the star row
+/// without standing up the provider tree the surrounding screens need. Production routes use
+/// [_ReviewForm] directly; nothing in the app imports this.
+@visibleForTesting
+Widget buildReviewFormForTest(BuildContext context, WidgetRef ref, {Key? key}) {
+  return _ReviewForm(key: key, title: 'عنصر', onSubmit: (rating, title, body, photos, k) async => null, onDone: () {});
 }

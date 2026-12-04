@@ -1,5 +1,6 @@
 'use server';
 
+import { decideReport, startReview as startSafetyReview } from '@/server/modules/safety/service';
 import { redirect } from 'next/navigation';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { CATEGORY_NAV_TAG } from '@/server/web/context';
@@ -34,7 +35,7 @@ import { decideSeller, revealNationalId, verifyPayoutMethod, type SellerDecision
 import { replyToTicket, updateTicket } from '@/server/modules/support/service';
 import { deleteBlock, publishLegal, saveBlock, saveLegalDraft, savePage, type BlockType, type LegalCode } from '@/server/modules/cms/service';
 import { SETTINGS_SCHEMA, updateSetting, type SettingKey } from '@/server/modules/settings';
-import { createStaffUser, setRolePermissions, setStaffRole, setStaffStatus } from '@/server/rbac/staff';
+import { createStaffUser, decidePrivilegedRoleRequest, requestPrivilegedRole, setRolePermissions, setStaffRole, setStaffStatus } from '@/server/rbac/staff';
 import { bool, fileOf, int, runAction, str, type ActionState } from '@/server/web/action';
 import { requireAdmin } from '@/server/web/session';
 
@@ -360,8 +361,12 @@ export async function staffUserAction(_p: ActionState, fd: FormData) {
   return adminRun(fd, async (a) => {
     const op = str(fd, 'op');
     const privileged = { reason: str(fd, 'reason') || null, confirmPrivileged: bool(fd, 'confirmPrivileged') };
+    // SEC-04 M1: a privileged grant carries the id of the request a DIFFERENT super admin approved.
+    const approvalRequestId = str(fd, 'approvalRequestId') || null;
     if (op === 'create') await createStaffUser(a, { email: str(fd, 'email'), phone: str(fd, 'phone'), fullName: str(fd, 'fullName'), role: str(fd, 'role'), ...privileged });
-    else if (op === 'grant' || op === 'revoke') await setStaffRole(a, op, { userId: str(fd, 'userId'), role: str(fd, 'role'), ...privileged });
+    else if (op === 'grant' || op === 'revoke') await setStaffRole(a, op, { userId: str(fd, 'userId'), role: str(fd, 'role'), approvalRequestId, ...privileged });
+    else if (op === 'request-privileged') await requestPrivilegedRole(a, { userId: str(fd, 'userId'), role: str(fd, 'role'), reason: str(fd, 'reason') });
+    else if (op === 'decide-privileged') await decidePrivilegedRoleRequest(a, { requestId: str(fd, 'requestId'), approve: str(fd, 'decision') === 'approve', reason: str(fd, 'reason') || null });
     else if (op === 'disable') await setStaffStatus(a, { userId: str(fd, 'userId'), status: str(fd, 'status') === 'ACTIVE' ? 'ACTIVE' : 'DISABLED', ...privileged });
     else throw validation('إجراء غير معروف');
     return done();
@@ -453,6 +458,16 @@ export async function reconciliationAction(_p: ActionState, fd: FormData) {
   }, ['/admin/reconciliation']);
 }
 
+/** Step 1 (Maker): ask for the closure to be executed. A DIFFERENT staff member approves it (SEC-164). */
+export async function closureRequestExecutionAction(_p: ActionState, fd: FormData) {
+  return adminRun(fd, async (a) => {
+    const { requestClosureExecution } = await import('@/server/modules/customers/closure');
+    const r = await requestClosureExecution(a, str(fd, 'requestId'));
+    return done(r.requested ? 'تم طلب تنفيذ الإغلاق. لازم موظف تاني يعتمده' : 'فيه طلب تنفيذ موجود بالفعل وبانتظار موظف تاني');
+  }, ['/admin/closures']);
+}
+
+/** Step 2 (Checker, a different person): complete the closure. */
 export async function closureAdminAction(_p: ActionState, fd: FormData) {
   return adminRun(fd, async (a) => {
     const { completeAccountClosure } = await import('@/server/modules/customers/closure');
@@ -489,4 +504,58 @@ export async function requeueDeadLetterAction(_p: ActionState, fd: FormData) {
     await requeueDeadLetter(a, str(fd, 'id'), str(fd, 'reason'));
     return done('اترجعت للطابور');
   }, ['/admin/ops', '/admin/notifications']);
+}
+
+/* Safety: reports on listings, stores and users (safety.review; every step is audited in the service) */
+export async function startSafetyReviewAction(_p: ActionState, fd: FormData) {
+  return adminRun(fd, async (a) => { await startSafetyReview(a, str(fd, 'reportId')); return done('تم أخذ البلاغ للمراجعة'); }, ['/admin/safety']);
+}
+export async function decideSafetyReportAction(_p: ActionState, fd: FormData) {
+  return adminRun(fd, async (a) => { await decideReport(a, str(fd, 'reportId'), str(fd, 'decision') === 'REMOVED' ? 'REMOVED' : 'REJECTED', str(fd, 'note')); return done('تم تسجيل القرار'); }, ['/admin/safety', '/admin/moderation']);
+}
+
+/* ─── PKG-PROMO-01: coupons & flash deals ─── */
+function couponInputFrom(fd: FormData) {
+  const type = str(fd, 'type') as 'PERCENT' | 'FIXED' | 'FREE_SHIPPING';
+  return {
+    code: str(fd, 'code'),
+    type,
+    percentBps: type === 'PERCENT' ? parsePercentToBps(str(fd, 'percent')) : null,
+    fixedPiastres: type === 'FIXED' ? parseEgp(str(fd, 'fixedEgp')) : null,
+    maxDiscountPiastres: str(fd, 'maxDiscountEgp') ? parseEgp(str(fd, 'maxDiscountEgp')) : null,
+    minOrderPiastres: str(fd, 'minOrderEgp') ? parseEgp(str(fd, 'minOrderEgp')) : 0,
+    startsAt: new Date(str(fd, 'startsAt')),
+    endsAt: new Date(str(fd, 'endsAt')),
+    usageLimitTotal: str(fd, 'usageLimitTotal') ? Number(str(fd, 'usageLimitTotal')) : null,
+    usageLimitPerCustomer: str(fd, 'usageLimitPerCustomer') ? Number(str(fd, 'usageLimitPerCustomer')) : 1,
+    firstOrderOnly: bool(fd, 'firstOrderOnly'),
+    scope: str(fd, 'scope') as 'PLATFORM' | 'CATEGORIES' | 'STORE' | 'PRODUCTS',
+    storeId: str(fd, 'storeId') || null,
+    categoryIds: fd.getAll('categoryIds').map(String).filter(Boolean),
+    productIds: str(fd, 'productIds') ? str(fd, 'productIds').split(/[\s,]+/).filter(Boolean) : [],
+    condition: str(fd, 'condition') as 'NEW_ONLY' | 'NEW_AND_USED',
+    budgetCapPiastres: str(fd, 'budgetEgp') ? parseEgp(str(fd, 'budgetEgp')) : null,
+    allowStackWithFlash: bool(fd, 'allowStackWithFlash'),
+  };
+}
+
+export async function promoAction(_p: ActionState, fd: FormData) {
+  return adminRun(fd, async (a) => {
+    requirePermission(a, 'promo.manage');
+    const { createPlatformCoupon, approveCoupon, rejectCoupon, setCouponPaused } = await import('@/server/modules/promo/coupons');
+    const { reviewFlashDeal } = await import('@/server/modules/promo/flash');
+    const op = str(fd, 'op');
+    if (op === 'createCoupon') {
+      await createPlatformCoupon(a, couponInputFrom(fd));
+      return done('الكوبون اتسجل — محتاج موظف تاني يعتمدوه');
+    }
+    if (op === 'approveCoupon') await approveCoupon(a, str(fd, 'couponId'));
+    else if (op === 'rejectCoupon') await rejectCoupon(a, str(fd, 'couponId'), str(fd, 'note'));
+    else if (op === 'pauseCoupon') await setCouponPaused(a, str(fd, 'couponId'), true);
+    else if (op === 'resumeCoupon') await setCouponPaused(a, str(fd, 'couponId'), false);
+    else if (op === 'approveFlash') await reviewFlashDeal(a, str(fd, 'dealId'), 'APPROVE', str(fd, 'note'));
+    else if (op === 'rejectFlash') await reviewFlashDeal(a, str(fd, 'dealId'), 'REJECT', str(fd, 'note'));
+    else throw validation('عملية غير معروفة');
+    return done();
+  }, ['/admin/promotions']);
 }

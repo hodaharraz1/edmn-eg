@@ -206,12 +206,15 @@ class EdmnStatusChipSmall extends StatelessWidget {
 }
 
 /// Category tile: light rounded square, icon, label (board: categories grid and the home icon row).
+/// When [image] is set (non-compact), the tile shows the category photo with the label on a
+/// bottom scrim instead of the icon (PKG-CATEGORIES-01).
 class EdmnCategoryItem extends StatelessWidget {
   const EdmnCategoryItem({
     super.key,
     required this.label,
     required this.icon,
     required this.onTap,
+    this.image,
     this.compact = false,
     this.selected = false,
     this.onDark = false,
@@ -219,6 +222,9 @@ class EdmnCategoryItem extends StatelessWidget {
   final String label;
   final IconData icon;
   final VoidCallback onTap;
+
+  /// Real category photo for the grid tile; null keeps the icon tile.
+  final ImageProvider? image;
 
   /// Compact = the home header row (icon over label, no tile).
   final bool compact;
@@ -260,6 +266,62 @@ class EdmnCategoryItem extends StatelessWidget {
                   color: c,
                   borderRadius: BorderRadius.circular(2),
                 ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (image != null) {
+      return Material(
+        color: EdmnColors.subtle,
+        borderRadius: BorderRadius.circular(EdmnRadii.tile),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(EdmnRadii.tile),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image(
+                image: image!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Center(
+                  child: Icon(icon, color: EdmnColors.primary, size: 40),
+                ),
+              ),
+              // Scrim keeps the label readable on any photo.
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00000000), Color(0xB3000000)],
+                    stops: [0.45, 1.0],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsetsDirectional.all(EdmnSpacing.sm),
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: EdmnType.bodyStrong.copyWith(
+                      color: EdmnColors.onPrimary,
+                      fontWeight: FontWeight.w700,
+                      shadows: const [
+                        Shadow(color: Color(0x80000000), blurRadius: 4),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              // Transparent Material so the ripple paints over the photo.
+              Material(
+                color: const Color(0x00000000),
+                child: InkWell(onTap: onTap),
               ),
             ],
           ),

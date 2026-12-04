@@ -1,3 +1,4 @@
+import { BLOCKED_CONVERSATION_MESSAGE, isConversationBlocked } from '@/server/modules/safety/service';
 import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { audit } from '@/server/audit/audit';
 import { sha256 } from '@/server/core/crypto';
@@ -11,6 +12,7 @@ import {
   conversationMessages,
   conversationReads,
   idempotencyKeys,
+  classifiedListings,
   conversations,
   disputes,
   externalDeals,
@@ -118,6 +120,25 @@ export async function openDealConversation(actor: Actor, dealId: string): Promis
   return c;
 }
 
+/**
+ * PKG-CLASSIFIEDS-01: the interested buyer opens (or reopens) the single thread with a listing's advertiser.
+ * One conversation per (listing, interested buyer); the advertiser is the SELLER side. Only an ACTIVE or PENDING
+ * listing can be contacted — a removed/rejected/expired ad is not a channel to its owner.
+ */
+export async function openListingConversation(actor: Actor, listingId: string): Promise<Conversation> {
+  const uid = requireUser(actor);
+  if (!isUuid(listingId)) throw notAvailable();
+  const [l] = await db.select().from(classifiedListings).where(eq(classifiedListings.id, listingId));
+  if (!l) throw notAvailable();
+  if (l.advertiserUserId === uid) throw validation('ده إعلانك، مينفعش تراسل نفسك');
+  if (!(LISTING_CONTACTABLE as readonly string[]).includes(l.status)) throw invalidState('الإعلان ده مش متاح للتواصل دلوقتي');
+  await db.insert(conversations).values({ context: 'LISTING', listingId, buyerUserId: uid, sellerUserId: l.advertiserUserId }).onConflictDoNothing();
+  const [c] = await db.select().from(conversations).where(and(eq(conversations.listingId, listingId), eq(conversations.buyerUserId, uid)));
+  return c;
+}
+
+export const LISTING_CONTACTABLE = ['PENDING', 'ACTIVE'] as const;
+
 /** Whether the order/deal currently allows opening a conversation (for showing the CTA). */
 export function sellerOrderMessagingAvailable(so: { status: string; paidAt: Date | null }): boolean {
   return (SO_ELIGIBLE as readonly string[]).includes(so.status) || (so.status === 'CANCELLED' && !!so.paidAt);
@@ -170,6 +191,7 @@ export interface WriteState {
  */
 export async function writeState(conv: Conversation, side: Side | null, conn: DbOrTx = db): Promise<WriteState> {
   if (conv.status === 'LOCKED') return { canWrite: false, reason: 'المحادثة دي اتقفلت من فريق اضمن.' };
+  if (await isConversationBlocked(conn, conv)) return { canWrite: false, reason: BLOCKED_CONVERSATION_MESSAGE };
   const windowDays = await getSetting('messaging.postCloseWriteDays', conn);
   if (conv.context === 'SELLER_ORDER') {
     const [so] = await conn.select().from(sellerOrders).where(eq(sellerOrders.id, conv.sellerOrderId!));
@@ -183,6 +205,13 @@ export async function writeState(conv: Conversation, side: Side | null, conn: Db
         return { canWrite: false, reason: 'الطلب ده خلص من فترة، والمحادثة بقت للقراءة بس.' };
       }
     }
+    return { canWrite: true, reason: null };
+  }
+  if (conv.context === 'LISTING') {
+    // PKG-CLASSIFIEDS-01: a listing thread stays open while the ad is live or under review; a removed or
+    // rejected ad closes it read-only. Nothing here touches money — a classified ad never has any.
+    const [l] = await conn.select({ status: classifiedListings.status }).from(classifiedListings).where(eq(classifiedListings.id, conv.listingId!));
+    if (!l || l.status === 'REMOVED' || l.status === 'REJECTED') return { canWrite: false, reason: 'الإعلان ده اتشال، والمحادثة بقت للقراءة بس.' };
     return { canWrite: true, reason: null };
   }
   const [d] = await conn.select().from(externalDeals).where(eq(externalDeals.id, conv.dealId!));
@@ -280,7 +309,7 @@ export async function sendMessage(
 /** Users on the other side who should be told about a new message. */
 async function recipientsFor(conn: DbOrTx, conv: Conversation, senderSide: Side): Promise<string[]> {
   if (senderSide === 'SELLER') return [conv.buyerUserId];
-  if (conv.context === 'DEAL') return [conv.sellerUserId!];
+  if (conv.context !== 'SELLER_ORDER') return [conv.sellerUserId!];
   return storeCommunicators(conn, conv.sellerId!);
 }
 
@@ -313,8 +342,13 @@ async function notifyRecipients(tx: DbOrTx, conv: Conversation, senderSide: Side
     senderSide,
     hasAttachments,
     ref: ctx.ref,
-    party: toBuyer ? ctx.sellerName : 'المشتري',
-    linkFor: () => (toBuyer || conv.context === 'DEAL' ? `/account/messages/${conv.id}` : `/seller/messages/${conv.id}`),
+    party: toBuyer ? ctx.sellerName : conv.context === 'LISTING' ? 'المعلن' : 'المشتري',
+    linkFor: () =>
+      conv.context === 'LISTING'
+        ? `/account/messages/${conv.id}`
+        : toBuyer || conv.context === 'DEAL'
+          ? `/account/messages/${conv.id}`
+          : `/seller/messages/${conv.id}`,
   });
 }
 
@@ -448,6 +482,25 @@ async function contextLabel(conn: DbOrTx, conv: Conversation): Promise<Conversat
       adminHref: `/admin/orders/${r.so.orderId}`,
     };
   }
+  if (conv.context === 'LISTING') {
+    // PKG-CLASSIFIEDS-01
+    const [l] = await conn
+      .select({ l: classifiedListings, advertiser: users.fullName })
+      .from(classifiedListings)
+      .innerJoin(users, eq(users.id, classifiedListings.advertiserUserId))
+      .where(eq(classifiedListings.id, conv.listingId!));
+    const [b] = await conn.select({ n: users.fullName }).from(users).where(eq(users.id, conv.buyerUserId));
+    return {
+      ref: `إعلان ${ltr(`#${l.l.id.slice(0, 8).toUpperCase()}`)}`,
+      title: l.l.title,
+      status: l.l.status,
+      sellerName: firstName(l.advertiser),
+      buyerName: firstName(b?.n ?? 'المشتري'),
+      buyerHref: `/classifieds/listing/${l.l.id}`,
+      sellerHref: `/classifieds/listing/${l.l.id}`,
+      adminHref: `/admin/classifieds/${l.l.id}`,
+    };
+  }
   const [d] = await conn.select().from(externalDeals).where(eq(externalDeals.id, conv.dealId!));
   const [b] = await conn.select({ n: users.fullName }).from(users).where(eq(users.id, d.buyerId));
   return {
@@ -494,7 +547,7 @@ export interface ConversationListItem {
   unread: number;
 }
 
-export type InboxFilter = 'all' | 'unread' | 'orders' | 'deals';
+export type InboxFilter = 'all' | 'unread' | 'orders' | 'deals' | 'listings';
 export interface InboxQuery {
   filter?: InboxFilter;
   q?: string;
@@ -525,22 +578,25 @@ async function inbox(uid: string, scope: ReturnType<typeof sql>, sideExpr: Retur
   const conds = [scope];
   if (opts.filter === 'orders') conds.push(sql`c.context = 'SELLER_ORDER'`);
   if (opts.filter === 'deals') conds.push(sql`c.context = 'DEAL'`);
+  if (opts.filter === 'listings') conds.push(sql`c.context = 'LISTING'`);
   if (opts.filter === 'unread') conds.push(sql`un.n > 0`);
   const q = (opts.q ?? '').trim().slice(0, 60);
   if (q) {
     const like = `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
     const digits = q.replace(/\D/g, '');
-    conds.push(sql`(st.name ilike ${like} or bu.full_name ilike ${like} or d.title ilike ${like} or d.seller_full_name ilike ${like}
+    conds.push(sql`(st.name ilike ${like} or bu.full_name ilike ${like} or d.title ilike ${like} or d.seller_full_name ilike ${like} or cl.title ilike ${like}
       or exists (select 1 from order_items oi where oi.seller_order_id = so.id and oi.title_snapshot ilike ${like})
       ${digits ? sql`or o.number::text like ${`%${digits}%`} or d.number::text like ${`%${digits}%`}` : sql``})`);
   }
   const res = await db.execute<InboxRow>(sql`
     select c.id, c.context, ${sideExpr} as side,
-      case when c.context = 'SELLER_ORDER' then 'طلب ' || chr(8294) || '#' || o.number || '-' || so.suffix || chr(8297) else 'صفقة ' || chr(8294) || 'EDMN-' || lpad(d.number::text, 8, '0') || chr(8297) end as ref,
-      case when c.context = 'SELLER_ORDER' then (select oi.title_snapshot from order_items oi where oi.seller_order_id = so.id order by oi.id limit 1) else d.title end as title,
+      case when c.context = 'SELLER_ORDER' then 'طلب ' || chr(8294) || '#' || o.number || '-' || so.suffix || chr(8297)
+           when c.context = 'LISTING' then 'إعلان ' || chr(8294) || '#' || upper(left(c.listing_id::text, 8)) || chr(8297)
+           else 'صفقة ' || chr(8294) || 'EDMN-' || lpad(d.number::text, 8, '0') || chr(8297) end as ref,
+      case when c.context = 'SELLER_ORDER' then (select oi.title_snapshot from order_items oi where oi.seller_order_id = so.id order by oi.id limit 1) when c.context = 'LISTING' then cl.title else d.title end as title,
       case when c.context = 'SELLER_ORDER' then (select count(*)::int from order_items oi where oi.seller_order_id = so.id) else 1 end as items,
-      coalesce(so.status, d.status) as status,
-      coalesce(st.name, nullif(split_part(d.seller_full_name, ' ', 1), ''), 'البائع') as seller_name,
+      coalesce(so.status, cl.status, d.status) as status,
+      coalesce(st.name, nullif(split_part(cl_advertiser.full_name, ' ', 1), ''), nullif(split_part(d.seller_full_name, ' ', 1), ''), 'البائع') as seller_name,
       coalesce(nullif(split_part(bu.full_name, ' ', 1), ''), 'المشتري') as buyer_name,
       c.last_message_at, lm.body, lm.hidden, lm.atts, un.n as unread
     from conversations c
@@ -549,6 +605,8 @@ async function inbox(uid: string, scope: ReturnType<typeof sql>, sideExpr: Retur
     left join orders o on o.id = c.order_id
     left join stores st on st.seller_id = c.seller_id
     left join external_deals d on d.id = c.deal_id
+    left join classified_listings cl on cl.id = c.listing_id
+    left join users cl_advertiser on cl_advertiser.id = cl.advertiser_user_id
     left join conversation_reads r on r.conversation_id = c.id and r.user_id = ${uid}
     left join lateral (
       select m.body, (m.hidden_at is not null) as hidden, (select count(*)::int from conversation_message_attachments a where a.message_id = m.id) as atts

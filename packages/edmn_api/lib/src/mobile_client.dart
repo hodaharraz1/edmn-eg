@@ -37,9 +37,9 @@ class MobileApi {
   Future<Store> store(String slug) async => Store.fromJson(await client.getJson(fillPath(MobileApiPaths.getStore.path, {'slug': slug})));
 
   // ── Auth (credential responses are adopted by the client; never cached or logged) ──────────────────────────
-  Future<SessionResult> login({required String identifier, required String password, required DeviceInfo device}) async {
+  Future<SessionResult> login({required String identifier, required String password, required DeviceInfo device, String? captchaToken}) async {
     final r = SessionResult.fromJson(
-        await client.sendJson('POST', MobileApiPaths.login.path, body: LoginRequest(identifier: identifier, password: password, device: device).toJson(), skipAuth: true));
+        await client.sendJson('POST', MobileApiPaths.login.path, body: LoginRequest(identifier: identifier, password: password, device: device, captchaToken: captchaToken).toJson(), skipAuth: true));
     await client.adoptTokens(SessionTokens.fromJson(r.tokens.toJson()));
     return r;
   }
@@ -59,24 +59,76 @@ class MobileApi {
   Future<int> revokeOtherSessions({required String idempotencyKey}) async =>
       RevokeMyOtherSessionsResponse.fromJson(await client.sendJson('POST', MobileApiPaths.revokeMyOtherSessions.path, idempotencyKey: idempotencyKey)).revoked;
 
-  Future<SessionResult> register({required String fullName, required String phone, required String email, required String password, required DeviceInfo device}) async {
+  Future<SessionResult> register({required String fullName, required String phone, required String email, required String password, bool marketingConsent = false, required DeviceInfo device}) async {
     final r = SessionResult.fromJson(await client.sendJson('POST', MobileApiPaths.register.path,
-        body: RegisterRequest(fullName: fullName, email: email, phone: phone, password: password, device: device).toJson(), skipAuth: true));
+        body: RegisterRequest(fullName: fullName, email: email, phone: phone, password: password, marketingConsent: marketingConsent, device: device).toJson(), skipAuth: true));
     await client.adoptTokens(SessionTokens.fromJson(r.tokens.toJson()));
     return r;
+  }
+
+  // ── PKG-ENGAGE-01: Google / Apple sign-in (the server verifies the provider's signed token) ────────────────
+  Future<AuthProviders> authProviders() async => AuthProviders.fromJson(await client.getJson(MobileApiPaths.authProviders.path));
+
+  /// Signs in (or creates an account) with an ID token minted by the provider's native SDK.
+  Future<SocialSignInResult> socialSignIn({required String provider, required String idToken, required DeviceInfo device, String? nonce, String? fullName}) async {
+    final r = SocialSignInResult.fromJson(await client.sendJson('POST', MobileApiPaths.socialSignIn.path, skipAuth: true, body: {
+      'provider': provider,
+      'idToken': idToken,
+      'device': device.toJson(),
+      'nonce': ?nonce,
+      'fullName': ?fullName,
+    }));
+    await _adoptIfSignedIn(r);
+    return r;
+  }
+
+  /// Links a provider identity to an EXISTING account, confirmed by that account's password.
+  Future<SocialSignInResult> socialLink({required String linkToken, required String password, required DeviceInfo device}) async {
+    final r = SocialSignInResult.fromJson(await client.sendJson('POST', MobileApiPaths.socialLink.path, skipAuth: true,
+        body: {'linkToken': linkToken, 'password': password, 'device': device.toJson()}));
+    await _adoptIfSignedIn(r);
+    return r;
+  }
+
+  /// Adds a mobile number to my own account (asked once after a first social sign-in). Stored unverified.
+  Future<void> setMyPhone(String phone) => client.sendJson('POST', MobileApiPaths.setMyPhone.path, body: {'phone': phone});
+
+  Future<void> _adoptIfSignedIn(SocialSignInResult r) async {
+    final s = r.session;
+    if (r.status == 'SIGNED_IN' && s != null) await client.adoptTokens(SessionTokens.fromJson(s.tokens.toJson()));
   }
 
   /// Always answers OK (the server never reveals whether the account exists).
   Future<void> forgotPassword(String identifier) => client.sendJson('POST', MobileApiPaths.forgotPassword.path, body: {'identifier': identifier}, skipAuth: true);
 
   // ── Account ────────────────────────────────────────────────────────────────────────────────────────────────
-  Future<Profile> updateMe({required String fullName}) async => Profile.fromJson(await client.sendJson('PATCH', MobileApiPaths.updateMe.path, body: {'fullName': fullName}));
+  /// Marketing consent is OFF by default; changeable anytime here (a dated consent event is logged server-side).
+  Future<Profile> updateMe({required String fullName, bool? marketingOptIn}) async =>
+      Profile.fromJson(await client.sendJson('PATCH', MobileApiPaths.updateMe.path, body: {'fullName': fullName, 'marketingOptIn': ?marketingOptIn}));
 
   /// Every other device is signed out; this device receives new tokens.
   Future<void> changePassword({required String current, required String next}) async {
     final tokens = await client.sendJson('POST', MobileApiPaths.changePassword.path, body: {'current': current, 'next': next});
     await client.adoptTokens(SessionTokens.fromJson(tokens));
   }
+
+  // ── Account deletion request (C30) ───────────────────────────────────────────────────────────────────────────
+  /// Asks EDMN to close the account. While anything is open (orders, deals, disputes, wallet balance, payouts) the
+  /// server refuses with validation_failed; the Arabic reasons are in the failure's fieldErrors['blockers'].
+  Future<RequestAccountDeletionResponse> requestAccountDeletion({String? reason, required String idempotencyKey}) async => RequestAccountDeletionResponse.fromJson(
+      await client.sendJson('POST', MobileApiPaths.requestAccountDeletion.path, body: RequestAccountDeletionRequest(reason: reason).toJson(), idempotencyKey: idempotencyKey));
+  Future<GetAccountDeletionRequestResponse> accountDeletionRequest() async =>
+      GetAccountDeletionRequestResponse.fromJson(await client.getJson(MobileApiPaths.getAccountDeletionRequest.path));
+  Future<CancelAccountDeletionRequestResponse> cancelAccountDeletionRequest({required String idempotencyKey}) async =>
+      CancelAccountDeletionRequestResponse.fromJson(await client.sendJson('POST', MobileApiPaths.cancelAccountDeletionRequest.path, idempotencyKey: idempotencyKey));
+
+  // ── Device push token (PKG-PUSH-01): registration only; the server sends nothing while the flag is OFF ──────
+  /// [provider] tells the server which SDK issued the token (firebase_messaging = FCM on both platforms — the default).
+  Future<SaveMyPushTokenResponse> registerPushToken({required String token, String? provider, required String idempotencyKey}) async =>
+      SaveMyPushTokenResponse.fromJson(await client.sendJson('POST', MobileApiPaths.saveMyPushToken.path, body: SaveMyPushTokenRequest(token: token, provider: provider).toJson(), idempotencyKey: idempotencyKey));
+  Future<DeleteMyPushTokenResponse> unregisterPushToken({required String idempotencyKey}) async =>
+      DeleteMyPushTokenResponse.fromJson(await client.sendJson('DELETE', MobileApiPaths.deleteMyPushToken.path, idempotencyKey: idempotencyKey));
+  Future<MyPushTokenStatusResponse> pushTokenStatus() async => MyPushTokenStatusResponse.fromJson(await client.getJson(MobileApiPaths.myPushTokenStatus.path));
 
   Future<void> sendVerificationCode(String channel) => client.sendJson('POST', MobileApiPaths.sendVerificationCode.path, body: {'channel': channel});
   Future<Profile> confirmVerificationCode(String channel, String code) async =>
@@ -90,6 +142,12 @@ class MobileApi {
   Future<void> deleteAddress(String id, {required String idempotencyKey}) =>
       client.sendJson('DELETE', fillPath(MobileApiPaths.deleteAddress.path, {'addressId': id}), idempotencyKey: idempotencyKey);
 
+  // ── Geo (map address picker) ────────────────────────────────────────────────────────────────────────────────
+  Future<GeoReverse> geoReverse(double lat, double lng) async =>
+      GeoReverse.fromJson(await client.sendJson('POST', MobileApiPaths.geoReverse.path, body: {'lat': lat, 'lng': lng}));
+  Future<List<GeoSearchResponseItemsItem>> geoSearch(String q) async =>
+      GeoSearchResponse.fromJson(await client.getJson(MobileApiPaths.geoSearch.path, query: {'q': q})).items;
+
   // ── Cart (server-priced) ───────────────────────────────────────────────────────────────────────────────────
   Future<Cart> cart({int? governorateId}) async => Cart.fromJson(await client.getJson(MobileApiPaths.getCart.path, query: {'governorateId': ?governorateId}));
   Future<int> addToCart(String variantId, int quantity, {required String idempotencyKey}) async => AddCartItemResponse.fromJson(await client
@@ -98,6 +156,29 @@ class MobileApi {
   Future<void> setCartQuantity(String variantId, int quantity) =>
       client.sendJson('PUT', fillPath(MobileApiPaths.setCartItemQuantity.path, {'variantId': variantId}), body: {'quantity': quantity});
   Future<void> acknowledgeCartPrices() => client.sendJson('POST', MobileApiPaths.acknowledgeCartPrices.path);
+  /// PKG-CLEARCART-01: empties the whole cart (items + coupon). Naturally idempotent.
+  Future<void> clearCart({required String idempotencyKey}) => client.sendJson('DELETE', MobileApiPaths.clearCart.path, idempotencyKey: idempotencyKey);
+
+  // ── Cart coupon (PKG-PROMO-01) ─────────────────────────────────────────────────────────────────────────────
+  /// Attaches a coupon code; the server validates and computes the discount on every cart view.
+  /// Attempts are rate limited and failures are generic — the app displays [Cart.couponErrorAr] as returned.
+  Future<void> setCartCoupon(String code, {int? governorateId}) =>
+      client.sendJson('PUT', MobileApiPaths.setCartCoupon.path, body: {'code': code, 'governorateId': ?governorateId});
+  Future<void> clearCartCoupon() => client.sendJson('DELETE', MobileApiPaths.clearCartCoupon.path);
+
+  // ── Flash deals & public coupons (PKG-PROMO-01) ────────────────────────────────────────────────────────────
+  Future<List<FlashDealCard>> flashDeals() async => ListFlashDealsResponse.fromJson(await client.getJson(MobileApiPaths.listFlashDeals.path)).items;
+  Future<List<PublicCoupon>> publicCoupons() async => ListPublicCouponsResponse.fromJson(await client.getJson(MobileApiPaths.listPublicCoupons.path)).items;
+
+  // ── Seller Center: coupons & flash deals (PKG-PROMO-01; own store only, enforced server-side) ───────────────
+  Future<List<SellerCoupon>> sellerCoupons() async => ListSellerCouponsResponse.fromJson(await client.getJson(MobileApiPaths.listSellerCoupons.path)).items;
+  Future<SellerCoupon> createSellerCoupon(CreateSellerCouponRequest r, {required String idempotencyKey}) async =>
+      SellerCoupon.fromJson(await client.sendJson('POST', MobileApiPaths.createSellerCoupon.path, body: r.toJson(), idempotencyKey: idempotencyKey));
+  Future<SellerCoupon> setSellerCouponPaused(String couponId, bool paused) async =>
+      SellerCoupon.fromJson(await client.sendJson('PUT', fillPath(MobileApiPaths.setSellerCouponPaused.path, {'couponId': couponId}), body: {'paused': paused}));
+  Future<List<SellerFlashDeal>> sellerFlashDeals() async => ListSellerFlashDealsResponse.fromJson(await client.getJson(MobileApiPaths.listSellerFlashDeals.path)).items;
+  Future<void> submitSellerFlashDeal(SubmitSellerFlashDealRequest r, {required String idempotencyKey}) =>
+      client.sendJson('POST', MobileApiPaths.submitSellerFlashDeal.path, body: r.toJson(), idempotencyKey: idempotencyKey);
 
   // ── Checkout and orders ────────────────────────────────────────────────────────────────────────────────────
   Future<Checkout> checkout({String? addressId}) async => Checkout.fromJson(await client.getJson(MobileApiPaths.getCheckout.path, query: {'addressId': ?addressId}));
@@ -106,6 +187,12 @@ class MobileApi {
   Future<PlaceOrderResponse> placeOrder(PlaceOrderRequest r) async => PlaceOrderResponse.fromJson(await client.sendJson('POST', MobileApiPaths.placeOrder.path, body: r.toJson()));
   Future<ListOrdersResponse> orders({int page = 1}) async => ListOrdersResponse.fromJson(await client.getJson(MobileApiPaths.listOrders.path, query: {'page': page}));
   Future<Order> order(String id) async => Order.fromJson(await client.getJson(fillPath(MobileApiPaths.getOrder.path, {'orderId': id})));
+
+  /// PKG-SHIPPING-01: the order's «إيصال طلب» PDF bytes (generated once, cached server-side; owner only).
+  Future<Uint8List> orderReceipt(String orderId) async {
+    final r = await client.getJson(fillPath(MobileApiPaths.getOrderReceipt.path, {'orderId': orderId}));
+    return file(r['fileId'] as String);
+  }
   Future<void> cancelUnpaidOrder(String id, {required String idempotencyKey}) =>
       client.sendJson('POST', fillPath(MobileApiPaths.cancelUnpaidOrder.path, {'orderId': id}), idempotencyKey: idempotencyKey);
   Future<void> confirmReceipt(String sellerOrderId, {required String idempotencyKey}) =>
@@ -312,6 +399,17 @@ class MobileApi {
   Future<int> markConversationSeen(String id, {String? upToMessageId, bool store = false}) async => MarkConversationSeenResponse.fromJson(await client.sendJson(
           'POST', _cv(store, fillPath(MobileApiPaths.markConversationSeen.path, {'conversationId': id})), body: {'upToMessageId': ?upToMessageId}))
       .unread;
+  // ── Safety: report and block (App Store 1.2) ────────────────────────────────────────────────────────────────
+  Future<List<ListReportReasonsResponseItemsItem>> reportReasons() async =>
+      ListReportReasonsResponse.fromJson(await client.getJson(MobileApiPaths.listReportReasons.path)).items;
+  Future<void> createReport({required String targetType, String? targetId, String? storeSlug, required String reason, String? note, required String idempotencyKey}) async => client.sendJson(
+      'POST', MobileApiPaths.createReport.path, body: {'targetType': targetType, 'targetId': ?targetId, 'storeSlug': ?storeSlug, 'reason': reason, if (note != null && note.isNotEmpty) 'note': note}, idempotencyKey: idempotencyKey);
+  Future<MyBlocks> myBlocks() async => MyBlocks.fromJson(await client.getJson(MobileApiPaths.getMyBlocks.path));
+  /// Block a store by its public slug (`SELLER`) or by id (`SELLER` / `USER`).
+  Future<MyBlocks> addBlock({required String targetType, String? targetId, String? storeSlug, required String idempotencyKey}) async =>
+      MyBlocks.fromJson(await client.sendJson('POST', MobileApiPaths.addBlock.path, body: AddBlockRequest(targetType: targetType, targetId: targetId, storeSlug: storeSlug).toJson(), idempotencyKey: idempotencyKey));
+  Future<MyBlocks> removeBlock({required String targetType, required String targetId, required String idempotencyKey}) async => MyBlocks.fromJson(
+      await client.sendJson('DELETE', fillPath(MobileApiPaths.removeBlock.path, {'targetType': targetType, 'targetId': targetId}), idempotencyKey: idempotencyKey));
   Future<void> reportMessage(String messageId, String reason, {String? note, bool store = false}) async => client.sendJson(
       'POST', _cv(store, fillPath(MobileApiPaths.reportMessage.path, {'messageId': messageId})), body: {'reason': reason, if (note != null && note.isNotEmpty) 'note': note});
   Future<String> openOrderConversation(String sellerOrderId, {bool store = false}) async => OpenOrderConversationResponse.fromJson(await client.sendJson('POST',
@@ -352,6 +450,24 @@ class MobileApi {
           body: {'amountPiastres': amountPiastres, 'destination': destination, 'clientKey': clientKey}));
   Future<CancelAccountPayoutRequestResponse> cancelAccountPayout(String id, {required String idempotencyKey}) async => CancelAccountPayoutRequestResponse.fromJson(
       await client.sendJson('POST', fillPath(MobileApiPaths.cancelAccountPayoutRequest.path, {'requestId': id}), idempotencyKey: idempotencyKey));
+  /// PKG-WALLET-01: my wallet deposits + where to transfer + today's remaining limit. `feature_disabled` while the flag is off.
+  Future<ListWalletTopupsResponse> walletTopups() async => ListWalletTopupsResponse.fromJson(await client.getJson(MobileApiPaths.listWalletTopups.path));
+
+  /// Uploads the transfer receipt of a deposit. It is queued for two-person staff review and NEVER credits by itself.
+  /// [clientKey] is this deposit's idempotency key: reuse it when retrying the same upload.
+  Future<CreateWalletTopupResponse> createWalletTopup(
+          {required Uint8List bytes, required String fileName, required String amount, required String method, String? payerReference, required String clientKey}) async =>
+      CreateWalletTopupResponse.fromJson(await client.guard((d) async => (await d.post<dynamic>(MobileApiPaths.createWalletTopup.path,
+          data: FormData.fromMap({
+            'amount': amount,
+            'method': method,
+            if (payerReference != null && payerReference.isNotEmpty) 'payerReference': payerReference,
+            'clientKey': clientKey,
+            'proof': MultipartFile.fromBytes(bytes, filename: fileName),
+          }),
+          options: Options(contentType: 'multipart/form-data'))).data as Map<String, dynamic>));
+  Future<CancelWalletTopupResponse> cancelWalletTopup(String id, {required String idempotencyKey}) async => CancelWalletTopupResponse.fromJson(
+      await client.sendJson('POST', fillPath(MobileApiPaths.cancelWalletTopup.path, {'topupId': id}), idempotencyKey: idempotencyKey));
   Future<ListReceivingAccountsResponse> receivingAccounts() async => ListReceivingAccountsResponse.fromJson(await client.getJson(MobileApiPaths.listReceivingAccounts.path));
   Future<AddReceivingAccountResponse> addReceivingAccount(Map<String, dynamic> account, {String? replacesId, required String idempotencyKey}) async =>
       AddReceivingAccountResponse.fromJson(await client.sendJson('POST', MobileApiPaths.addReceivingAccount.path,
@@ -421,10 +537,163 @@ class MobileApi {
   Future<void> resetPassword(String token, String newPassword) =>
       client.sendJson('POST', MobileApiPaths.resetPassword.path, body: {'token': token, 'newPassword': newPassword}, skipAuth: true);
 
+  // ── PKG-ENGAGE-01: price / stock alerts + installment quote ────────────────────────────────────────────────────
+  Future<PriceAlerts> priceAlerts({String? productId}) async => PriceAlerts.fromJson(await client.getJson(MobileApiPaths.listPriceAlerts.path, query: {'productId': ?productId}));
+  Future<PriceAlerts> setPriceAlert(String productId, String kind, {required String idempotencyKey}) async => PriceAlerts.fromJson(
+      await client.sendJson('PUT', fillPath(MobileApiPaths.setPriceAlert.path, {'productId': productId, 'kind': kind}), idempotencyKey: idempotencyKey));
+  Future<PriceAlerts> cancelPriceAlert(String productId, String kind, {required String idempotencyKey}) async => PriceAlerts.fromJson(
+      await client.sendJson('DELETE', fillPath(MobileApiPaths.cancelPriceAlert.path, {'productId': productId, 'kind': kind}), idempotencyKey: idempotencyKey));
+  Future<InstallmentQuote> installmentQuote(int amountPiastres) async =>
+      InstallmentQuote.fromJson(await client.getJson(MobileApiPaths.getInstallmentQuote.path, query: {'amountPiastres': amountPiastres}));
+
   // ── Wishlist (add/remove are idempotent: a retry never flips the state) ────────────────────────────────────────
   Future<Wishlist> wishlist() async => Wishlist.fromJson(await client.getJson(MobileApiPaths.getWishlist.path));
   Future<Wishlist> addToWishlist(String productId, {required String idempotencyKey}) async => Wishlist.fromJson(
       await client.sendJson('PUT', fillPath(MobileApiPaths.addWishlistItem.path, {'productId': productId}), idempotencyKey: idempotencyKey));
   Future<Wishlist> removeFromWishlist(String productId, {required String idempotencyKey}) async => Wishlist.fromJson(
       await client.sendJson('DELETE', fillPath(MobileApiPaths.removeWishlistItem.path, {'productId': productId}), idempotencyKey: idempotencyKey));
+
+  // ── Recently viewed (PKG-APP-ESSENTIALS-01: per-user last 20; upsert is idempotent, the server prunes) ──────
+  Future<RecentlyViewed> recentlyViewed() async => RecentlyViewed.fromJson(await client.getJson(MobileApiPaths.getRecentlyViewed.path));
+  Future<RecentlyViewed> recordRecentlyViewed(String productId) async =>
+      RecentlyViewed.fromJson(await client.sendJson('PUT', fillPath(MobileApiPaths.recordRecentlyViewed.path, {'productId': productId})));
+  Future<RecentlyViewed> clearRecentlyViewed() async => RecentlyViewed.fromJson(await client.sendJson('DELETE', MobileApiPaths.clearRecentlyViewed.path));
+
+  // ── Product Q&A + seller dashboard (PKG-QA-SELLERSTATS-01) ────────────────────────────────────────────────
+  /// PUBLISHED questions only; the server hides askers with a block either way and returns first names only.
+  Future<ProductQuestionsPage> productQuestions(String productId, {int page = 1, String? q}) async => ProductQuestionsPage.fromJson(
+      await client.getJson(fillPath(MobileApiPaths.listProductQuestions.path, {'productId': productId}), query: {'page': page, if (q != null && q.isNotEmpty) 'q': q}));
+
+  /// The result carries `status`: PENDING means the filter held it (phone/link/off-platform) and
+  /// `heldMessage` is the owner-approved Arabic notice to show.
+  Future<QaWriteResult> askProductQuestion(String productId, String questionText, {required String idempotencyKey}) async =>
+      QaWriteResult.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.askProductQuestion.path, {'productId': productId}), body: {'questionText': questionText}, idempotencyKey: idempotencyKey));
+
+  /// Seller (owner/staff) or a verified buyer with a delivered order of the product; the server re-checks.
+  Future<QaWriteResult> answerProductQuestion(String questionId, String answerText, {required String idempotencyKey}) async =>
+      QaWriteResult.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.answerProductQuestion.path, {'questionId': questionId}), body: {'answerText': answerText}, idempotencyKey: idempotencyKey));
+
+  Future<QaHelpfulResult> voteQaHelpful(String kind, String id, {required String idempotencyKey}) async =>
+      QaHelpfulResult.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.voteQaHelpful.path, {'kind': kind, 'id': id}), idempotencyKey: idempotencyKey));
+
+  /// «أسئلتي» — the customer's own questions with moderation state and answers.
+  Future<MyQuestionsPage> myQuestions({int page = 1}) async => MyQuestionsPage.fromJson(await client.getJson(MobileApiPaths.listMyQuestions.path, query: {'page': page}));
+
+  /// Aggregate view ping: one per device per 30 minutes, nothing about the visitor is stored.
+  Future<ProductViewResult> recordProductViewPing(String productId, String installationKey) async => ProductViewResult.fromJson(
+      await client.sendJson('POST', fillPath(MobileApiPaths.recordProductView.path, {'productId': productId}), body: {'installationKey': installationKey}, skipAuth: true));
+
+  /// Seller Q&A inbox: unanswered first, pending count and average first response time.
+  Future<SellerQaInbox> sellerQaInbox({int page = 1}) async => SellerQaInbox.fromJson(await client.getJson(MobileApiPaths.sellerQaInbox.path, query: {'page': page}));
+
+  /// Seller's own store dashboard (read-only; net payable comes from the same accounts as the statement).
+  Future<SellerDashboard> sellerDashboard({String period = '30d', String? from, String? to}) async => SellerDashboard.fromJson(
+      await client.getJson(MobileApiPaths.getSellerDashboard.path, query: {'period': period, 'from': ?from, 'to': ?to}));
+
+  /// Period orders as CSV text (no buyer personal data).
+  Future<String> sellerOrdersCsv({String period = '30d', String? from, String? to}) async =>
+      SellerOrdersCsv.fromJson(await client.getJson(MobileApiPaths.exportSellerOrdersCsv.path, query: {'period': period, 'from': ?from, 'to': ?to})).csv;
+
+  // ── PKG-CLASSIFIEDS-01: classified ads (vehicles + real estate) ────────────────────────────────────────────────
+  // Ads, not products: there is no cart, no checkout and no payment call here, and the app never asks for money.
+  // The two sections, their categories and the fixed safety warning come from the server so the app cannot drift.
+  Future<GetClassifiedTaxonomyResponse> classifiedTaxonomy() async =>
+      GetClassifiedTaxonomyResponse.fromJson(await client.getJson(MobileApiPaths.getClassifiedTaxonomy.path));
+
+  Future<BrowseClassifiedsResponse> browseClassifieds({
+    String? section,
+    String? category,
+    int? governorateId,
+    String? area,
+    int? priceMin,
+    int? priceMax,
+    String? brand,
+    String? model,
+    int? yearFrom,
+    int? yearTo,
+    int? mileageMax,
+    String? transmission,
+    String? fuel,
+    String? listingKind,
+    String? propertyType,
+    int? areaSqmMin,
+    int? areaSqmMax,
+    int? roomsMin,
+    String? finishing,
+    String? sort,
+    int page = 1,
+  }) async =>
+      BrowseClassifiedsResponse.fromJson(await client.getJson(MobileApiPaths.browseClassifieds.path, query: {
+        'section': ?section,
+        'category': ?category,
+        if (governorateId != null) 'governorateId': '$governorateId',
+        'area': ?area,
+        if (priceMin != null) 'priceMin': '$priceMin',
+        if (priceMax != null) 'priceMax': '$priceMax',
+        'brand': ?brand,
+        'model': ?model,
+        if (yearFrom != null) 'yearFrom': '$yearFrom',
+        if (yearTo != null) 'yearTo': '$yearTo',
+        if (mileageMax != null) 'mileageMax': '$mileageMax',
+        'transmission': ?transmission,
+        'fuel': ?fuel,
+        'listingKind': ?listingKind,
+        'propertyType': ?propertyType,
+        if (areaSqmMin != null) 'areaSqmMin': '$areaSqmMin',
+        if (areaSqmMax != null) 'areaSqmMax': '$areaSqmMax',
+        if (roomsMin != null) 'roomsMin': '$roomsMin',
+        'finishing': ?finishing,
+        'sort': ?sort,
+        'page': page,
+      }));
+
+  Future<GetClassifiedListingResponse> classifiedListing(String listingId) async =>
+      GetClassifiedListingResponse.fromJson(await client.getJson(fillPath(MobileApiPaths.getClassifiedListing.path, {'listingId': listingId})));
+  Future<MyClassifiedListingsResponse> myClassifiedListings() async =>
+      MyClassifiedListingsResponse.fromJson(await client.getJson(MobileApiPaths.myClassifiedListings.path));
+  Future<MyClassifiedFavoritesResponse> myClassifiedFavorites() async =>
+      MyClassifiedFavoritesResponse.fromJson(await client.getJson(MobileApiPaths.myClassifiedFavorites.path));
+
+  /// Draft + photos in one multipart request (`specs` is the category's own JSON object as a string field).
+  /// Saving a draft is free: nothing is charged and nothing goes to a cart.
+  Future<CreateClassifiedListingResponse> createClassifiedListing({required Map<String, String> fields, required List<(Uint8List, String)> photos, required String idempotencyKey}) async =>
+      CreateClassifiedListingResponse.fromJson(await _multipart(MobileApiPaths.createClassifiedListing.path, fields: fields, files: {'photos': photos}, idempotencyKey: idempotencyKey));
+
+  Future<UpdateClassifiedListingResponse> updateClassifiedListing(String listingId, {required Map<String, String> fields, required List<(Uint8List, String)> photos, required String idempotencyKey}) async =>
+      UpdateClassifiedListingResponse.fromJson(await _multipart(fillPath(MobileApiPaths.updateClassifiedListing.path, {'listingId': listingId}), fields: fields, files: {'photos': photos}, idempotencyKey: idempotencyKey));
+
+  /// Sends the ad for publication. `reviewRequired` means the first ad of this user waits for a staff review.
+  Future<PublishClassifiedListingResponse> publishClassifiedListing(String listingId, {required String idempotencyKey}) async =>
+      PublishClassifiedListingResponse.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.publishClassifiedListing.path, {'listingId': listingId}), idempotencyKey: idempotencyKey));
+  Future<RenewClassifiedListingResponse> renewClassifiedListing(String listingId, {required String idempotencyKey}) async =>
+      RenewClassifiedListingResponse.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.renewClassifiedListing.path, {'listingId': listingId}), idempotencyKey: idempotencyKey));
+
+  /// SOLD / RENTED / REMOVED on my own ad.
+  Future<SetClassifiedListingStatusResponse> setClassifiedListingStatus(String listingId, String status, {required String idempotencyKey}) async =>
+      SetClassifiedListingStatusResponse.fromJson(
+          await client.sendJson('POST', fillPath(MobileApiPaths.setClassifiedListingStatus.path, {'listingId': listingId}), body: {'status': status}, idempotencyKey: idempotencyKey));
+
+  Future<FavoriteClassifiedListingResponse> favoriteClassifiedListing(String listingId, bool saved, {required String idempotencyKey}) async =>
+      FavoriteClassifiedListingResponse.fromJson(
+          await client.sendJson('POST', fillPath(MobileApiPaths.favoriteClassifiedListing.path, {'listingId': listingId}), body: {'saved': saved}, idempotencyKey: idempotencyKey));
+
+  /// Opens (or reopens) the one conversation with this ad's advertiser and returns its id; messages then go through
+  /// [sendMessage] like every other conversation.
+  Future<MessageClassifiedAdvertiserResponse> messageClassifiedAdvertiser(String listingId, {required String idempotencyKey}) async =>
+      MessageClassifiedAdvertiserResponse.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.messageClassifiedAdvertiser.path, {'listingId': listingId}), idempotencyKey: idempotencyKey));
+
+  /// Asks the advertiser for the number. The number is never public: it appears only after the advertiser approves.
+  Future<RequestClassifiedPhoneResponse> requestClassifiedPhone(String listingId, {required String idempotencyKey}) async =>
+      RequestClassifiedPhoneResponse.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.requestClassifiedPhone.path, {'listingId': listingId}), idempotencyKey: idempotencyKey));
+
+  /// My own ads' waiting number requests.
+  Future<MyClassifiedPhoneRequestsResponse> myClassifiedPhoneRequests() async =>
+      MyClassifiedPhoneRequestsResponse.fromJson(await client.getJson(MobileApiPaths.myClassifiedPhoneRequests.path));
+  Future<DecideClassifiedPhoneRequestResponse> decideClassifiedPhoneRequest(String revealId, String decision, {required String idempotencyKey}) async =>
+      DecideClassifiedPhoneRequestResponse.fromJson(
+          await client.sendJson('POST', fillPath(MobileApiPaths.decideClassifiedPhoneRequest.path, {'revealId': revealId}), body: {'decision': decision}, idempotencyKey: idempotencyKey));
+
+  Future<ReportClassifiedListingResponse> reportClassifiedListing(String listingId, {required String reason, String? note, required String idempotencyKey}) async =>
+      ReportClassifiedListingResponse.fromJson(await client.sendJson('POST', fillPath(MobileApiPaths.reportClassifiedListing.path, {'listingId': listingId}),
+          body: {'reason': reason, if (note != null && note.isNotEmpty) 'note': note}, idempotencyKey: idempotencyKey));
 }

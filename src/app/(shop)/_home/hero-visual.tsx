@@ -66,8 +66,8 @@ function SafePaymentBadge({ className }: { className?: string }) {
         <ShieldCheck className="size-[60%]" aria-hidden />
       </span>
       <span className="min-w-0 whitespace-nowrap leading-tight">
-        <span className="block text-[max(11px,3.5cqw)] font-bold sm:text-[max(11px,1.75cqw)]">دفع آمن</span>
-        <span className="block text-[max(10px,2.8cqw)] text-muted sm:text-[max(10px,1.35cqw)]">محمي لدى اضمن</span>
+        <span className="block text-[max(12px,3.5cqw)] font-bold text-brand-950 sm:text-[max(12px,1.75cqw)]">دفع آمن</span>
+        <span className="block text-[max(11px,2.8cqw)] font-semibold text-brand-800 sm:text-[max(11px,1.35cqw)]">محمي لدى اضمن</span>
       </span>
     </div>
   );

@@ -1,7 +1,7 @@
 {
   "@@locale": "ar",
-  "appNameCustomer": "اضمن",
-  "appNameAdmin": "اضمن — الإدارة",
+  "appNameCustomer": "أضمن",
+  "appNameAdmin": "أضمن — الإدارة",
   "retry": "حاول تاني",
   "cancel": "إلغاء",
   "confirm": "تأكيد",
@@ -129,6 +129,8 @@
   "add": "أضف",
   "addToCart": "أضف إلى السلة",
   "addedToCart": "اتضاف للسلة",
+  "viewCart": "شوف السلة",
+  "buyNow": "اشتري دلوقتي",
   "protectedDealBannerTitle": "أضمن صفقة",
   "protectedDealBannerBody": "تسوق بأمان وضمان حقيقي",
   "shopNow": "تسوق الآن",
@@ -202,6 +204,43 @@
   "shippingFee": "رسوم التوصيل",
   "buyerFee": "رسوم الخدمة",
   "discount": "الخصم",
+  "couponCode": "كود الخصم",
+  "couponHint": "لو معاك كود خصم اكتبه هنا",
+  "applyCoupon": "تطبيق",
+  "removeCoupon": "إزالة",
+  "couponApplied": "الكوبون {code} شغال",
+  "@couponApplied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "flashDeal": "عرض فلاش",
+  "flashEndsIn": "بيخلص خلال {time}",
+  "daysShort": "يوم",
+  "hoursShort": "ساعة",
+  "minutesShort": "دقيقة",
+  "@flashEndsIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "flashSoldOf": "اتباع {sold} من {total}",
+  "@flashSoldOf": {
+    "placeholders": {
+      "sold": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "todaysDeals": "عروض اليوم",
+  "availableCoupons": "كوبونات ليك",
   "total": "الإجمالي",
   "checkoutCta": "إتمام الشراء",
   "shippingNotPriced": "هيتحدد بعد اختيار العنوان",
@@ -218,9 +257,13 @@
   "acknowledgePrices": "موافق على الأسعار الجديدة",
   "remove": "حذف",
   "removeFromCartConfirm": "تحذف المنتج من السلة؟",
+  "clearCart": "تفريغ السلة",
+  "clearCartConfirm": "هتمسح كل المنتجات والكوبون من السلة. مش هتقدر ترجع في ده.",
   "signInToCheckout": "سجّل دخولك علشان تكمل الشراء",
   "checkoutTitle": "إتمام الطلب",
   "stepAddress": "العنوان",
+  "shippingFromStores": "الشحن من كل متجر",
+  "freeShipping": "شحن مجاني",
   "stepDelivery": "التوصيل",
   "stepPayment": "الدفع",
   "stepConfirm": "تأكيد",
@@ -261,9 +304,9 @@
   "cityHint": "المدينة / المنطقة",
   "districtHint": "الحي (اختياري)",
   "streetHint": "الشارع",
-  "buildingHint": "رقم العمارة",
-  "floorHint": "الدور",
-  "apartmentHint": "الشقة",
+  "buildingHint": "رقم العمارة (لو موجود)",
+  "floorHint": "الدور (لو موجود)",
+  "apartmentHint": "الشقة (لو موجود)",
   "landmarkHint": "علامة مميزة (اختياري)",
   "defaultAddress": "العنوان الأساسي",
   "save": "حفظ",
@@ -711,6 +754,67 @@
   "dealsClosed": "منتهية",
   "declineDeal": "رفض الصفقة",
   "deliveryCode": "كود التسليم",
+  "screenshotWarning": "متشاركش الكود ده مع حد غير المندوب وقت الاستلام",
+  "qaTitle": "أسئلة وأجوبة",
+  "qaSeeAll": "شوف كل الأسئلة ({count})",
+  "qaEmpty": "لسه محدش سأل. اسأل أول سؤال.",
+  "qaAskHint": "اسأل البائع عن المنتج…",
+  "qaAsk": "اسأل",
+  "qaLoginToAsk": "سجّل دخولك علشان تسأل",
+  "qaRuleNote": "مينفعش تكتب أرقام أو روابط. التعامل لازم يفضل جوه أضمن علشان فلوسك تبقى محمية.",
+  "qaQuestionPublished": "سؤالك اتنشر. أول ما البائع يرد هيوصلك إشعار.",
+  "qaAnswer": "ردّ",
+  "qaAnswerAgain": "ردّ تاني",
+  "qaAnswerHint": "اكتب ردك هنا…",
+  "qaAnswerPublished": "ردك اتنشر",
+  "qaHelpful": "مفيد ({count})",
+  "qaSellerBadge": "البائع",
+  "qaVerifiedBuyerBadge": "مشتري مؤكد",
+  "qaUsedSellerNote": "الإجابة دي من البائع. اتأكد من صور القطعة الحقيقية ووصف العيوب.",
+  "qaSearchHint": "دوّر في الأسئلة…",
+  "qaNoSearchResults": "مفيش أسئلة مطابقة للبحث.",
+  "qaMyQuestions": "أسئلتي",
+  "qaMyEmpty": "لسه مسألتش عن أي منتج.",
+  "qaStatusPending": "قيد المراجعة",
+  "qaStatusRejected": "مترفوض",
+  "sellerQaTitle": "أسئلة العملاء",
+  "sellerQaPending": "{count} بانتظار ردك",
+  "sellerQaEmpty": "مفيش أسئلة لسه. أول ما عميل يسأل هيظهر هنا.",
+  "sellerQaAvgResponse": "متوسط أول رد: {duration}",
+  "dashTitle": "لوحة المتجر",
+  "dashNetPayable": "صافي المستحق",
+  "dashNetPayableHint": "مطابق لكشف حساب البائع",
+  "dashGross": "إجمالي المبيعات",
+  "dashOrders": "الطلبات",
+  "dashViews": "المشاهدات",
+  "dashConversion": "نسبة التحويل",
+  "dashAov": "متوسط الطلب",
+  "dashAwaitingShipping": "بانتظار الشحن",
+  "dashAvgQaResponse": "متوسط أول رد على الأسئلة",
+  "dashAttention": "محتاج انتباهك",
+  "dashViewsNoSales": "مشاهدات من غير مبيعات",
+  "dashLowStock": "مخزون قليل",
+  "dashStaleQuestions": "أسئلة مستنية ردك من أكتر من يوم",
+  "dashConditionNew": "جديد",
+  "dashConditionUsed": "مستعمل",
+  "dashCsv": "تنزيل الطلبات CSV",
+  "dashNoCompare": "مفيش مقارنة",
+  "dashMinutes": "{count} د",
+  "dashHours": "{count} س",
+  "dashDays": "{count} يوم",
+  "dashToday": "النهاردة",
+  "dash7d": "٧ أيام",
+  "dash30d": "٣٠ يوم",
+  "dash90d": "٩٠ يوم",
+  "dashFirstResponse": "أول رد على الأسئلة",
+  "dashDaily": "المبيعات اليومية",
+  "dashTopProducts": "أكتر منتجاتك مبيعًا",
+  "dashCondition": "جديد مقابل مستعمل",
+  "dashAttentionAwaiting": "{count} طلب بانتظار الشحن",
+  "dashAttentionNoSales": "{title}: مشاهدات من غير مبيعات",
+  "dashAttentionLowStock": "{title}: باقي {count} بس",
+  "dashAttentionQuestion": "سؤال مستني ردك: {title}",
+  "dashExportCsv": "تنزيل CSV",
   "enterDeliveryCode": "إدخال كود التسليم",
   "haveInvitation": "معايا رابط دعوة",
   "howDealWorks": "إزاي أضمن صفقة بتشتغل؟",
@@ -1126,6 +1230,14 @@
       }
     }
   },
+  "starRatingLabel": "{count} من 5 نجوم",
+  "@starRatingLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "evidenceLabel": "صور أو مستندات (حتى {max})",
   "@evidenceLabel": {
     "placeholders": {
@@ -1162,7 +1274,7 @@
   "activityMoneyModeUnknown": "نوع الأموال لهذه العملية القديمة غير متاح. راجع الدعم للتأكد.",
   "payoutNetAmount": "صافي المبلغ المتوقع استلامه",
   "confirmPasswordHint": "أكّد كلمة المرور الجديدة",
-  "devicePushNote": "إشعارات الموبايل الفورية (Push) لسه مش مفعّلة في التطبيق؛ الإعدادات دي بتتطبق على الإشعارات داخل التطبيق والإيميل، وعلى Push لما يتفعّل.",
+  "devicePushNote": "إشعارات الموبايل (Push) بتشتغل لما تسمح للتطبيق بيها من إعدادات جهازك.",
   "haveResetLink": "معايا رابط إعادة التعيين",
   "markAllRead": "تعليم الكل كمقروء",
   "messageNotifications": "تنبيهات الرسائل",
@@ -1180,13 +1292,31 @@
   "prefPushHint": "على الأجهزة اللي فعّلتها",
   "prefPushPreview": "عرض نص الرسالة في الإشعار",
   "prefPushPreviewHint": "مقفول افتراضيًا لحماية خصوصيتك",
+  "appPushSection": "إشعارات التطبيق",
+  "prefOrdersPush": "طلباتي",
+  "prefOrdersPushHint": "تأكيد الدفع، الشحن، الاستلام، الاسترجاع",
+  "prefDealsPush": "صفقاتي",
+  "prefDealsPushHint": "دعوات الصفقات والنزاعات",
+  "prefWalletPush": "محفظتي",
+  "prefWalletPushHint": "الشحن، السحب، تحرير الأموال",
+  "prefStaffPush": "طلبات الموافقة والبلاغات",
+  "prefStaffPushHint": "للموظفين فقط",
+  "pushBannerView": "عرض",
+  "pushExplainerTitle": "خلي أضمن يبلّغك",
+  "pushExplainerBody": "علشان نبلغك بحالة طلبك وفلوسك لحظة بلحظة، فعّل إشعارات الموبايل.",
+  "pushExplainerEnable": "فعّل الإشعارات",
+  "pushExplainerLater": "مش دلوقتي",
+  "pushEnableFromSettings": "تفعيل إشعارات الموبايل على الجهاز ده",
+  "photoCaptureNow": "📷 صوّر دلوقتي",
+  "photoPickFromGallery": "🖼️ اختار من الصور",
+  "photoPickFile": "📄 اختار ملف",
   "prefSound": "صوت التنبيه",
   "requestNewResetLink": "اطلب رابط جديد",
   "resetLinkInvalid": "الرابط ده مش صحيح. الصق الرابط كامل زي ما وصلك.",
   "resetPasswordBody": "اختار كلمة مرور جديدة. الرابط بيستخدم مرة واحدة وليه مدة صلاحية.",
   "resetPasswordTitle": "إعادة تعيين كلمة المرور",
   "saveNewPassword": "حفظ كلمة المرور الجديدة",
-  "securityNotificationsNote": "إشعارات الأمان والطلبات والمدفوعات بتوصلك دايمًا ومش بتتقفل من هنا.",
+  "securityNotificationsNote": "إشعارات الأمان بتوصلك دايمًا ومش بتتقفل من هنا.",
   "unreadCount": "غير مقروءة ({n})",
   "@unreadCount": {
     "placeholders": {
@@ -1212,7 +1342,7 @@
   "adminRange90d": "٩٠ يوم",
   "adminRange365d": "سنة",
   "adminKpiGmv": "إجمالي قيمة البضائع (GMV)",
-  "adminKpiRevenue": "إيرادات اضمن",
+  "adminKpiRevenue": "إيرادات أضمن",
   "adminKpiOrders": "الطلبات (المدفوعة / الكل)",
   "adminKpiDeals": "الصفقات المحمية",
   "adminKpiBuyers": "مشترون نشطون",
@@ -1240,6 +1370,7 @@
   "adminOrders": "الطلبات والشحن",
   "adminDeals": "الصفقات المضمونة",
   "adminDisputes": "النزاعات والشكاوى",
+  "adminAccountClosures": "طلبات إغلاق الحسابات",
   "adminAuditLog": "سجل العمليات",
   "adminTabPending": "قيد المراجعة",
   "adminTabNeedsInfo": "بانتظار معلومات",
@@ -1362,6 +1493,9 @@
   "noGovernorateMatch": "لا توجد محافظة بهذا الاسم",
   "governorateUnavailable": "هذه المحافظة غير متاحة. اختر محافظة من القائمة",
   "copyPhone": "نسخ رقم الهاتف",
+  "copyTrackingNumber": "نسخ رقم التتبع",
+  "downloadReceipt": "تحميل الإيصال",
+  "receiptFailed": "تعذر تحميل الإيصال. حاول تاني",
   "soAwaitingPayment": "بانتظار دفع المشتري",
   "soPaymentReview": "الدفع قيد المراجعة",
   "soPreparing": "قيد التجهيز",
@@ -1382,5 +1516,606 @@
   "soHintCompleted": "اكتمل الطلب واعتمدت أضمن تحويل مستحقاته.",
   "soHintFailed": "تعذّر توصيل الطلب. سيتواصل معك فريق أضمن بشأن الخطوات التالية.",
   "soHintCancelled": "تم إلغاء الطلب. لا تقم بشحنه.",
+  "adminReturns": "المرتجعات",
+  "adminAlertsInbox": "التنبيهات التشغيلية",
+  "adminCustomers": "العملاء",
+  "adminSupportInbox": "تذاكر الدعم",
+  "adminTabReturnsPending": "بانتظار القرار",
+  "adminTabReturnsActive": "قيد التنفيذ",
+  "adminTabReturnsDone": "منتهية أو محوّلة",
+  "adminSearchReturns": "ابحث برقم المرتجع",
+  "adminCod": "الدفع عند الاستلام (COD)",
+  "adminTabCodAwaiting": "بانتظار كشف الشحن",
+  "adminTabCodShortfalls": "عجز مفتوح",
+  "adminStatusCodCollected": "اتسلّم، بانتظار التحصيل",
+  "adminSearchCustomers": "ابحث بالاسم أو البريد أو الموبايل",
+  "adminTabAllAlerts": "الكل",
+  "adminStageDue": "مستحق",
+  "adminStageOverdue": "متأخر",
+  "adminStagePre": "قبل الموعد",
+  "adminTabAllCustomers": "كل العملاء",
+  "adminStatusReturnRequested": "طلب إرجاع جديد",
+  "adminStatusReturnInTransit": "في الطريق للبائع",
+  "adminStatusReturnReceived": "استلمه البائع",
+  "adminStatusReturnInspection": "قيد الفحص",
+  "adminStatusRefundPending": "الاسترداد بانتظار الاعتماد",
+  "adminStatusInProgress": "قيد المعالجة",
+  "adminStatusWaitingCustomer": "بانتظار العميل",
+  "adminStatusWaitingSeller": "بانتظار البائع",
+  "adminStatusEscalated": "محوّلة لمستوى أعلى",
+  "adminStatusSuspended": "موقوف",
+  "adminRetNextRequested": "مراجعة الطلب وقبوله أو رفضه (البائع في تطبيقه أو الإدارة من لوحة الويب)",
+  "adminRetNextApproved": "بانتظار شحن المنتج من العميل",
+  "adminRetNextInTransit": "تسجيل استلام المرتجع",
+  "adminRetNextReceived": "بدء الفحص",
+  "adminRetNextInspection": "قرار الاسترداد (يصرفه فريق المالية بموافقة شخصين)",
+  "adminRetNextRefundPending": "اعتماد وصرف الاسترداد من فريق المالية (شخصان)",
+  "adminRetNextClosed": "لا شيء — مغلق",
+  "adminRetNextDisputed": "يُتابع من خلال النزاع",
+  "adminFieldNextStep": "الخطوة التالية",
+  "adminFieldRefund": "مبلغ الاسترداد",
+  "adminFieldEvidenceCount": "صور الإثبات",
+  "adminFieldStatutory": "ضمن المدة القانونية",
+  "adminFieldDecision": "سبب القرار",
+  "adminFieldInspection": "ملاحظة الفحص",
+  "adminFieldEmail": "البريد الإلكتروني",
+  "adminFieldPhone": "الموبايل",
+  "adminVerified": "موثّق",
+  "adminNotVerified": "غير موثّق",
+  "adminFieldLastLogin": "آخر دخول",
+  "adminFieldJoined": "تاريخ التسجيل",
+  "adminSectionAddresses": "العناوين (المدينة والمحافظة فقط)",
+  "adminSectionActivity": "النشاط",
+  "adminSectionRecentOrders": "أحدث الطلبات",
+  "adminCountOrders": "الطلبات",
+  "adminCountReturns": "المرتجعات",
+  "adminCountDisputes": "النزاعات",
+  "adminCountTickets": "تذاكر الدعم",
+  "adminCountDeals": "الصفقات المحمية",
+  "adminCountReviews": "التقييمات",
+  "adminCustomerManageOnWeb": "تغيير حالة العميل يتم من لوحة الويب فقط.",
+  "adminReturnsOnWeb": "قرارات المرتجعات والاسترداد لا تتم من هذا التطبيق: البائع يقرر من تطبيقه، والاسترداد يعتمده ويصرفه فريق المالية من لوحة الويب بموافقة شخصين.",
+  "adminAlertsOnWeb": "قواعد التنبيهات تُضبط من لوحة الويب. هذه القائمة للمتابعة فقط.",
+  "adminAlertRulesSection": "القواعد المفعّلة",
+  "adminAlertSent": "أُرسل {count} مرة",
+  "@adminAlertSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminFieldPriority": "الأولوية",
+  "adminFromSeller": "من بائع",
+  "adminAttachment": "مرفق",
+  "adminReply": "الرد على العميل",
+  "adminReplyHint": "يظهر الرد للعميل باسم فريق الدعم ويصله إشعار. الرد لا يغلق التذكرة ولا يقبل مرفقات.",
+  "adminReplySend": "إرسال الرد",
+  "adminReplySent": "تم إرسال الرد",
+  "adminSupportOnWeb": "الإسناد وتغيير الحالة والملاحظات الداخلية تتم من لوحة الويب.",
+  "accountDeletion": "حذف الحساب",
+  "accountDeletionBody": "طلب حذف الحساب بيسجّل طلب عند فريق أضمن، ومش بيمسح أي حاجة في الحال. لو عندك عمليات أو مستحقات لسه مفتوحة هنقولك إيه اللي لازم يتقفل الأول. بيانات الطلبات والمدفوعات بتفضل محفوظة حسب سياسة الاحتفاظ.",
+  "accountDeletionReasonHint": "سبب الحذف (اختياري)",
+  "accountDeletionSubmit": "إرسال طلب حذف الحساب",
+  "accountDeletionConfirm": "متأكد إنك عايز تطلب حذف حسابك؟ تقدر تلغي الطلب في أي وقت قبل ما يتنفّذ.",
+  "accountDeletionSent": "اتسجّل طلبك، وفريق أضمن هيكمّله بعد مراجعة الحساب",
+  "accountDeletionPending": "طلب حذف الحساب قيد التنفيذ",
+  "accountDeletionPendingBody": "فريق أضمن هيكمّل إغلاق الحساب بعد ما يتأكد إن كل العمليات اتقفلت. تقدر تلغي الطلب في أي وقت.",
+  "accountDeletionBlockedTitle": "مش هينفع تقفل حسابك دلوقتي",
+  "accountDeletionBlockedBody": "خلّص العمليات دي الأول وبعدها تقدر تطلب حذف الحساب:",
+  "accountDeletionCancel": "إلغاء طلب الحذف",
+  "accountDeletionCancelled": "اتلغى طلب حذف الحساب",
+  "accountDeletionRequestedAt": "تاريخ الطلب",
+  "accountDeletionCancelConfirm": "متأكد إنك عايز تلغي طلب حذف الحساب؟ هيبقى حسابك شغال عادي.",
+  "marketingConsentLabel": "أوافق على استقبال عروض ورسائل تسويق من أضمن (اختياري — تقدر تلغيها في أي وقت من الإعدادات)",
+  "@marketingConsentLabel": {},
+  "marketingConsentTitle": "رسائل وعروض التسويق",
+  "@marketingConsentTitle": {},
+  "marketingConsentSubtitle": "استقبال عروض ورسائل تسويق على موبايلك وبريدك. مقفولة افتراضيًا وتقدر تلغيها في أي وقت.",
+  "@marketingConsentSubtitle": {},
+  "errorFeatureDisabled": "الخاصية دي مش متاحة دلوقتي",
+  "walletBalanceLabel": "رصيد المحفظة",
+  "walletDeposit": "إيداع",
+  "depositTitle": "إيداع في المحفظة",
+  "depositMethodLabel": "طريقة الإيداع",
+  "depositMethodInstapay": "إنستاباي",
+  "depositMethodBank": "تحويل بنكي",
+  "depositMethodWallet": "محفظة إلكترونية",
+  "depositMethodWalletHint": "فودافون كاش، أورانج كاش، اتصالات كاش، WE Pay أو أي محفظة",
+  "depositTransferTo": "حوّل المبلغ على الحساب ده، وبعدها ارفع صورة الإيصال",
+  "depositRemainingToday": "المتاح للإيداع النهاردة: {amount} (الحد اليومي مشترك مع إيصالات الدفع)",
+  "@depositRemainingToday": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "depositOverLimit": "المبلغ أكبر من المتاح للإيداع النهاردة ({amount})",
+  "@depositOverLimit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "depositNoMethods": "مفيش طرق إيداع متاحة دلوقتي",
+  "depositSubmit": "إرسال الإيصال",
+  "depositSubmitted": "الإيصال وصل وتحت المراجعة. هيتضاف لرصيدك بعد ما فريق أضمن يتأكد من التحويل.",
+  "depositsList": "إيداعاتي",
+  "noDeposits": "لسه معملتش أي إيداع",
+  "depositPending": "قيد المراجعة",
+  "depositCredited": "اتضاف لرصيدك",
+  "depositRejected": "مرفوض",
+  "depositCancelled": "ملغي",
+  "depositRejectedReason": "السبب: {reason}",
+  "@depositRejectedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "depositCancel": "إلغاء الإيداع",
+  "depositPendingCount": "إيداعات قيد المراجعة: {count}",
+  "@depositPendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "shopByCategory": "اشترى حسب الفئة",
+  "offersLabel": "عروض",
+  "homeLabel": "المنزل",
+  "discountPercentLabel": "خصم {percent}%",
+  "@discountPercentLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "searchHintPhones": "آيفون 15",
+  "searchHintWatches": "ساعة كاسيو",
+  "searchHintConsoles": "بلايستيشن 5",
+  "searchHintAppliances": "غسالة تورنيدو",
+  "captchaTitle": "تأكيد إنك مش روبوت",
+  "captchaRequiredError": "محتاجين نتأكد إنك مش روبوت قبل الدخول. كمّل التحقق وجرّب تاني.",
+  "captchaLoadFailed": "تعذّر تحميل التحقق. اتأكد من الاتصال وحاول تاني.",
+  "safetyMenu": "خيارات الأمان",
+  "reportListing": "الإبلاغ عن الإعلان",
+  "reportStore": "الإبلاغ عن المتجر",
+  "reportUser": "الإبلاغ عن المستخدم",
+  "reportContentBody": "البلاغ بيوصل لفريق أضمن للمراجعة. محدش بيتعاقب تلقائيًا.",
+  "reportReasonLoadFailed": "تعذّر تحميل أسباب البلاغ. حاول تاني.",
+  "blockStore": "حظر المتجر",
+  "blockUser": "حظر المستخدم",
+  "blockConfirmBody": "مش هتشوف منتجات الطرف ده ومش هيقدر يبعتلك رسائل. الطلبات والفلوس الجارية ما بتتأثرش.",
+  "blockDone": "تم الحظر",
+  "unblock": "فك الحظر",
+  "unblockDone": "تم فك الحظر",
+  "blockedListTitle": "المحظورون",
+  "blockedListEmpty": "مفيش حد محظور",
+  "blockedListEmptyBody": "لو حظرت متجر أو مستخدم هيظهر هنا وتقدر تفك الحظر في أي وقت.",
+  "blockedKindStore": "متجر",
+  "blockedKindUser": "مستخدم",
+  "privacyPolicy": "سياسة الخصوصية",
+  "supportContact": "الدعم والتواصل",
+  "adminSafetyReports": "بلاغات السلامة",
+  "adminSafetyEmpty": "مفيش بلاغات في الحالة دي",
+  "adminSafetyStatusNew": "جديد",
+  "adminSafetyStatusReview": "قيد المراجعة",
+  "adminSafetyStatusRemoved": "تمت الإزالة",
+  "adminSafetyStatusRejected": "مرفوض",
+  "adminSafetyStartReview": "ابدأ المراجعة",
+  "adminSafetyRemove": "إزالة",
+  "adminSafetyReject": "رفض البلاغ",
+  "adminSafetyNoteHint": "سبب القرار (مطلوب)",
+  "adminSafetyDecided": "تم تسجيل القرار",
+  "adminSafetyReviewStarted": "بدأت المراجعة",
+  "adminSafetyReasonSCAM": "نصب أو احتيال",
+  "adminSafetyReasonPROHIBITED_ITEM": "منتج ممنوع بيعه",
+  "adminSafetyReasonCOUNTERFEIT": "منتج مقلّد أو مش أصلي",
+  "adminSafetyReasonINAPPROPRIATE": "محتوى مش لائق",
+  "adminSafetyReasonHARASSMENT": "إزعاج أو إساءة",
+  "adminSafetyReasonWRONG_INFO": "بيانات أو صور مضللة",
+  "adminSafetyReasonOTHER": "سبب تاني",
+  "showAllProducts": "عرض كل المنتجات",
+  "searchSuggestion": "ملقيناش «{query}» بالظبط، بس دي منتجات قسم «{category}»",
+  "@searchSuggestion": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "browseCategory": "تصفّح القسم",
+  "pickOnMap": "📍 حدد موقعي على الخريطة",
+  "mapPickerTitle": "حدد العنوان على الخريطة",
+  "mapSearchHint": "دوّر على منطقة أو شارع",
+  "myLocation": "موقعي الحالي",
+  "confirmLocation": "تأكيد الموقع",
+  "locatingAddress": "بنحدد العنوان…",
+  "quickLocationTitle": "موقع التوصيل",
+  "quickLocationBody": "اختار المحافظة والمنطقة وشوف مصاريف الشحن ومدة التوصيل، من غير اسم أو رقم موبايل.",
+  "pinOptional": "الدبوس على الخريطة (اختياري)",
+  "pinSet": "الدبوس اتحط ✓",
+  "saveLocation": "حفظ الموقع",
+  "quickLocationCardTitle": "موقعك السريع",
+  "quickLocationUse": "استخدمه كعنوان توصيل",
+  "quickLocationSuggest": "مفيش عناوين محفوظة — احفظ موقعك كعنوان",
+  "addressUnknown": "حرّك الخريطة لحد ما العنوان يظهر",
+  "deliveryEgyptOnly": "التوصيل داخل مصر بس",
+  "openSettings": "افتح الإعدادات",
+  "locationAutoFillNote": "اتملت من الخريطة — كمّل رقم العمارة والدور والشقة",
+  "shareProductText": "شوف ده على أضمن: {name} بـ {price} {link}",
+  "@shareProductText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "shareStoreText": "شوف متجر {name} على أضمن: {link}",
+  "@shareStoreText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "shareDealText": "شوف الصفقة دي على أضمن: {title} {link}",
+  "@shareDealText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "recentlyViewedTitle": "شفتها قبل كده",
+  "clearHistory": "مسح السجل",
+  "historyCleared": "اتمسح سجل المشاهدة",
+  "emptyRecentlyViewed": "لسه مشفتش منتجات",
+  "sellerPromotions": "الكوبونات والعروض",
+  "createCoupon": "إنشاء كوبون",
+  "myCoupons": "كوبونات متجرك",
+  "myFlashDeals": "عروض الفلاش بتاعتك",
+  "dealPrice": "سعر العرض بالجنيه",
+  "dealQuantity": "كمية العرض",
+  "startsAtLabel": "يبدأ",
+  "endsAtLabel": "ينتهي",
+  "couponType": "نوع الخصم",
+  "typePercent": "نسبة مئوية",
+  "typeFixed": "مبلغ ثابت",
+  "typeFreeShipping": "شحن مجاني",
+  "percentLabel": "النسبة %",
+  "amountLabel": "المبلغ بالجنيه",
+  "maxDiscountLabel": "أقصى خصم (اختياري)",
+  "minOrderLabel": "أقل قيمة طلب (اختياري)",
+  "usageLimitLabel": "عدد الاستخدامات الكلي (اختياري)",
+  "perCustomerLimitLabel": "مرات العميل الواحد",
+  "firstOrderOnlyLabel": "أول طلب بس",
+  "stackWithFlashLabel": "يتجمّع مع عروض الفلاش",
+  "couponCreated": "اتعمل الكوبون وهو شغال دلوقتي",
+  "flashSubmitted": "اتبعت العرض للمراجعة — هيوصلك إشعار لما يتقبل",
+  "noCouponsYet": "لسه مفيش كوبونات",
+  "noFlashDealsYet": "لسه مفيش عروض مقدمة",
+  "pauseLabel": "إيقاف",
+  "resumeLabel": "تشغيل",
+  "couponStatusDraft": "مسودة",
+  "couponStatusPending": "بانتظار الاعتماد",
+  "couponStatusActive": "نشط",
+  "couponStatusPaused": "موقوف مؤقتًا",
+  "couponStatusExpired": "منتهي",
+  "flashStatusPending": "بانتظار الاعتماد",
+  "flashStatusActive": "شغال",
+  "flashStatusRejected": "مرفوض",
+  "flashStatusEnded": "انتهى",
+  "flashStatusCancelled": "ملغي",
+  "flashReviewNote": "العرض بيشتغل بعد اعتماد الإدارة، وسعره لازم يكون أقل من أقل سعر في آخر ٣٠ يوم",
+  "soldOfLabel": "اتباع {sold} من {total}",
+  "@soldOfLabel": {
+    "placeholders": {
+      "sold": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "pickProduct": "اختار المنتج",
+  "pickVariantOptional": "النسخة (اختياري — بدونها العرض على كل النسخ)",
+  "allVariants": "كل النسخ",
+  "conditionLabel": "حالة المنتج",
+  "conditionNewAndUsed": "جديد ومستعمل",
+  "conditionNewOnly": "جديد فقط",
+  "adminPromotions": "الكوبونات والعروض",
+  "adminPromotionsReadonlyNote": "عرض فقط — الإنشاء والاعتماد من لوحة تحكم الويب",
+  "adminUsageReport": "تقرير الاستخدام والتكلفة",
+  "adminAppliedCount": "مطبّق",
+  "adminReservedCount": "محجوز",
+  "adminReleasedCount": "متحرر",
+  "adminDiscountCost": "تكلفة الخصم الفعلية",
+  "adminBudgetCap": "سقف الميزانية",
+  "adminBudgetRemaining": "المتبقي من الميزانية",
+  "adminNoBudgetCap": "بدون سقف",
+  "adminBaselinePrice": "أقل سعر ٣٠ يوم",
+  "adminTabPaused": "موقوف",
+  "adminTabExpired": "منتهي",
+  "adminTabEnded": "انتهى",
+  "adminTabAll": "الكل",
+  "adminCoupons": "الكوبونات",
+  "adminFlashDeals": "عروض الفلاش",
+  "alertPriceDrop": "نبّهني لو السعر نزل",
+  "alertBackInStock": "نبّهني لما يرجع",
+  "alertOn": "التنبيه شغّال",
+  "alertSetDone": "تمام، هنبلغك",
+  "alertCancelledDone": "اتلغى التنبيه",
+  "installmentLine": "قسّطها على {months} شهر: {amount} في الشهر",
+  "@installmentLine": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "installmentMockNote": "أسعار تجريبية للتجربة بس",
+  "classifieds": "الإعلانات",
+  "classifiedsTagline": "بيع واشتري عربيات وعقارات. مفيش عمولة ومفيش دفع جوه التطبيق.",
+  "classifiedsSearchHint": "دوّر في الإعلانات",
+  "classifiedsCategories": "الأقسام",
+  "classifiedsLatest": "أحدث الإعلانات",
+  "classifiedsBrowseAll": "شوف الكل",
+  "classifiedsMyAds": "إعلاناتي",
+  "classifiedsMyAdsCount": "{active} من {max} إعلان شغّال",
+  "@classifiedsMyAdsCount": {
+    "placeholders": {
+      "active": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "classifiedsFavorites": "المحفوظة",
+  "classifiedsPhoneRequests": "طلبات الأرقام",
+  "classifiedsNewAd": "أضف إعلان",
+  "classifiedsEmptyTitle": "مفيش إعلانات هنا لسه",
+  "classifiedsEmptyMessage": "جرّب تغيّر القسم أو الفلتر.",
+  "classifiedsEmptyMineTitle": "مفيش إعلانات ليك",
+  "classifiedsEmptyMineMessage": "أول إعلان ليك بيتراجع من فريقنا قبل ما ينشر.",
+  "classifiedsEmptyFavoritesTitle": "مفيش إعلانات محفوظة",
+  "classifiedsEmptyFavoritesMessage": "اضغط على علامة الحفظ في أي إعلان وهتلاقيه هنا.",
+  "classifiedsEmptyPhoneRequestsTitle": "مفيش طلبات أرقام",
+  "classifiedsEmptyPhoneRequestsMessage": "لما حد يطلب رقمك على إعلانك هيظهر هنا.",
+  "classifiedsFilters": "فلتر",
+  "classifiedsFiltersApply": "طبّق",
+  "classifiedsFiltersClear": "امسح الفلاتر",
+  "classifiedsSort": "الترتيب",
+  "classifiedsSortNewest": "الأحدث",
+  "classifiedsSortCheapest": "الأرخص",
+  "classifiedsSortPriciest": "الأغلى",
+  "classifiedsPriceRange": "السعر",
+  "classifiedsPriceFrom": "من (جنيه)",
+  "classifiedsPriceTo": "لـ (جنيه)",
+  "classifiedsGovernorate": "المحافظة",
+  "classifiedsArea": "المنطقة",
+  "classifiedsBrand": "الماركة",
+  "classifiedsModel": "الموديل",
+  "classifiedsYearFrom": "سنة الصنع من",
+  "classifiedsYearTo": "سنة الصنع لـ",
+  "classifiedsMileageMax": "أقصى كيلومترات",
+  "classifiedsTransmission": "ناقل الحركة",
+  "classifiedsFuel": "الوقود",
+  "classifiedsListingKind": "نوع الإعلان",
+  "classifiedsPropertyType": "نوع العقار",
+  "classifiedsAreaSqm": "المساحة (م²)",
+  "classifiedsRoomsMin": "أقل عدد غرف",
+  "classifiedsFinishing": "التشطيب",
+  "classifiedsNegotiable": "قابل للتفاوض",
+  "classifiedsSpecs": "المواصفات",
+  "classifiedsDescription": "الوصف",
+  "classifiedsLocation": "المكان",
+  "classifiedsAdvertiser": "المعلن",
+  "classifiedsMemberSince": "عضو من {date}",
+  "@classifiedsMemberSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "classifiedsRequestPhone": "اطلب رقم التليفون",
+  "classifiedsPhonePending": "طلبك وصل للمعلن ومستني موافقته.",
+  "classifiedsPhoneApproved": "المعلن وافق على طلبك.",
+  "classifiedsPhoneDeclined": "المعلن رفض طلب الرقم.",
+  "classifiedsMessageAdvertiser": "كلّم المعلن",
+  "classifiedsSaveAd": "احفظ الإعلان",
+  "classifiedsSavedAd": "متحفظ",
+  "classifiedsSavedToast": "اتحفظ — هتلاقيه في المحفوظة",
+  "classifiedsUnsavedToast": "اتشال من المحفوظة",
+  "classifiedsReport": "بلّغ عن الإعلان",
+  "classifiedsReportReason": "سبب البلاغ",
+  "classifiedsReportNote": "تفاصيل إضافية (اختياري)",
+  "classifiedsReportDone": "وصلنا بلاغك، شكرًا.",
+  "classifiedsReportPickReason": "اختار سبب البلاغ الأول",
+  "classifiedsSafetyTitle": "خد بالك قبل أي دفع",
+  "classifiedsExpiresAt": "الإعلان شغّال لحد {date}",
+  "@classifiedsExpiresAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "classifiedsMine": "إعلانك",
+  "classifiedsStatusDRAFT": "مسودة",
+  "classifiedsStatusPENDING": "تحت المراجعة",
+  "classifiedsStatusACTIVE": "شغّال",
+  "classifiedsStatusSOLD": "اتباع",
+  "classifiedsStatusRENTED": "اتأجر",
+  "classifiedsStatusEXPIRED": "منتهي",
+  "classifiedsStatusREJECTED": "مرفوض",
+  "classifiedsStatusREMOVED": "متشال",
+  "classifiedsActionPublish": "انشر الإعلان",
+  "classifiedsActionRenew": "جدّد الإعلان",
+  "classifiedsActionEdit": "عدّل",
+  "classifiedsActionSold": "خلاص اتباع",
+  "classifiedsActionRented": "خلاص اتأجر",
+  "classifiedsActionRemove": "شيل الإعلان",
+  "classifiedsPublishedReview": "الإعلان اتبعت للمراجعة وهينشر بعد موافقة فريقنا.",
+  "classifiedsPublishedLive": "الإعلان اتنشر.",
+  "classifiedsRenewed": "الإعلان اتجدّد.",
+  "classifiedsStatusUpdated": "الإعلان اتحدّث.",
+  "classifiedsPhoneRequestSent": "بعتنا طلبك للمعلن.",
+  "classifiedsDecisionDone": "اتسجل قرارك.",
+  "classifiedsMaxReached": "وصلت للحد الأقصى {max} إعلانات شغّالة.",
+  "@classifiedsMaxReached": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "classifiedsNeedVerifiedPhone": "لازم تأكد رقم تليفونك الأول قبل ما تنشر.",
+  "classifiedsWizardTitle": "إعلان جديد",
+  "classifiedsStepSection": "القسم",
+  "classifiedsStepDetails": "التفاصيل",
+  "classifiedsStepPrice": "السعر والمكان",
+  "classifiedsStepPhotos": "الصور",
+  "classifiedsStepReview": "مراجعة",
+  "classifiedsNext": "اللي بعده",
+  "classifiedsBack": "رجوع",
+  "classifiedsTitleField": "عنوان الإعلان",
+  "classifiedsTitleHint": "مثال: تويوتا كورولا ٢٠١٩ أوتوماتيك",
+  "classifiedsCategoryField": "القسم الفرعي",
+  "classifiedsDescriptionHint": "اكتب حالة العربية أو الشقة بالتفصيل",
+  "classifiedsPhotosHint": "من ٣ لـ ٢٠ صورة. أول صورة هي اللي بتظهر في القايمة.",
+  "classifiedsPhotosCount": "{count} صورة — محتاج {min} على الأقل",
+  "@classifiedsPhotosCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "classifiedsAddPhoto": "ضيف صورة",
+  "classifiedsSubmit": "ابعت الإعلان",
+  "classifiedsWizardDone": "الإعلان اتحفظ.",
+  "classifiedsRequired": "مطلوب",
+  "classifiedsInvalidNumber": "رقم غلط",
+  "classifiedsGovernoratePick": "اختار المحافظة",
+  "classifiedsOptional": "اختياري",
+  "classifiedsResultsCount": "{total} إعلان",
+  "@classifiedsResultsCount": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "classifiedsReviewNote": "راجع بياناتك قبل الإرسال. النشر مجاني ومفيش أي دفع في التطبيق.",
+  "classifiedsEditTitle": "عدّل الإعلان",
+  "classifiedsDraftSaved": "المسودة اتحفظت.",
+  "brandToyota": "تويوتا",
+  "brandHyundai": "هيونداي",
+  "brandKia": "كيا",
+  "brandChevrolet": "شيفروليه",
+  "brandNissan": "نيسان",
+  "brandBmw": "بي إم دبليو",
+  "brandMercedes": "مرسيدس",
+  "brandFiat": "فيات",
+  "brandRenault": "رينو",
+  "brandSkoda": "سكودا",
+  "brandMg": "إم جي",
+  "brandChery": "شيري",
+  "brandOther": "أخرى",
+  "transmissionAutomatic": "أوتوماتيك",
+  "transmissionManual": "مانيوال",
+  "fuelPetrol": "بنزين",
+  "fuelDiesel": "سولار",
+  "fuelGas": "غاز",
+  "fuelElectric": "كهرباء",
+  "fuelHybrid": "هايبرد",
+  "conditionZero": "زيرو",
+  "finishingBrick": "على الطوب",
+  "finishingSemiFinished": "نص تشطيب",
+  "finishingFullyFinished": "تشطيب كامل",
+  "finishingSuperLux": "سوبر لوكس",
+  "propertyApartment": "شقة",
+  "propertyVilla": "فيلا",
+  "propertyTownhouse": "تاون هاوس",
+  "propertyShop": "محل",
+  "propertyOffice": "مكتب",
+  "propertyClinic": "عيادة",
+  "propertyLand": "أرض",
+  "propertyChalet": "شاليه",
+  "propertyOther": "أخرى",
+  "listingKindSale": "بيع",
+  "listingKindRent": "إيجار",
+  "furnishedYes": "مفروش",
+  "furnishedNo": "مش مفروش",
+  "paymentCash": "كاش",
+  "paymentInstallment": "تقسيط",
+  "classifiedsEngineCc": "سعة المحرك (CC)",
+  "classifiedsColor": "اللون",
+  "classifiedsOwnersCount": "عدد الملاك",
+  "classifiedsLicenseValidUntil": "الرخصة سارية لحد (YYYY-MM)",
+  "classifiedsRooms": "عدد الغرف",
+  "classifiedsBathrooms": "عدد الحمامات",
+  "classifiedsFloor": "الدور",
+  "classifiedsDownPayment": "المقدم (جنيه)",
+  "classifiedsCompound": "الكمبوند",
+  "classifiedsSpecsInvalid": "كمّل مواصفات القسم الأول",
+  "reportReasonScam": "احتيال أو نصب",
+  "reportReasonWrongPrice": "السعر غلط",
+  "reportReasonDuplicate": "إعلان مكرر",
+  "reportReasonNotFound": "الحاجة مش موجودة",
+  "reportReasonOther": "سبب تاني",
+  "classifiedsApprove": "وافق",
+  "classifiedsDecline": "ارفض",
+  "classifiedsDescriptionTooShort": "الوصف لازم 30 حرف على الأقل",
+  "classifiedsPickSection": "اختار القسم الأول",
+  "classifiedsPickCategory": "اختار القسم الفرعي",
+  "classifiedsRemoveConfirm": "الإعلان هيتشال من القايمة ومش هيتشاف تاني. متأكد؟",
+  "classifiedsCondition": "الحالة",
+  "classifiedsShareText": "{title} — {price} على أضمن: {link}",
+  "@classifiedsShareText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
   "retInspecting": "قيد الفحص لدى البائع"
 }

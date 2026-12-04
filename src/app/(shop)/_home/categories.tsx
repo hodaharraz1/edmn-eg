@@ -2,6 +2,7 @@ import * as Icons from 'lucide-react';
 import { LayoutGrid, type LucideIcon } from 'lucide-react';
 import Link from '@/ui/link';
 import { mediaUrl } from '@/ui/commerce';
+import { categoryImageSrc } from '@/lib/category-images';
 import { SectionHeading } from './hero';
 
 export interface HomeCategory {
@@ -38,6 +39,8 @@ export function CategoryBrowser({ categories }: { categories: HomeCategory[] }) 
                 <span className="relative grid aspect-[5/4] w-full place-items-center overflow-hidden rounded-xl bg-gradient-to-b from-[#f4f8ff] to-[#e3ecfb]">
                   {c.imageKey ? (
                     <img src={mediaUrl(c.imageKey, 'thumb')!} alt="" loading="lazy" className="size-full object-cover" />
+                  ) : categoryImageSrc(c.slug) ? (
+                    <img src={categoryImageSrc(c.slug)!} alt="" loading="lazy" className="size-full object-cover" />
                   ) : (
                     <>
                       <span aria-hidden className="absolute bottom-[18%] h-2.5 w-14 rounded-[50%] bg-brand-900/15 blur-[3px]" />

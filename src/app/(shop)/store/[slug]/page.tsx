@@ -1,3 +1,6 @@
+import { SafetyMenu } from '@/app/_components/safety-menu';
+import { viewerBlocksSeller } from '@/server/modules/safety/service';
+import { getWebSession } from '@/server/web/session';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BadgeCheck, CalendarDays, RotateCcw, Star, Truck } from 'lucide-react';
@@ -21,6 +24,7 @@ export async function generateMetadata(props: PageProps<'/store/[slug]'>): Promi
 export default async function StorePage(props: PageProps<'/store/[slug]'>) {
   const r = await load((await props.params).slug);
   if (!r) notFound();
+  if (await viewerBlocksSeller((await getWebSession())?.user.id, r.seller.id)) notFound();
   const sp = (await props.searchParams) as SP;
   const tab = typeof sp.tab === 'string' ? sp.tab : 'products';
   const { store, seller } = r;
@@ -73,6 +77,7 @@ export default async function StorePage(props: PageProps<'/store/[slug]'>) {
           </div>
         </div>
       </section>
+      <SafetyMenu report={{ type: 'SELLER', id: seller.id, label: 'المتجر ده' }} block={{ type: 'SELLER', id: seller.id, label: 'المتجر' }} back={base} />
       <Tabs
         active={tab}
         tabs={[

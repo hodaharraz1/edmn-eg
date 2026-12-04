@@ -19,7 +19,7 @@ import { db } from '@/server/db/client';
 import { dealPayouts, externalDeals, journalEntries, sellerMembers, withdrawalRequests, orders, payments, refunds } from '@/server/db/schema';
 import { claimInvitation, confirmDealReceipt, createDeal, deliveryOtpForBuyer, inviteSeller, markDealDelivered, releaseDeal, respondToOffer, saveDealStep, startDealPayment, submitSellerOffer, verifyDeliveryOtp } from '@/server/modules/deals/service';
 import { reviewReceivingDestination, submitReceivingDestination } from '@/server/modules/identity/receiving';
-import { confirmPayment, submitProof } from '@/server/modules/payments/service';
+import { confirmPayment, startReview, submitProof } from '@/server/modules/payments/service';
 import { financialInvariants } from '@/server/modules/finance/controls';
 import { approveWithdrawal, markWithdrawalProcessing, markWithdrawalTransferUncertain } from '@/server/modules/finance/withdrawals';
 import { identityStatus } from '@/server/modules/identity/service';
@@ -69,7 +69,7 @@ describe('Flow G — wallet', () => {
     const t = await login(c.user.email!);
     const w = await call(walletRoute, '/wallet', { token: t });
     expect(w.status, JSON.stringify(w.body)).toBe(200);
-    expect(w.body).toMatchObject({ hasEarnings: false, topUpAvailable: false, realMoney: false, sources: [] });
+    expect(w.body).toMatchObject({ hasEarnings: false, topUp: { enabled: false, balancePiastres: 0, pending: [] }, realMoney: false, sources: [] });
     expect(w.body.balances.availablePiastres).toBe(0);
     expect(w.body.payout.blockReason).not.toBeNull();
     const a = await call(activityRoute, '/wallet/activity', { token: t });
@@ -234,7 +234,7 @@ describe('Flow G — wallet', () => {
 
 /* ───────── Protected-Deal-only seller (Phase 4 follow-up): account request to a verified receiving account ───────── */
 
-const LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', lat: 29.98765, lng: 31.13456, accuracy: 20 };
+const LOC = { governorateId: 2, city: 'الجيزة', street: 'شارع الهرم', building: '12', lat: 29.98765, lng: 31.13456, accuracy: 20 };
 
 /** A completed Protected Deal (two-person release) whose payout is PAYABLE to `seller` (same setup as the finance suite). */
 async function payableDeal(seller: Actor, price = '1000') {
@@ -242,7 +242,7 @@ async function payableDeal(seller: Actor, price = '1000') {
   const deal = await createDeal(buyer, { title: 'جهاز للصفقة', description: 'جهاز بحالة جيدة جداً مع الشاحن', condition: 'NEW', quantity: 1 });
   await saveDealStep(buyer, deal.id, 2, { unitPrice: price });
   await saveDealStep(buyer, deal.id, 3, { deliveryMethod: 'تسليم يد بيد', deliveryDeadline: new Date(Date.now() + 5 * 86400_000), inspectionDays: 2 });
-  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
+  await saveDealStep(buyer, deal.id, 5, { loc_governorateId: '1', loc_building: '12', loc_city: 'القاهرة', loc_street: 'شارع التحرير', loc_lat: '30.04442', loc_lng: '31.23571', loc_accuracy: '15' });
   const { token } = await inviteSeller(buyer, deal.id, true);
   await claimInvitation(seller, token);
   const { version } = await submitSellerOffer(
@@ -254,6 +254,7 @@ async function payableDeal(seller: Actor, price = '1000') {
   await respondToOffer(buyer, deal.id, version, 'ACCEPT');
   const p = await startDealPayment(buyer, deal.id, 'INSTAPAY');
   const { submission } = await submitProof(buyer, p.id, { claimedAmount: String(p.amountDue / 100), clientKey: randomUUID() }, { data: await png(), name: 'p.png' });
+  await startReview(await makeAdmin(['PAYMENT_REVIEWER']), p.id);
   await confirmPayment(admin, p.id, submission.id);
   await markDealDelivered(seller, deal.id, 'تم التسليم', [{ data: pdf(), name: 'w.pdf' }]);
   const view = await deliveryOtpForBuyer(buyer, deal.id);

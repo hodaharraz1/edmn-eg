@@ -10,10 +10,10 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   EdmnLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get appNameCustomer => 'اضمن';
+  String get appNameCustomer => 'أضمن';
 
   @override
-  String get appNameAdmin => 'اضمن — الإدارة';
+  String get appNameAdmin => 'أضمن — الإدارة';
 
   @override
   String get retry => 'حاول تاني';
@@ -358,6 +358,12 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get addedToCart => 'اتضاف للسلة';
 
   @override
+  String get viewCart => 'شوف السلة';
+
+  @override
+  String get buyNow => 'اشتري دلوقتي';
+
+  @override
   String get protectedDealBannerTitle => 'أضمن صفقة';
 
   @override
@@ -513,6 +519,51 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get discount => 'الخصم';
 
   @override
+  String get couponCode => 'كود الخصم';
+
+  @override
+  String get couponHint => 'لو معاك كود خصم اكتبه هنا';
+
+  @override
+  String get applyCoupon => 'تطبيق';
+
+  @override
+  String get removeCoupon => 'إزالة';
+
+  @override
+  String couponApplied(String code) {
+    return 'الكوبون $code شغال';
+  }
+
+  @override
+  String get flashDeal => 'عرض فلاش';
+
+  @override
+  String flashEndsIn(String time) {
+    return 'بيخلص خلال $time';
+  }
+
+  @override
+  String get daysShort => 'يوم';
+
+  @override
+  String get hoursShort => 'ساعة';
+
+  @override
+  String get minutesShort => 'دقيقة';
+
+  @override
+  String flashSoldOf(String sold, String total) {
+    return 'اتباع $sold من $total';
+  }
+
+  @override
+  String get todaysDeals => 'عروض اليوم';
+
+  @override
+  String get availableCoupons => 'كوبونات ليك';
+
+  @override
   String get total => 'الإجمالي';
 
   @override
@@ -548,6 +599,13 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get removeFromCartConfirm => 'تحذف المنتج من السلة؟';
 
   @override
+  String get clearCart => 'تفريغ السلة';
+
+  @override
+  String get clearCartConfirm =>
+      'هتمسح كل المنتجات والكوبون من السلة. مش هتقدر ترجع في ده.';
+
+  @override
   String get signInToCheckout => 'سجّل دخولك علشان تكمل الشراء';
 
   @override
@@ -555,6 +613,12 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get stepAddress => 'العنوان';
+
+  @override
+  String get shippingFromStores => 'الشحن من كل متجر';
+
+  @override
+  String get freeShipping => 'شحن مجاني';
 
   @override
   String get stepDelivery => 'التوصيل';
@@ -631,13 +695,13 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get streetHint => 'الشارع';
 
   @override
-  String get buildingHint => 'رقم العمارة';
+  String get buildingHint => 'رقم العمارة (لو موجود)';
 
   @override
-  String get floorHint => 'الدور';
+  String get floorHint => 'الدور (لو موجود)';
 
   @override
-  String get apartmentHint => 'الشقة';
+  String get apartmentHint => 'الشقة (لو موجود)';
 
   @override
   String get landmarkHint => 'علامة مميزة (اختياري)';
@@ -1747,6 +1811,215 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get deliveryCode => 'كود التسليم';
 
   @override
+  String get screenshotWarning =>
+      'متشاركش الكود ده مع حد غير المندوب وقت الاستلام';
+
+  @override
+  String get qaTitle => 'أسئلة وأجوبة';
+
+  @override
+  String qaSeeAll(Object count) {
+    return 'شوف كل الأسئلة ($count)';
+  }
+
+  @override
+  String get qaEmpty => 'لسه محدش سأل. اسأل أول سؤال.';
+
+  @override
+  String get qaAskHint => 'اسأل البائع عن المنتج…';
+
+  @override
+  String get qaAsk => 'اسأل';
+
+  @override
+  String get qaLoginToAsk => 'سجّل دخولك علشان تسأل';
+
+  @override
+  String get qaRuleNote =>
+      'مينفعش تكتب أرقام أو روابط. التعامل لازم يفضل جوه أضمن علشان فلوسك تبقى محمية.';
+
+  @override
+  String get qaQuestionPublished =>
+      'سؤالك اتنشر. أول ما البائع يرد هيوصلك إشعار.';
+
+  @override
+  String get qaAnswer => 'ردّ';
+
+  @override
+  String get qaAnswerAgain => 'ردّ تاني';
+
+  @override
+  String get qaAnswerHint => 'اكتب ردك هنا…';
+
+  @override
+  String get qaAnswerPublished => 'ردك اتنشر';
+
+  @override
+  String qaHelpful(Object count) {
+    return 'مفيد ($count)';
+  }
+
+  @override
+  String get qaSellerBadge => 'البائع';
+
+  @override
+  String get qaVerifiedBuyerBadge => 'مشتري مؤكد';
+
+  @override
+  String get qaUsedSellerNote =>
+      'الإجابة دي من البائع. اتأكد من صور القطعة الحقيقية ووصف العيوب.';
+
+  @override
+  String get qaSearchHint => 'دوّر في الأسئلة…';
+
+  @override
+  String get qaNoSearchResults => 'مفيش أسئلة مطابقة للبحث.';
+
+  @override
+  String get qaMyQuestions => 'أسئلتي';
+
+  @override
+  String get qaMyEmpty => 'لسه مسألتش عن أي منتج.';
+
+  @override
+  String get qaStatusPending => 'قيد المراجعة';
+
+  @override
+  String get qaStatusRejected => 'مترفوض';
+
+  @override
+  String get sellerQaTitle => 'أسئلة العملاء';
+
+  @override
+  String sellerQaPending(Object count) {
+    return '$count بانتظار ردك';
+  }
+
+  @override
+  String get sellerQaEmpty => 'مفيش أسئلة لسه. أول ما عميل يسأل هيظهر هنا.';
+
+  @override
+  String sellerQaAvgResponse(Object duration) {
+    return 'متوسط أول رد: $duration';
+  }
+
+  @override
+  String get dashTitle => 'لوحة المتجر';
+
+  @override
+  String get dashNetPayable => 'صافي المستحق';
+
+  @override
+  String get dashNetPayableHint => 'مطابق لكشف حساب البائع';
+
+  @override
+  String get dashGross => 'إجمالي المبيعات';
+
+  @override
+  String get dashOrders => 'الطلبات';
+
+  @override
+  String get dashViews => 'المشاهدات';
+
+  @override
+  String get dashConversion => 'نسبة التحويل';
+
+  @override
+  String get dashAov => 'متوسط الطلب';
+
+  @override
+  String get dashAwaitingShipping => 'بانتظار الشحن';
+
+  @override
+  String get dashAvgQaResponse => 'متوسط أول رد على الأسئلة';
+
+  @override
+  String get dashAttention => 'محتاج انتباهك';
+
+  @override
+  String get dashViewsNoSales => 'مشاهدات من غير مبيعات';
+
+  @override
+  String get dashLowStock => 'مخزون قليل';
+
+  @override
+  String get dashStaleQuestions => 'أسئلة مستنية ردك من أكتر من يوم';
+
+  @override
+  String get dashConditionNew => 'جديد';
+
+  @override
+  String get dashConditionUsed => 'مستعمل';
+
+  @override
+  String get dashCsv => 'تنزيل الطلبات CSV';
+
+  @override
+  String get dashNoCompare => 'مفيش مقارنة';
+
+  @override
+  String dashMinutes(Object count) {
+    return '$count د';
+  }
+
+  @override
+  String dashHours(Object count) {
+    return '$count س';
+  }
+
+  @override
+  String dashDays(Object count) {
+    return '$count يوم';
+  }
+
+  @override
+  String get dashToday => 'النهاردة';
+
+  @override
+  String get dash7d => '٧ أيام';
+
+  @override
+  String get dash30d => '٣٠ يوم';
+
+  @override
+  String get dash90d => '٩٠ يوم';
+
+  @override
+  String get dashFirstResponse => 'أول رد على الأسئلة';
+
+  @override
+  String get dashDaily => 'المبيعات اليومية';
+
+  @override
+  String get dashTopProducts => 'أكتر منتجاتك مبيعًا';
+
+  @override
+  String get dashCondition => 'جديد مقابل مستعمل';
+
+  @override
+  String dashAttentionAwaiting(Object count) {
+    return '$count طلب بانتظار الشحن';
+  }
+
+  @override
+  String dashAttentionNoSales(Object title) {
+    return '$title: مشاهدات من غير مبيعات';
+  }
+
+  @override
+  String dashAttentionLowStock(Object count, Object title) {
+    return '$title: باقي $count بس';
+  }
+
+  @override
+  String dashAttentionQuestion(Object title) {
+    return 'سؤال مستني ردك: $title';
+  }
+
+  @override
+  String get dashExportCsv => 'تنزيل CSV';
+
+  @override
   String get enterDeliveryCode => 'إدخال كود التسليم';
 
   @override
@@ -2750,6 +3023,11 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   }
 
   @override
+  String starRatingLabel(int count) {
+    return '$count من 5 نجوم';
+  }
+
+  @override
   String evidenceLabel(int max) {
     return 'صور أو مستندات (حتى $max)';
   }
@@ -2785,7 +3063,7 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get devicePushNote =>
-      'إشعارات الموبايل الفورية (Push) لسه مش مفعّلة في التطبيق؛ الإعدادات دي بتتطبق على الإشعارات داخل التطبيق والإيميل، وعلى Push لما يتفعّل.';
+      'إشعارات الموبايل (Push) بتشتغل لما تسمح للتطبيق بيها من إعدادات جهازك.';
 
   @override
   String get haveResetLink => 'معايا رابط إعادة التعيين';
@@ -2840,6 +3118,61 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get prefPushPreviewHint => 'مقفول افتراضيًا لحماية خصوصيتك';
 
   @override
+  String get appPushSection => 'إشعارات التطبيق';
+
+  @override
+  String get prefOrdersPush => 'طلباتي';
+
+  @override
+  String get prefOrdersPushHint => 'تأكيد الدفع، الشحن، الاستلام، الاسترجاع';
+
+  @override
+  String get prefDealsPush => 'صفقاتي';
+
+  @override
+  String get prefDealsPushHint => 'دعوات الصفقات والنزاعات';
+
+  @override
+  String get prefWalletPush => 'محفظتي';
+
+  @override
+  String get prefWalletPushHint => 'الشحن، السحب، تحرير الأموال';
+
+  @override
+  String get prefStaffPush => 'طلبات الموافقة والبلاغات';
+
+  @override
+  String get prefStaffPushHint => 'للموظفين فقط';
+
+  @override
+  String get pushBannerView => 'عرض';
+
+  @override
+  String get pushExplainerTitle => 'خلي أضمن يبلّغك';
+
+  @override
+  String get pushExplainerBody =>
+      'علشان نبلغك بحالة طلبك وفلوسك لحظة بلحظة، فعّل إشعارات الموبايل.';
+
+  @override
+  String get pushExplainerEnable => 'فعّل الإشعارات';
+
+  @override
+  String get pushExplainerLater => 'مش دلوقتي';
+
+  @override
+  String get pushEnableFromSettings => 'تفعيل إشعارات الموبايل على الجهاز ده';
+
+  @override
+  String get photoCaptureNow => '📷 صوّر دلوقتي';
+
+  @override
+  String get photoPickFromGallery => '🖼️ اختار من الصور';
+
+  @override
+  String get photoPickFile => '📄 اختار ملف';
+
+  @override
   String get prefSound => 'صوت التنبيه';
 
   @override
@@ -2861,7 +3194,7 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get securityNotificationsNote =>
-      'إشعارات الأمان والطلبات والمدفوعات بتوصلك دايمًا ومش بتتقفل من هنا.';
+      'إشعارات الأمان بتوصلك دايمًا ومش بتتقفل من هنا.';
 
   @override
   String unreadCount(int n) {
@@ -2923,7 +3256,7 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get adminKpiGmv => 'إجمالي قيمة البضائع (GMV)';
 
   @override
-  String get adminKpiRevenue => 'إيرادات اضمن';
+  String get adminKpiRevenue => 'إيرادات أضمن';
 
   @override
   String get adminKpiOrders => 'الطلبات (المدفوعة / الكل)';
@@ -3007,6 +3340,9 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get adminDisputes => 'النزاعات والشكاوى';
+
+  @override
+  String get adminAccountClosures => 'طلبات إغلاق الحسابات';
 
   @override
   String get adminAuditLog => 'سجل العمليات';
@@ -3380,6 +3716,15 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get copyPhone => 'نسخ رقم الهاتف';
 
   @override
+  String get copyTrackingNumber => 'نسخ رقم التتبع';
+
+  @override
+  String get downloadReceipt => 'تحميل الإيصال';
+
+  @override
+  String get receiptFailed => 'تعذر تحميل الإيصال. حاول تاني';
+
+  @override
   String get soAwaitingPayment => 'بانتظار دفع المشتري';
 
   @override
@@ -3446,6 +3791,1379 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get soHintCancelled => 'تم إلغاء الطلب. لا تقم بشحنه.';
+
+  @override
+  String get adminReturns => 'المرتجعات';
+
+  @override
+  String get adminAlertsInbox => 'التنبيهات التشغيلية';
+
+  @override
+  String get adminCustomers => 'العملاء';
+
+  @override
+  String get adminSupportInbox => 'تذاكر الدعم';
+
+  @override
+  String get adminTabReturnsPending => 'بانتظار القرار';
+
+  @override
+  String get adminTabReturnsActive => 'قيد التنفيذ';
+
+  @override
+  String get adminTabReturnsDone => 'منتهية أو محوّلة';
+
+  @override
+  String get adminSearchReturns => 'ابحث برقم المرتجع';
+
+  @override
+  String get adminCod => 'الدفع عند الاستلام (COD)';
+
+  @override
+  String get adminTabCodAwaiting => 'بانتظار كشف الشحن';
+
+  @override
+  String get adminTabCodShortfalls => 'عجز مفتوح';
+
+  @override
+  String get adminStatusCodCollected => 'اتسلّم، بانتظار التحصيل';
+
+  @override
+  String get adminSearchCustomers => 'ابحث بالاسم أو البريد أو الموبايل';
+
+  @override
+  String get adminTabAllAlerts => 'الكل';
+
+  @override
+  String get adminStageDue => 'مستحق';
+
+  @override
+  String get adminStageOverdue => 'متأخر';
+
+  @override
+  String get adminStagePre => 'قبل الموعد';
+
+  @override
+  String get adminTabAllCustomers => 'كل العملاء';
+
+  @override
+  String get adminStatusReturnRequested => 'طلب إرجاع جديد';
+
+  @override
+  String get adminStatusReturnInTransit => 'في الطريق للبائع';
+
+  @override
+  String get adminStatusReturnReceived => 'استلمه البائع';
+
+  @override
+  String get adminStatusReturnInspection => 'قيد الفحص';
+
+  @override
+  String get adminStatusRefundPending => 'الاسترداد بانتظار الاعتماد';
+
+  @override
+  String get adminStatusInProgress => 'قيد المعالجة';
+
+  @override
+  String get adminStatusWaitingCustomer => 'بانتظار العميل';
+
+  @override
+  String get adminStatusWaitingSeller => 'بانتظار البائع';
+
+  @override
+  String get adminStatusEscalated => 'محوّلة لمستوى أعلى';
+
+  @override
+  String get adminStatusSuspended => 'موقوف';
+
+  @override
+  String get adminRetNextRequested =>
+      'مراجعة الطلب وقبوله أو رفضه (البائع في تطبيقه أو الإدارة من لوحة الويب)';
+
+  @override
+  String get adminRetNextApproved => 'بانتظار شحن المنتج من العميل';
+
+  @override
+  String get adminRetNextInTransit => 'تسجيل استلام المرتجع';
+
+  @override
+  String get adminRetNextReceived => 'بدء الفحص';
+
+  @override
+  String get adminRetNextInspection =>
+      'قرار الاسترداد (يصرفه فريق المالية بموافقة شخصين)';
+
+  @override
+  String get adminRetNextRefundPending =>
+      'اعتماد وصرف الاسترداد من فريق المالية (شخصان)';
+
+  @override
+  String get adminRetNextClosed => 'لا شيء — مغلق';
+
+  @override
+  String get adminRetNextDisputed => 'يُتابع من خلال النزاع';
+
+  @override
+  String get adminFieldNextStep => 'الخطوة التالية';
+
+  @override
+  String get adminFieldRefund => 'مبلغ الاسترداد';
+
+  @override
+  String get adminFieldEvidenceCount => 'صور الإثبات';
+
+  @override
+  String get adminFieldStatutory => 'ضمن المدة القانونية';
+
+  @override
+  String get adminFieldDecision => 'سبب القرار';
+
+  @override
+  String get adminFieldInspection => 'ملاحظة الفحص';
+
+  @override
+  String get adminFieldEmail => 'البريد الإلكتروني';
+
+  @override
+  String get adminFieldPhone => 'الموبايل';
+
+  @override
+  String get adminVerified => 'موثّق';
+
+  @override
+  String get adminNotVerified => 'غير موثّق';
+
+  @override
+  String get adminFieldLastLogin => 'آخر دخول';
+
+  @override
+  String get adminFieldJoined => 'تاريخ التسجيل';
+
+  @override
+  String get adminSectionAddresses => 'العناوين (المدينة والمحافظة فقط)';
+
+  @override
+  String get adminSectionActivity => 'النشاط';
+
+  @override
+  String get adminSectionRecentOrders => 'أحدث الطلبات';
+
+  @override
+  String get adminCountOrders => 'الطلبات';
+
+  @override
+  String get adminCountReturns => 'المرتجعات';
+
+  @override
+  String get adminCountDisputes => 'النزاعات';
+
+  @override
+  String get adminCountTickets => 'تذاكر الدعم';
+
+  @override
+  String get adminCountDeals => 'الصفقات المحمية';
+
+  @override
+  String get adminCountReviews => 'التقييمات';
+
+  @override
+  String get adminCustomerManageOnWeb =>
+      'تغيير حالة العميل يتم من لوحة الويب فقط.';
+
+  @override
+  String get adminReturnsOnWeb =>
+      'قرارات المرتجعات والاسترداد لا تتم من هذا التطبيق: البائع يقرر من تطبيقه، والاسترداد يعتمده ويصرفه فريق المالية من لوحة الويب بموافقة شخصين.';
+
+  @override
+  String get adminAlertsOnWeb =>
+      'قواعد التنبيهات تُضبط من لوحة الويب. هذه القائمة للمتابعة فقط.';
+
+  @override
+  String get adminAlertRulesSection => 'القواعد المفعّلة';
+
+  @override
+  String adminAlertSent(int count) {
+    return 'أُرسل $count مرة';
+  }
+
+  @override
+  String get adminFieldPriority => 'الأولوية';
+
+  @override
+  String get adminFromSeller => 'من بائع';
+
+  @override
+  String get adminAttachment => 'مرفق';
+
+  @override
+  String get adminReply => 'الرد على العميل';
+
+  @override
+  String get adminReplyHint =>
+      'يظهر الرد للعميل باسم فريق الدعم ويصله إشعار. الرد لا يغلق التذكرة ولا يقبل مرفقات.';
+
+  @override
+  String get adminReplySend => 'إرسال الرد';
+
+  @override
+  String get adminReplySent => 'تم إرسال الرد';
+
+  @override
+  String get adminSupportOnWeb =>
+      'الإسناد وتغيير الحالة والملاحظات الداخلية تتم من لوحة الويب.';
+
+  @override
+  String get accountDeletion => 'حذف الحساب';
+
+  @override
+  String get accountDeletionBody =>
+      'طلب حذف الحساب بيسجّل طلب عند فريق أضمن، ومش بيمسح أي حاجة في الحال. لو عندك عمليات أو مستحقات لسه مفتوحة هنقولك إيه اللي لازم يتقفل الأول. بيانات الطلبات والمدفوعات بتفضل محفوظة حسب سياسة الاحتفاظ.';
+
+  @override
+  String get accountDeletionReasonHint => 'سبب الحذف (اختياري)';
+
+  @override
+  String get accountDeletionSubmit => 'إرسال طلب حذف الحساب';
+
+  @override
+  String get accountDeletionConfirm =>
+      'متأكد إنك عايز تطلب حذف حسابك؟ تقدر تلغي الطلب في أي وقت قبل ما يتنفّذ.';
+
+  @override
+  String get accountDeletionSent =>
+      'اتسجّل طلبك، وفريق أضمن هيكمّله بعد مراجعة الحساب';
+
+  @override
+  String get accountDeletionPending => 'طلب حذف الحساب قيد التنفيذ';
+
+  @override
+  String get accountDeletionPendingBody =>
+      'فريق أضمن هيكمّل إغلاق الحساب بعد ما يتأكد إن كل العمليات اتقفلت. تقدر تلغي الطلب في أي وقت.';
+
+  @override
+  String get accountDeletionBlockedTitle => 'مش هينفع تقفل حسابك دلوقتي';
+
+  @override
+  String get accountDeletionBlockedBody =>
+      'خلّص العمليات دي الأول وبعدها تقدر تطلب حذف الحساب:';
+
+  @override
+  String get accountDeletionCancel => 'إلغاء طلب الحذف';
+
+  @override
+  String get accountDeletionCancelled => 'اتلغى طلب حذف الحساب';
+
+  @override
+  String get accountDeletionRequestedAt => 'تاريخ الطلب';
+
+  @override
+  String get accountDeletionCancelConfirm =>
+      'متأكد إنك عايز تلغي طلب حذف الحساب؟ هيبقى حسابك شغال عادي.';
+
+  @override
+  String get marketingConsentLabel =>
+      'أوافق على استقبال عروض ورسائل تسويق من أضمن (اختياري — تقدر تلغيها في أي وقت من الإعدادات)';
+
+  @override
+  String get marketingConsentTitle => 'رسائل وعروض التسويق';
+
+  @override
+  String get marketingConsentSubtitle =>
+      'استقبال عروض ورسائل تسويق على موبايلك وبريدك. مقفولة افتراضيًا وتقدر تلغيها في أي وقت.';
+
+  @override
+  String get errorFeatureDisabled => 'الخاصية دي مش متاحة دلوقتي';
+
+  @override
+  String get walletBalanceLabel => 'رصيد المحفظة';
+
+  @override
+  String get walletDeposit => 'إيداع';
+
+  @override
+  String get depositTitle => 'إيداع في المحفظة';
+
+  @override
+  String get depositMethodLabel => 'طريقة الإيداع';
+
+  @override
+  String get depositMethodInstapay => 'إنستاباي';
+
+  @override
+  String get depositMethodBank => 'تحويل بنكي';
+
+  @override
+  String get depositMethodWallet => 'محفظة إلكترونية';
+
+  @override
+  String get depositMethodWalletHint =>
+      'فودافون كاش، أورانج كاش، اتصالات كاش، WE Pay أو أي محفظة';
+
+  @override
+  String get depositTransferTo =>
+      'حوّل المبلغ على الحساب ده، وبعدها ارفع صورة الإيصال';
+
+  @override
+  String depositRemainingToday(String amount) {
+    return 'المتاح للإيداع النهاردة: $amount (الحد اليومي مشترك مع إيصالات الدفع)';
+  }
+
+  @override
+  String depositOverLimit(String amount) {
+    return 'المبلغ أكبر من المتاح للإيداع النهاردة ($amount)';
+  }
+
+  @override
+  String get depositNoMethods => 'مفيش طرق إيداع متاحة دلوقتي';
+
+  @override
+  String get depositSubmit => 'إرسال الإيصال';
+
+  @override
+  String get depositSubmitted =>
+      'الإيصال وصل وتحت المراجعة. هيتضاف لرصيدك بعد ما فريق أضمن يتأكد من التحويل.';
+
+  @override
+  String get depositsList => 'إيداعاتي';
+
+  @override
+  String get noDeposits => 'لسه معملتش أي إيداع';
+
+  @override
+  String get depositPending => 'قيد المراجعة';
+
+  @override
+  String get depositCredited => 'اتضاف لرصيدك';
+
+  @override
+  String get depositRejected => 'مرفوض';
+
+  @override
+  String get depositCancelled => 'ملغي';
+
+  @override
+  String depositRejectedReason(String reason) {
+    return 'السبب: $reason';
+  }
+
+  @override
+  String get depositCancel => 'إلغاء الإيداع';
+
+  @override
+  String depositPendingCount(String count) {
+    return 'إيداعات قيد المراجعة: $count';
+  }
+
+  @override
+  String get shopByCategory => 'اشترى حسب الفئة';
+
+  @override
+  String get offersLabel => 'عروض';
+
+  @override
+  String get homeLabel => 'المنزل';
+
+  @override
+  String discountPercentLabel(int percent) {
+    return 'خصم $percent%';
+  }
+
+  @override
+  String get searchHintPhones => 'آيفون 15';
+
+  @override
+  String get searchHintWatches => 'ساعة كاسيو';
+
+  @override
+  String get searchHintConsoles => 'بلايستيشن 5';
+
+  @override
+  String get searchHintAppliances => 'غسالة تورنيدو';
+
+  @override
+  String get captchaTitle => 'تأكيد إنك مش روبوت';
+
+  @override
+  String get captchaRequiredError =>
+      'محتاجين نتأكد إنك مش روبوت قبل الدخول. كمّل التحقق وجرّب تاني.';
+
+  @override
+  String get captchaLoadFailed =>
+      'تعذّر تحميل التحقق. اتأكد من الاتصال وحاول تاني.';
+
+  @override
+  String get safetyMenu => 'خيارات الأمان';
+
+  @override
+  String get reportListing => 'الإبلاغ عن الإعلان';
+
+  @override
+  String get reportStore => 'الإبلاغ عن المتجر';
+
+  @override
+  String get reportUser => 'الإبلاغ عن المستخدم';
+
+  @override
+  String get reportContentBody =>
+      'البلاغ بيوصل لفريق أضمن للمراجعة. محدش بيتعاقب تلقائيًا.';
+
+  @override
+  String get reportReasonLoadFailed => 'تعذّر تحميل أسباب البلاغ. حاول تاني.';
+
+  @override
+  String get blockStore => 'حظر المتجر';
+
+  @override
+  String get blockUser => 'حظر المستخدم';
+
+  @override
+  String get blockConfirmBody =>
+      'مش هتشوف منتجات الطرف ده ومش هيقدر يبعتلك رسائل. الطلبات والفلوس الجارية ما بتتأثرش.';
+
+  @override
+  String get blockDone => 'تم الحظر';
+
+  @override
+  String get unblock => 'فك الحظر';
+
+  @override
+  String get unblockDone => 'تم فك الحظر';
+
+  @override
+  String get blockedListTitle => 'المحظورون';
+
+  @override
+  String get blockedListEmpty => 'مفيش حد محظور';
+
+  @override
+  String get blockedListEmptyBody =>
+      'لو حظرت متجر أو مستخدم هيظهر هنا وتقدر تفك الحظر في أي وقت.';
+
+  @override
+  String get blockedKindStore => 'متجر';
+
+  @override
+  String get blockedKindUser => 'مستخدم';
+
+  @override
+  String get privacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get supportContact => 'الدعم والتواصل';
+
+  @override
+  String get adminSafetyReports => 'بلاغات السلامة';
+
+  @override
+  String get adminSafetyEmpty => 'مفيش بلاغات في الحالة دي';
+
+  @override
+  String get adminSafetyStatusNew => 'جديد';
+
+  @override
+  String get adminSafetyStatusReview => 'قيد المراجعة';
+
+  @override
+  String get adminSafetyStatusRemoved => 'تمت الإزالة';
+
+  @override
+  String get adminSafetyStatusRejected => 'مرفوض';
+
+  @override
+  String get adminSafetyStartReview => 'ابدأ المراجعة';
+
+  @override
+  String get adminSafetyRemove => 'إزالة';
+
+  @override
+  String get adminSafetyReject => 'رفض البلاغ';
+
+  @override
+  String get adminSafetyNoteHint => 'سبب القرار (مطلوب)';
+
+  @override
+  String get adminSafetyDecided => 'تم تسجيل القرار';
+
+  @override
+  String get adminSafetyReviewStarted => 'بدأت المراجعة';
+
+  @override
+  String get adminSafetyReasonSCAM => 'نصب أو احتيال';
+
+  @override
+  String get adminSafetyReasonPROHIBITED_ITEM => 'منتج ممنوع بيعه';
+
+  @override
+  String get adminSafetyReasonCOUNTERFEIT => 'منتج مقلّد أو مش أصلي';
+
+  @override
+  String get adminSafetyReasonINAPPROPRIATE => 'محتوى مش لائق';
+
+  @override
+  String get adminSafetyReasonHARASSMENT => 'إزعاج أو إساءة';
+
+  @override
+  String get adminSafetyReasonWRONG_INFO => 'بيانات أو صور مضللة';
+
+  @override
+  String get adminSafetyReasonOTHER => 'سبب تاني';
+
+  @override
+  String get showAllProducts => 'عرض كل المنتجات';
+
+  @override
+  String searchSuggestion(String query, String category) {
+    return 'ملقيناش «$query» بالظبط، بس دي منتجات قسم «$category»';
+  }
+
+  @override
+  String get browseCategory => 'تصفّح القسم';
+
+  @override
+  String get pickOnMap => '📍 حدد موقعي على الخريطة';
+
+  @override
+  String get mapPickerTitle => 'حدد العنوان على الخريطة';
+
+  @override
+  String get mapSearchHint => 'دوّر على منطقة أو شارع';
+
+  @override
+  String get myLocation => 'موقعي الحالي';
+
+  @override
+  String get confirmLocation => 'تأكيد الموقع';
+
+  @override
+  String get locatingAddress => 'بنحدد العنوان…';
+
+  @override
+  String get quickLocationTitle => 'موقع التوصيل';
+
+  @override
+  String get quickLocationBody =>
+      'اختار المحافظة والمنطقة وشوف مصاريف الشحن ومدة التوصيل، من غير اسم أو رقم موبايل.';
+
+  @override
+  String get pinOptional => 'الدبوس على الخريطة (اختياري)';
+
+  @override
+  String get pinSet => 'الدبوس اتحط ✓';
+
+  @override
+  String get saveLocation => 'حفظ الموقع';
+
+  @override
+  String get quickLocationCardTitle => 'موقعك السريع';
+
+  @override
+  String get quickLocationUse => 'استخدمه كعنوان توصيل';
+
+  @override
+  String get quickLocationSuggest => 'مفيش عناوين محفوظة — احفظ موقعك كعنوان';
+
+  @override
+  String get addressUnknown => 'حرّك الخريطة لحد ما العنوان يظهر';
+
+  @override
+  String get deliveryEgyptOnly => 'التوصيل داخل مصر بس';
+
+  @override
+  String get openSettings => 'افتح الإعدادات';
+
+  @override
+  String get locationAutoFillNote =>
+      'اتملت من الخريطة — كمّل رقم العمارة والدور والشقة';
+
+  @override
+  String shareProductText(String name, String price, String link) {
+    return 'شوف ده على أضمن: $name بـ $price $link';
+  }
+
+  @override
+  String shareStoreText(String name, String link) {
+    return 'شوف متجر $name على أضمن: $link';
+  }
+
+  @override
+  String shareDealText(String title, String link) {
+    return 'شوف الصفقة دي على أضمن: $title $link';
+  }
+
+  @override
+  String get recentlyViewedTitle => 'شفتها قبل كده';
+
+  @override
+  String get clearHistory => 'مسح السجل';
+
+  @override
+  String get historyCleared => 'اتمسح سجل المشاهدة';
+
+  @override
+  String get emptyRecentlyViewed => 'لسه مشفتش منتجات';
+
+  @override
+  String get sellerPromotions => 'الكوبونات والعروض';
+
+  @override
+  String get createCoupon => 'إنشاء كوبون';
+
+  @override
+  String get myCoupons => 'كوبونات متجرك';
+
+  @override
+  String get myFlashDeals => 'عروض الفلاش بتاعتك';
+
+  @override
+  String get dealPrice => 'سعر العرض بالجنيه';
+
+  @override
+  String get dealQuantity => 'كمية العرض';
+
+  @override
+  String get startsAtLabel => 'يبدأ';
+
+  @override
+  String get endsAtLabel => 'ينتهي';
+
+  @override
+  String get couponType => 'نوع الخصم';
+
+  @override
+  String get typePercent => 'نسبة مئوية';
+
+  @override
+  String get typeFixed => 'مبلغ ثابت';
+
+  @override
+  String get typeFreeShipping => 'شحن مجاني';
+
+  @override
+  String get percentLabel => 'النسبة %';
+
+  @override
+  String get amountLabel => 'المبلغ بالجنيه';
+
+  @override
+  String get maxDiscountLabel => 'أقصى خصم (اختياري)';
+
+  @override
+  String get minOrderLabel => 'أقل قيمة طلب (اختياري)';
+
+  @override
+  String get usageLimitLabel => 'عدد الاستخدامات الكلي (اختياري)';
+
+  @override
+  String get perCustomerLimitLabel => 'مرات العميل الواحد';
+
+  @override
+  String get firstOrderOnlyLabel => 'أول طلب بس';
+
+  @override
+  String get stackWithFlashLabel => 'يتجمّع مع عروض الفلاش';
+
+  @override
+  String get couponCreated => 'اتعمل الكوبون وهو شغال دلوقتي';
+
+  @override
+  String get flashSubmitted => 'اتبعت العرض للمراجعة — هيوصلك إشعار لما يتقبل';
+
+  @override
+  String get noCouponsYet => 'لسه مفيش كوبونات';
+
+  @override
+  String get noFlashDealsYet => 'لسه مفيش عروض مقدمة';
+
+  @override
+  String get pauseLabel => 'إيقاف';
+
+  @override
+  String get resumeLabel => 'تشغيل';
+
+  @override
+  String get couponStatusDraft => 'مسودة';
+
+  @override
+  String get couponStatusPending => 'بانتظار الاعتماد';
+
+  @override
+  String get couponStatusActive => 'نشط';
+
+  @override
+  String get couponStatusPaused => 'موقوف مؤقتًا';
+
+  @override
+  String get couponStatusExpired => 'منتهي';
+
+  @override
+  String get flashStatusPending => 'بانتظار الاعتماد';
+
+  @override
+  String get flashStatusActive => 'شغال';
+
+  @override
+  String get flashStatusRejected => 'مرفوض';
+
+  @override
+  String get flashStatusEnded => 'انتهى';
+
+  @override
+  String get flashStatusCancelled => 'ملغي';
+
+  @override
+  String get flashReviewNote =>
+      'العرض بيشتغل بعد اعتماد الإدارة، وسعره لازم يكون أقل من أقل سعر في آخر ٣٠ يوم';
+
+  @override
+  String soldOfLabel(String sold, String total) {
+    return 'اتباع $sold من $total';
+  }
+
+  @override
+  String get pickProduct => 'اختار المنتج';
+
+  @override
+  String get pickVariantOptional =>
+      'النسخة (اختياري — بدونها العرض على كل النسخ)';
+
+  @override
+  String get allVariants => 'كل النسخ';
+
+  @override
+  String get conditionLabel => 'حالة المنتج';
+
+  @override
+  String get conditionNewAndUsed => 'جديد ومستعمل';
+
+  @override
+  String get conditionNewOnly => 'جديد فقط';
+
+  @override
+  String get adminPromotions => 'الكوبونات والعروض';
+
+  @override
+  String get adminPromotionsReadonlyNote =>
+      'عرض فقط — الإنشاء والاعتماد من لوحة تحكم الويب';
+
+  @override
+  String get adminUsageReport => 'تقرير الاستخدام والتكلفة';
+
+  @override
+  String get adminAppliedCount => 'مطبّق';
+
+  @override
+  String get adminReservedCount => 'محجوز';
+
+  @override
+  String get adminReleasedCount => 'متحرر';
+
+  @override
+  String get adminDiscountCost => 'تكلفة الخصم الفعلية';
+
+  @override
+  String get adminBudgetCap => 'سقف الميزانية';
+
+  @override
+  String get adminBudgetRemaining => 'المتبقي من الميزانية';
+
+  @override
+  String get adminNoBudgetCap => 'بدون سقف';
+
+  @override
+  String get adminBaselinePrice => 'أقل سعر ٣٠ يوم';
+
+  @override
+  String get adminTabPaused => 'موقوف';
+
+  @override
+  String get adminTabExpired => 'منتهي';
+
+  @override
+  String get adminTabEnded => 'انتهى';
+
+  @override
+  String get adminTabAll => 'الكل';
+
+  @override
+  String get adminCoupons => 'الكوبونات';
+
+  @override
+  String get adminFlashDeals => 'عروض الفلاش';
+
+  @override
+  String get alertPriceDrop => 'نبّهني لو السعر نزل';
+
+  @override
+  String get alertBackInStock => 'نبّهني لما يرجع';
+
+  @override
+  String get alertOn => 'التنبيه شغّال';
+
+  @override
+  String get alertSetDone => 'تمام، هنبلغك';
+
+  @override
+  String get alertCancelledDone => 'اتلغى التنبيه';
+
+  @override
+  String installmentLine(int months, String amount) {
+    return 'قسّطها على $months شهر: $amount في الشهر';
+  }
+
+  @override
+  String get installmentMockNote => 'أسعار تجريبية للتجربة بس';
+
+  @override
+  String get classifieds => 'الإعلانات';
+
+  @override
+  String get classifiedsTagline =>
+      'بيع واشتري عربيات وعقارات. مفيش عمولة ومفيش دفع جوه التطبيق.';
+
+  @override
+  String get classifiedsSearchHint => 'دوّر في الإعلانات';
+
+  @override
+  String get classifiedsCategories => 'الأقسام';
+
+  @override
+  String get classifiedsLatest => 'أحدث الإعلانات';
+
+  @override
+  String get classifiedsBrowseAll => 'شوف الكل';
+
+  @override
+  String get classifiedsMyAds => 'إعلاناتي';
+
+  @override
+  String classifiedsMyAdsCount(int active, int max) {
+    return '$active من $max إعلان شغّال';
+  }
+
+  @override
+  String get classifiedsFavorites => 'المحفوظة';
+
+  @override
+  String get classifiedsPhoneRequests => 'طلبات الأرقام';
+
+  @override
+  String get classifiedsNewAd => 'أضف إعلان';
+
+  @override
+  String get classifiedsEmptyTitle => 'مفيش إعلانات هنا لسه';
+
+  @override
+  String get classifiedsEmptyMessage => 'جرّب تغيّر القسم أو الفلتر.';
+
+  @override
+  String get classifiedsEmptyMineTitle => 'مفيش إعلانات ليك';
+
+  @override
+  String get classifiedsEmptyMineMessage =>
+      'أول إعلان ليك بيتراجع من فريقنا قبل ما ينشر.';
+
+  @override
+  String get classifiedsEmptyFavoritesTitle => 'مفيش إعلانات محفوظة';
+
+  @override
+  String get classifiedsEmptyFavoritesMessage =>
+      'اضغط على علامة الحفظ في أي إعلان وهتلاقيه هنا.';
+
+  @override
+  String get classifiedsEmptyPhoneRequestsTitle => 'مفيش طلبات أرقام';
+
+  @override
+  String get classifiedsEmptyPhoneRequestsMessage =>
+      'لما حد يطلب رقمك على إعلانك هيظهر هنا.';
+
+  @override
+  String get classifiedsFilters => 'فلتر';
+
+  @override
+  String get classifiedsFiltersApply => 'طبّق';
+
+  @override
+  String get classifiedsFiltersClear => 'امسح الفلاتر';
+
+  @override
+  String get classifiedsSort => 'الترتيب';
+
+  @override
+  String get classifiedsSortNewest => 'الأحدث';
+
+  @override
+  String get classifiedsSortCheapest => 'الأرخص';
+
+  @override
+  String get classifiedsSortPriciest => 'الأغلى';
+
+  @override
+  String get classifiedsPriceRange => 'السعر';
+
+  @override
+  String get classifiedsPriceFrom => 'من (جنيه)';
+
+  @override
+  String get classifiedsPriceTo => 'لـ (جنيه)';
+
+  @override
+  String get classifiedsGovernorate => 'المحافظة';
+
+  @override
+  String get classifiedsArea => 'المنطقة';
+
+  @override
+  String get classifiedsBrand => 'الماركة';
+
+  @override
+  String get classifiedsModel => 'الموديل';
+
+  @override
+  String get classifiedsYearFrom => 'سنة الصنع من';
+
+  @override
+  String get classifiedsYearTo => 'سنة الصنع لـ';
+
+  @override
+  String get classifiedsMileageMax => 'أقصى كيلومترات';
+
+  @override
+  String get classifiedsTransmission => 'ناقل الحركة';
+
+  @override
+  String get classifiedsFuel => 'الوقود';
+
+  @override
+  String get classifiedsListingKind => 'نوع الإعلان';
+
+  @override
+  String get classifiedsPropertyType => 'نوع العقار';
+
+  @override
+  String get classifiedsAreaSqm => 'المساحة (م²)';
+
+  @override
+  String get classifiedsRoomsMin => 'أقل عدد غرف';
+
+  @override
+  String get classifiedsFinishing => 'التشطيب';
+
+  @override
+  String get classifiedsNegotiable => 'قابل للتفاوض';
+
+  @override
+  String get classifiedsSpecs => 'المواصفات';
+
+  @override
+  String get classifiedsDescription => 'الوصف';
+
+  @override
+  String get classifiedsLocation => 'المكان';
+
+  @override
+  String get classifiedsAdvertiser => 'المعلن';
+
+  @override
+  String classifiedsMemberSince(String date) {
+    return 'عضو من $date';
+  }
+
+  @override
+  String get classifiedsRequestPhone => 'اطلب رقم التليفون';
+
+  @override
+  String get classifiedsPhonePending => 'طلبك وصل للمعلن ومستني موافقته.';
+
+  @override
+  String get classifiedsPhoneApproved => 'المعلن وافق على طلبك.';
+
+  @override
+  String get classifiedsPhoneDeclined => 'المعلن رفض طلب الرقم.';
+
+  @override
+  String get classifiedsMessageAdvertiser => 'كلّم المعلن';
+
+  @override
+  String get classifiedsSaveAd => 'احفظ الإعلان';
+
+  @override
+  String get classifiedsSavedAd => 'متحفظ';
+
+  @override
+  String get classifiedsSavedToast => 'اتحفظ — هتلاقيه في المحفوظة';
+
+  @override
+  String get classifiedsUnsavedToast => 'اتشال من المحفوظة';
+
+  @override
+  String get classifiedsReport => 'بلّغ عن الإعلان';
+
+  @override
+  String get classifiedsReportReason => 'سبب البلاغ';
+
+  @override
+  String get classifiedsReportNote => 'تفاصيل إضافية (اختياري)';
+
+  @override
+  String get classifiedsReportDone => 'وصلنا بلاغك، شكرًا.';
+
+  @override
+  String get classifiedsReportPickReason => 'اختار سبب البلاغ الأول';
+
+  @override
+  String get classifiedsSafetyTitle => 'خد بالك قبل أي دفع';
+
+  @override
+  String classifiedsExpiresAt(String date) {
+    return 'الإعلان شغّال لحد $date';
+  }
+
+  @override
+  String get classifiedsMine => 'إعلانك';
+
+  @override
+  String get classifiedsStatusDRAFT => 'مسودة';
+
+  @override
+  String get classifiedsStatusPENDING => 'تحت المراجعة';
+
+  @override
+  String get classifiedsStatusACTIVE => 'شغّال';
+
+  @override
+  String get classifiedsStatusSOLD => 'اتباع';
+
+  @override
+  String get classifiedsStatusRENTED => 'اتأجر';
+
+  @override
+  String get classifiedsStatusEXPIRED => 'منتهي';
+
+  @override
+  String get classifiedsStatusREJECTED => 'مرفوض';
+
+  @override
+  String get classifiedsStatusREMOVED => 'متشال';
+
+  @override
+  String get classifiedsActionPublish => 'انشر الإعلان';
+
+  @override
+  String get classifiedsActionRenew => 'جدّد الإعلان';
+
+  @override
+  String get classifiedsActionEdit => 'عدّل';
+
+  @override
+  String get classifiedsActionSold => 'خلاص اتباع';
+
+  @override
+  String get classifiedsActionRented => 'خلاص اتأجر';
+
+  @override
+  String get classifiedsActionRemove => 'شيل الإعلان';
+
+  @override
+  String get classifiedsPublishedReview =>
+      'الإعلان اتبعت للمراجعة وهينشر بعد موافقة فريقنا.';
+
+  @override
+  String get classifiedsPublishedLive => 'الإعلان اتنشر.';
+
+  @override
+  String get classifiedsRenewed => 'الإعلان اتجدّد.';
+
+  @override
+  String get classifiedsStatusUpdated => 'الإعلان اتحدّث.';
+
+  @override
+  String get classifiedsPhoneRequestSent => 'بعتنا طلبك للمعلن.';
+
+  @override
+  String get classifiedsDecisionDone => 'اتسجل قرارك.';
+
+  @override
+  String classifiedsMaxReached(int max) {
+    return 'وصلت للحد الأقصى $max إعلانات شغّالة.';
+  }
+
+  @override
+  String get classifiedsNeedVerifiedPhone =>
+      'لازم تأكد رقم تليفونك الأول قبل ما تنشر.';
+
+  @override
+  String get classifiedsWizardTitle => 'إعلان جديد';
+
+  @override
+  String get classifiedsStepSection => 'القسم';
+
+  @override
+  String get classifiedsStepDetails => 'التفاصيل';
+
+  @override
+  String get classifiedsStepPrice => 'السعر والمكان';
+
+  @override
+  String get classifiedsStepPhotos => 'الصور';
+
+  @override
+  String get classifiedsStepReview => 'مراجعة';
+
+  @override
+  String get classifiedsNext => 'اللي بعده';
+
+  @override
+  String get classifiedsBack => 'رجوع';
+
+  @override
+  String get classifiedsTitleField => 'عنوان الإعلان';
+
+  @override
+  String get classifiedsTitleHint => 'مثال: تويوتا كورولا ٢٠١٩ أوتوماتيك';
+
+  @override
+  String get classifiedsCategoryField => 'القسم الفرعي';
+
+  @override
+  String get classifiedsDescriptionHint =>
+      'اكتب حالة العربية أو الشقة بالتفصيل';
+
+  @override
+  String get classifiedsPhotosHint =>
+      'من ٣ لـ ٢٠ صورة. أول صورة هي اللي بتظهر في القايمة.';
+
+  @override
+  String classifiedsPhotosCount(int count, int min) {
+    return '$count صورة — محتاج $min على الأقل';
+  }
+
+  @override
+  String get classifiedsAddPhoto => 'ضيف صورة';
+
+  @override
+  String get classifiedsSubmit => 'ابعت الإعلان';
+
+  @override
+  String get classifiedsWizardDone => 'الإعلان اتحفظ.';
+
+  @override
+  String get classifiedsRequired => 'مطلوب';
+
+  @override
+  String get classifiedsInvalidNumber => 'رقم غلط';
+
+  @override
+  String get classifiedsGovernoratePick => 'اختار المحافظة';
+
+  @override
+  String get classifiedsOptional => 'اختياري';
+
+  @override
+  String classifiedsResultsCount(int total) {
+    return '$total إعلان';
+  }
+
+  @override
+  String get classifiedsReviewNote =>
+      'راجع بياناتك قبل الإرسال. النشر مجاني ومفيش أي دفع في التطبيق.';
+
+  @override
+  String get classifiedsEditTitle => 'عدّل الإعلان';
+
+  @override
+  String get classifiedsDraftSaved => 'المسودة اتحفظت.';
+
+  @override
+  String get brandToyota => 'تويوتا';
+
+  @override
+  String get brandHyundai => 'هيونداي';
+
+  @override
+  String get brandKia => 'كيا';
+
+  @override
+  String get brandChevrolet => 'شيفروليه';
+
+  @override
+  String get brandNissan => 'نيسان';
+
+  @override
+  String get brandBmw => 'بي إم دبليو';
+
+  @override
+  String get brandMercedes => 'مرسيدس';
+
+  @override
+  String get brandFiat => 'فيات';
+
+  @override
+  String get brandRenault => 'رينو';
+
+  @override
+  String get brandSkoda => 'سكودا';
+
+  @override
+  String get brandMg => 'إم جي';
+
+  @override
+  String get brandChery => 'شيري';
+
+  @override
+  String get brandOther => 'أخرى';
+
+  @override
+  String get transmissionAutomatic => 'أوتوماتيك';
+
+  @override
+  String get transmissionManual => 'مانيوال';
+
+  @override
+  String get fuelPetrol => 'بنزين';
+
+  @override
+  String get fuelDiesel => 'سولار';
+
+  @override
+  String get fuelGas => 'غاز';
+
+  @override
+  String get fuelElectric => 'كهرباء';
+
+  @override
+  String get fuelHybrid => 'هايبرد';
+
+  @override
+  String get conditionZero => 'زيرو';
+
+  @override
+  String get finishingBrick => 'على الطوب';
+
+  @override
+  String get finishingSemiFinished => 'نص تشطيب';
+
+  @override
+  String get finishingFullyFinished => 'تشطيب كامل';
+
+  @override
+  String get finishingSuperLux => 'سوبر لوكس';
+
+  @override
+  String get propertyApartment => 'شقة';
+
+  @override
+  String get propertyVilla => 'فيلا';
+
+  @override
+  String get propertyTownhouse => 'تاون هاوس';
+
+  @override
+  String get propertyShop => 'محل';
+
+  @override
+  String get propertyOffice => 'مكتب';
+
+  @override
+  String get propertyClinic => 'عيادة';
+
+  @override
+  String get propertyLand => 'أرض';
+
+  @override
+  String get propertyChalet => 'شاليه';
+
+  @override
+  String get propertyOther => 'أخرى';
+
+  @override
+  String get listingKindSale => 'بيع';
+
+  @override
+  String get listingKindRent => 'إيجار';
+
+  @override
+  String get furnishedYes => 'مفروش';
+
+  @override
+  String get furnishedNo => 'مش مفروش';
+
+  @override
+  String get paymentCash => 'كاش';
+
+  @override
+  String get paymentInstallment => 'تقسيط';
+
+  @override
+  String get classifiedsEngineCc => 'سعة المحرك (CC)';
+
+  @override
+  String get classifiedsColor => 'اللون';
+
+  @override
+  String get classifiedsOwnersCount => 'عدد الملاك';
+
+  @override
+  String get classifiedsLicenseValidUntil => 'الرخصة سارية لحد (YYYY-MM)';
+
+  @override
+  String get classifiedsRooms => 'عدد الغرف';
+
+  @override
+  String get classifiedsBathrooms => 'عدد الحمامات';
+
+  @override
+  String get classifiedsFloor => 'الدور';
+
+  @override
+  String get classifiedsDownPayment => 'المقدم (جنيه)';
+
+  @override
+  String get classifiedsCompound => 'الكمبوند';
+
+  @override
+  String get classifiedsSpecsInvalid => 'كمّل مواصفات القسم الأول';
+
+  @override
+  String get reportReasonScam => 'احتيال أو نصب';
+
+  @override
+  String get reportReasonWrongPrice => 'السعر غلط';
+
+  @override
+  String get reportReasonDuplicate => 'إعلان مكرر';
+
+  @override
+  String get reportReasonNotFound => 'الحاجة مش موجودة';
+
+  @override
+  String get reportReasonOther => 'سبب تاني';
+
+  @override
+  String get classifiedsApprove => 'وافق';
+
+  @override
+  String get classifiedsDecline => 'ارفض';
+
+  @override
+  String get classifiedsDescriptionTooShort => 'الوصف لازم 30 حرف على الأقل';
+
+  @override
+  String get classifiedsPickSection => 'اختار القسم الأول';
+
+  @override
+  String get classifiedsPickCategory => 'اختار القسم الفرعي';
+
+  @override
+  String get classifiedsRemoveConfirm =>
+      'الإعلان هيتشال من القايمة ومش هيتشاف تاني. متأكد؟';
+
+  @override
+  String get classifiedsCondition => 'الحالة';
+
+  @override
+  String classifiedsShareText(String title, String price, String link) {
+    return '$title — $price على أضمن: $link';
+  }
 
   @override
   String get retInspecting => 'قيد الفحص لدى البائع';

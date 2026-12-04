@@ -1,15 +1,17 @@
 import { z } from 'zod';
 import { mobileChangePassword, updateMyProfile } from '@/server/auth/mobile';
 import { confirmVerificationCode, requestPasswordReset, resetPassword, sendVerificationCode } from '@/server/auth/service';
-import { addToCart, updateCartItem } from '@/server/modules/commerce/cart';
+import { addToCart, clearCart, setCartCoupon, updateCartItem } from '@/server/modules/commerce/cart';
 import { confirmReceipt, reportOrderProblem, requestCancellation } from '@/server/modules/commerce/fulfilment';
 import { cancelUnpaidOrder, placeOrder } from '@/server/modules/commerce/orders';
 import { archiveAddress, saveAddress } from '@/server/modules/customers/addresses';
 import { acknowledgeCartPrices, buyerAddresses, buyerCart, buyerCheckout, buyerOrder, buyerOrders, buyerPayment, downloadMyFile } from '@/server/modules/mobile/buyer';
 import { submitProof } from '@/server/modules/payments/service';
+import { ensureOrderReceipt } from '@/server/modules/shipping/receipts';
 import { ApiError } from '../errors';
 import { defineRoute } from '../http';
 import { isoDateTime, ok, piastres, profile, tokenPair, uuid } from '../schemas';
+import { PAYMENT_METHOD_CODES } from '@/domain/machines';
 
 /**
  * Customer App — buyer account, cart, checkout, orders and manual payment. Thin transport over the existing domain
@@ -43,11 +45,16 @@ const cart = z
             buyerFeePiastres: piastres,
             issues: z.array(z.enum(['UNAVAILABLE', 'INSUFFICIENT_STOCK', 'PRICE_CHANGED', 'SELLER_UNAVAILABLE', 'NO_SHIPPING'])),
             returnPolicy: returnPolicy.nullable(),
+            flash: z
+              .object({ dealId: uuid, originalPricePiastres: piastres, endsAt: z.string() })
+              .nullable()
+              .meta({ description: 'Set when a live flash deal prices this line (PKG-PROMO-01)' }),
           }),
         ),
         merchandiseSubtotalPiastres: piastres,
-        shippingFeePiastres: piastres.nullable().meta({ description: 'null = not priced yet (no governorate) or the seller does not ship there' }),
+        shippingFeePiastres: piastres.nullable().meta({ description: 'What the BUYER pays for shipping: null = not priced yet (no governorate) or the seller does not ship there; 0 when free (threshold or a FREE_SHIPPING coupon)' }),
         freeShippingApplied: z.boolean(),
+        discountPiastres: piastres.meta({ description: 'Coupon discount allocated to this seller group (PKG-PROMO-01)' }),
         etaMinDays: z.number().int().nullable(),
         etaMaxDays: z.number().int().nullable(),
         processingDays: z.number().int(),
@@ -65,6 +72,17 @@ const cart = z
     shippingResolved: z.boolean(),
     pricingVersionId: uuid.nullable(),
     pricingUnavailableAr: z.string().nullable(),
+    coupon: z
+      .object({
+        code: z.string(),
+        type: z.enum(['PERCENT', 'FIXED', 'FREE_SHIPPING']),
+        funder: z.enum(['PLATFORM', 'SELLER']),
+        discountPiastres: piastres,
+        customerValuePiastres: piastres.meta({ description: 'discount + seller-funded waived shipping (what the customer saves)' }),
+      })
+      .nullable()
+      .meta({ description: 'The applied coupon, server-computed (PKG-PROMO-01). The app displays, never computes.' }),
+    couponErrorAr: z.string().nullable().meta({ description: 'Generic refusal of the entered code; never reveals which rule failed or whether the code exists' }),
     canCheckout: z.boolean().meta({ description: 'Server verdict. The app never decides this itself.' }),
   })
   .meta({ id: 'Cart' });
@@ -95,17 +113,22 @@ const addressInput = z.object({
   city: z.string().min(2).max(100),
   district: z.string().max(100).optional(),
   street: z.string().min(3).max(200),
-  building: z.string().max(40).optional(),
+  // Owner decision 2026-12-01 (overrides ADDRESS-01): building is OPTIONAL («رقم العمارة (لو موجود)»).
+  building: z.string().trim().max(40).optional().default(''),
   floor: z.string().max(20).optional(),
   apartment: z.string().max(20).optional(),
   landmark: z.string().max(200).optional(),
+  location: z
+    .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy: z.number().min(0).max(100_000) })
+    .optional()
+    .meta({ description: 'Optional map pin (PKG-LOCATION-01); stored encrypted, never returned by the API.' }),
   isDefault: z.boolean().optional(),
 });
 
 const payment = z
   .object({
     id: uuid,
-    method: z.enum(['BANK_TRANSFER', 'INSTAPAY', 'VODAFONE_CASH']),
+    method: z.enum(PAYMENT_METHOD_CODES),
     status: z.string(),
     amountDuePiastres: piastres,
     dueAt: isoDateTime,
@@ -219,7 +242,7 @@ export const updateProfile = defineRoute({
   summary: 'Update my display name',
   tags: ['Account'],
   rate: 'write',
-  body: z.object({ fullName: z.string().trim().min(3).max(120) }),
+  body: z.object({ fullName: z.string().trim().min(3).max(120), marketingOptIn: z.boolean().optional() }),
   response: profile,
   handler: ({ actor, body }) => updateMyProfile(actor!, body),
 });
@@ -415,6 +438,23 @@ export const setCartItem = defineRoute({
   },
 });
 
+// PKG-CLEARCART-01: empty the whole cart at once (items + coupon). Naturally idempotent, scoped to the session user.
+export const clearCartRoute = defineRoute({
+  ...base,
+  id: 'clearCart',
+  method: 'DELETE',
+  idempotency: 'required',
+  path: '/api/v1/cart',
+  summary: 'Empty my whole cart (all items and the coupon)',
+  tags: ['Cart'],
+  rate: 'write',
+  response: ok,
+  handler: async ({ actor }) => {
+    await clearCart({ userId: actor!.userId! });
+    return { ok: true as const };
+  },
+});
+
 export const ackCartPrices = defineRoute({
   ...base,
   id: 'acknowledgeCartPrices',
@@ -447,7 +487,9 @@ export const getCheckout = defineRoute({
       selectedAddressId: uuid.nullable(),
       addresses: z.array(address),
       cart,
-      paymentMethods: z.array(z.object({ code: z.enum(['BANK_TRANSFER', 'INSTAPAY', 'VODAFONE_CASH']), nameAr: z.string(), nameEn: z.string(), instructionsAr: z.string().nullable() })),
+      paymentMethods: z.array(z.object({ code: z.enum(PAYMENT_METHOD_CODES), nameAr: z.string(), nameEn: z.string(), instructionsAr: z.string().nullable() })),
+      /** COD collection fee (piasters) added to the total when the buyer chooses COD; 0 when COD is off. */
+      codFeePiastres: z.number().int(),
       paymentWindowHours: z.number().int(),
       realMoneyEnabled: z.boolean(),
       mandatoryRightsNoticeAr: z.string(),
@@ -470,11 +512,12 @@ export const createOrder = defineRoute({
   errors: ['conflict', 'invalid_state', 'insufficient_stock', 'identity_required', 'forbidden'],
   body: z.object({
     addressId: uuid,
-    paymentMethod: z.enum(['BANK_TRANSFER', 'INSTAPAY', 'VODAFONE_CASH']),
+    paymentMethod: z.enum(PAYMENT_METHOD_CODES),
     checkoutKey: z.string().regex(/^[A-Za-z0-9_-]{16,100}$/),
     expectedTotalPiastres: z.number().int().min(0),
     expectedPricingVersionId: uuid.optional(),
     note: z.string().max(500).optional(),
+    couponCode: z.string().max(40).optional().meta({ description: 'Defaults to the coupon stored on the cart (PKG-PROMO-01)' }),
   }),
   response: z.object({ orderId: uuid, created: z.boolean().meta({ description: 'false = this checkoutKey already produced this order (retry)' }) }),
   handler: async ({ actor, body }) => {
@@ -485,8 +528,46 @@ export const createOrder = defineRoute({
       expectedTotal: body.expectedTotalPiastres,
       expectedPricingVersionId: body.expectedPricingVersionId,
       note: body.note ?? '',
+      couponCode: body.couponCode,
     });
     return { orderId: r.order.id, created: r.created };
+  },
+});
+
+/* ───────── Cart coupon (PKG-PROMO-01) ───────── */
+
+export const setCartCouponRoute = defineRoute({
+  ...base,
+  id: 'setCartCoupon',
+  method: 'PUT',
+  path: '/api/v1/cart/coupon',
+  summary: 'Attach a coupon code to my cart (the server validates + computes the discount on every view)',
+  description: 'Attempts are rate limited (10/minute). Failures return a generic message that never reveals whether the code exists. The discount is computed server-side only; the authoritative enforcement happens inside the order transaction.',
+  tags: ['Cart'],
+  rate: 'write',
+  errors: ['rate_limited'],
+  body: z.object({ code: z.string().min(3).max(40), governorateId: z.coerce.number().int().min(1).max(1000).optional() }),
+  response: cart,
+  handler: async ({ actor, body }) => {
+    await setCartCoupon({ userId: actor!.userId! }, body.code);
+    return buyerCart(actor!, body.governorateId ?? null);
+  },
+});
+
+export const clearCartCouponRoute = defineRoute({
+  ...base,
+  id: 'clearCartCoupon',
+  method: 'DELETE',
+  idempotency: 'required',
+  path: '/api/v1/cart/coupon',
+  summary: 'Remove the coupon from my cart',
+  tags: ['Cart'],
+  rate: 'write',
+  query: z.object({ governorateId: z.coerce.number().int().min(1).max(1000).optional() }),
+  response: cart,
+  handler: async ({ actor, query }) => {
+    await setCartCoupon({ userId: actor!.userId! }, null);
+    return buyerCart(actor!, query.governorateId ?? null);
   },
 });
 
@@ -650,10 +731,25 @@ export const getFile = defineRoute({
   handler: ({ actor, params }) => downloadMyFile(actor!, params.fileId),
 });
 
+/** PKG-SHIPPING-01: «تحميل الإيصال» — returns the id of the generated receipt PDF; download it through getFile. */
+export const getOrderReceipt = defineRoute({
+  ...base,
+  id: 'getOrderReceipt',
+  method: 'GET',
+  path: '/api/v1/orders/{orderId}/receipt',
+  summary: 'Order receipt PDF («إيصال طلب», not a tax invoice) — owner only on this route',
+  tags: ['Orders'],
+  rate: 'read',
+  errors: ['forbidden', 'not_found'],
+  params: z.object({ orderId: uuid }),
+  response: z.object({ fileId: z.string().uuid() }),
+  handler: async ({ actor, params }) => ({ fileId: (await ensureOrderReceipt(actor!, params.orderId)).fileId }),
+});
+
 export const buyerRoutes = [
   updateProfile, changePassword, forgotPassword, resetPasswordRoute, sendVerification, confirmVerification,
   listAddresses, createAddress, updateAddress, deleteAddress,
-  getCart, addCartItem, setCartItem, ackCartPrices,
-  getCheckout, createOrder, listOrders, getOrder, cancelOrder, confirmSellerOrderReceipt, requestSellerOrderCancellation, reportSellerOrderProblem,
+  getCart, addCartItem, setCartItem, clearCartRoute, ackCartPrices, setCartCouponRoute, clearCartCouponRoute,
+  getCheckout, createOrder, listOrders, getOrder, getOrderReceipt, cancelOrder, confirmSellerOrderReceipt, requestSellerOrderCancellation, reportSellerOrderProblem,
   getPayment, submitPaymentProof, getFile,
 ];
