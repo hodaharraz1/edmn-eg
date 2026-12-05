@@ -209,7 +209,7 @@ class _CartLine extends StatelessWidget {
             for (final i in l.issues) Text(issue(i), style: EdmnType.secondary.copyWith(color: i == 'PRICE_CHANGED' ? EdmnColors.warning : EdmnColors.error, fontWeight: FontWeight.w700)),
             const SizedBox(height: EdmnSpacing.xs),
             Row(children: [
-              EdmnQuantityStepper(value: l.quantity, busy: busy, min: 1, onChanged: (v) => onQty(l.variantId, v)),
+              EdmnMotionQuantityStepper(value: l.quantity, busy: busy, min: 1, onChanged: (v) => onQty(l.variantId, v)),
               const SizedBox(width: EdmnSpacing.xs),
               Expanded(
                 child: Align(

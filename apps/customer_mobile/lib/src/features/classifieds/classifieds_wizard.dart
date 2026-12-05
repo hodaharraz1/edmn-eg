@@ -356,7 +356,7 @@ class _ClassifiedsWizardScreenState extends ConsumerState<ClassifiedsWizardScree
               if (_step == 3) ...[
                 EdmnTextField(controller: _price, hint: t.classifiedsPriceRange, keyboardType: TextInputType.number),
                 const SizedBox(height: EdmnSpacing.xs),
-                SwitchListTile(
+                EdmnInkSwitchListTile(
                   value: _negotiable,
                   onChanged: (v) => setState(() => _negotiable = v),
                   title: Text(t.classifiedsNegotiable, style: EdmnType.body),
