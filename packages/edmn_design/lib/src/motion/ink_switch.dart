@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -45,6 +47,7 @@ class _EdmnInkSwitchState extends State<EdmnInkSwitch>
     reverseCurve: EdmnMotionSpec.spring,
   );
   int _gen = 0;
+  Timer? _later;
 
   @override
   void didUpdateWidget(EdmnInkSwitch old) {
@@ -66,7 +69,8 @@ class _EdmnInkSwitchState extends State<EdmnInkSwitch>
       );
     } else {
       _move.reverse();
-      Future<void>.delayed(const Duration(milliseconds: 260), () {
+      _later?.cancel();
+      _later = Timer(const Duration(milliseconds: 260), () {
         if (mounted && gen == _gen) {
           _dot.animateTo(
             1,
@@ -80,6 +84,7 @@ class _EdmnInkSwitchState extends State<EdmnInkSwitch>
 
   @override
   void dispose() {
+    _later?.cancel();
     _move.dispose();
     _dot.dispose();
     super.dispose();

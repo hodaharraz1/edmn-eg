@@ -488,8 +488,8 @@ class _AcceptFormState extends State<_AcceptForm> {
     final t = EdmnLocalizations.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       EdmnNotice(message: t.acceptRefundNote),
-      SwitchListTile(key: const Key('accept-shipping'), contentPadding: EdgeInsets.zero, value: _shipping, onChanged: (v) => setState(() => _shipping = v), title: Text(t.includeShippingRefund)),
-      SwitchListTile(key: const Key('accept-restock'), contentPadding: EdgeInsets.zero, value: _restock, onChanged: (v) => setState(() => _restock = v), title: Text(t.restockItems)),
+      EdmnInkSwitchListTile(key: const Key('accept-shipping'), contentPadding: EdgeInsets.zero, value: _shipping, onChanged: (v) => setState(() => _shipping = v), title: Text(t.includeShippingRefund)),
+      EdmnInkSwitchListTile(key: const Key('accept-restock'), contentPadding: EdgeInsets.zero, value: _restock, onChanged: (v) => setState(() => _restock = v), title: Text(t.restockItems)),
       const SizedBox(height: EdmnSpacing.sm),
       EdmnPrimaryButton(key: const Key('accept-confirm'), label: t.confirm, onPressed: () => Navigator.pop(context, (_shipping, _restock))),
     ]);

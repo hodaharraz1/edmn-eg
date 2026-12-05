@@ -2,7 +2,6 @@ import 'package:edmn_api/mobile.dart';
 import 'package:edmn_core/edmn_core.dart';
 import 'package:edmn_design/edmn_design.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -229,11 +228,10 @@ class _DepositDestination extends StatelessWidget {
                     SelectableText(e.value, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary)),
                   ]),
                 ),
-                IconButton(
+                EdmnCopyIconButton(
                   key: Key('copy-${e.key}'),
-                  tooltip: MaterialLocalizations.of(context).copyButtonLabel,
-                  icon: Icon(Icons.copy_rounded, size: EdmnSizes.iconSm, color: EdmnColors.primary, semanticLabel: MaterialLocalizations.of(context).copyButtonLabel),
-                  onPressed: () => Clipboard.setData(ClipboardData(text: e.value)),
+                  text: e.value,
+                  label: MaterialLocalizations.of(context).copyButtonLabel,
                 ),
               ]),
             ),

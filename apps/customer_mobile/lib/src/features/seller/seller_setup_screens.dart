@@ -925,8 +925,8 @@ class _LogisticsFormState extends ConsumerState<_LogisticsForm> {
     final t = EdmnLocalizations.of(context);
     final p = widget.p;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SwitchListTile(key: const Key('override-policy'), contentPadding: EdgeInsets.zero, value: _override, onChanged: (v) => setState(() => _override = v), title: Text(t.customReturnPolicy)),
-      if (_override) SwitchListTile(contentPadding: EdgeInsets.zero, value: _accepts, onChanged: (v) => setState(() => _accepts = v), title: Text(t.acceptsReturns)),
+      EdmnInkSwitchListTile(key: const Key('override-policy'), contentPadding: EdgeInsets.zero, value: _override, onChanged: (v) => setState(() => _override = v), title: Text(t.customReturnPolicy)),
+      if (_override) EdmnInkSwitchListTile(contentPadding: EdgeInsets.zero, value: _accepts, onChanged: (v) => setState(() => _accepts = v), title: Text(t.acceptsReturns)),
       _SheetForm(
         key: ValueKey('$_override$_accepts'),
         fields: [
@@ -1058,7 +1058,7 @@ class _ShippingRatesScreenState extends ConsumerState<ShippingRatesScreen> {
                       // The switch carries the governorate's name so a screen reader says what it turns on.
                       Semantics(
                         label: en ? g.nameEn : g.nameAr,
-                        child: Switch(key: Key('rate-on-$id'), value: e.$1, onChanged: (v) => setState(() => _edit![id] = (v, e.$2, e.$3, e.$4))),
+                        child: EdmnInkSwitchCompact(key: Key('rate-on-$id'), value: e.$1, onChanged: (v) => setState(() => _edit![id] = (v, e.$2, e.$3, e.$4))),
                       ),
                     ]),
                     if (e.$1)
@@ -1177,7 +1177,7 @@ class _StoreSettingsFormState extends ConsumerState<_StoreSettingsForm> {
     final s = widget.s;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       // Own Material so the tile's ink and background show on the rounded page surface.
-      Material(type: MaterialType.transparency, child: SwitchListTile(key: const Key('store-accepts-returns'), contentPadding: EdgeInsets.zero, value: _accepts, onChanged: (v) => setState(() => _accepts = v), title: Text(t.acceptsReturns))),
+      Material(type: MaterialType.transparency, child: EdmnInkSwitchListTile(key: const Key('store-accepts-returns'), contentPadding: EdgeInsets.zero, value: _accepts, onChanged: (v) => setState(() => _accepts = v), title: Text(t.acceptsReturns))),
       _SheetForm(
         key: ValueKey(_accepts),
         fields: [

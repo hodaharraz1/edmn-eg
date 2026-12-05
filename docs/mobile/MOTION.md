@@ -54,3 +54,26 @@ Same constructor, `barHeight` (64), `clearanceOf`, item keys (`nav-home`, `nav-c
 **Revert:** in `apps/customer_mobile/lib/src/router.dart` rename `EdmnMotionNavigation` back to `EdmnFloatingNavigation` (one line). The old widget is untouched.
 
 Not ported on purpose: pull to refresh (would change existing screens), stroke checklist, notch slider, chip input, plan picker, hue orbit, flip coin, lamp, jelly cube, detent dial, code shake.
+
+## PKG-MOTION-03 (controls installed in the customer app)
+
+Rule: swap the control only. Behaviour, validation, navigation, routes and strings are unchanged. Each swap is one line at the call site and reverts by renaming the widget back.
+
+| Screen (file) | Was | Now |
+|---|---|---|
+| Wallet deposit instructions (wallet/wallet_screens.dart), key `copy-<key>` kept | `IconButton` copy | `EdmnCopyIconButton` |
+| Payment screen (orders/payment_screen.dart) | `IconButton` copy | `EdmnCopyIconButton` |
+| Cart (cart/cart_screen.dart) | `EdmnQuantityStepper` | `EdmnMotionQuantityStepper` (same pill, keys `qty-inc`/`qty-dec`, `busy`, `min`; no hold-to-repeat, one tap is one change) |
+| Account: marketing consent, default address (account/account_screens.dart) | `SwitchListTile` | `EdmnInkSwitchListTile` |
+| Notification settings (notifications/notifications_screens.dart), keys `pref-*` kept | `SwitchListTile` | `EdmnInkSwitchListTile` |
+| Classifieds wizard, negotiable (classifieds/classifieds_wizard.dart) | `SwitchListTile` | `EdmnInkSwitchListTile` |
+| Deals, accepts returns (deals/deals_screens.dart) | `SwitchListTile` | `EdmnInkSwitchListTile` |
+| Post-purchase accept dialog, keys `accept-shipping`, `accept-restock` | `SwitchListTile` | `EdmnInkSwitchListTile` |
+| Seller promotions: first order only, stack with flash | `SwitchListTile` | `EdmnInkSwitchListTile` |
+| Seller setup: return policy, store returns, shipping `rate-on-*` | `SwitchListTile` / `Switch` | `EdmnInkSwitchListTile` / `EdmnInkSwitchCompact` |
+
+Left alone on purpose (decided by the owner): delete actions stay a normal tap, ratings stay stars. Not installed, no natural fit or would change behaviour: bell, like, strength meter, paper plane, download ring, tide progress, swipe to confirm.
+
+The switch is drawn at about 48 x 27 (a little smaller than the old one, about 45 x 28 logical measured on the notification screen) inside a 48 x 48 touch box, so row heights do not change.
+
+One golden screenshot differs by about 3%: `docs/parity/app-account-notifications-settings.png` (the new switch look). Regenerate it after reviewing: `flutter test test/parity_shots_test.dart --plain-name notifications-settings --update-goldens`. The PNG (about 200 KB) is not part of this patch.

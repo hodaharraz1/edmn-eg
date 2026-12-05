@@ -280,13 +280,13 @@ class _CouponFormSheetState extends ConsumerState<_CouponFormSheet> {
             ],
             onChanged: (v) => setState(() => _condition = v ?? 'NEW_AND_USED'),
           ),
-          SwitchListTile(
+          EdmnInkSwitchListTile(
             contentPadding: EdgeInsetsDirectional.zero,
             title: Text(t.firstOrderOnlyLabel, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary)),
             value: _firstOrderOnly,
             onChanged: (v) => setState(() => _firstOrderOnly = v),
           ),
-          SwitchListTile(
+          EdmnInkSwitchListTile(
             contentPadding: EdgeInsetsDirectional.zero,
             title: Text(t.stackWithFlashLabel, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary)),
             value: _stack,
