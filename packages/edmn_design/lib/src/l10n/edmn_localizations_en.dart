@@ -5211,4 +5211,30 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String classifiedsShareText(String title, String price, String link) {
     return '$title — $price on Edmn: $link';
   }
+
+  @override
+  String get retInspecting => 'Being inspected by the seller';
+
+  @override
+  String get checkoutLocationChange => 'Change location';
+
+  @override
+  String get checkoutLocationMissing =>
+      'Pick the delivery location so we can show the shipping cost.';
+
+  @override
+  String get checkoutSavedAddresses => 'Or pick a saved address';
+
+  @override
+  String get recipientDetailsTitle => 'Recipient details';
+
+  @override
+  String get recipientDetailsHint =>
+      'We ask for the recipient\'s name and phone here, at confirmation only — never to see a shipping cost.';
+
+  @override
+  String get checkoutExtraDetails => 'More details (optional)';
+
+  @override
+  String get checkoutHideExtra => 'Hide details';
 }

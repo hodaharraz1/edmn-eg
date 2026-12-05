@@ -9805,6 +9805,54 @@ abstract class EdmnLocalizations {
   /// In ar, this message translates to:
   /// **'{title} — {price} على أضمن: {link}'**
   String classifiedsShareText(String title, String price, String link);
+
+  /// No description provided for @retInspecting.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد الفحص لدى البائع'**
+  String get retInspecting;
+
+  /// No description provided for @checkoutLocationChange.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير الموقع'**
+  String get checkoutLocationChange;
+
+  /// No description provided for @checkoutLocationMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار مكان التوصيل عشان نحدد مصاريف الشحن.'**
+  String get checkoutLocationMissing;
+
+  /// No description provided for @checkoutSavedAddresses.
+  ///
+  /// In ar, this message translates to:
+  /// **'أو اختار عنوان محفوظ'**
+  String get checkoutSavedAddresses;
+
+  /// No description provided for @recipientDetailsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات المستلم'**
+  String get recipientDetailsTitle;
+
+  /// No description provided for @recipientDetailsHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المستلم ورقمه بنطلبهم هنا بس، وقت تأكيد الطلب — مش محتاجينهم عشان تعرف الشحن.'**
+  String get recipientDetailsHint;
+
+  /// No description provided for @checkoutExtraDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل إضافية (اختياري)'**
+  String get checkoutExtraDetails;
+
+  /// No description provided for @checkoutHideExtra.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء التفاصيل'**
+  String get checkoutHideExtra;
 }
 
 class _EdmnLocalizationsDelegate

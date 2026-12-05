@@ -3449,7 +3449,8 @@
     "/api/v1/checkout": {
       "get": {
         "operationId": "getCheckout",
-        "summary": "Checkout quote for one of my addresses: priced cart, payment methods, payment window",
+        "summary": "Checkout quote for one of my addresses or for a location picked without an address: priced cart, payment methods, payment window",
+        "description": "PKG-LOCATION-03: `governorateId` prices the quote for a location the buyer picked without saving an address, so the shipping cost shows before any name or phone is typed; it selects no address and is ignored when `addressId` is sent. With neither parameter the default address applies.",
         "tags": [
           "Checkout"
         ],
@@ -3467,6 +3468,17 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "governorateId",
+            "in": "query",
+            "required": false,
+            "description": "Price shipping by this governorate when no address is chosen (location-first checkout, PKG-LOCATION-03). Ignored when addressId is sent.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
             }
           }
         ],
