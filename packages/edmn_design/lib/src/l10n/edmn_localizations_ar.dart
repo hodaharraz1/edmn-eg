@@ -5167,4 +5167,25 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get retInspecting => 'قيد الفحص لدى البائع';
+
+  @override
+  String get checkoutLocationChange => 'تغيير الموقع';
+
+  @override
+  String get checkoutLocationMissing => 'اختار مكان التوصيل عشان نحدد مصاريف الشحن.';
+
+  @override
+  String get checkoutSavedAddresses => 'أو اختار عنوان محفوظ';
+
+  @override
+  String get recipientDetailsTitle => 'بيانات المستلم';
+
+  @override
+  String get recipientDetailsHint => 'اسم المستلم ورقمه بنطلبهم هنا بس، وقت تأكيد الطلب — مش محتاجينهم عشان تعرف الشحن.';
+
+  @override
+  String get checkoutExtraDetails => 'تفاصيل إضافية (اختياري)';
+
+  @override
+  String get checkoutHideExtra => 'إخفاء التفاصيل';
 }

@@ -2117,5 +2117,12 @@
       }
     }
   },
-  "retInspecting": "قيد الفحص لدى البائع"
+  "retInspecting": "قيد الفحص لدى البائع",
+  "checkoutLocationChange": "تغيير الموقع",
+  "checkoutLocationMissing": "اختار مكان التوصيل عشان نحدد مصاريف الشحن.",
+  "checkoutSavedAddresses": "أو اختار عنوان محفوظ",
+  "recipientDetailsTitle": "بيانات المستلم",
+  "recipientDetailsHint": "اسم المستلم ورقمه بنطلبهم هنا بس، وقت تأكيد الطلب — مش محتاجينهم عشان تعرف الشحن.",
+  "checkoutExtraDetails": "تفاصيل إضافية (اختياري)",
+  "checkoutHideExtra": "إخفاء التفاصيل"
 }

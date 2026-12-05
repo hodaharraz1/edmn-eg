@@ -477,11 +477,16 @@ export const getCheckout = defineRoute({
   id: 'getCheckout',
   method: 'GET',
   path: '/api/v1/checkout',
-  summary: 'Checkout quote for one of my addresses: priced cart, payment methods, payment window',
+  summary: 'Checkout quote for one of my addresses or for a location picked without an address: priced cart, payment methods, payment window',
+  description:
+    'PKG-LOCATION-03: `governorateId` prices the quote for a location the buyer picked without saving an address, so the shipping cost shows before any name or phone is typed; it selects no address and is ignored when `addressId` is sent. With neither parameter the default address applies.',
   tags: ['Checkout'],
   rate: 'read',
   errors: ['not_found'],
-  query: z.object({ addressId: uuid.optional() }),
+  query: z.object({
+    addressId: uuid.optional(),
+    governorateId: z.coerce.number().int().min(1).max(1000).optional().meta({ description: 'Price shipping by this governorate when no address is chosen (location-first checkout, PKG-LOCATION-03). Ignored when addressId is sent.' }),
+  }),
   response: z
     .object({
       selectedAddressId: uuid.nullable(),
@@ -495,7 +500,7 @@ export const getCheckout = defineRoute({
       mandatoryRightsNoticeAr: z.string(),
     })
     .meta({ id: 'Checkout' }),
-  handler: ({ actor, query }) => buyerCheckout(actor!, query.addressId ?? null),
+  handler: ({ actor, query }) => buyerCheckout(actor!, query.addressId ?? null, query.governorateId ?? null),
 });
 
 export const createOrder = defineRoute({

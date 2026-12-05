@@ -9847,4 +9847,46 @@ EdmnLocalizations lookupEdmnLocalizations(Locale locale) {
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
     'that was used.',
   );
+
+  /// No description provided for @checkoutLocationChange.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير الموقع'**
+  String get checkoutLocationChange;
+
+  /// No description provided for @checkoutLocationMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار مكان التوصيل عشان نحدد مصاريف الشحن.'**
+  String get checkoutLocationMissing;
+
+  /// No description provided for @checkoutSavedAddresses.
+  ///
+  /// In ar, this message translates to:
+  /// **'أو اختار عنوان محفوظ'**
+  String get checkoutSavedAddresses;
+
+  /// No description provided for @recipientDetailsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات المستلم'**
+  String get recipientDetailsTitle;
+
+  /// No description provided for @recipientDetailsHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المستلم ورقمه بنطلبهم هنا بس، وقت تأكيد الطلب — مش محتاجينهم عشان تعرف الشحن.'**
+  String get recipientDetailsHint;
+
+  /// No description provided for @checkoutExtraDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل إضافية (اختياري)'**
+  String get checkoutExtraDetails;
+
+  /// No description provided for @checkoutHideExtra.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء التفاصيل'**
+  String get checkoutHideExtra;
 }
