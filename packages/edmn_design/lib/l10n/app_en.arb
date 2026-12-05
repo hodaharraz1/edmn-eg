@@ -1891,5 +1891,12 @@
   "classifiedsRemoveConfirm": "The ad leaves the listings and will not be shown again. Sure?",
   "classifiedsCondition": "Condition",
   "classifiedsShareText": "{title} — {price} on Edmn: {link}",
-  "retInspecting": "Being inspected by the seller"
+  "retInspecting": "Being inspected by the seller",
+  "checkoutLocationChange": "Change location",
+  "checkoutLocationMissing": "Pick the delivery location so we can show the shipping cost.",
+  "checkoutSavedAddresses": "Or pick a saved address",
+  "recipientDetailsTitle": "Recipient details",
+  "recipientDetailsHint": "We ask for the recipient's name and phone here, at confirmation only — never to see a shipping cost.",
+  "checkoutExtraDetails": "More details (optional)",
+  "checkoutHideExtra": "Hide details"
 }
