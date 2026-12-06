@@ -1,0 +1,35 @@
+# Every version the native Android build uses. AGP 9.5.x requires Gradle >= 9.6.0 and JDK 17.
+[versions]
+agp = "9.5.3"
+# Kotlin comes from AGP's built-in support. AGP 9.0-9.5 pins KGP 2.2.10, so the Compose compiler plugin is pinned to
+# the same number: the two ship together and a mismatch is a build error.
+kotlin = "2.2.10"
+composeBom = "2026.11.01"
+activityCompose = "1.13.0"
+junit = "4.13.2"
+# targetSdk 36 and minSdk 24 are the numbers Flutter 3.47.8 reports (packages/flutter_tools/gradle FlutterExtension),
+# and "Android as Flutter" (D2) keeps them: they decide device behaviour, not the compiler.
+#
+# compileSdk is API 37 **minor 1**, not 36 and not 37.0: the Compose BOM 2026.11.01 artifacts say so in their AAR
+# metadata — material3 1.5.0 and androidx.core 1.19.0 need "version 37 or later", and Compose UI/animation/foundation/
+# foundation-layout 1.13.0 need "version 37.1 or later". A plain integer compileSdk can only express minor 0, so the
+# modules use AGP's `compileSdk { version = release(37) { minorApiLevel = 1 } }` block (CompileSdkSpec, added in AGP
+# 8.13) fed from these two values. compileSdk only selects the API stubs the code compiles against; runtime behaviour is
+# still targetSdk 36.
+compileSdk = "37"
+compileSdkMinor = "1"
+targetSdk = "36"
+minSdk = "24"
+
+[libraries]
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui" }
+androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

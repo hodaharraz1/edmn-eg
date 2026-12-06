@@ -39,3 +39,20 @@ apps/*/android/.kotlin/
 
 # E2E: per-run session cache marker (PKG-QA-FIXES-07)
 /.e2e-auth-run
+
+# ── Native (docs/mobile/NATIVE_MIGRATION.md) ────────────────────────────────────────────────────────────────────────
+# Build inputs produced from tokens.dart / the ARB files / the OpenAPI specs. They are generated in CI before a build;
+# committing them would make every copy change a three-way diff.
+native/android/app/*/src/main/res/values/strings.xml
+native/android/app/*/src/main/res/values-en/strings.xml
+native/ios/Apps/*/Resources/Localizable.xcstrings
+native/android/core/network/spec/
+native/ios/Spec/
+# Xcode: the project is generated from project.yml by xcodegen.
+native/ios/Apps/*/*.xcodeproj/
+native/ios/Apps/*/*.xcworkspace/
+native/ios/**/.build/
+native/ios/**/DerivedData/
+native/android/.gradle/
+native/android/**/build/
+native/android/local.properties
