@@ -1,0 +1,94 @@
+package eg.edmn.azmn.core.session
+
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * The one place that decides whether the app is signed in.
+ *
+ * Two rules are the whole point of this class:
+ *  - a refresh happens **once**, not once per caller: five screens that all need the session at the same time produce
+ *    one refresh call, because the server's refresh token is single-use and a second call would revoke the session;
+ *  - a refusal clears the session, but a network failure does not: being offline is not being signed out.
+ */
+class SessionManager(
+    private val store: SessionStore,
+    private val gateway: AuthGateway,
+    private val clock: () -> Long = { System.currentTimeMillis() },
+) {
+    private val refreshLock = Mutex()
+
+    /** The installation id every auth call carries. Generated once, kept across sign-outs. */
+    fun installationId(): String = store.installationId()
+
+    /** The stored session, without any network call. Used for the first frame, not for a decision. */
+    fun current(): AzmnSession? = store.read()
+
+    suspend fun signIn(identifier: String, password: String, device: Device): AzmnSession {
+        val tokens = gateway.signIn(identifier, password, device)
+        return persist(tokens, device.installationId)
+    }
+
+    /**
+     * The session to make a request with: the stored one while its access token is fresh, a refreshed one when it is
+     * not, and null when the user has to sign in again. Throws only when the failure was transient (no network).
+     */
+    suspend fun validSession(): AzmnSession? {
+        val stored = store.read() ?: return null
+        if (stored.isSessionOver(clock())) {
+            store.clear()
+            return null
+        }
+        if (!stored.isAccessExpired(clock())) return stored
+
+        return refreshLock.withLock {
+            // Someone else may have refreshed while this caller waited for the lock: re-read before calling the server.
+            val latest = store.read() ?: return@withLock null
+            if (latest.isSessionOver(clock())) {
+                store.clear()
+                return@withLock null
+            }
+            if (!latest.isAccessExpired(clock())) return@withLock latest
+            val tokens = try {
+                gateway.refresh(latest.refreshToken, latest.installationId)
+            } catch (failure: AuthFailure) {
+                // A 5xx is not a refusal: the session stays and the caller decides what to show.
+                if (failure.transient) throw failure
+                store.clear()
+                return@withLock null
+            }
+            // A refresh answer has no user block: keep the identity the device already holds.
+            persist(tokens.copy(userId = latest.userId, fullName = latest.fullName), latest.installationId)
+        }
+    }
+
+    /**
+     * Sign out. The local session goes first and the server call is best effort: a failed logout must not leave the
+     * user signed in on this device.
+     */
+    suspend fun signOut() {
+        val current = store.read()
+        store.clear()
+        if (current != null) {
+            try {
+                gateway.signOut(current.accessToken)
+            } catch (_: Exception) {
+                // Best effort: the local session is already gone.
+            }
+        }
+    }
+
+    private fun persist(tokens: TokenSet, installationId: String): AzmnSession {
+        val session = AzmnSession(
+            userId = tokens.userId,
+            fullName = tokens.fullName,
+            accessToken = tokens.accessToken,
+            accessTokenExpiresAt = tokens.accessTokenExpiresAt,
+            refreshToken = tokens.refreshToken,
+            sessionExpiresAt = tokens.sessionExpiresAt,
+            installationId = installationId,
+        )
+        store.write(session)
+        return session
+    }
+}

@@ -25,11 +25,15 @@ android {
 
     buildFeatures {
         compose = true
+        // VERSION_NAME is read for the device block the server binds a session to.
+        buildConfig = true
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // The generated client's models use java.time; minSdk is 24, so it is desugared rather than raised.
+        isCoreLibraryDesugaringEnabled = true
     }
 }
 
@@ -40,10 +44,12 @@ kotlin {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(project(":core:design"))
     implementation(project(":core:network"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.kotlinx.coroutines.core)
 }

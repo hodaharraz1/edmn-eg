@@ -7,6 +7,15 @@ kotlin = "2.2.10"
 composeBom = "2026.11.01"
 activityCompose = "1.13.0"
 junit = "4.13.2"
+# NATIVE-01 (0.2): the session module and the generated API client.
+coroutines = "1.11.0"
+# Kotlin 2.2.10 is the compiler AGP 9.5 pins, so the serialization runtime is the 1.9 line built for it.
+serializationJson = "1.9.0"
+okhttp = "5.5.1"
+# Generates the Kotlin client from the OpenAPI spec at build time (see :core:network).
+openApiGenerator = "7.28.0"
+# The generated client uses java.time; minSdk 24 needs it desugared (D2 keeps 24, so desugaring, not a higher floor).
+desugarJdkLibs = "2.1.5"
 # targetSdk 36 and minSdk 24 are the numbers Flutter 3.47.8 reports (packages/flutter_tools/gradle FlutterExtension),
 # and "Android as Flutter" (D2) keeps them: they decide device behaviour, not the compiler.
 #
@@ -28,8 +37,17 @@ androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 junit = { module = "junit:junit", version.ref = "junit" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serializationJson" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3-junit4", version.ref = "okhttp" }
+openapi-generator-cli = { module = "org.openapitools:openapi-generator-cli", version.ref = "openApiGenerator" }
+desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+# Same mechanism as the Compose plugin: a Kotlin compiler plugin pinned to the KGP version AGP ships.
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

@@ -1,6 +1,6 @@
 # Native migration — Phase 0
 
-Status: **0.1 — structure, generators, CI. No screens.**
+Status: **0.2 — session, generated clients, login + /me (NATIVE-01).** Phase 0.1 built the structure, generators and CI; 0.2 adds the first real screen.
 Base commit: `583ce33d3cbf909c1c980ac9f3aac27a4135b194` (`claude/instinct-integration`, 2026-12-05), which carries
 PKG-MOTION-03 v2 and PKG-LOCATION-03 v2.
 Flutter stays exactly where it is: nothing is deleted, moved or changed by this phase.
@@ -144,3 +144,30 @@ so it is not used here.
 
 Screen-by-screen detail, endpoints per route and the parity table live in the Phase 0 plan document: 87 customer
 routes, 27 admin screens, 228 mobile operations.
+
+## 8. 0.2 (NATIVE-01) — session, generated clients, login, /me
+
+The first real screen, and the three modules the rest of the migration stands on.
+
+| Path | What it is |
+|---|---|
+| `native/android/core/session` | `:core:session`: `AzmnSession`, `SessionStore`, `AuthGateway`, `SessionManager` (pure Kotlin, JVM-tested) and `KeystoreSessionStore` (AES/GCM, key in the Android Keystore) |
+| `native/android/core/network` | `:core:network`: the Kotlin client generated from `openapi/mobile.v1.json` at build time (`openapi-generator-cli` 7.28.0, `jvm-okhttp4`, kotlinx.serialization), `AzmnApi`, `GeneratedAuthGateway`, `CertificatePinning` |
+| `native/ios/Packages/AzmnAPI` | two generated Swift clients (`AzmnAPIMobile`, `AzmnAPIAdmin`) via swift-openapi-generator 1.14.x |
+| `native/ios/Packages/AzmnSessionKit` | the Keychain store and the same `SessionManager` rules, `swift test`-ed on macOS |
+| `native/ios/Apps/AzmnCustomer` | `LoginView`, `MeView`, `AppModel`, `GeneratedGateway` (generated client → `AuthGateway`) |
+| `native/ios/Apps/AzmnAdmin` | `CertificatePinning` (production only) + the pinned `URLSession`; the admin login is NATIVE-09 |
+
+**Rules the session module owns, and tests:** the server's refresh token is single-use, so concurrent callers share one
+refresh (`SessionManagerTest`, `SessionManagerTests` — both assert one call for five callers); a refusal clears the
+session, a network failure does not; sign-out clears locally first and calls the server best effort.
+
+**Gate:** `:core:network:testDebugUnitTest` runs `StagingLoginTest`, which signs in against staging with the **generated**
+client and reads `/me`. It is skipped — never passed — when `EDMN_STAGING_TEST_EMAIL` / `EDMN_STAGING_TEST_PASSWORD` are
+not set in the repository; the package meta states which of the two happened.
+
+**Deliberate differences** (rule 5) are in `NATIVE_SNAPSHOT_BUDGET.md`: the `eg.edmn.azmn` namespace, the parts of the
+login screen that belong to NATIVE-02, and certificate pinning being production-only with one pin today.
+
+**Not run in the packaging environment:** no Android SDK, no macOS, no Swift toolchain, so no build, no `gradle`, no
+`swift test`, no `xcodebuild`. Every number in the meta is from CI.

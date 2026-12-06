@@ -1,0 +1,98 @@
+import Foundation
+
+/// The one place that decides whether the app is signed in.
+///
+/// The rule that matters: the server's refresh token is single-use, so a second concurrent refresh would revoke the
+/// session. Callers that arrive while a refresh is running wait on that same task instead of starting another.
+public actor SessionManager {
+    private let store: SessionStore
+    private let gateway: AuthGateway
+    private let now: @Sendable () -> Date
+    private var refreshTask: Task<AzmnSession?, Error>?
+
+    public init(
+        store: SessionStore,
+        gateway: AuthGateway,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
+        self.store = store
+        self.gateway = gateway
+        self.now = now
+    }
+
+    public func installationId() -> String { store.installationId() }
+
+    public func current() -> AzmnSession? { store.read() }
+
+    public func signIn(identifier: String, password: String, device: Device) async throws -> AzmnSession {
+        let tokens = try await gateway.signIn(identifier: identifier, password: password, device: device)
+        return try persist(tokens, identity: nil, installationId: device.installationId)
+    }
+
+    public func validSession() async throws -> AzmnSession? {
+        guard let stored = store.read() else { return nil }
+        if stored.isSessionOver(now: now()) {
+            store.clear()
+            return nil
+        }
+        if !stored.isAccessExpired(now: now()) { return stored }
+
+        if let running = refreshTask { return try await running.value }
+        let task = Task { try await performRefresh() }
+        refreshTask = task
+        defer { refreshTask = nil }
+        return try await task.value
+    }
+
+    /// Local first, server best effort: a failed logout must never leave the user signed in on this device.
+    public func signOut() async {
+        let current = store.read()
+        store.clear()
+        guard let current else { return }
+        try? await gateway.signOut(accessToken: current.accessToken)
+    }
+
+    private func performRefresh() async throws -> AzmnSession? {
+        guard let latest = store.read() else { return nil }
+        if latest.isSessionOver(now: now()) {
+            store.clear()
+            return nil
+        }
+        if !latest.isAccessExpired(now: now()) { return latest }
+        do {
+            let tokens = try await gateway.refresh(
+                refreshToken: latest.refreshToken,
+                installationId: latest.installationId
+            )
+            return try persist(
+                tokens,
+                identity: (userId: latest.userId, fullName: latest.fullName),
+                installationId: latest.installationId
+            )
+        } catch let failure as AuthFailure {
+            if case .refused = failure {
+                store.clear()
+                return nil
+            }
+            throw failure
+        }
+    }
+
+    private func persist(
+        _ tokens: TokenSet,
+        identity: (userId: String, fullName: String)?,
+        installationId: String
+    ) throws -> AzmnSession {
+        let session = AzmnSession(
+            userId: identity?.userId ?? tokens.userId,
+            fullName: identity?.fullName ?? tokens.fullName,
+            accessToken: tokens.accessToken,
+            accessTokenExpiresAt: tokens.accessTokenExpiresAt,
+            refreshToken: tokens.refreshToken,
+            sessionExpiresAt: tokens.sessionExpiresAt,
+            installationId: installationId
+        )
+        try store.write(session)
+        return session
+    }
+}

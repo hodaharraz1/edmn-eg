@@ -15,6 +15,21 @@ settings:
 packages:
   AzmnCore:
     path: ../../Packages/AzmnCore
+  AzmnAPI:
+    path: ../../Packages/AzmnAPI
+  AzmnSessionKit:
+    path: ../../Packages/AzmnSessionKit
+  # Declared here, not only inside AzmnAPI: the app's own code names these types (the bearer middleware, the URLSession
+  # transport), so they are direct dependencies rather than something reached through another package.
+  OpenAPIRuntime:
+    url: https://github.com/apple/swift-openapi-runtime
+    from: 1.13.0
+  OpenAPIURLSession:
+    url: https://github.com/apple/swift-openapi-urlsession
+    from: 1.4.0
+  HTTPTypes:
+    url: https://github.com/apple/swift-http-types
+    from: 1.0.0
 targets:
   AzmnCustomer:
     type: application
@@ -38,3 +53,13 @@ targets:
     dependencies:
       - package: AzmnCore
         product: AzmnCore
+      - package: AzmnAPI
+        product: AzmnAPIMobile
+      - package: AzmnSessionKit
+        product: AzmnSessionKit
+      - package: OpenAPIRuntime
+        product: OpenAPIRuntime
+      - package: OpenAPIURLSession
+        product: OpenAPIURLSession
+      - package: HTTPTypes
+        product: HTTPTypes

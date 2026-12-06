@@ -1,0 +1,164 @@
+package eg.edmn.azmn.customer
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnRadii
+import eg.edmn.azmn.core.design.AzmnSizes
+import eg.edmn.azmn.core.design.AzmnSpacing
+import kotlinx.coroutines.launch
+
+/**
+ * The sign-in screen, matching the Flutter one screen-for-screen: title and subtitle, the identifier field (the hint is
+ * the phone hint, the server accepts an email or a phone in the same field), the password field, the forgot-password
+ * link, the error notice, then the sign-in button. The social buttons, guest entry and the register link are NATIVE-02's
+ * scope (the full auth phase) and are not drawn here rather than drawn dead.
+ */
+@Composable
+fun LoginScreen(state: AppState) {
+    var identifier by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var showRequired by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    val identifierBlank = identifier.isBlank()
+    val passwordBlank = password.isBlank()
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(AzmnSpacing.xxl))
+            Text(
+                text = stringResource(R.string.welcome_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = AzmnColors.textPrimary,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(AzmnSpacing.xs))
+            Text(
+                text = stringResource(R.string.welcome_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = AzmnColors.textSecondary,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(AzmnSpacing.xl))
+
+            OutlinedTextField(
+                value = identifier,
+                onValueChange = { identifier = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.phone_hint)) },
+                singleLine = true,
+                isError = showRequired && identifierBlank,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(AzmnRadii.field),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                supportingText = if (showRequired && identifierBlank) {
+                    { Text(stringResource(R.string.field_required)) }
+                } else {
+                    null
+                },
+            )
+            Spacer(Modifier.height(AzmnSpacing.sm))
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.password_label)) },
+                singleLine = true,
+                isError = showRequired && passwordBlank,
+                visualTransformation = PasswordVisualTransformation(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(AzmnRadii.field),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                supportingText = if (showRequired && passwordBlank) {
+                    { Text(stringResource(R.string.field_required)) }
+                } else {
+                    null
+                },
+            )
+
+            if (state.error != null) {
+                Spacer(Modifier.height(AzmnSpacing.sm))
+                Text(
+                    text = stringResource(errorText(state.error)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AzmnColors.error,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            Spacer(Modifier.height(AzmnSpacing.lg))
+            Button(
+                onClick = {
+                    showRequired = true
+                    if (!identifierBlank && !passwordBlank) {
+                        scope.launch { state.signIn(identifier, password) }
+                    }
+                },
+                enabled = !state.busy,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.buttonHeight),
+            ) {
+                if (state.busy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(AzmnSizes.iconSm),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                } else {
+                    Text(stringResource(R.string.sign_in), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            Spacer(Modifier.height(AzmnSpacing.md))
+            Text(
+                text = stringResource(R.string.forgot_password),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.Start),
+            )
+        }
+    }
+}
+
+/** Server problem codes → the app's own strings. Unknown codes fall back to the generic network line. */
+fun errorText(code: String?): Int = when (code) {
+    "unauthenticated" -> R.string.error_unauthenticated
+    "validation" -> R.string.error_validation
+    "rate_limited" -> R.string.error_rate_limited
+    else -> R.string.error_network
+}

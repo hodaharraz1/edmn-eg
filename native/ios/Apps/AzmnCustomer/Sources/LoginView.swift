@@ -1,0 +1,106 @@
+import AzmnCore
+import SwiftUI
+
+/// The sign-in screen, matching the Flutter one: title and subtitle, identifier, password, the error notice, the sign-in
+/// button. Social sign-in, guest entry and the register link belong to NATIVE-02 (full auth) and are not drawn here
+/// rather than drawn dead.
+///
+/// Every word is a generated key from the ARB files (rule 7): the literal here is the key, the text is the catalog.
+struct LoginView: View {
+    @ObservedObject var model: AppModel
+    @State private var identifier = ""
+    @State private var password = ""
+    @State private var showRequired = false
+
+    private var identifierBlank: Bool {
+        identifier.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var passwordBlank: Bool { password.isEmpty }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: AzmnSpacing.sm) {
+                Text("welcomeTitle")
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(AzmnColors.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, AzmnSpacing.xxl)
+                Text("welcomeSubtitle")
+                    .font(.body)
+                    .foregroundStyle(AzmnColors.textSecondary)
+                    .multilineTextAlignment(.center)
+
+                TextField("phoneHint", text: $identifier)
+                    .textContentType(.username)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding()
+                    .frame(height: AzmnSizes.fieldHeight)
+                    .background(AzmnColors.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.field))
+                    .overlay(RoundedRectangle(cornerRadius: AzmnRadii.field).stroke(
+                        showRequired && identifierBlank ? AzmnColors.error : AzmnColors.border
+                    ))
+                    .padding(.top, AzmnSpacing.xl)
+
+                SecureField("passwordLabel", text: $password)
+                    .textContentType(.password)
+                    .padding()
+                    .frame(height: AzmnSizes.fieldHeight)
+                    .background(AzmnColors.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.field))
+                    .overlay(RoundedRectangle(cornerRadius: AzmnRadii.field).stroke(
+                        showRequired && passwordBlank ? AzmnColors.error : AzmnColors.border
+                    ))
+
+                if let code = model.errorCode {
+                    Text(errorKey(code))
+                        .font(.body)
+                        .foregroundStyle(AzmnColors.error)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                Button {
+                    showRequired = true
+                    guard !identifierBlank, !passwordBlank else { return }
+                    Task { await model.signIn(identifier: identifier, password: password) }
+                } label: {
+                    ZStack {
+                        if model.busy {
+                            ProgressView().tint(AzmnColors.onPrimary)
+                        } else {
+                            Text("signIn").font(.headline)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: AzmnSizes.buttonHeight)
+                }
+                .background(AzmnColors.primary)
+                .foregroundStyle(AzmnColors.onPrimary)
+                .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.button))
+                .disabled(model.busy)
+                .padding(.top, AzmnSpacing.lg)
+
+                Text("forgotPassword")
+                    .font(.body)
+                    .foregroundStyle(AzmnColors.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, AzmnSpacing.screen)
+            .padding(.bottom, AzmnSpacing.xl)
+        }
+        .background(AzmnColors.background)
+    }
+}
+
+/// Server problem codes → the ARB keys the app already ships. Unknown codes fall back to the network line.
+func errorKey(_ code: String) -> LocalizedStringKey {
+    switch code {
+    case "unauthenticated": return "errorUnauthenticated"
+    case "validation": return "errorValidation"
+    case "rate_limited": return "errorRateLimited"
+    default: return "errorNetwork"
+    }
+}

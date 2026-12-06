@@ -48,6 +48,9 @@ native/android/app/*/src/main/res/values-en/strings.xml
 native/ios/Apps/*/Resources/Localizable.xcstrings
 native/android/core/network/spec/
 native/ios/Spec/
+# Staged by scripts/native/generate-native-api.ts --stage, one spec per generated Swift client.
+native/ios/Packages/AzmnAPI/Sources/AzmnAPIMobile/openapi.json
+native/ios/Packages/AzmnAPI/Sources/AzmnAPIAdmin/openapi.json
 # Xcode: the project is generated from project.yml by xcodegen.
 native/ios/Apps/*/*.xcodeproj/
 native/ios/Apps/*/*.xcworkspace/

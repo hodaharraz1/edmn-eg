@@ -109,6 +109,15 @@ if (process.argv.includes('--stage')) {
     for (const spec of SPECS) copyFileSync(spec.path, resolve(dir, `${spec.name}.v1.json`));
     console.log('staged specs into', dir);
   }
+  // swift-openapi-generator reads exactly `openapi.json` (or .yaml) from inside its own target directory, one spec per
+  // target: the customer target gets the mobile spec and the admin target the admin spec, so neither app can call the
+  // other's endpoints.
+  for (const spec of SPECS) {
+    const target = resolve(ROOT, 'native/ios/Packages/AzmnAPI/Sources', spec.app === 'customer' ? 'AzmnAPIMobile' : 'AzmnAPIAdmin');
+    mkdirSync(target, { recursive: true });
+    copyFileSync(spec.path, resolve(target, 'openapi.json'));
+    console.log('staged', spec.name, 'into', target);
+  }
 }
 
 console.log('specs match the lock');

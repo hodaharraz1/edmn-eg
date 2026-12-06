@@ -3,29 +3,36 @@ package eg.edmn.azmn.customer
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import eg.edmn.azmn.core.design.AzmnColors
-import eg.edmn.azmn.core.design.AzmnTheme
+import eg.edmn.azmn.core.network.ApiEnvironment
+import eg.edmn.azmn.core.network.AzmnApi
+import eg.edmn.azmn.core.network.GeneratedAuthGateway
+import eg.edmn.azmn.core.session.KeystoreSessionStore
+import eg.edmn.azmn.core.session.SessionManager
+import okhttp3.OkHttpClient
 
+/**
+ * The customer app's single activity.
+ *
+ * The object graph is built here and nowhere else: one OkHttp client (so pinning and timeouts have one home), one
+ * generated client, one session manager over the Keystore-backed store. Staging is the default target while the native
+ * app is not shipped; NATIVE-11 adds the flavour that switches it (D7: CI builds are the only real builds).
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+
+        val store = KeystoreSessionStore(this)
+        val http = OkHttpClient()
+        val api = AzmnApi.create(
+            ApiEnvironment.STAGING,
+            http,
+            token = { store.read()?.accessToken },
+            installationId = { store.installationId() },
+        )
+        val sessions = SessionManager(store, GeneratedAuthGateway(api))
+
         setContent {
-            AzmnTheme { AzmnRoot() }
+            AzmnApp(sessions = sessions, api = api, appVersion = BuildConfig.VERSION_NAME)
         }
     }
-}
-
-/**
- * Phase 0.1 has no screen: the app launches into the brand background and nothing else. The login screen is the first
- * thing that lands here, in 0.2.
- */
-@Composable
-private fun AzmnRoot() {
-    Surface(modifier = Modifier.fillMaxSize(), color = AzmnColors.background) {}
 }

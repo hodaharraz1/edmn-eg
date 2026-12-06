@@ -59,6 +59,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           gradle-version: '9.6.0'
+      # compileSdk is 37 (see libs.versions.toml): the Compose BOM 2026.11.01 artifacts and androidx.core 1.19.0 refuse to
+      # be consumed by a module compiled against 36. The SDK publishes the platform as `platforms;android-37.0` (its
+      # source.properties reports AndroidVersion.ApiLevel=37.0, i.e. API 37 minor 0, which is the hash `compileSdk = 37`
+      # resolves to); there is no `platforms;android-37` package. Build Tools 36.0.0 stays installed because it is AGP
+      # 9.5's default and nothing in the build pins buildToolsVersion.
       # compileSdk is API 37 minor 1 (see libs.versions.toml): the Compose BOM 2026.11.01 artifacts refuse to be consumed
       # by a module compiled against 37.0. Google's SDK repository lists the platform as `platforms;android-37.1` (its
       # source.properties reports AndroidVersion.ApiLevel=37.1, IsBaseSdk=true, extension level 23 — the hash the
@@ -78,9 +83,16 @@ jobs:
           node --experimental-strip-types scripts/native/generate-native-api.ts --stage
       - name: Build and test
         working-directory: native/android
+        # The staging login test reads these two and skips itself when they are empty: a repo without the secret gets a
+        # skip, never a green claim. See the meta of PKG-NATIVE-01.
+        env:
+          EDMN_STAGING_TEST_EMAIL: ${{ secrets.EDMN_STAGING_TEST_EMAIL }}
+          EDMN_STAGING_TEST_PASSWORD: ${{ secrets.EDMN_STAGING_TEST_PASSWORD }}
         run: |
           gradle --no-daemon --stacktrace \
             :core:design:testDebugUnitTest \
+            :core:session:testDebugUnitTest \
+            :core:network:testDebugUnitTest \
             :app:customer:assembleDebug \
             :app:admin:assembleDebug \
             :app:customer:lintDebug
@@ -93,10 +105,19 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
         with:
           xcode-version: '26.2'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
       - name: XcodeGen
         run: brew install xcodegen
+      # swift-openapi-generator reads the spec from inside its own target, so the specs are staged before any build.
+      - name: Stage the API specs
+        run: node --experimental-strip-types scripts/native/generate-native-api.ts --stage
       - name: AzmnCore tests
         working-directory: native/ios/Packages/AzmnCore
+        run: swift test
+      - name: AzmnSessionKit tests
+        working-directory: native/ios/Packages/AzmnSessionKit
         run: swift test
       - name: Build both apps for the simulator
         run: |
@@ -105,6 +126,7 @@ jobs:
             cd "native/ios/Apps/$app"
             xcodegen generate
             xcodebuild \
+              -skipPackagePluginValidation \
               -project "$app.xcodeproj" \
               -scheme "$app" \
               -configuration Debug \

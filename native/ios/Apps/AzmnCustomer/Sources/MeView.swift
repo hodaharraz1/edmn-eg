@@ -1,0 +1,39 @@
+import AzmnCore
+import SwiftUI
+
+/// What 0.2 proves end to end: the signed-in surface is the server's answer to `/me`, not a local guess. While the
+/// request is in flight the stored session's name is shown, so the screen is never blank.
+struct MeView: View {
+    @ObservedObject var model: AppModel
+
+    private var name: String {
+        model.profile?.fullName ?? model.session?.fullName ?? ""
+    }
+
+    var body: some View {
+        VStack(spacing: AzmnSpacing.sm) {
+            Text(name)
+                .font(.title2.weight(.bold))
+                .foregroundStyle(AzmnColors.textPrimary)
+            if let email = model.profile?.email, !email.isEmpty {
+                Text(email)
+                    .font(.body)
+                    .foregroundStyle(AzmnColors.textSecondary)
+            }
+            Button {
+                Task { await model.signOut() }
+            } label: {
+                Text("signOut")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: AzmnSizes.secondaryButtonHeight)
+            }
+            .foregroundStyle(AzmnColors.textPrimary)
+            .overlay(RoundedRectangle(cornerRadius: AzmnRadii.button).stroke(AzmnColors.border))
+            .padding(.top, AzmnSpacing.xl)
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AzmnColors.background)
+    }
+}

@@ -1,0 +1,48 @@
+package eg.edmn.azmn.core.session
+
+/** The device block every auth call sends (the server binds a session to an installation). */
+data class Device(
+    val installationId: String,
+    val platform: String,
+    val deviceName: String?,
+    val appVersion: String,
+)
+
+/** What the server returns on a successful sign-in or refresh. */
+data class TokenSet(
+    val userId: String,
+    val fullName: String,
+    val accessToken: String,
+    val accessTokenExpiresAt: Long,
+    val refreshToken: String,
+    val sessionExpiresAt: Long?,
+)
+
+/**
+ * The two calls this module needs. The network module implements it with the generated client; tests implement it with
+ * a script of answers, which is what makes refresh and expiry testable without a server.
+ */
+interface AuthGateway {
+    suspend fun signIn(identifier: String, password: String, device: Device): TokenSet
+
+    /**
+     * Rotate the tokens. The server's refresh answer carries tokens only, so the returned [TokenSet] has empty
+     * `userId`/`fullName`: the identity already stored on the device is kept (see [SessionManager]).
+     */
+    suspend fun refresh(refreshToken: String, installationId: String): TokenSet
+
+    suspend fun signOut(accessToken: String)
+}
+
+/**
+ * A refusal the UI can name. `code` is the server's problem code where it has one.
+ *
+ * [transient] is the difference between "this device is no longer signed in" and "the server had a bad minute": a 5xx
+ * keeps the session, so the caller is told to try again instead of being sent back to the login screen.
+ */
+class AuthFailure(
+    val code: String?,
+    message: String? = null,
+    cause: Throwable? = null,
+    val transient: Boolean = false,
+) : Exception(message, cause)

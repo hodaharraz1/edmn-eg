@@ -15,6 +15,10 @@ settings:
 packages:
   AzmnCore:
     path: ../../Packages/AzmnCore
+  AzmnAPI:
+    path: ../../Packages/AzmnAPI
+  AzmnSessionKit:
+    path: ../../Packages/AzmnSessionKit
 targets:
   AzmnAdmin:
     type: application
@@ -38,3 +42,7 @@ targets:
     dependencies:
       - package: AzmnCore
         product: AzmnCore
+      - package: AzmnAPI
+        product: AzmnAPIAdmin
+      - package: AzmnSessionKit
+        product: AzmnSessionKit

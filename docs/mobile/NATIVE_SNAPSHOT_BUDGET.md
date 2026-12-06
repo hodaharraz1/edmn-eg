@@ -1,0 +1,28 @@
+# Native snapshot budget — every deliberate difference from Flutter
+
+Rule 5 of the migration protocol: a difference in look or behaviour is recorded here, with its reason, and the package
+meta carries a before/after note. This file is the ledger. "No entry" means no difference is claimed.
+
+D1 (native feel) means parity is judged on structure, order, measurements and text — not on a 1% pixel diff against
+Material widgets. A screenshot pair is still attached for each screen as it lands.
+
+## NATIVE-01 (0.2) — login and `/me`
+
+| Area | Difference | Why |
+|---|---|---|
+| Android package | `eg.edmn.azmn.*`, not `eg.edmn.native.*` | `native` is a Java keyword; Gradle refuses it as a namespace (PKG-NATIVE-00 v4). `applicationId` is unchanged. |
+| Login screen, Android | Material 3 `OutlinedTextField` with a 24 dp corner radius from `AzmnRadii.field` | D1: the platform's own field idiom, with the design system's measurements. The Flutter field is a `TextFormField` with the same hint, icon and validator. |
+| Login screen, both | Social buttons (Google/Apple), guest entry, register link and forgot-password navigation are **not drawn** | They belong to NATIVE-02 (full auth: OTP, Apple, Google, CAPTCHA) and to NATIVE-02's routes. Drawing them now would be dead controls. The forgot-password **label** is drawn, without a destination. |
+| Header | No curved blue header with the logo lockup yet | The lockup is a raster/vector asset step that lands with the first catalogue screen (NATIVE-02). The screen uses the brand background and type scale. |
+| Network, Android | OkHttp 5.5.1 + the `jvm-okhttp4` generated client | Kotlin + kotlinx.serialization as planned; the `jvm-ktor` variant cannot take a JSON converter (its generated `ApiClient` installs `ContentNegotiation` with no converters and refuses a second install), which would have meant a client that cannot parse a response. |
+| Network, iOS | URLSession + `swift-openapi-urlsession` | Same generated-from-spec rule; no extra HTTP library. |
+| Token storage | Android Keystore (AES/GCM, key non-exportable) / iOS Keychain (`AfterFirstUnlockThisDeviceOnly`) | Flutter used `flutter_secure_storage`, which maps to the same two stores. |
+| Locale | RTL forced in both apps | The Flutter app is Arabic-first; the generated catalog's source language is Arabic. A phone set to English still lays out RTL, as Flutter does. |
+| Certificate pinning (admin) | **Production only**; staging and debug are unpinned | Staging's host rotates its certificate on the platform's schedule. A pin there breaks installs and builds for no security gain (no real money, no real customer data on staging). Production pins are compile-time constants, so a rotation breaks *running* apps, not builds — hence the second pin rule below. |
+| Certificate pinning (admin) | **One pin today, not two** | `CERT_PINNING.md` asks for the current certificate plus the next one. No backup certificate has been issued yet, so there is nothing truthful to put in the second slot. **Owner action:** issue the next certificate and append its `sha256/…` to `CertificatePinning.defaultProductionPins` (iOS) and `azmnAdminCertPins` (Android) before the admin app ships. |
+
+## Snapshot ceiling
+
+For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`
+(52), `AzmnSpacing` values, and the type scale from `tokens.dart`. A screenshot pair is compared on those, not on font
+rasterisation.

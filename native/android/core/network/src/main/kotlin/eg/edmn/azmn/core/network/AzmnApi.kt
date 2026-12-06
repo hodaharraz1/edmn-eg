@@ -1,0 +1,172 @@
+package eg.edmn.azmn.core.network
+
+import eg.edmn.azmn.core.network.api.apis.AccountApi
+import eg.edmn.azmn.core.network.api.apis.AuthApi
+import eg.edmn.azmn.core.network.api.infrastructure.ClientError
+import eg.edmn.azmn.core.network.api.infrastructure.ServerError
+import eg.edmn.azmn.core.network.api.infrastructure.Success
+import eg.edmn.azmn.core.network.api.models.DeviceInfo
+import eg.edmn.azmn.core.network.api.models.LoginRequest
+import eg.edmn.azmn.core.network.api.models.Profile
+import eg.edmn.azmn.core.network.api.models.RefreshTokenRequest
+import eg.edmn.azmn.core.network.api.models.SessionResult
+import eg.edmn.azmn.core.network.api.models.TokenPair
+import eg.edmn.azmn.core.session.AuthFailure
+import eg.edmn.azmn.core.session.AuthGateway
+import eg.edmn.azmn.core.session.Device
+import eg.edmn.azmn.core.session.TokenSet
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import java.time.OffsetDateTime
+
+/**
+ * The generated client, wired once: one base URL from [ApiEnvironment], one OkHttp client (so pinning, timeouts and the
+ * bearer header live in one place), one instance per process.
+ *
+ * The generated operations are blocking OkHttp calls, so every call here is moved to [Dispatchers.IO]: a Compose frame
+ * must never wait on a socket.
+ */
+class AzmnApi(baseUrl: String, http: OkHttpClient) {
+    val auth: AuthApi = AuthApi(baseUrl, http)
+    val account: AccountApi = AccountApi(baseUrl, http)
+
+    suspend fun me(): Profile = withContext(Dispatchers.IO) {
+        when (val response = account.getMeWithHttpInfo()) {
+            is Success<*> -> (response.data as? Profile) ?: throw AuthFailure("invalid_response", "empty profile")
+            is ClientError<*> -> throw AuthFailure(codeFor(response.statusCode), response.message)
+            is ServerError<*> -> throw AuthFailure("server_error", response.message, transient = true)
+            else -> throw AuthFailure("unexpected_response")
+        }
+    }
+
+    companion object {
+        /**
+         * [http] is supplied by the app so pinning and timeouts are decided once, in one place; [token] is read on every
+         * request so a refresh (or a sign-out) takes effect on the next call without rebuilding the client. The bearer
+         * header is added by an interceptor rather than by the generated client's static token: one process, two apps,
+         * and static auth state is a bug waiting for the second caller.
+         *
+         * [installationId] is the same header the Flutter client sends on every request
+         * (`packages/edmn_core/lib/src/api/api_client.dart`): the server rate-limits anonymous traffic per installation
+         * (`src/server/api/rate-limit.ts`), so a request without it is throttled as an unknown client.
+         */
+        fun create(
+            environment: ApiEnvironment,
+            http: OkHttpClient = OkHttpClient(),
+            token: () -> String? = { null },
+            installationId: () -> String? = { null },
+        ): AzmnApi {
+            val authed = http.newBuilder()
+                .addInterceptor { chain ->
+                    val accessToken = token()
+                    val builder = chain.request().newBuilder()
+                    if (accessToken.isNullOrBlank()) {
+                        builder.removeHeader("Authorization")
+                    } else {
+                        builder.header("Authorization", "Bearer $accessToken")
+                    }
+                    installationId()?.takeIf { it.isNotBlank() }?.let { builder.header(INSTALLATION_HEADER, it) }
+                    chain.proceed(builder.build())
+                }
+                .build()
+            return AzmnApi(environment.baseUrl, authed)
+        }
+
+        /** The per-installation header the server rate-limits by; the Flutter client sends the same one. */
+        const val INSTALLATION_HEADER = "X-EDMN-Installation"
+
+        /** The server's problem codes the app acts on; anything else keeps its status as the code. */
+        fun codeFor(status: Int): String = when (status) {
+            401 -> "unauthenticated"
+            403 -> "forbidden"
+            404 -> "not_found"
+            422 -> "validation"
+            429 -> "rate_limited"
+            else -> "http_$status"
+        }
+    }
+}
+
+/**
+ * [AuthGateway] over the generated client.
+ *
+ * Errors are mapped, not swallowed: a 401 from `/auth/login` means "wrong credentials" (the server is deliberately
+ * vague), while a 429 is the login throttle (SEC-194) and must reach the user as "try again later", not as a bad
+ * password. A 5xx or a socket failure is transient, so it stays an exception rather than a refusal — the session
+ * module keeps the session when it sees one.
+ */
+class GeneratedAuthGateway(private val api: AzmnApi) : AuthGateway {
+    override suspend fun signIn(identifier: String, password: String, device: Device): TokenSet =
+        withContext(Dispatchers.IO) {
+            val request = LoginRequest(
+                identifier = identifier,
+                password = password,
+                device = DeviceInfo(
+                    installationId = device.installationId,
+                    platform = platformOf(device.platform),
+                    deviceName = device.deviceName,
+                    appVersion = device.appVersion,
+                ),
+                captchaToken = null,
+            )
+            when (val response = api.auth.loginWithHttpInfo(request, device.installationId)) {
+                is ClientError<*> -> throw AuthFailure(AzmnApi.codeFor(response.statusCode), response.message)
+                is ServerError<*> -> throw AuthFailure("server_error", response.message, transient = true)
+                else -> {
+                    val body = (response as? Success<SessionResult?>)?.data
+                        ?: throw AuthFailure("invalid_response", "empty session")
+                    body.toTokenSet()
+                }
+            }
+        }
+
+    override suspend fun refresh(refreshToken: String, installationId: String): TokenSet =
+        withContext(Dispatchers.IO) {
+            val request = RefreshTokenRequest(refreshToken = refreshToken, installationId = installationId)
+            when (val response = api.auth.refreshTokenWithHttpInfo(request, installationId)) {
+                is ClientError<*> -> throw AuthFailure(AzmnApi.codeFor(response.statusCode), response.message)
+                is ServerError<*> -> throw AuthFailure("server_error", response.message, transient = true)
+                else -> {
+                    val pair = (response as? Success<TokenPair?>)?.data
+                        ?: throw AuthFailure("invalid_response", "empty tokens")
+                    // A refresh answer carries tokens only; the caller keeps the identity it already has.
+                    pair.toTokenSet()
+                }
+            }
+        }
+
+    override suspend fun signOut(accessToken: String): Unit = withContext(Dispatchers.IO) {
+        // Best effort by contract: the local session is already gone before this runs, so a refusal here changes
+        // nothing the user can see. A 5xx is still worth surfacing to the caller's log, not to the user.
+        when (val response = api.auth.logoutWithHttpInfo()) {
+            is ServerError<*> -> throw AuthFailure("server_error", response.message, transient = true)
+            else -> Unit
+        }
+    }
+
+    private fun SessionResult.toTokenSet(): TokenSet = TokenSet(
+        userId = user.id.toString(),
+        fullName = user.fullName,
+        accessToken = tokens.accessToken,
+        accessTokenExpiresAt = tokens.accessTokenExpiresAt.toEpochMillis(),
+        refreshToken = tokens.refreshToken,
+        sessionExpiresAt = tokens.sessionExpiresAt.toEpochMillis(),
+    )
+
+    private fun TokenPair.toTokenSet(): TokenSet = TokenSet(
+        userId = "",
+        fullName = "",
+        accessToken = accessToken,
+        accessTokenExpiresAt = accessTokenExpiresAt.toEpochMillis(),
+        refreshToken = refreshToken,
+        sessionExpiresAt = sessionExpiresAt.toEpochMillis(),
+    )
+
+    /** The generated models already carry `java.time.OffsetDateTime`; the session stores epoch millis. */
+    private fun OffsetDateTime.toEpochMillis(): Long = toInstant().toEpochMilli()
+
+    /** The generated enum is the wire contract ("IOS"/"ANDROID"); anything unknown is treated as Android. */
+    private fun platformOf(value: String): DeviceInfo.Platform =
+        if (value.equals("IOS", ignoreCase = true)) DeviceInfo.Platform.IOS else DeviceInfo.Platform.ANDROID
+}

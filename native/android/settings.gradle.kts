@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "AzmnNative"
 
-include(":core:design", ":core:network", ":app:customer", ":app:admin")
+include(":core:design", ":core:network", ":core:session", ":app:customer", ":app:admin")

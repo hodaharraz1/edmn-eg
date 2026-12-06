@@ -1,0 +1,62 @@
+package eg.edmn.azmn.customer
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnRadii
+import eg.edmn.azmn.core.design.AzmnSizes
+import eg.edmn.azmn.core.design.AzmnSpacing
+import kotlinx.coroutines.launch
+
+/**
+ * What 0.2 proves end to end: the signed-in surface is the server's answer to `/me`, not a local guess. The name comes
+ * from the profile the server returned; when it has not arrived yet the stored session's name is shown, so the screen is
+ * never blank while the request is in flight.
+ */
+@Composable
+fun MeScreen(state: AppState) {
+    val scope = rememberCoroutineScope()
+    val name = state.profile?.fullName ?: state.session?.fullName.orEmpty()
+    val email = state.profile?.email
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(text = name, style = MaterialTheme.typography.titleLarge, color = AzmnColors.textPrimary)
+            if (!email.isNullOrBlank()) {
+                Spacer(Modifier.height(AzmnSpacing.xs))
+                Text(text = email, style = MaterialTheme.typography.bodyMedium, color = AzmnColors.textSecondary)
+            }
+            Spacer(Modifier.height(AzmnSpacing.xl))
+            OutlinedButton(
+                onClick = { scope.launch { state.signOut() } },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(stringResource(R.string.sign_out), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
