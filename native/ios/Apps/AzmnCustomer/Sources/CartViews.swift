@@ -202,6 +202,8 @@ struct CheckoutView: View {
     @State private var addressId: UUID?
     @State private var method: String?
     @State private var placedOrderId: UUID?
+    // One key for this checkout, not one per tap: a retry after a lost response must not become a second order.
+    @State private var intent = CheckoutIntent()
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -307,7 +309,18 @@ struct CheckoutView: View {
     private func totals(_ checkout: CheckoutData) -> some View {
         AzmnCard {
             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                Text(AzmnMoney.egp(checkout.cart.grandTotalPiastres))
+                if CheckoutMoney.showsCodFee(method: method, codFeePiastres: checkout.codFeePiastres) {
+                    HStack {
+                        Text("codFee").font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                        Spacer()
+                        Text(AzmnMoney.egp(checkout.codFeePiastres)).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                    }
+                }
+                Text(AzmnMoney.egp(CheckoutMoney.totalPiastres(
+                    grandTotalPiastres: checkout.cart.grandTotalPiastres,
+                    codFeePiastres: checkout.codFeePiastres,
+                    method: method
+                )))
                     .font(.title3.weight(.bold))
                     .foregroundStyle(AzmnColors.textPrimary)
                 Text("paymentWindow \(checkout.paymentWindowHours)")
@@ -343,10 +356,19 @@ struct CheckoutView: View {
             placedOrderId = try await model.gateway.placeOrder(
                 addressId: addressId,
                 paymentMethod: method,
-                expectedTotalPiastres: checkout.cart.grandTotalPiastres
+                checkoutKey: intent.key,
+                expectedTotalPiastres: CheckoutMoney.totalPiastres(
+                    grandTotalPiastres: checkout.cart.grandTotalPiastres,
+                    codFeePiastres: checkout.codFeePiastres,
+                    method: method
+                ),
+                pricingVersionId: checkout.cart.pricingVersionId,
+                couponCode: checkout.cart.couponCode
             )
             await model.cart.refresh()
         } catch let failureCode as AuthFailure {
+            // A moved quote renews the key; a network failure keeps it so the retry replays the same attempt.
+            intent.onFailure(code: AppModel.problemCode(failureCode))
             failure = AppModel.problemCode(failureCode)
         } catch {
             failure = "network"

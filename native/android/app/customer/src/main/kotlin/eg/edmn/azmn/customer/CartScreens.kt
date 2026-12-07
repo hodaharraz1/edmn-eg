@@ -197,14 +197,14 @@ private fun CartLine(line: CartGroupsInnerLinesInner, onQuantity: (UUID, Int) ->
 @Composable
 private fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        StepperButton("-") { if (quantity > 1) onChange(quantity - 1) else onChange(0) }
+        StepperButton("-") { onChange(CartQuantity.minus(quantity)) }
         Text(
             text = quantity.toString(),
             style = AzmnType.bodyStrong.toTextStyle(),
             color = AzmnColors.textPrimary,
             modifier = Modifier.padding(horizontal = AzmnSpacing.sm),
         )
-        StepperButton("+") { onChange(quantity + 1) }
+        StepperButton("+") { onChange(CartQuantity.plus(quantity)) }
     }
 }
 

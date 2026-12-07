@@ -43,7 +43,6 @@ import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.api.models.Address
 import eg.edmn.azmn.core.network.api.models.Checkout
 import eg.edmn.azmn.core.network.api.models.CheckoutPaymentMethodsInner
-import eg.edmn.azmn.core.network.api.models.PlaceOrderRequest
 import eg.edmn.azmn.core.network.checkout
 import eg.edmn.azmn.core.network.placeOrder
 import eg.edmn.azmn.core.session.AuthFailure
@@ -66,6 +65,8 @@ fun CheckoutScreen(state: AppState, nav: AzmnNavigator) {
     var addressId by remember { mutableStateOf<UUID?>(null) }
     var method by remember { mutableStateOf<CheckoutPaymentMethodsInner.Code?>(null) }
     var placedOrderId by remember { mutableStateOf<UUID?>(null) }
+    // One key for this checkout, not one per tap: a retry after a lost response must not become a second order.
+    val intent = remember { CheckoutIntent() }
 
     suspend fun load() {
         loading = true
@@ -74,9 +75,9 @@ fun CheckoutScreen(state: AppState, nav: AzmnNavigator) {
             val result = state.api.checkout(addressId)
             checkout = result
             // A form that just created an address hands it over here, so the buyer sees the address they typed selected.
-            if (addressId == null) addressId = AddressHandoff.createdId ?: result.selectedAddressId
+            addressId = CheckoutRules.addressToSelect(addressId, AddressHandoff.createdId, result.selectedAddressId)
             AddressHandoff.createdId = null
-            if (method == null) method = result.paymentMethods.firstOrNull()?.code
+            method = CheckoutRules.methodToSelect(method, result.paymentMethods.map { it.code })
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (refused: AuthFailure) {
@@ -148,7 +149,20 @@ fun CheckoutScreen(state: AppState, nav: AzmnNavigator) {
                 item {
                     AzmnCard {
                         Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
-                            Text(AzmnMoney.egp(current.cart.grandTotalPiastres), style = AzmnType.priceLarge.toTextStyle(), color = AzmnColors.textPrimary)
+                            if (CheckoutRules.showsCodFee(method, current.codFeePiastres)) {
+                                TotalRow(stringResource(R.string.cod_fee), current.codFeePiastres)
+                            }
+                            Text(
+                                text = AzmnMoney.egp(
+                                    CheckoutIntent.totalPiastres(
+                                        current.cart.grandTotalPiastres,
+                                        current.codFeePiastres,
+                                        method,
+                                    ),
+                                ),
+                                style = AzmnType.priceLarge.toTextStyle(),
+                                color = AzmnColors.textPrimary,
+                            )
                             Text(
                                 text = stringResource(R.string.payment_window, current.paymentWindowHours),
                                 style = AzmnType.caption.toTextStyle(),
@@ -162,24 +176,31 @@ fun CheckoutScreen(state: AppState, nav: AzmnNavigator) {
                     val chosenMethod = method
                     AzmnPrimaryButton(
                         label = stringResource(R.string.place_order),
-                        enabled = chosenAddress != null && chosenMethod != null,
+                        enabled = CheckoutRules.canPlaceOrder(chosenAddress, chosenMethod),
                     ) {
                         if (chosenAddress == null || chosenMethod == null) return@AzmnPrimaryButton
                         scope.launch {
                             try {
                                 val placed = state.api.placeOrder(
-                                    PlaceOrderRequest(
+                                    intent.request(
                                         addressId = chosenAddress,
-                                        paymentMethod = PlaceOrderRequest.PaymentMethod.valueOf(chosenMethod.name),
-                                        checkoutKey = UUID.randomUUID().toString(),
-                                        expectedTotalPiastres = current.cart.grandTotalPiastres,
+                                        method = chosenMethod,
+                                        totalPiastres = CheckoutIntent.totalPiastres(
+                                            current.cart.grandTotalPiastres,
+                                            current.codFeePiastres,
+                                            chosenMethod,
+                                        ),
+                                        pricingVersionId = current.cart.pricingVersionId,
+                                        couponCode = current.cart.coupon?.code,
                                     ),
                                 )
                                 state.cart.refresh()
                                 placedOrderId = placed.orderId
                             } catch (refused: AuthFailure) {
+                                intent.onFailure(refused.code)
                                 failure = refused.code ?: "network"
                             } catch (_: Exception) {
+                                // A network failure keeps the key: the retry replays the same attempt.
                                 failure = "network"
                             }
                         }

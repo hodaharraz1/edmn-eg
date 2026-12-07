@@ -158,6 +158,7 @@
   "subtotal": "Subtotal",
   "shippingFee": "Delivery fee",
   "buyerFee": "Service fee",
+  "codFee": "Cash on delivery fee",
   "discount": "Discount",
   "couponCode": "Promo code",
   "couponHint": "Got a promo code? Enter it here",

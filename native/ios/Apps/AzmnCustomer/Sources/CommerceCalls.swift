@@ -35,6 +35,7 @@ struct CartData: Sendable {
     let hasIssues: Bool
     let canCheckout: Bool
     let couponCode: String?
+    let pricingVersionId: UUID?
 }
 
 struct AddressData: Identifiable, Sendable {
@@ -58,6 +59,7 @@ struct CheckoutData: Sendable {
     let addresses: [AddressData]
     let cart: CartData
     let methods: [PaymentMethodData]
+    let codFeePiastres: Int
     let paymentWindowHours: Int
 }
 
@@ -190,6 +192,7 @@ extension GeneratedGateway {
                     methods: body.paymentMethods.map {
                         PaymentMethodData(code: enumWord($0.code), nameAr: $0.nameAr, instructionsAr: $0.instructionsAr)
                     },
+                    codFeePiastres: body.codFeePiastres,
                     paymentWindowHours: body.paymentWindowHours
                 )
             }
@@ -199,15 +202,24 @@ extension GeneratedGateway {
 
     /// Places the order at the total the buyer saw. A price move between the screen and the tap makes the server refuse,
     /// which is the point of `expectedTotalPiastres`.
-    func placeOrder(addressId: UUID, paymentMethod: String, expectedTotalPiastres: Int) async throws -> UUID {
+    func placeOrder(
+        addressId: UUID,
+        paymentMethod: String,
+        checkoutKey: String,
+        expectedTotalPiastres: Int,
+        pricingVersionId: UUID?,
+        couponCode: String?
+    ) async throws -> UUID {
         try await Problem.guarded {
             // The enum is built through the parameter's own type, so the generated name of the payload type is never
             // written here: a spec change renames the type, not this call.
             let response = try await client.placeOrder(.init(body: .json(.init(
                 addressId: addressId,
                 paymentMethod: .init(rawValue: paymentMethod) ?? .init(rawValue: "COD")!,
-                checkoutKey: UUID().uuidString,
-                expectedTotalPiastres: expectedTotalPiastres
+                checkoutKey: checkoutKey,
+                expectedTotalPiastres: expectedTotalPiastres,
+                expectedPricingVersionId: pricingVersionId,
+                couponCode: couponCode
             ))))
             if case .created(let created) = response { return try created.body.json.orderId }
             throw Problem.failure(response)
@@ -376,7 +388,8 @@ extension GeneratedGateway {
             itemCount: body.itemCount,
             hasIssues: body.hasIssues,
             canCheckout: body.canCheckout,
-            couponCode: body.coupon?.code
+            couponCode: body.coupon?.code,
+            pricingVersionId: body.pricingVersionId
         )
     }
 }

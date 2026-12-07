@@ -45,6 +45,7 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | Wallet (both) | Read-only: available, pending and the recent activity from `/wallet` | Top-up, payout and payout accounts are separate endpoints with their own screens in Flutter, and they spend money; they are not in this package. |
 | Quantity stepper (both) | A minus, the number and a plus; the minus at 1 removes the line | The API has no delete-line call, and the Flutter client sends quantity 0 for the same reason. |
 | Cart badge | The tab shows the item count from `/cart` | The Flutter shell draws the same count. It is fetched once at sign-in and after every cart write, so it is never a local guess. |
+| The cash-on-delivery fee (both) | Its own line above the total, and the total already includes it | Flutter writes the sentence in Dart inside the checkout widget instead of the ARB, so the key codFee was added to both ARB files for the native catalogues. The number the buyer approves is the same one either way, and the order carries it as the expected total. |
 
 ## NATIVE-04 - wallet actions and protected deals
 
