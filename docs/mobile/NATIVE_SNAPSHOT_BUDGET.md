@@ -99,6 +99,15 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | Store disputes (both) | Text replies only | `replyStoreDispute` is multipart with an attachment; the text body is a complete reply, the same as NATIVE-05 for the buyer's side. |
 | Answer moderation (both) | The answer's status is shown after it is sent | The endpoint answers with `status` and `heldMessage`; a held answer says so instead of pretending it is published. |
 
+## NATIVE-07C - promotions and the orders file
+
+| Area | Difference | Why |
+|---|---|---|
+| Creating a coupon (both) | The list, the code, the type, the value, the window and the pause/resume action are drawn; a new coupon is not created from the app | `createSellerCoupon` needs a start and an end (`startsAt`, `endsAt`). A coupon sent with no window is either rejected or live for the wrong period, and a discount is money, so the form waits for the date picker instead of sending nulls. |
+| Submitting a flash deal (both) | The submitted deals and the server's decision are drawn; submitting one is not | Same two dates, plus the product and the variant to discount. Flutter's sheet picks both; the picker is not in this package. |
+| Coupon pause (both) | Pause and resume only, and only on a coupon that is active or paused | The endpoint flips one boolean; the server still decides whether that coupon may change state, and the answer replaces the row. |
+| Orders CSV (both) | The CSV is fetched and shown as selectable text, not saved or shared | The endpoint returns the document's text (`SellerOrdersCsv.csv`). Writing or sharing a file is the document layer, which this package does not have; the text is complete and can be selected. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`

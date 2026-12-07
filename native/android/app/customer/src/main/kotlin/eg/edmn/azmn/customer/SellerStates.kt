@@ -88,6 +88,32 @@ fun sellerStepLabel(step: String): Int? = when (step) {
     else -> null
 }
 
+@StringRes
+fun couponStatusLabel(status: String): Int? = when (status.uppercase()) {
+    "DRAFT" -> R.string.coupon_status_draft
+    "PENDING" -> R.string.coupon_status_pending
+    "ACTIVE" -> R.string.coupon_status_active
+    "PAUSED" -> R.string.coupon_status_paused
+    "EXPIRED" -> R.string.coupon_status_expired
+    else -> null
+}
+
+@StringRes
+fun flashStatusLabel(status: String): Int? = when (status.uppercase()) {
+    "PENDING" -> R.string.flash_status_pending
+    "ACTIVE" -> R.string.flash_status_active
+    "REJECTED" -> R.string.flash_status_rejected
+    "ENDED" -> R.string.flash_status_ended
+    "CANCELLED" -> R.string.flash_status_cancelled
+    else -> null
+}
+
+fun flashStatusTone(status: String): AzmnTone = when (status.uppercase()) {
+    "ACTIVE" -> AzmnTone.Success
+    "REJECTED" -> AzmnTone.Danger
+    else -> AzmnTone.Warning
+}
+
 /** A payout request's state, in the words the wallet uses for the same states. */
 @StringRes
 fun payoutStatusLabel(status: String): Int? = when (status.uppercase()) {

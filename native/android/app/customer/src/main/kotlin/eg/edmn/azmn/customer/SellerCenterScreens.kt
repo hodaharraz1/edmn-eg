@@ -196,6 +196,8 @@ private fun SellerHome(
         if (permissions.contains("finance.view")) {
             AzmnChevronRow(stringResource(R.string.financial_statement), { nav.push(Route.Feature("seller", "statement")) })
         }
+        AzmnChevronRow(stringResource(R.string.seller_promotions), { nav.push(Route.Feature("seller", "promotions")) })
+        AzmnChevronRow(stringResource(R.string.dash_csv), { nav.push(Route.Feature("seller", "csv")) })
         AzmnChevronRow(stringResource(R.string.seller_qa_title), { nav.push(Route.Feature("seller", "questions")) })
         if (permissions.contains("returns.manage")) {
             AzmnChevronRow(stringResource(R.string.store_return_requests), { nav.push(Route.Feature("seller", "returns")) })

@@ -27,6 +27,8 @@ object SellerFeature : AzmnFeature {
             "funds" -> SellerFundsScreen(env.state, env.navigator)
             "payouts" -> SellerPayoutsScreen(env.state, env.navigator)
             "statement" -> SellerStatementScreen(env.state, env.navigator)
+            "promotions" -> SellerPromotionsScreen(env.state, env.navigator)
+            "csv" -> SellerCsvScreen(env.state, env.navigator)
             "questions" -> SellerQuestionsScreen(env.state, env.navigator)
             "returns" -> StoreReturnsScreen(env.state, env.navigator)
             "return" -> StoreReturnScreen(env.state, env.navigator, route.args["returnId"].orEmpty())
