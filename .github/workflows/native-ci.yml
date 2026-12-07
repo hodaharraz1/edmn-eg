@@ -93,6 +93,7 @@ jobs:
             :core:design:testDebugUnitTest \
             :core:session:testDebugUnitTest \
             :core:network:testDebugUnitTest \
+            :app:customer:testDebugUnitTest \
             :app:customer:assembleDebug \
             :app:admin:assembleDebug \
             :app:customer:lintDebug
