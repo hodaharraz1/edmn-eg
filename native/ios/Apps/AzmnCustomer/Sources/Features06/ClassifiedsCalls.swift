@@ -51,7 +51,7 @@ extension GeneratedGateway: ClassifiedsCalling {
                 let body = try ok.body.json
                 return (body.items.map{ item in
                     ClassifiedsCard(
-                        id: item.id.uuidString,
+                        id: item.id,
                         title: item.title,
                         pricePiasters: item.pricePiasters,
                         negotiable: item.negotiable,
@@ -75,7 +75,7 @@ extension GeneratedGateway: ClassifiedsCalling {
             case .ok(let ok):
                 let body = try ok.body.json
                 return ClassifiedListing(
-                    id: body.id.uuidString,
+                    id: body.id,
                     title: body.title,
                     categoryLabel: body.categoryLabel,
                     pricePiasters: body.pricePiasters,
@@ -108,7 +108,7 @@ extension GeneratedGateway: ClassifiedsCalling {
                 let body = try ok.body.json
                 return (body.items.map{ item in
                     ClassifiedsCard(
-                        id: item.id.uuidString,
+                        id: item.id,
                         title: item.title,
                         pricePiasters: item.pricePiasters,
                         negotiable: item.negotiable,
@@ -133,7 +133,7 @@ extension GeneratedGateway: ClassifiedsCalling {
                 let body = try ok.body.json
                 return body.items.map{ item in
                     ClassifiedsCard(
-                        id: item.id.uuidString,
+                        id: item.id,
                         title: item.title,
                         pricePiasters: item.pricePiasters,
                         negotiable: item.negotiable,
@@ -181,7 +181,7 @@ extension GeneratedGateway: ClassifiedsCalling {
             ))
             switch response {
             case .ok(let ok):
-                return try ok.body.json.conversationId.uuidString
+                return try ok.body.json.conversationId
             default:
                 throw Problem.failure(response)
             }

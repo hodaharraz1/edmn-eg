@@ -57,7 +57,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
                     WishItemData(
-                        id: $0.id.uuidString,
+                        id: $0.id,
                         slug: $0.slug,
                         titleAr: $0.titleAr,
                         minPricePiastres: $0.minPricePiastres
@@ -78,7 +78,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
                     WishItemData(
-                        id: $0.id.uuidString,
+                        id: $0.id,
                         slug: $0.slug,
                         titleAr: $0.titleAr,
                         minPricePiastres: $0.minPricePiastres
@@ -95,7 +95,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map { address in
                     AccountAddressData(
-                        id: address.id.uuidString,
+                        id: address.id,
                         label: address.label ?? address.recipientName,
                         recipientName: address.recipientName,
                         phone: address.phone,
@@ -128,9 +128,9 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map { block in
                     BlockedTargetData(
-                        id: block.id.uuidString,
+                        id: block.id,
                         kind: String(describing: block.type).uppercased(),
-                        targetId: block.targetId.uuidString,
+                        targetId: block.targetId,
                         name: block.name
                     )
                 }
@@ -152,9 +152,9 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map { block in
                     BlockedTargetData(
-                        id: block.id.uuidString,
+                        id: block.id,
                         kind: String(describing: block.type).uppercased(),
-                        targetId: block.targetId.uuidString,
+                        targetId: block.targetId,
                         name: block.name
                     )
                 }

@@ -107,7 +107,7 @@ extension GeneratedGateway {
                 guard case .json(let payload) = ok.body else { throw Problem.failure(response) }
                 return payload.items.map {
                     SellerPayoutRequestData(
-                        id: $0.id.uuidString,
+                        id: $0.id,
                         amountPiastres: $0.amountPiastres,
                         status: $0.status,
                         createdAt: $0.createdAt,
@@ -165,7 +165,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
                     SellerPayoutRequestData(
-                        id: $0.id.uuidString,
+                        id: $0.id,
                         amountPiastres: $0.amountPiastres,
                         status: $0.status,
                         createdAt: $0.createdAt,

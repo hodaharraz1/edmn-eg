@@ -42,7 +42,7 @@ extension GeneratedGateway {
                 guard case .json(let payload) = ok.body else { throw Problem.failure(response) }
                 return payload.items.map {
                     SupportTicketRowData(
-                        id: $0.id.uuidString,
+                        id: $0.id,
                         number: $0.number,
                         type: $0.type,
                         subject: $0.subject,
@@ -60,7 +60,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 let ticket = try ok.body.json
                 return SupportTicketData(
-                    id: ticket.id.uuidString,
+                    id: ticket.id,
                     number: ticket.number,
                     type: ticket.type,
                     subject: ticket.subject,
@@ -69,7 +69,7 @@ extension GeneratedGateway {
                     allowedActions: ticket.allowedActions,
                     messages: ticket.messages.map {
                         SupportMessageData(
-                            id: $0.id.uuidString,
+                            id: $0.id,
                             body: $0.body,
                             fromStaff: $0.fromStaff,
                             mine: $0.mine,

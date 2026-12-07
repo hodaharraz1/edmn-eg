@@ -30,7 +30,7 @@ extension GeneratedGateway {
             if case .created(let created) = response {
                 let session = try created.body.json
                 return TokenSet(
-                    userId: session.user.id.uuidString,
+                    userId: session.user.id,
                     fullName: session.user.fullName,
                     accessToken: session.tokens.accessToken,
                     accessTokenExpiresAt: session.tokens.accessTokenExpiresAt,
