@@ -17,7 +17,14 @@ okhttp = "5.5.1"
 # Generates the Kotlin client from the OpenAPI spec at build time (see :core:network).
 openApiGenerator = "7.28.0"
 # NATIVE-02: product and category images.
-coil = "3.6.3"
+# 3.3.0 is the newest coil built on the Kotlin 2.2 line, which is the compiler AGP 9.5 pins (kotlin = 2.2.10 above).
+# 3.4.0 needs kotlin-stdlib 2.3.10 and 3.5.0/3.6.x need 2.4.x: their class metadata is newer than this compiler can read,
+# and the 3.6.3 build failed every :app:customer file with "Class 'kotlin.Unit' was compiled with an incompatible version
+# of Kotlin. The actual metadata version is 2.4.0, but the compiler version 2.2.0 can read versions up to 2.3.0".
+# Measured from the Gradle module metadata on Maven Central: 3.3.0 -> kotlin-stdlib 2.2.0, 3.4.0 -> 2.3.10,
+# 3.5.0 -> 2.4.0, 3.6.0/3.6.1/3.6.2/3.6.3 -> 2.4.10. Raising the compiler instead would mean an AGP that pins KGP 2.4.x
+# plus Gradle >= 9.6, the compose and serialization plugins, and the compose BOM, none of which this package can verify.
+coil = "3.3.0"
 # The generated client uses java.time; minSdk 24 needs it desugared (D2 keeps 24, so desugaring, not a higher floor).
 desugarJdkLibs = "2.1.5"
 # targetSdk 36 and minSdk 24 are the numbers Flutter 3.47.8 reports (packages/flutter_tools/gradle FlutterExtension),

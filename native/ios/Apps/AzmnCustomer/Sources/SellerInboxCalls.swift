@@ -119,7 +119,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.getStoreReturn(.init(path: .init(returnId: returnId.uuidString)))
             if case .ok(let ok) = response {
-                return Self.returnCase(try ok.body.json)
+                return try Self.returnCase(try ok.body.json)
             }
             throw Problem.failure(response)
         }
@@ -140,7 +140,7 @@ extension GeneratedGateway {
                 ))
             ))
             if case .ok(let ok) = response {
-                return Self.returnCase(try ok.body.json)
+                return try Self.returnCase(try ok.body.json)
             }
             throw Problem.failure(response)
         }
@@ -168,7 +168,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.getStoreDispute(.init(path: .init(disputeId: disputeId.uuidString)))
             if case .ok(let ok) = response {
-                return Self.disputeCase(try ok.body.json)
+                return try Self.disputeCase(try ok.body.json)
             }
             throw Problem.failure(response)
         }
@@ -184,7 +184,7 @@ extension GeneratedGateway {
                 ])
             ))
             if case .ok(let ok) = response {
-                return Self.disputeCase(try ok.body.json)
+                return try Self.disputeCase(try ok.body.json)
             }
             throw Problem.failure(response)
         }

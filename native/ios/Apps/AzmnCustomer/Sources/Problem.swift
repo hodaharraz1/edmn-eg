@@ -27,6 +27,13 @@ enum Problem {
         }
     }
 
+    /// The problem code a caught error shows. Anything that is not an `AuthFailure` never reached the server, so it reads
+    /// as a network failure, the same mapping the screens already use.
+    static func code(_ error: Error) -> String {
+        guard let failure = error as? AuthFailure else { return "network" }
+        return AppModel.problemCode(failure)
+    }
+
     private static func status(in text: String) -> Int {
         guard let range = text.range(of: "statusCode: ") else { return 0 }
         let digits = text[range.upperBound...].prefix { $0.isNumber }

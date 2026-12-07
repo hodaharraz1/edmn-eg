@@ -117,6 +117,15 @@ private func postWord(_ value: Any) -> String {
     String(describing: value).uppercased()
 }
 
+/// The generated client keeps `format: uuid` as `String`: the generator's own feature list says only `date-time`,
+/// `int32`, `int64`, `float` and `double` change the Swift type, and "other format values don't change the generated
+/// Swift type". The app's own structs carry ids as `UUID`, so each id is parsed once where it crosses the wire, and
+/// printed back on the way out. A body whose id is not a uuid is a server bug, not a screen state.
+private func parsedId(_ value: String) throws -> UUID {
+    guard let id = UUID(uuidString: value) else { throw AuthFailure.transient(reason: "invalid_response") }
+    return id
+}
+
 // MARK: - The calls
 
 extension GeneratedGateway {
@@ -128,7 +137,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
                     ReturnSummaryData(
-                        id: $0.id,
+                        id: try parsedId($0.id),
                         number: $0.number,
                         status: $0.status,
                         reason: $0.reason,
@@ -143,15 +152,15 @@ extension GeneratedGateway {
 
     func returnCase(id: UUID) async throws -> ReturnData {
         try await Problem.guarded {
-            let response = try await client.getMyReturn(path: .init(returnId: id))
-            if case .ok(let ok) = response { return Self.returnCase(try ok.body.json) }
+            let response = try await client.getMyReturn(path: .init(returnId: id.uuidString))
+            if case .ok(let ok) = response { return try Self.returnCase(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
 
     func returnOptions(sellerOrderId: UUID) async throws -> ReturnOptionsData {
         try await Problem.guarded {
-            let response = try await client.getReturnOptions(path: .init(sellerOrderId: sellerOrderId))
+            let response = try await client.getReturnOptions(path: .init(sellerOrderId: sellerOrderId.uuidString))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return ReturnOptionsData(
@@ -165,16 +174,16 @@ extension GeneratedGateway {
                             protected: $0.protected
                         )
                     },
-                    items: body.items.map {
+                    items: try body.items.map {
                         ReturnItemData(
-                            orderItemId: $0.orderItemId,
+                            orderItemId: try parsedId($0.orderItemId),
                             title: $0.title,
                             quantity: $0.quantity,
                             unitPricePiastres: $0.unitPricePiastres
                         )
                     },
                     returnableQuantity: Dictionary(
-                        uniqueKeysWithValues: body.items.map { ($0.orderItemId, $0.returnableQuantity) }
+                        uniqueKeysWithValues: try body.items.map { (try parsedId($0.orderItemId), $0.returnableQuantity) }
                     ),
                     returnShippingPayer: body.returnShippingPayer
                 )
@@ -186,11 +195,11 @@ extension GeneratedGateway {
     func shipBackReturn(returnId: UUID, carrier: String, tracking: String, key: String) async throws -> ReturnData {
         try await Problem.guarded {
             let response = try await client.shipBackReturn(.init(
-                path: .init(returnId: returnId),
+                path: .init(returnId: returnId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(carrier: carrier, tracking: tracking))
             ))
-            if case .ok(let ok) = response { return Self.returnCase(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.returnCase(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -199,11 +208,11 @@ extension GeneratedGateway {
     func escalateReturn(returnId: UUID, description: String, key: String) async throws -> UUID {
         try await Problem.guarded {
             let response = try await client.escalateMyReturn(.init(
-                path: .init(returnId: returnId),
+                path: .init(returnId: returnId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(description: description))
             ))
-            if case .ok(let ok) = response { return try ok.body.json.disputeId }
+            if case .ok(let ok) = response { return try parsedId(try ok.body.json.disputeId) }
             throw Problem.failure(response)
         }
     }
@@ -216,7 +225,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
                     DisputeSummaryData(
-                        id: $0.id,
+                        id: try parsedId($0.id),
                         number: $0.number,
                         status: $0.status,
                         role: postWord($0.role),
@@ -233,9 +242,9 @@ extension GeneratedGateway {
 
     func dispute(id: UUID) async throws -> DisputeData {
         try await Problem.guarded {
-            let response = try await client.getMyDispute(path: .init(disputeId: id))
+            let response = try await client.getMyDispute(path: .init(disputeId: id.uuidString))
             if case .ok(let ok) = response {
-                return Self.disputeCase(try ok.body.json)
+                return try Self.disputeCase(try ok.body.json)
             }
             throw Problem.failure(response)
         }
@@ -245,8 +254,8 @@ extension GeneratedGateway {
 
     func orderReceiptFileId(orderId: UUID) async throws -> UUID {
         try await Problem.guarded {
-            let response = try await client.getOrderReceipt(path: .init(orderId: orderId))
-            if case .ok(let ok) = response { return try ok.body.json.fileId }
+            let response = try await client.getOrderReceipt(path: .init(orderId: orderId.uuidString))
+            if case .ok(let ok) = response { return try parsedId(try ok.body.json.fileId) }
             throw Problem.failure(response)
         }
     }
@@ -254,7 +263,7 @@ extension GeneratedGateway {
     func reportOrderProblem(sellerOrderId: UUID, kind: String, description: String, key: String) async throws {
         try await Problem.guarded {
             let response = try await client.reportOrderProblem(.init(
-                path: .init(sellerOrderId: sellerOrderId),
+                path: .init(sellerOrderId: sellerOrderId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(
                     kind: .init(rawValue: kind) ?? .init(rawValue: "PRODUCT_PROBLEM")!,
@@ -270,7 +279,7 @@ extension GeneratedGateway {
     func requestCancellation(sellerOrderId: UUID, note: String, key: String) async throws -> String {
         try await Problem.guarded {
             let response = try await client.requestCancellation(.init(
-                path: .init(sellerOrderId: sellerOrderId),
+                path: .init(sellerOrderId: sellerOrderId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(note: note))
             ))
@@ -282,7 +291,7 @@ extension GeneratedGateway {
     func confirmSellerOrderReceipt(sellerOrderId: UUID, key: String) async throws {
         try await Problem.guarded {
             let response = try await client.confirmReceipt(.init(
-                path: .init(sellerOrderId: sellerOrderId),
+                path: .init(sellerOrderId: sellerOrderId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: key)
             ))
             if case .ok = response { return }
@@ -294,15 +303,15 @@ extension GeneratedGateway {
 
     func reviewOptions(sellerOrderId: UUID) async throws -> ReviewOptionsData {
         try await Problem.guarded {
-            let response = try await client.getReviewOptions(path: .init(sellerOrderId: sellerOrderId))
+            let response = try await client.getReviewOptions(path: .init(sellerOrderId: sellerOrderId.uuidString))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return ReviewOptionsData(
                     eligible: body.eligible,
                     storeName: body.storeName,
                     sellerReviewed: body.sellerReviewed,
-                    items: body.items.map {
-                        ReviewItemData(orderItemId: $0.orderItemId, title: $0.title, reviewed: $0.reviewed)
+                    items: try body.items.map {
+                        ReviewItemData(orderItemId: try parsedId($0.orderItemId), title: $0.title, reviewed: $0.reviewed)
                     }
                 )
             }
@@ -314,7 +323,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.reviewSeller(.init(
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
-                body: .json(.init(sellerOrderId: sellerOrderId, rating: rating, body: body))
+                body: .json(.init(sellerOrderId: sellerOrderId.uuidString, rating: rating, body: body))
             ))
             if case .ok(let ok) = response {
                 let payload = try ok.body.json
@@ -322,8 +331,8 @@ extension GeneratedGateway {
                     eligible: payload.eligible,
                     storeName: payload.storeName,
                     sellerReviewed: payload.sellerReviewed,
-                    items: payload.items.map {
-                        ReviewItemData(orderItemId: $0.orderItemId, title: $0.title, reviewed: $0.reviewed)
+                    items: try payload.items.map {
+                        ReviewItemData(orderItemId: try parsedId($0.orderItemId), title: $0.title, reviewed: $0.reviewed)
                     }
                 )
             }
@@ -334,21 +343,21 @@ extension GeneratedGateway {
     // MARK: mapping
 
     /// The same case is drawn by the buyer's screens and by the store's, so the mapping lives in one place.
-    static func returnCase(_ body: Components.Schemas.ReturnCase) -> ReturnData {
+    static func returnCase(_ body: Components.Schemas.ReturnCase) throws -> ReturnData {
         ReturnData(
-            id: body.id,
+            id: try parsedId(body.id),
             number: body.number,
             status: body.status,
             side: postWord(body.side),
             reason: body.reason,
             description: body.description,
             orderLabel: body.orderLabel,
-            sellerOrderId: body.sellerOrderId,
+            sellerOrderId: try parsedId(body.sellerOrderId),
             storeName: body.storeName,
             createdAt: body.createdAt,
-            items: body.items.map {
+            items: try body.items.map {
                 ReturnItemData(
-                    orderItemId: $0.orderItemId,
+                    orderItemId: try parsedId($0.orderItemId),
                     title: $0.title,
                     quantity: $0.quantity,
                     unitPricePiastres: $0.unitPricePiastres
@@ -361,14 +370,14 @@ extension GeneratedGateway {
             shipBackAddress: body.shipBackTo?.address,
             shippingPayer: body.shipBackTo?.shippingPayer,
             refundAmountPiastres: body.refundAmountPiastres,
-            disputeId: body.disputeId,
+            disputeId: try body.disputeId.map(parsedId),
             allowedActions: body.allowedActions
         )
     }
 
-    static func disputeCase(_ body: Components.Schemas.DisputeCase) -> DisputeData {
+    static func disputeCase(_ body: Components.Schemas.DisputeCase) throws -> DisputeData {
         DisputeData(
-            id: body.id,
+            id: try parsedId(body.id),
             number: body.number,
             status: body.status,
             role: postWord(body.role),
@@ -378,8 +387,8 @@ extension GeneratedGateway {
             description: body.description,
             claimedAmountPiastres: body.claimedAmountPiastres,
             createdAt: body.createdAt,
-            messages: body.messages.map {
-                DisputeMessageData(id: $0.id, mine: $0.mine, body: $0.body, createdAt: $0.createdAt)
+            messages: try body.messages.map {
+                DisputeMessageData(id: try parsedId($0.id), mine: $0.mine, body: $0.body, createdAt: $0.createdAt)
             },
             evidenceCount: body.evidence.count,
             decisionCode: body.decision?.code,

@@ -20,12 +20,12 @@ extension GeneratedGateway: NotificationsCalling {
                 let body = try ok.body.json
                 return body.items.map { item in
                     AppNotification(
-                        id: item.id.uuidString,
+                        id: item.id,
                         title: item.title,
                         body: item.body,
                         createdAt: item.createdAt,
                         read: item.read,
-                        link: Self.notificationLink(kind: item.target?.kind.rawValue, id: item.target?.id?.uuidString)
+                        link: Self.notificationLink(kind: item.target?.kind.rawValue, id: item.target?.id)
                     )
                 }
             default:
@@ -55,10 +55,13 @@ extension GeneratedGateway: NotificationsCalling {
 
     func registerDevice(token: String, platform: String) async throws {
         try await Problem.guarded {
-            let response = try await client.saveMyPushToken(.init(body: .json(.init(
-                token: token,
-                provider: .init(rawValue: platform) ?? .init(rawValue: "APNS")!
-            ))))
+            let response = try await client.saveMyPushToken(.init(
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                body: .json(.init(
+                    token: token,
+                    provider: .init(rawValue: platform) ?? .init(rawValue: "APNS")!
+                ))
+            ))
             if case .ok = response { return }
             throw Problem.failure(response)
         }
@@ -69,7 +72,7 @@ extension GeneratedGateway: NotificationsCalling {
     func unregisterDevice(token: String) async throws {
         _ = token
         try await Problem.guarded {
-            let response = try await client.deleteMyPushToken(.init())
+            let response = try await client.deleteMyPushToken(.init(headers: .init(Idempotency_hyphen_Key: UUID().uuidString)))
             if case .ok = response { return }
             throw Problem.failure(response)
         }

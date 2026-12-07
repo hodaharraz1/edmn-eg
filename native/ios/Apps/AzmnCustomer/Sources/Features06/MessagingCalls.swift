@@ -24,7 +24,7 @@ extension GeneratedGateway: MessagingCalling {
                 let body = try ok.body.json
                 return body.items.map { item in
                     MessagingConversation(
-                        id: item.id.uuidString,
+                        id: item.id,
                         title: item.title,
                         otherParty: item.otherParty,
                         preview: item.preview,
@@ -45,16 +45,16 @@ extension GeneratedGateway: MessagingCalling {
             case .ok(let ok):
                 let body = try ok.body.json
                 return MessagingThread(
-                    id: body.id.uuidString,
+                    id: body.id,
                     title: body.title,
                     messages: body.messages.map { message in
                         MessagingMessage(
-                            id: message.id.uuidString,
+                            id: message.id,
                             body: message.body,
                             mine: message.mine,
                             hidden: message.hidden,
                             createdAt: message.createdAt,
-                            attachments: message.attachments.map { $0.fileId.uuidString }
+                            attachments: message.attachments.map { $0.fileId }
                         )
                     },
                     canWrite: body.canWrite,
