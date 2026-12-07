@@ -132,7 +132,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.addCartItem(.init(
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
-                body: .json(.init(variantId: variantId, quantity: quantity))
+                body: .json(.init(variantId: variantId.uuidString, quantity: quantity))
             ))
             if case .ok = response { return try await self.cart() }
             throw Problem.failure(response)
@@ -144,7 +144,7 @@ extension GeneratedGateway {
     func setCartQuantity(variantId: UUID, quantity: Int) async throws -> CartData {
         try await Problem.guarded {
             let response = try await client.setCartItemQuantity(.init(
-                path: .init(variantId: variantId),
+                path: .init(variantId: variantId.uuidString),
                 body: .json(.init(quantity: quantity))
             ))
             if case .ok = response { return try await self.cart() }
@@ -193,7 +193,7 @@ extension GeneratedGateway {
 
     func checkout(addressId: UUID? = nil) async throws -> CheckoutData {
         try await Problem.guarded {
-            let response = try await client.getCheckout(query: .init(addressId: addressId, governorateId: nil))
+            let response = try await client.getCheckout(query: .init(addressId: addressId?.uuidString, governorateId: nil))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return CheckoutData(
@@ -263,7 +263,7 @@ extension GeneratedGateway {
 
     func order(id: UUID) async throws -> OrderData {
         try await Problem.guarded {
-            let response = try await client.getOrder(path: .init(orderId: id))
+            let response = try await client.getOrder(path: .init(orderId: id.uuidString))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return OrderData(
@@ -285,7 +285,7 @@ extension GeneratedGateway {
     func cancelUnpaidOrder(id: UUID) async throws {
         try await Problem.guarded {
             let response = try await client.cancelUnpaidOrder(.init(
-                path: .init(orderId: id),
+                path: .init(orderId: id.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
             if case .ok = response { return }

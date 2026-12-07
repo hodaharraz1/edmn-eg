@@ -113,7 +113,7 @@ extension GeneratedGateway {
 
     func deal(id: UUID) async throws -> DealData {
         try await Problem.guarded {
-            let response = try await client.getDeal(path: .init(dealId: id))
+            let response = try await client.getDeal(path: .init(dealId: id.uuidString))
             if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
             throw Problem.failure(response)
         }
@@ -150,7 +150,7 @@ extension GeneratedGateway {
     func inviteSeller(dealId: UUID, acceptTerms: Bool) async throws -> String {
         try await Problem.guarded {
             let response = try await client.inviteDealSeller(.init(
-                path: .init(dealId: dealId),
+                path: .init(dealId: dealId.uuidString),
                 body: .json(.init(acceptTerms: acceptTerms))
             ))
             if case .ok(let ok) = response { return try ok.body.json.link }
@@ -160,7 +160,7 @@ extension GeneratedGateway {
 
     func refreshInvitation(dealId: UUID) async throws -> String {
         try await Problem.guarded {
-            let response = try await client.refreshDealInvitation(.init(path: .init(dealId: dealId)))
+            let response = try await client.refreshDealInvitation(.init(path: .init(dealId: dealId.uuidString)))
             if case .ok(let ok) = response { return try ok.body.json.link }
             throw Problem.failure(response)
         }
@@ -169,7 +169,7 @@ extension GeneratedGateway {
     func revokeInvitation(dealId: UUID) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.revokeDealInvitation(.init(
-                path: .init(dealId: dealId),
+                path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
             if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
@@ -181,7 +181,7 @@ extension GeneratedGateway {
     func declineInvitation(dealId: UUID) async throws -> [DealSummaryData] {
         try await Problem.guarded {
             let response = try await client.declineDealInvitation(.init(
-                path: .init(dealId: dealId),
+                path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
             if case .ok = response { return try await self.deals() }
@@ -191,7 +191,7 @@ extension GeneratedGateway {
 
     func deliveryCode(dealId: UUID) async throws -> DealDeliveryCodeData {
         try await Problem.guarded {
-            let response = try await client.getDealDeliveryCode(path: .init(dealId: dealId))
+            let response = try await client.getDealDeliveryCode(path: .init(dealId: dealId.uuidString))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return DealDeliveryCodeData(
@@ -208,7 +208,7 @@ extension GeneratedGateway {
     func regenerateDeliveryCode(dealId: UUID) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.regenerateDealDeliveryCode(.init(
-                path: .init(dealId: dealId),
+                path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
             if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
@@ -219,7 +219,7 @@ extension GeneratedGateway {
     func verifyDeliveryCode(dealId: UUID, code: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.verifyDealDeliveryCode(.init(
-                path: .init(dealId: dealId),
+                path: .init(dealId: dealId.uuidString),
                 body: .json(.init(code: code))
             ))
             if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
@@ -230,7 +230,7 @@ extension GeneratedGateway {
     func startDealPayment(dealId: UUID, method: String, key: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.startDealPayment(.init(
-                path: .init(dealId: dealId),
+                path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(method: .init(rawValue: method) ?? .init(rawValue: "COD")!))
             ))
@@ -242,7 +242,7 @@ extension GeneratedGateway {
     func cancelDeal(dealId: UUID, reason: String, key: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.cancelDeal(.init(
-                path: .init(dealId: dealId),
+                path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(reason: reason))
             ))
@@ -254,7 +254,7 @@ extension GeneratedGateway {
     func reportDealNotReceived(dealId: UUID, description: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.reportDealNotReceived(.init(
-                path: .init(dealId: dealId),
+                path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
                 body: .json(.init(description: description))
             ))
@@ -267,7 +267,7 @@ extension GeneratedGateway {
     func respondDealOffer(dealId: UUID, version: Int, decision: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.respondDealOffer(.init(
-                path: .init(dealId: dealId),
+                path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
                 body: .json(.init(
                     version: version,
@@ -283,7 +283,7 @@ extension GeneratedGateway {
     func markDealShipped(dealId: UUID) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.markDealShipped(.init(
-                path: .init(dealId: dealId),
+                path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
             if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
@@ -294,7 +294,7 @@ extension GeneratedGateway {
     func confirmDealReceipt(dealId: UUID, key: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.confirmDealReceipt(.init(
-                path: .init(dealId: dealId),
+                path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: key)
             ))
             if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
@@ -305,7 +305,7 @@ extension GeneratedGateway {
     /// The deal's thread. The messaging screen belongs to its own package; this only says which conversation to open.
     func openDealConversation(dealId: UUID) async throws -> UUID {
         try await Problem.guarded {
-            let response = try await client.openDealConversation(.init(path: .init(dealId: dealId)))
+            let response = try await client.openDealConversation(.init(path: .init(dealId: dealId.uuidString)))
             if case .ok(let ok) = response { return try ok.body.json.conversationId }
             throw Problem.failure(response)
         }

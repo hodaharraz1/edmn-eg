@@ -72,7 +72,7 @@ extension GeneratedGateway {
     func removeWishlistItem(_ productId: UUID) async throws -> [WishItemData] {
         try await Problem.guarded {
             let response = try await client.removeWishlistItem(.init(
-                path: .init(productId: productId),
+                path: .init(productId: productId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
             if case .ok(let ok) = response {
@@ -114,7 +114,7 @@ extension GeneratedGateway {
     func deleteAddress(_ addressId: UUID) async throws {
         try await Problem.guarded {
             let response = try await client.deleteAddress(.init(
-                path: .init(addressId: addressId),
+                path: .init(addressId: addressId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
             if case .ok = response { return }
@@ -145,7 +145,7 @@ extension GeneratedGateway {
             let response = try await client.removeBlock(.init(
                 path: .init(
                     targetType: kind.uppercased() == "SELLER" ? .SELLER : .USER,
-                    targetId: targetId
+                    targetId: targetId.uuidString
                 ),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))

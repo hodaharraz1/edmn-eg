@@ -111,7 +111,7 @@ extension GeneratedGateway {
 
     func questions(productId: UUID, page: Int) async throws -> QuestionsPage {
         try await Problem.guarded {
-            let response = try await client.listProductQuestions(.init(path: .init(productId: productId), query: .init(page: page)))
+            let response = try await client.listProductQuestions(.init(path: .init(productId: productId.uuidString), query: .init(page: page)))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return QuestionsPage(
@@ -146,7 +146,7 @@ extension GeneratedGateway {
     func recordRecentlyViewed(productId: UUID) async throws {
         try await Problem.guarded {
             let response = try await client.recordRecentlyViewed(.init(
-                path: .init(productId: productId),
+                path: .init(productId: productId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
             if case .ok = response { return }
