@@ -165,6 +165,16 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | The national id (iOS) | Typed once in the identity form and never shown back; only the last four digits come back from the server | The server stores it encrypted and returns the tail, which is the same thing the Flutter screen shows. |
 | The identity card screen (iOS) | Read only: the state, the name, the last four digits and the reason when the server asked for more | The photos are uploads. The screen is where a store reads what the server decided, and the notice says why the document is needed. |
 
+## NATIVE-07G - the store settings and the shipping table on iOS
+
+| Area | Difference | Why |
+|---|---|---|
+| The returns header (iOS) | The card is headed by the return policy's own title and the voluntary days are the field under it, instead of the sentence with the number inside it | That sentence carries a placeholder, and the iOS catalogue formats placeholders positionally; the two builds show the same numbers, one as a sentence and one as a field. |
+| Who pays the return's shipping (iOS) | Three tappable words, the picked one in the brand colour | The three are the server's enum (`SELLER`, `BUYER`, `BY_REASON`), the same words the buyer reads on the return screen. |
+| The settings save (iOS) | The whole settings object is written back, including the return conditions and the shipping policy the form does not edit | The endpoint replaces the settings; sending the values the server gave keeps what this screen cannot see from being cleared. The structured condition keys are left out of the request rather than sent as null, so the server keeps its own list. |
+| The shipping table (iOS) | Every governorate the server returned, a switch, the fee in whole pounds and the two delivery days; the whole table is saved at once | Same as Android: the endpoint replaces the table, and the fee is typed in pounds and sent in piastres. |
+| The store's logo and banner (iOS) | Not drawn | Both are uploads with their own endpoints, and the picker is not in this package. The response carries their urls, so the screen knows they exist. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`
