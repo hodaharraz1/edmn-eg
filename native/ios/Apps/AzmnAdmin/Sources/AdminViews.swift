@@ -46,6 +46,10 @@ private struct AdminShellView: View {
 struct AdminText: View {
     let key: String
     var body: some View { Text(LocalizedStringKey(key)) }
+
+    /// The same localized lookup as `body`, for the SwiftUI parameters that take a
+    /// `Text` value rather than a view, such as `TextField`'s and `SecureField`'s `prompt:`.
+    var text: Text { Text(LocalizedStringKey(key)) }
 }
 
 private struct LoginView: View {
@@ -57,11 +61,11 @@ private struct LoginView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AzmnSpacing.md) {
             AdminText(key: "appNameAdmin").font(AzmnType.pageTitle.font)
-            TextField("", text: $identifier, prompt: AdminText(key: "identifierLabel"))
+            TextField("", text: $identifier, prompt: AdminText(key: "identifierLabel").text)
                 .textFieldStyle(.roundedBorder)
                 .textInputAutocapitalization(.never)
                 .environment(\.layoutDirection, .leftToRight)
-            SecureField("", text: $password, prompt: AdminText(key: "passwordLabel"))
+            SecureField("", text: $password, prompt: AdminText(key: "passwordLabel").text)
                 .textFieldStyle(.roundedBorder)
                 .environment(\.layoutDirection, .leftToRight)
             if let failure = model.failure {
@@ -101,7 +105,7 @@ private struct MfaView: View {
                 .padding(AzmnSpacing.md)
                 .background(AzmnColors.surface, in: RoundedRectangle(cornerRadius: AzmnRadii.card))
             }
-            TextField("", text: $code, prompt: AdminText(key: "codeHint"))
+            TextField("", text: $code, prompt: AdminText(key: "codeHint").text)
                 .keyboardType(.numberPad)
                 .textFieldStyle(.roundedBorder)
                 .environment(\.layoutDirection, .leftToRight)
@@ -299,7 +303,7 @@ private struct MonitorListView: View {
             }
             if let spec, let hint = spec.searchHintKey {
                 HStack {
-                    TextField("", text: $query, prompt: AdminText(key: hint))
+                    TextField("", text: $query, prompt: AdminText(key: hint).text)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit { Task { await load() } }
                     Button { Task { await load() } } label: { AdminText(key: "adminSearch") }
@@ -559,9 +563,9 @@ private struct RevokeSessionsView: View {
 
     var body: some View {
         Form {
-            TextField("", text: $userId, prompt: AdminText(key: "adminFieldCustomer"))
+            TextField("", text: $userId, prompt: AdminText(key: "adminFieldCustomer").text)
                 .environment(\.layoutDirection, .leftToRight)
-            TextField("", text: $reason, prompt: AdminText(key: "adminFieldReason"), axis: .vertical)
+            TextField("", text: $reason, prompt: AdminText(key: "adminFieldReason").text, axis: .vertical)
             Button {
                 Task {
                     do {
