@@ -158,8 +158,11 @@ fun ClassifiedsListing(env: ClassifiedsEnv, listingId: String) {
                                             )
                                         }
                                     }
-                                    if (shown.phone != null) {
-                                        Text(shown.phone, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.primary)
+                                    // Copied to a local first: `phone` is a public property from another module, so the
+                                    // compiler will not smart cast it across the null check.
+                                    val phone = shown.phone
+                                    if (phone != null) {
+                                        Text(phone, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.primary)
                                     }
                                 }
                             }
