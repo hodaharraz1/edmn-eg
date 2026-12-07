@@ -1,0 +1,298 @@
+import AzmnAPIMobile
+import AzmnSessionKit
+import Foundation
+
+// MARK: - The shapes the wallet screens draw
+
+/// The eight buckets the server keeps, named as it names them. Nothing here is added up on the phone: a balance the app
+/// computed could disagree with the ledger, and the ledger is the answer.
+struct WalletBucketsData: Sendable {
+    let pendingPiastres: Int
+    let heldPiastres: Int
+    let awaitingReleasePiastres: Int
+    let availablePiastres: Int
+    let reservedPiastres: Int
+    let debtPiastres: Int
+    let unsecuredClaimsPiastres: Int
+    let paidOutPiastres: Int
+}
+
+struct WalletSourceData: Identifiable, Sendable {
+    let source: String
+    let storeName: String?
+    let buckets: WalletBucketsData
+    var id: String { source + (storeName ?? "") }
+}
+
+struct WalletItemData: Identifiable, Sendable {
+    let ref: String
+    let entityId: String
+    let source: String
+    let kind: String
+    let bucket: String
+    let amountPiastres: Int
+    var id: String { ref + entityId + bucket }
+}
+
+struct PayoutDestinationData: Identifiable, Sendable {
+    let key: String
+    let label: String
+    let scope: String
+    var id: String { key }
+}
+
+struct PayoutStateData: Sendable {
+    let identityApproved: Bool
+    let destinations: [PayoutDestinationData]
+    let minimumPiastres: Int
+    let blockReason: String?
+}
+
+struct TopUpStateData: Sendable {
+    let enabled: Bool
+    let balancePiastres: Int
+    let pendingCount: Int
+    let dailyLimitPiastres: Int
+    let usedTodayPiastres: Int
+}
+
+struct WalletFullData: Sendable {
+    let hasEarnings: Bool
+    let buckets: WalletBucketsData
+    let sources: [WalletSourceData]
+    let items: [WalletItemData]
+    let payout: PayoutStateData
+    let topUp: TopUpStateData
+    let realMoney: Bool
+}
+
+struct PayoutRequestData: Identifiable, Sendable {
+    let id: UUID
+    let number: String
+    let amountPiastres: Int
+    let status: String
+    let destination: String
+    let createdAt: Date?
+    let paidAt: Date?
+    let reference: String?
+    let reasonAr: String?
+    let isTest: Bool
+    let cancellable: Bool
+}
+
+struct PayoutPreviewData: Sendable {
+    let amountPiastres: Int
+    let availablePiastres: Int
+    let fits: Bool
+    let transferCostPiastres: Int
+    let netPiastres: Int
+    let violations: [String]
+    let warnings: [String]
+}
+
+struct ReceivingAccountData: Identifiable, Sendable {
+    let id: UUID
+    let type: String
+    let label: String
+    let holderName: String
+    let status: String
+    let reviewNote: String?
+    let createdAt: Date?
+}
+
+private func walletWord(_ value: Any) -> String {
+    String(describing: value).uppercased()
+}
+
+// MARK: - The calls
+
+extension GeneratedGateway {
+    /// The whole wallet: every bucket, the per-source split, the payout gate and whether top-ups are open.
+    func walletFull() async throws -> WalletFullData {
+        try await Problem.guarded {
+            let response = try await client.getWallet(.init())
+            if case .ok(let ok) = response {
+                let body = try ok.body.json
+                return WalletFullData(
+                    hasEarnings: body.hasEarnings,
+                    buckets:                     WalletBucketsData(
+                        pendingPiastres: body.balances.pendingPiastres,
+                        heldPiastres: body.balances.heldPiastres,
+                        awaitingReleasePiastres: body.balances.awaitingReleasePiastres,
+                        availablePiastres: body.balances.availablePiastres,
+                        reservedPiastres: body.balances.reservedPiastres,
+                        debtPiastres: body.balances.debtPiastres,
+                        unsecuredClaimsPiastres: body.balances.unsecuredClaimsPiastres,
+                        paidOutPiastres: body.balances.paidOutPiastres,
+                    ),
+                    sources: body.sources.map {
+                        WalletSourceData(
+                            source: walletWord($0.source),
+                            storeName: $0.storeName,
+                            buckets:                             WalletBucketsData(
+                                pendingPiastres: $0.pendingPiastres,
+                                heldPiastres: $0.heldPiastres,
+                                awaitingReleasePiastres: $0.awaitingReleasePiastres,
+                                availablePiastres: $0.availablePiastres,
+                                reservedPiastres: $0.reservedPiastres,
+                                debtPiastres: $0.debtPiastres,
+                                unsecuredClaimsPiastres: $0.unsecuredClaimsPiastres,
+                                paidOutPiastres: $0.paidOutPiastres,
+                            )
+                        )
+                    },
+                    items: body.items.map {
+                        WalletItemData(
+                            ref: $0.ref,
+                            entityId: $0.entityId,
+                            source: walletWord($0.source),
+                            kind: walletWord($0.kind),
+                            bucket: walletWord($0.bucket),
+                            amountPiastres: $0.amountPiastres
+                        )
+                    },
+                    payout: PayoutStateData(
+                        identityApproved: body.payout.identityApproved,
+                        destinations: body.payout.destinations.map {
+                            PayoutDestinationData(key: $0.key, label: $0.label, scope: walletWord($0.scope))
+                        },
+                        minimumPiastres: body.payout.minimumPiastres,
+                        blockReason: body.payout.blockReason.map { walletWord($0) }
+                    ),
+                    topUp: TopUpStateData(
+                        enabled: body.topUp.enabled,
+                        balancePiastres: body.topUp.balancePiastres,
+                        pendingCount: body.topUp.pending.count,
+                        dailyLimitPiastres: body.topUp.dailyLimitPiastres,
+                        usedTodayPiastres: body.topUp.usedTodayPiastres
+                    ),
+                    realMoney: body.realMoney
+                )
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func walletActivity(page: Int = 1) async throws -> [WalletActivityData] {
+        try await Problem.guarded {
+            let response = try await client.listWalletActivity(query: .init(kind: nil, q: nil, page: page, pageSize: nil))
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map {
+                    WalletActivityData(
+                        id: $0.id,
+                        ref: $0.ref,
+                        status: $0.status,
+                        createdAt: $0.createdAt,
+                        amountPiastres: $0.amountPiastres,
+                        inbound: walletWord($0.direction) == "IN"
+                    )
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func payoutRequests() async throws -> [PayoutRequestData] {
+        try await Problem.guarded {
+            let response = try await client.listAccountPayoutRequests(.init())
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map {
+                    PayoutRequestData(
+                        id: $0.id,
+                        number: $0.number,
+                        amountPiastres: $0.amountPiastres,
+                        status: $0.status,
+                        destination: $0.destination,
+                        createdAt: $0.createdAt,
+                        paidAt: $0.paidAt,
+                        reference: $0.reference,
+                        reasonAr: $0.reasonAr,
+                        isTest: $0.isTest,
+                        cancellable: $0.cancellable
+                    )
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// What a payout would cost before the seller commits to it: the server prices the transfer and lists what is wrong.
+    func previewPayout(amountPiastres: Int, destination: String) async throws -> PayoutPreviewData {
+        try await Problem.guarded {
+            let response = try await client.previewAccountPayoutRequest(.init(body: .json(.init(
+                amountPiastres: amountPiastres,
+                destination: destination
+            ))))
+            if case .ok(let ok) = response {
+                let body = try ok.body.json
+                return PayoutPreviewData(
+                    amountPiastres: body.amountPiastres,
+                    availablePiastres: body.availablePiastres,
+                    fits: body.fits,
+                    transferCostPiastres: body.transferCostPiastres,
+                    netPiastres: body.netPiastres,
+                    violations: body.violations,
+                    warnings: body.warnings
+                )
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func requestPayout(amountPiastres: Int, destination: String) async throws -> [PayoutRequestData] {
+        try await Problem.guarded {
+            let response = try await client.createAccountPayoutRequest(.init(
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                body: .json(.init(
+                    amountPiastres: amountPiastres,
+                    destination: destination,
+                    clientKey: UUID().uuidString
+                ))
+            ))
+            if case .ok = response { return try await self.payoutRequests() }
+            throw Problem.failure(response)
+        }
+    }
+
+    func cancelPayout(id: UUID) async throws -> [PayoutRequestData] {
+        try await Problem.guarded {
+            let response = try await client.cancelAccountPayoutRequest(.init(
+                path: .init(requestId: id),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok = response { return try await self.payoutRequests() }
+            throw Problem.failure(response)
+        }
+    }
+
+    func receivingAccounts() async throws -> [ReceivingAccountData] {
+        try await Problem.guarded {
+            let response = try await client.listReceivingAccounts(.init())
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map {
+                    ReceivingAccountData(
+                        id: $0.id,
+                        type: walletWord($0.type),
+                        label: $0.label,
+                        holderName: $0.holderName,
+                        status: $0.status,
+                        reviewNote: $0.reviewNote,
+                        createdAt: $0.createdAt
+                    )
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func archiveReceivingAccount(id: UUID) async throws -> [ReceivingAccountData] {
+        try await Problem.guarded {
+            let response = try await client.archiveReceivingAccount(.init(
+                path: .init(accountId: id),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok = response { return try await self.receivingAccounts() }
+            throw Problem.failure(response)
+        }
+    }
+}

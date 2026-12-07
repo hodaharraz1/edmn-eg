@@ -5,6 +5,7 @@ import SwiftUI
 /// request is in flight the stored session's name is shown, so the screen is never blank.
 struct MeView: View {
     @ObservedObject var model: AppModel
+    let router: AzmnRouter
 
     private var name: String {
         model.profile?.fullName ?? model.session?.fullName ?? ""
@@ -21,6 +22,17 @@ struct MeView: View {
                     .foregroundStyle(AzmnColors.textSecondary)
             }
             Button {
+                router.push(.feature(feature: "deals", screen: "root", args: [:]))
+            } label: {
+                Text("protectedDeal")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: AzmnSizes.secondaryButtonHeight)
+            }
+            .foregroundStyle(AzmnColors.textPrimary)
+            .overlay(RoundedRectangle(cornerRadius: AzmnRadii.button).stroke(AzmnColors.border))
+            .padding(.top, AzmnSpacing.xl)
+            Button {
                 Task { await model.signOut() }
             } label: {
                 Text("signOut")
@@ -30,7 +42,7 @@ struct MeView: View {
             }
             .foregroundStyle(AzmnColors.textPrimary)
             .overlay(RoundedRectangle(cornerRadius: AzmnRadii.button).stroke(AzmnColors.border))
-            .padding(.top, AzmnSpacing.xl)
+            .padding(.top, AzmnSpacing.sm)
         }
         .padding(.horizontal, AzmnSpacing.screen)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

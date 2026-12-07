@@ -95,7 +95,7 @@ struct RouteView: View {
         case .recentlyViewed:
             RecentlyViewedView(model: model, router: router)
         case .account:
-            MeView(model: model)
+            MeView(model: model, router: router)
         case .feature(let feature, let screen, let args):
             FeatureRegistry.find(feature)?.screen(screen, args: args, env: FeatureEnv(router: router, model: model))
                 ?? AnyView(AzmnMessageState(titleKey: "unavailable"))

@@ -1,12 +1,13 @@
 import AzmnCore
 import SwiftUI
 
-/// The wallet tab: what is available, what is still on its way, and the recent activity. Read-only here - top-ups and
-/// payouts are their own screens and their own package.
+/// The wallet tab: every bucket the server keeps, where the money came from, and what can be done with it next. The
+/// amounts are the server's; nothing here adds them up.
 struct WalletView: View {
     @ObservedObject var model: AppModel
+    let router: AzmnRouter
 
-    @State private var wallet: WalletData?
+    @State private var wallet: WalletFullData?
     @State private var loading = true
     @State private var failure: String?
 
@@ -17,30 +18,86 @@ struct WalletView: View {
                     AzmnCard {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                             Text("balanceAvailable").font(.subheadline).foregroundStyle(AzmnColors.textSecondary)
-                            Text(AzmnMoney.egp(wallet.availablePiastres))
+                            Text(AzmnMoney.egp(wallet.buckets.availablePiastres))
                                 .font(.largeTitle.weight(.heavy))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Text("balanceAvailableHint").font(.caption).foregroundStyle(AzmnColors.textSecondary)
-                            HStack(spacing: AzmnSpacing.xxs) {
-                                Text("balancePending").font(.body).foregroundStyle(AzmnColors.textSecondary)
-                                Text(AzmnMoney.egp(wallet.pendingPiastres)).font(.body).foregroundStyle(AzmnColors.textSecondary)
+                            AzmnKeyValue(name: String(localized: "balancePending"), value: AzmnMoney.egp(wallet.buckets.pendingPiastres))
+                            if wallet.buckets.heldPiastres != 0 {
+                                AzmnKeyValue(name: String(localized: "balanceHeld"), value: AzmnMoney.egp(wallet.buckets.heldPiastres))
+                            }
+                            if wallet.buckets.awaitingReleasePiastres != 0 {
+                                AzmnKeyValue(name: String(localized: "balanceAwaitingRelease"), value: AzmnMoney.egp(wallet.buckets.awaitingReleasePiastres))
+                            }
+                            if wallet.buckets.reservedPiastres != 0 {
+                                AzmnKeyValue(name: String(localized: "balanceReserved"), value: AzmnMoney.egp(wallet.buckets.reservedPiastres))
+                            }
+                            if wallet.buckets.debtPiastres != 0 {
+                                AzmnKeyValue(name: String(localized: "balanceDebt"), value: AzmnMoney.egp(wallet.buckets.debtPiastres))
                             }
                         }
                     }
-                    ForEach(wallet.activity) { entry in
-                        HStack {
-                            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                Text(entry.ref).font(.body).foregroundStyle(AzmnColors.textPrimary)
-                                Text("\(AzmnDate.date(entry.createdAt))  \(entry.status)")
-                                    .font(.caption)
-                                    .foregroundStyle(AzmnColors.textSecondary)
+                    if !wallet.sources.isEmpty {
+                        AzmnSectionHeader(key: "balanceBySource")
+                        ForEach(wallet.sources) { source in
+                            AzmnCard {
+                                VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                    Text(source.storeName ?? sourceLabel(source.source))
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(AzmnColors.textPrimary)
+                                    AzmnKeyValue(name: String(localized: "balanceAvailable"), value: AzmnMoney.egp(source.buckets.availablePiastres))
+                                    AzmnKeyValue(name: String(localized: "balancePending"), value: AzmnMoney.egp(source.buckets.pendingPiastres))
+                                }
                             }
-                            Spacer()
-                            Text(AzmnMoney.egp(entry.inbound ? entry.amountPiastres : -entry.amountPiastres))
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AzmnColors.textPrimary)
                         }
-                        .padding(.vertical, AzmnSpacing.xxs)
+                    }
+                    AzmnSectionHeader(key: "payoutAccount")
+                    AzmnCard {
+                        VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+                            if let blocked = wallet.payout.blockReason {
+                                AzmnNotice(key: payoutBlockKey(blocked), tone: .warning)
+                            } else {
+                                AzmnKeyValue(name: String(localized: "payoutMinimum"), value: AzmnMoney.egp(wallet.payout.minimumPiastres))
+                            }
+                            AzmnSecondaryButton(key: "payoutAccount") {
+                                router.push(.feature(feature: "wallet", screen: "payout", args: [:]))
+                            }
+                            AzmnSecondaryButton(key: "receivingAccounts") {
+                                router.push(.feature(feature: "wallet", screen: "accounts", args: [:]))
+                            }
+                        }
+                    }
+                    if wallet.topUp.enabled {
+                        AzmnSectionHeader(key: "depositTitle")
+                        AzmnCard {
+                            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                AzmnKeyValue(name: String(localized: "walletBalanceLabel"), value: AzmnMoney.egp(wallet.topUp.balancePiastres))
+                                AzmnKeyValue(
+                                    name: String(localized: "depositRemainingToday"),
+                                    value: AzmnMoney.egp(wallet.topUp.dailyLimitPiastres - wallet.topUp.usedTodayPiastres)
+                                )
+                            }
+                        }
+                    }
+                    AzmnSectionHeader(key: "recentActivity", actionKey: "viewAll") {
+                        router.push(.feature(feature: "wallet", screen: "activity", args: [:]))
+                    }
+                    if wallet.items.isEmpty {
+                        AzmnMessageState(titleKey: "noActivity")
+                    } else {
+                        ForEach(wallet.items.prefix(6)) { item in
+                            HStack {
+                                VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                    Text(item.ref).font(.body).foregroundStyle(AzmnColors.textPrimary)
+                                    Text(item.bucket).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                                }
+                                Spacer()
+                                Text(AzmnMoney.egp(item.amountPiastres))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AzmnColors.textPrimary)
+                            }
+                            .padding(.vertical, AzmnSpacing.xxs)
+                        }
                     }
                 } else if loading {
                     ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
@@ -63,12 +120,27 @@ struct WalletView: View {
         loading = true
         failure = nil
         do {
-            wallet = try await model.gateway.wallet()
+            wallet = try await model.gateway.walletFull()
         } catch let failureCode as AuthFailure {
             failure = AppModel.problemCode(failureCode)
         } catch {
             failure = "network"
         }
         loading = false
+    }
+}
+
+/// A bucket or source word as the screen shows it. The server's word is kept when there is no generated key for it, so an
+/// unknown value is visible instead of hidden.
+func sourceLabel(_ source: String) -> String {
+    source == "PROTECTED_DEAL" ? String(localized: "protectedDeal") : String(localized: "sourceStore")
+}
+
+func payoutBlockKey(_ reason: String) -> LocalizedStringKey {
+    switch reason.uppercased() {
+    case "IDENTITY": return "payoutBlockIdentity"
+    case "NO_DESTINATION": return "payoutBlockNoAccount"
+    case "DEBT": return "payoutBlockDebt"
+    default: return "payoutBlockNothing"
     }
 }

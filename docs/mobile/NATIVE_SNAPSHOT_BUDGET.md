@@ -46,6 +46,20 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | Quantity stepper (both) | A minus, the number and a plus; the minus at 1 removes the line | The API has no delete-line call, and the Flutter client sends quantity 0 for the same reason. |
 | Cart badge | The tab shows the item count from `/cart` | The Flutter shell draws the same count. It is fetched once at sign-in and after every cart write, so it is never a local guess. |
 
+## NATIVE-04 - wallet actions and protected deals
+
+| Area | Difference | Why |
+|---|---|---|
+| Wallet (both) | Now the whole `/wallet`: all eight buckets, the per-source split, the payout gate and the top-up summary | Supersedes the NATIVE-03 line that called the wallet read-only. It was read-only there because these screens did not exist yet. |
+| Deposit form (both) | Not drawn. The wallet shows the top-up summary only when the server opens `wallet.topUpEnabled`; the deposit route shows the stub | Top-up is off (Real Money stays OFF) and the endpoint takes a multipart proof file. The route exists so a deep link is not dead. |
+| Adding a receiving account (both) | The list and the archive action are drawn; adding a new account is not | The request body is a union in which every field is required, and Flutter's form is type-specific (bank / InstaPay / wallet) with its own validation. Archiving is what a payout needs today. |
+| Payout request (both) | Amount, destination, the server's own preview, then the request, then the list with cancel | Parity with Flutter except two text-only lines: the "payout on the web" note and the test-payout notice. They land with the seller statement in NATIVE-07/08. |
+| New deal (both) | One create form (title, description, condition, quantity) that opens the deal page | Flutter's wizard saves the later steps one map-shaped body at a time (`saveDealStep`): photos, terms, delivery method, review. Those land with the terms form. |
+| Deal page (both) | The actions come from `allowedActions`. Offer accept and reject ship; a change request does not | A change request carries its own message and belongs with the terms form, which is not in this package. |
+| Deal photos (both) | No photo upload | `addDealPhotos` is multipart and needs the picker. The deal page shows `evidenceCount` so the count is never hidden. |
+| Deal conversation (both) | The button opens the thread through `openDealConversation` and nothing more | Messaging is NATIVE-06's package. Opening the thread is the boundary; the screen is not drawn here. |
+| Seller statement (both) | Not drawn | It belongs to the seller surface in NATIVE-07/08. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`

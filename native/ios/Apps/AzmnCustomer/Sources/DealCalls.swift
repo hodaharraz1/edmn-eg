@@ -1,0 +1,369 @@
+import AzmnAPIMobile
+import AzmnSessionKit
+import Foundation
+
+// MARK: - The shapes the protected-deal screens draw
+
+struct DealMoneyData: Sendable {
+    let basis: String
+    let unitPricePiastres: Int?
+    let goodsTotalPiastres: Int?
+    let shippingFeePiastres: Int?
+    let totalPiastres: Int?
+    let buyerFeePiastres: Int?
+    let sellerFeePiastres: Int?
+    let buyerPaysPiastres: Int?
+    let sellerReceivesPiastres: Int?
+}
+
+struct DealTermsVersionData: Identifiable, Sendable {
+    let version: Int
+    let proposedBy: String
+    let status: String
+    let message: String?
+    let createdAt: Date?
+    var id: Int { version }
+}
+
+struct DealTermsData: Sendable {
+    let currentVersion: Int?
+    let latestStatus: String?
+    let latestProposedBy: String?
+    let latestMessage: String?
+    let history: [DealTermsVersionData]
+}
+
+struct DealPaymentData: Sendable {
+    let status: String
+    let amountDuePiastres: Int
+    let isTest: Bool
+}
+
+struct DealData: Identifiable, Sendable {
+    let id: UUID
+    let ref: String
+    let role: String
+    let status: String
+    let wizardStep: Int
+    let title: String
+    let description: String?
+    let condition: String?
+    let quantity: Int
+    let buyerName: String
+    let sellerName: String?
+    let deliveryMethod: String?
+    let deliveryDeadline: Date?
+    let inspectionDays: Int?
+    let money: DealMoneyData
+    let terms: DealTermsData
+    let payment: DealPaymentData?
+    let payoutStatus: String?
+    let handoverVerified: Bool
+    let buyerResponseDueAt: Date?
+    let financialHold: Bool
+    let createdAt: Date?
+    let allowedActions: [String]
+}
+
+struct DealSummaryData: Identifiable, Sendable {
+    let id: UUID
+    let ref: String
+    let title: String
+    let status: String
+    let role: String
+    let counterparty: String?
+    let totalPiastres: Int?
+    let createdAt: Date?
+}
+
+struct DealDeliveryCodeData: Sendable {
+    let available: Bool
+    let code: String?
+    let expiresAt: Date?
+    let attemptsLeft: Int?
+}
+
+private func dealWord(_ value: Any) -> String {
+    String(describing: value).uppercased()
+}
+
+// MARK: - The calls
+
+extension GeneratedGateway {
+    func deals() async throws -> [DealSummaryData] {
+        try await Problem.guarded {
+            let response = try await client.listDeals(.init())
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map {
+                    DealSummaryData(
+                        id: $0.id,
+                        ref: $0.ref,
+                        title: $0.title,
+                        status: $0.status,
+                        role: dealWord($0.role),
+                        counterparty: $0.counterparty,
+                        totalPiastres: $0.totalPiastres,
+                        createdAt: $0.createdAt
+                    )
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func deal(id: UUID) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.getDeal(path: .init(dealId: id))
+            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
+    func createDeal(title: String, description: String, condition: String, quantity: Int) async throws -> UUID {
+        try await Problem.guarded {
+            let response = try await client.createDeal(.init(
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                body: .json(.init(
+                    title: title,
+                    description: description,
+                    productCategory: nil,
+                    condition: .init(rawValue: condition) ?? .init(rawValue: "NEW")!,
+                    sourceUrl: nil,
+                    categoryId: nil,
+                    quantity: quantity
+                ))
+            ))
+            if case .created(let created) = response { return try created.body.json.id }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// Joining by invitation takes the token from the link, not the deal id: the server decides whether it is still open.
+    func claimDealInvitation(token: String) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.claimDealInvitation(.init(body: .json(.init(token: token))))
+            if case .ok(let ok) = response { return Self.deal(try ok.body.json.deal) }
+            throw Problem.failure(response)
+        }
+    }
+
+    func inviteSeller(dealId: UUID, acceptTerms: Bool) async throws -> String {
+        try await Problem.guarded {
+            let response = try await client.inviteDealSeller(.init(
+                path: .init(dealId: dealId),
+                body: .json(.init(acceptTerms: acceptTerms))
+            ))
+            if case .ok(let ok) = response { return try ok.body.json.link }
+            throw Problem.failure(response)
+        }
+    }
+
+    func refreshInvitation(dealId: UUID) async throws -> String {
+        try await Problem.guarded {
+            let response = try await client.refreshDealInvitation(.init(path: .init(dealId: dealId)))
+            if case .ok(let ok) = response { return try ok.body.json.link }
+            throw Problem.failure(response)
+        }
+    }
+
+    func revokeInvitation(dealId: UUID) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.revokeDealInvitation(.init(
+                path: .init(dealId: dealId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// Declining answers with the list, because the deal leaves the seller's screen once it is refused.
+    func declineInvitation(dealId: UUID) async throws -> [DealSummaryData] {
+        try await Problem.guarded {
+            let response = try await client.declineDealInvitation(.init(
+                path: .init(dealId: dealId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok = response { return try await self.deals() }
+            throw Problem.failure(response)
+        }
+    }
+
+    func deliveryCode(dealId: UUID) async throws -> DealDeliveryCodeData {
+        try await Problem.guarded {
+            let response = try await client.getDealDeliveryCode(path: .init(dealId: dealId))
+            if case .ok(let ok) = response {
+                let body = try ok.body.json
+                return DealDeliveryCodeData(
+                    available: body.available,
+                    code: body.code,
+                    expiresAt: body.expiresAt,
+                    attemptsLeft: body.attemptsLeft
+                )
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func regenerateDeliveryCode(dealId: UUID) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.regenerateDealDeliveryCode(.init(
+                path: .init(dealId: dealId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
+    func verifyDeliveryCode(dealId: UUID, code: String) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.verifyDealDeliveryCode(.init(
+                path: .init(dealId: dealId),
+                body: .json(.init(code: code))
+            ))
+            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
+    func startDealPayment(dealId: UUID, method: String) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.startDealPayment(.init(
+                path: .init(dealId: dealId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                body: .json(.init(method: .init(rawValue: method) ?? .init(rawValue: "COD")!))
+            ))
+            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
+    func cancelDeal(dealId: UUID, reason: String) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.cancelDeal(.init(
+                path: .init(dealId: dealId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                body: .json(.init(reason: reason))
+            ))
+            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
+    func reportDealNotReceived(dealId: UUID, description: String) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.reportDealNotReceived(.init(
+                path: .init(dealId: dealId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                body: .json(.init(description: description))
+            ))
+            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// The buyer answers the seller's offer. A change request needs its own message, so it stays with the terms form.
+    func respondDealOffer(dealId: UUID, version: Int, decision: String) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.respondDealOffer(.init(
+                path: .init(dealId: dealId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                body: .json(.init(
+                    version: version,
+                    decision: .init(rawValue: decision) ?? .init(rawValue: "REJECT")!,
+                    change: nil
+                ))
+            ))
+            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
+    func markDealShipped(dealId: UUID) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.markDealShipped(.init(
+                path: .init(dealId: dealId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
+    func confirmDealReceipt(dealId: UUID) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.confirmDealReceipt(.init(
+                path: .init(dealId: dealId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// The deal's thread. The messaging screen belongs to its own package; this only says which conversation to open.
+    func openDealConversation(dealId: UUID) async throws -> UUID {
+        try await Problem.guarded {
+            let response = try await client.openDealConversation(.init(path: .init(dealId: dealId)))
+            if case .ok(let ok) = response { return try ok.body.json.conversationId }
+            throw Problem.failure(response)
+        }
+    }
+
+    // MARK: mapping
+
+    private static func deal(_ body: Components.Schemas.ProtectedDeal) -> DealData {
+        DealData(
+            id: body.id,
+            ref: body.ref,
+            role: dealWord(body.role),
+            status: body.status,
+            wizardStep: body.wizardStep,
+            title: body.title,
+            description: body.description,
+            condition: body.condition,
+            quantity: body.quantity,
+            buyerName: body.buyerName,
+            sellerName: body.sellerName,
+            deliveryMethod: body.deliveryMethod,
+            deliveryDeadline: body.deliveryDeadline,
+            inspectionDays: body.inspectionDays,
+            money: DealMoneyData(
+                basis: dealWord(body.money.basis),
+                unitPricePiastres: body.money.unitPricePiastres,
+                goodsTotalPiastres: body.money.goodsTotalPiastres,
+                shippingFeePiastres: body.money.shippingFeePiastres,
+                totalPiastres: body.money.totalPiastres,
+                buyerFeePiastres: body.money.buyerFeePiastres,
+                sellerFeePiastres: body.money.sellerFeePiastres,
+                buyerPaysPiastres: body.money.buyerPaysPiastres,
+                sellerReceivesPiastres: body.money.sellerReceivesPiastres
+            ),
+            terms: DealTermsData(
+                currentVersion: body.terms.currentVersion,
+                latestStatus: body.terms.latestStatus,
+                latestProposedBy: body.terms.latestProposedBy,
+                latestMessage: body.terms.latestMessage,
+                history: body.terms.history.map {
+                    DealTermsVersionData(
+                        version: $0.version,
+                        proposedBy: $0.proposedBy,
+                        status: $0.status,
+                        message: $0.message,
+                        createdAt: $0.createdAt
+                    )
+                }
+            ),
+            payment: body.payment.map {
+                DealPaymentData(status: $0.status, amountDuePiastres: $0.amountDuePiastres, isTest: $0.isTest)
+            },
+            payoutStatus: body.payout.map { dealWord($0.status) },
+            handoverVerified: body.handoverVerified,
+            buyerResponseDueAt: body.buyerResponseDueAt,
+            financialHold: body.financialHold,
+            createdAt: body.createdAt,
+            allowedActions: body.allowedActions
+        )
+    }
+}
