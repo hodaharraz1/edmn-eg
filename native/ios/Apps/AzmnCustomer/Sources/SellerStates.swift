@@ -112,6 +112,32 @@ func identityTone(_ status: String) -> AzmnStatusChip.Tone {
     }
 }
 
+/// A payout request's state, in the words the wallet uses for the same states.
+func payoutStatusKey(_ status: String) -> LocalizedStringKey? {
+    switch status.uppercased() {
+    case "PENDING", "UNDER_REVIEW": return "payoutUnderReview"
+    case "PROCESSING": return "payoutProcessing"
+    case "PAID": return "payoutPaid"
+    case "REJECTED": return "payoutRejected"
+    case "TRANSFER_UNCERTAIN", "UNCERTAIN": return "payoutUncertain"
+    case "NOT_TRANSFERRED": return "payoutNotTransferred"
+    default: return nil
+    }
+}
+
+func payoutStatusText(_ status: String) -> LocalizedStringKey {
+    payoutStatusKey(status) ?? LocalizedStringKey(status)
+}
+
+func payoutStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+    switch status.uppercased() {
+    case "PAID": return .success
+    case "REJECTED": return .danger
+    case "TRANSFER_UNCERTAIN", "UNCERTAIN", "NOT_TRANSFERRED": return .warning
+    default: return .info
+    }
+}
+
 /// A rating is shown to one decimal, and a store nobody rated shows the same dash as a missing figure.
 func sellerRating(_ average: Double, count: Int) -> String {
     guard count > 0 else { return AzmnMoney.egp(nil) }

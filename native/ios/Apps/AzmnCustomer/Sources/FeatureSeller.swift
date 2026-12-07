@@ -12,6 +12,12 @@ struct SellerFeature: AzmnFeature {
             return AnyView(SellerApplicationView(model: env.model))
         case "identity":
             return AnyView(IdentityView(model: env.model))
+        case "funds":
+            return AnyView(SellerFundsView(model: env.model, router: env.router))
+        case "payouts":
+            return AnyView(SellerPayoutsView(model: env.model))
+        case "statement":
+            return AnyView(SellerStatementView(model: env.model))
         case "store":
             return AnyView(StoreSettingsView(model: env.model))
         case "shipping":

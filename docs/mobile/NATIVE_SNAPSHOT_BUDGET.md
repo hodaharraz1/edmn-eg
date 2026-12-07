@@ -175,6 +175,17 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | The shipping table (iOS) | Every governorate the server returned, a switch, the fee in whole pounds and the two delivery days; the whole table is saved at once | Same as Android: the endpoint replaces the table, and the fee is typed in pounds and sent in piastres. |
 | The store's logo and banner (iOS) | Not drawn | Both are uploads with their own endpoints, and the picker is not in this package. The response carries their urls, so the screen knows they exist. |
 
+## NATIVE-07H - the store money on iOS: the balance, the payouts and the statement
+
+| Area | Difference | Why |
+|---|---|---|
+| The open payout count (iOS) | The count is drawn as a labelled figure instead of the sentence with the number inside it | That sentence carries a placeholder and the iOS catalogue formats placeholders positionally; the number is the server's either way. |
+| The payout account form (iOS) | The account the server already has is shown; adding one is not drawn | `addSellerPayoutAccount` takes a union of a bank account and a wallet, and the app's own receiving-account form was deferred for the same reason (NATIVE-04). The screen says which account the money would go to, and the identity row is one tap away. |
+| A new payout request (iOS) | The amount is typed in pounds, the server previews what would arrive, and the request is sent only when the preview came back with no violations | Same rule as Android and as the wallet: the app never divides a payout, and a preview that lists a violation is not a preview that fits. |
+| The repeated request (iOS) | A client key is held for as long as the form is open and replaced after a request is accepted | The server answers `created: false` for the same key, so a retry after a lost response is the same request instead of a second one; the screen prints that answer instead of pretending it sent. |
+| The payout list (iOS) | The amount, the state, the created date, the reference and the server's reason, with a cancel only on the rows the server marked cancellable | A transfer the server could not confirm is never retried or resolved by the app, which is why the state word is the server's own. |
+| The statement (iOS) | The server's totals, then every ledger row with its own net effect | Nothing is added up on the phone: the totals are the ledger's, and a row the server did not send is a row the screen does not show. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`
