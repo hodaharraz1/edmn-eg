@@ -1,0 +1,88 @@
+package eg.edmn.azmn.admin
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnType
+import kotlinx.coroutines.launch
+
+/**
+ * Sign a customer out of every device: the support action behind "my phone was stolen". The user id and the reason are
+ * typed by the admin, and the server asks for a fresh code before it acts (step-up).
+ */
+@Composable
+fun RevokeSessionsScreen(model: AdminModel, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val userId = remember { mutableStateOf("") }
+    val reason = remember { mutableStateOf("") }
+    val failure = remember { mutableStateOf<AdminFailure?>(null) }
+    val revoked = remember { mutableStateOf<Int?>(null) }
+    val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    fun submit() {
+        failure.value = null
+        revoked.value = null
+        scope.launch {
+            try {
+                revoked.value = model.gateway.revokeUserSessions(userId.value.trim(), reason.value.trim(), newIdempotencyKey())
+                pending.value = null
+            } catch (e: AdminFailure) {
+                if (e.code == "step_up_required") {
+                    pending.value = { submit() }
+                } else {
+                    failure.value = e
+                    model.onRefusal(e)
+                }
+            } catch (e: Exception) {
+                failure.value = AdminFailure(null, e.message)
+            }
+        }
+    }
+
+    AdminScreen(title = stringResource(R.string.sign_out_other_devices), onBack = onBack) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            AdminTextField(value = userId.value, onValueChange = { userId.value = it }, labelRes = R.string.admin_field_customer, ltr = true)
+            Spacer(Modifier.height(AzmnSpacing.sm))
+            AdminTextField(value = reason.value, onValueChange = { reason.value = it }, labelRes = R.string.admin_field_reason, singleLine = false)
+            Spacer(Modifier.height(AzmnSpacing.md))
+            AdminButton(
+                textRes = R.string.sign_out_other_devices,
+                enabled = userId.value.isNotBlank() && reason.value.isNotBlank() && !model.busy,
+                onClick = { submit() },
+            )
+            val count = revoked.value
+            if (count != null) {
+                Spacer(Modifier.height(AzmnSpacing.sm))
+                AdminCard {
+                    Column {
+                        Text(stringResource(R.string.signed_out_others), style = AzmnType.body.textStyle(), color = AzmnColors.textPrimary)
+                        Text("$count", style = AzmnType.price.textStyle(), color = AzmnColors.textPrimary)
+                    }
+                }
+            }
+            val current = failure.value
+            if (current != null) {
+                Spacer(Modifier.height(AzmnSpacing.sm))
+                AdminError(current) { failure.value = null }
+            }
+            Spacer(Modifier.height(AzmnSpacing.md))
+            StepUpGate(model, pending.value) { pending.value = null }
+        }
+    }
+}

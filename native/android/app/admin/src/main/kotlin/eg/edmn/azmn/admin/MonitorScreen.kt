@@ -1,0 +1,187 @@
+package eg.edmn.azmn.admin
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnType
+import kotlinx.coroutines.launch
+
+/**
+ * One list screen for every queue: the spec decides the title, the tabs, the search field and whether a row opens a
+ * detail. A tab switch clears the rows before the new answer arrives, so the previous tab's rows are never shown under
+ * the new tab's name (the Flutter screen's generation counter does the same job).
+ */
+@Composable
+fun MonitorScreen(model: AdminModel, spec: MonitorSpec?, onBack: () -> Unit) {
+    if (spec == null) {
+        AdminScreen(title = "", onBack = onBack) { AdminEmpty() }
+        return
+    }
+    val scope = rememberCoroutineScope()
+    val tab = remember(spec.id) { mutableStateOf(spec.tabs.first().key) }
+    val query = remember(spec.id) { mutableStateOf("") }
+    val rows = remember(spec.id) { mutableStateOf<List<MonitorRow>>(emptyList()) }
+    val nextPage = remember(spec.id) { mutableStateOf<Int?>(null) }
+    val loading = remember(spec.id) { mutableStateOf(true) }
+    val loadingMore = remember(spec.id) { mutableStateOf(false) }
+    val failure = remember(spec.id) { mutableStateOf<AdminFailure?>(null) }
+    val attempt = remember(spec.id) { mutableStateOf(0) }
+
+    LaunchedEffect(spec.id, tab.value, attempt.value) {
+        loading.value = true
+        failure.value = null
+        rows.value = emptyList()
+        nextPage.value = null
+        try {
+            val page = model.gateway.monitor(spec.id, tab.value, query.value.trim(), 1)
+            rows.value = page.rows
+            nextPage.value = page.nextPage
+        } catch (e: AdminFailure) {
+            failure.value = e
+            model.onRefusal(e)
+        } catch (e: Exception) {
+            failure.value = AdminFailure(null, e.message)
+        } finally {
+            loading.value = false
+        }
+    }
+
+    AdminScreen(title = stringResource(spec.titleRes), onBack = onBack) {
+        Column(Modifier.fillMaxSize()) {
+            if (spec.tabs.size > 1) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                    for (choice in spec.tabs) {
+                        AdminChip(
+                            labelRes = choice.labelRes,
+                            literal = choice.literal,
+                            selected = tab.value == choice.key,
+                            onClick = { tab.value = choice.key },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(AzmnSpacing.xs))
+            }
+            if (spec.searchHintRes != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        AdminTextField(
+                            value = query.value,
+                            onValueChange = { query.value = it },
+                            labelRes = spec.searchHintRes,
+                            ltr = true,
+                        )
+                    }
+                    Spacer(Modifier.width(AzmnSpacing.xs))
+                    AdminButton(R.string.admin_search, onClick = { attempt.value += 1 })
+                }
+                Spacer(Modifier.height(AzmnSpacing.xs))
+            }
+            when {
+                loading.value -> AdminLoading()
+                failure.value != null -> AdminError(failure.value) { attempt.value += 1 }
+                rows.value.isEmpty() -> AdminEmpty()
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+                    contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
+                ) {
+                    items(rows.value, key = { it.id }) { row ->
+                        MonitorRowCard(row, opensDetail = spec.hasDetail) {
+                            model.push(AdminRoute.Detail(kind = spec.id, id = row.detailId ?: row.id))
+                        }
+                    }
+                    if (nextPage.value != null) {
+                        item {
+                            AdminButton(
+                                textRes = R.string.admin_load_more,
+                                primary = false,
+                                enabled = !loadingMore.value,
+                                onClick = {
+                                    val page = nextPage.value
+                                    if (page != null) {
+                                    loadingMore.value = true
+                                    scope.launch {
+                                        try {
+                                            val more = model.gateway.monitor(spec.id, tab.value, query.value.trim(), page)
+                                            rows.value = rows.value + more.rows
+                                            nextPage.value = more.nextPage
+                                        } catch (e: AdminFailure) {
+                                            failure.value = e
+                                        } finally {
+                                            loadingMore.value = false
+                                        }
+                                    }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonitorRowCard(row: MonitorRow, opensDetail: Boolean, onClick: () -> Unit) {
+    AdminCard(onClick = if (opensDetail) onClick else null) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = row.title,
+                    style = AzmnType.cardTitle.textStyle(),
+                    color = AzmnColors.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                AdminStatusChip(code = row.status)
+            }
+            val subtitle = row.subtitle
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                row.amount?.let { AdminEgp(it, style = AzmnType.bodyStrong.textStyle()) }
+                val badge = row.badge
+                if (badge != null) {
+                    Spacer(Modifier.width(AzmnSpacing.xs))
+                    Text(badgeLabel(badge), style = AzmnType.caption.textStyle(), color = AzmnColors.textSecondary)
+                }
+                Spacer(Modifier.weight(1f))
+                val at = row.at
+                if (at != null) {
+                    Text(formatDate(at), style = AzmnType.caption.textStyle(), color = AzmnColors.textSecondary)
+                }
+            }
+        }
+    }
+}
+
+/** A row's badge as the sentence the app ships; an unknown badge is shown as it is, like a status code. */
+@Composable
+private fun badgeLabel(badge: String): String = when (badge) {
+    "docs-ok" -> stringResource(R.string.admin_docs_complete)
+    "docs-missing" -> stringResource(R.string.admin_docs_missing)
+    "seller-unconfirmed" -> stringResource(R.string.admin_seller_unconfirmed)
+    "mine" -> stringResource(R.string.admin_assigned_to_me)
+    else -> badge
+}

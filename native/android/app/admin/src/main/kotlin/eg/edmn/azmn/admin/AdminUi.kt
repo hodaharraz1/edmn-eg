@@ -1,0 +1,489 @@
+package eg.edmn.azmn.admin
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnRadii
+import eg.edmn.azmn.core.design.AzmnSizes
+import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnTextStyle
+import eg.edmn.azmn.core.design.AzmnType
+
+/**
+ * The admin app's components, built from the design system's tokens only - the same names the Flutter screens use
+ * (EdmnCard, EdmnStatusChip, EdmnNotice, EdmnStatTile, EdmnTrackingTimeline), so a screen reads the same on both.
+ */
+fun AzmnTextStyle.textStyle(): TextStyle = TextStyle(fontSize = size.sp, lineHeight = lineHeight.sp, fontWeight = weight)
+
+@Composable
+fun AdminScreen(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AzmnColors.background)
+            .padding(horizontal = AzmnSpacing.screen),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = AzmnSizes.headerHeight),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onBack != null) {
+                Text(
+                    text = "<",
+                    style = AzmnType.pageTitle.textStyle(),
+                    color = AzmnColors.primary,
+                    modifier = Modifier
+                        .size(AzmnSizes.minTouch)
+                        .clickable { onBack() }
+                        .padding(top = 2.dp),
+                )
+                Spacer(Modifier.width(AzmnSpacing.xs))
+            }
+            Text(
+                text = title,
+                style = AzmnType.headerTitle.textStyle(),
+                color = AzmnColors.textPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            actions()
+        }
+        content()
+    }
+}
+
+@Composable
+fun AdminCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(AzmnRadii.card)
+    Surface(
+        modifier = if (onClick != null) modifier.fillMaxWidth().clickable { onClick() } else modifier.fillMaxWidth(),
+        shape = shape,
+        color = AzmnColors.surface,
+        border = BorderStroke(1.dp, AzmnColors.border),
+    ) {
+        Box(Modifier.padding(AzmnSpacing.md)) { content() }
+    }
+}
+
+@Composable
+fun AdminStatusChip(code: String, labelRes: Int = adminStatus(code).first, tone: Tone = adminStatus(code).second) {
+    val (background, foreground) = when (tone) {
+        Tone.neutral -> AzmnColors.subtle to AzmnColors.textSecondary
+        Tone.info -> AzmnColors.infoLight to AzmnColors.primary
+        Tone.success -> AzmnColors.successLight to AzmnColors.success
+        Tone.warning -> AzmnColors.warningLight to AzmnColors.warning
+        Tone.danger -> AzmnColors.errorLight to AzmnColors.error
+    }
+    Box(
+        modifier = Modifier
+            .background(background, RoundedCornerShape(AzmnRadii.chip))
+            .padding(horizontal = AzmnSpacing.sm, vertical = AzmnSpacing.xxs),
+    ) {
+        Text(
+            text = if (labelRes == UNKNOWN_LABEL) code else stringResource(labelRes),
+            style = AzmnType.secondary.textStyle().copy(fontWeight = FontWeight.W700),
+            color = foreground,
+        )
+    }
+}
+
+@Composable
+fun AdminNotice(messageRes: Int, tone: Tone = Tone.neutral) {
+    val (background, foreground) = when (tone) {
+        Tone.warning -> AzmnColors.warningLight to AzmnColors.warning
+        Tone.danger -> AzmnColors.errorLight to AzmnColors.error
+        Tone.success -> AzmnColors.successLight to AzmnColors.success
+        else -> AzmnColors.infoLight to AzmnColors.primary
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(AzmnRadii.small),
+        color = background,
+    ) {
+        Text(
+            text = stringResource(messageRes),
+            style = AzmnType.secondary.textStyle(),
+            color = foreground,
+            modifier = Modifier.padding(AzmnSpacing.sm),
+        )
+    }
+}
+
+@Composable
+fun AdminStatTile(labelRes: Int, value: String, valueRes: Int = 0, tint: Color = AzmnColors.textPrimary, modifier: Modifier = Modifier) {
+    AdminCard(modifier) {
+        Column {
+            Text(stringResource(labelRes), style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
+            Spacer(Modifier.height(AzmnSpacing.xxs))
+            Text(
+                text = if (valueRes != 0) stringResource(valueRes) else value,
+                style = AzmnType.price.textStyle(),
+                color = tint,
+            )
+        }
+    }
+}
+
+/** A price from server piastres, always LTR digits, exactly like the Flutter EgpText. */
+@Composable
+fun AdminEgp(piastres: Int?, style: TextStyle = AzmnType.body.textStyle(), color: Color = AzmnColors.textPrimary) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Text(text = formatEgp(piastres), style = style, color = color, maxLines = 1)
+    }
+}
+
+@Composable
+fun AdminButton(textRes: Int, onClick: () -> Unit, enabled: Boolean = true, primary: Boolean = true) {
+    val background = if (primary) AzmnColors.primary else AzmnColors.surface
+    val foreground = if (primary) AzmnColors.onPrimary else AzmnColors.textPrimary
+    Surface(
+        modifier = Modifier
+            .height(AzmnSizes.buttonHeight)
+            .clickable(enabled = enabled) { onClick() },
+        shape = RoundedCornerShape(AzmnRadii.button),
+        color = if (enabled) background else AzmnColors.subtle,
+        border = if (primary) null else BorderStroke(1.dp, AzmnColors.border),
+    ) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(textRes),
+                style = AzmnType.button.textStyle(),
+                color = if (enabled) foreground else AzmnColors.disabled,
+            )
+        }
+    }
+}
+
+@Composable
+fun AdminChip(labelRes: Int, literal: String? = null, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .heightIn(min = AzmnSizes.minTouch)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(AzmnRadii.chip),
+        color = if (selected) AzmnColors.primaryLight else AzmnColors.surface,
+        border = BorderStroke(1.dp, if (selected) AzmnColors.primary else AzmnColors.border),
+    ) {
+        Box(Modifier.padding(horizontal = AzmnSpacing.sm, vertical = AzmnSpacing.xs), contentAlignment = Alignment.Center) {
+            Text(
+                text = literal ?: stringResource(labelRes),
+                style = AzmnType.secondary.textStyle().copy(fontWeight = FontWeight.W600),
+                color = if (selected) AzmnColors.primary else AzmnColors.textSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+fun AdminField(field: DetailField) {
+    val label = field.label ?: if (field.labelRes != 0) stringResource(field.labelRes) else null
+    val value = when {
+        field.money != null -> formatEgp(field.money)
+        field.ok != null -> stringResource(if (field.ok) R.string.admin_yes else R.string.admin_no)
+        field.valueRes != 0 && field.text == null -> stringResource(field.valueRes)
+        else -> buildString {
+            if (field.prefixRes != 0) {
+                append(stringResource(field.prefixRes))
+                if (field.text != null) append(' ')
+            }
+            if (field.text != null) append(field.text)
+            if (field.suffixRes != 0) {
+                append(" (")
+                append(stringResource(field.suffixRes))
+                append(')')
+            }
+        }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        if (label != null) {
+            Text(
+                text = label,
+                style = AzmnType.secondary.textStyle(),
+                color = AzmnColors.textSecondary,
+                modifier = Modifier.width(120.dp),
+            )
+        }
+        val valueModifier = Modifier.weight(1f)
+        if (value.isEmpty()) {
+            Spacer(valueModifier)
+        } else if (field.ltr) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(text = value, style = AzmnType.body.textStyle(), color = AzmnColors.textPrimary, modifier = valueModifier)
+            }
+        } else {
+            Text(text = value, style = AzmnType.body.textStyle(), color = AzmnColors.textPrimary, modifier = valueModifier)
+        }
+    }
+}
+
+@Composable
+fun AdminSectionView(section: DetailSection) {
+    AdminCard(Modifier.padding(bottom = AzmnSpacing.sm)) {
+        Column(Modifier.fillMaxWidth()) {
+            val title = section.title ?: if (section.titleRes != 0) stringResource(section.titleRes) else null
+            if (title != null) {
+                Text(title, style = AzmnType.section.textStyle(), color = AzmnColors.textPrimary)
+                Spacer(Modifier.height(AzmnSpacing.xs))
+            }
+            for (field in section.fields) AdminField(field)
+            for (note in section.notes) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = AzmnSpacing.xs),
+                    shape = RoundedCornerShape(AzmnRadii.small),
+                    color = when {
+                        note.internal -> AzmnColors.warningLight
+                        note.staff -> AzmnColors.primaryLight
+                        else -> AzmnColors.subtle
+                    },
+                ) {
+                    Column(Modifier.padding(AzmnSpacing.xs)) {
+                        Text(note.header, style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
+                        Text(note.body, style = AzmnType.body.textStyle(), color = AzmnColors.textPrimary)
+                    }
+                }
+            }
+            if (section.timeline.isNotEmpty()) {
+                AdminTimeline(section.timeline)
+            } else if (section.fields.isEmpty() && section.notes.isEmpty() && section.titleRes == R.string.admin_section_timeline) {
+                Text(
+                    text = stringResource(R.string.admin_no_timeline),
+                    style = AzmnType.secondary.textStyle(),
+                    color = AzmnColors.textSecondary,
+                )
+            }
+        }
+    }
+}
+
+/** Newest state last, with the last step marked as current - the Flutter EdmnTrackingTimeline, without the dots. */
+@Composable
+fun AdminTimeline(entries: List<TimelineEntry>) {
+    Column {
+        for ((index, entry) in entries.withIndex()) {
+            val current = index == entries.lastIndex
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+                Box(
+                    Modifier
+                        .padding(top = 6.dp)
+                        .size(8.dp)
+                        .background(if (current) AzmnColors.primary else AzmnColors.disabled, CircleShape),
+                )
+                Spacer(Modifier.width(AzmnSpacing.xs))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = if (adminStatus(entry.status).first == UNKNOWN_LABEL) entry.status else stringResource(adminStatus(entry.status).first),
+                        style = AzmnType.bodyStrong.textStyle(),
+                        color = AzmnColors.textPrimary,
+                    )
+                    val detail = listOfNotNull(formatTime(entry.at).ifEmpty { null }, entry.detail?.ifEmpty { null })
+                        .joinToString(" $SEP ")
+                    if (detail.isNotEmpty()) {
+                        Text(detail, style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AdminLoading() {
+    Box(Modifier.fillMaxWidth().padding(AzmnSpacing.xxl), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(color = AzmnColors.primary)
+    }
+}
+
+@Composable
+fun AdminEmpty(messageRes: Int = R.string.admin_empty_list) {
+    Box(Modifier.fillMaxWidth().padding(AzmnSpacing.xxl), contentAlignment = Alignment.Center) {
+        Text(stringResource(messageRes), style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
+    }
+}
+
+/** A refusal or a failure, with the retry the Flutter ErrorView offers. */
+@Composable
+fun AdminError(failure: AdminFailure?, onRetry: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(AzmnSpacing.md)) {
+        Text(
+            text = stringResource(errorMessageRes(failure?.code)),
+            style = AzmnType.body.textStyle(),
+            color = AzmnColors.error,
+        )
+        Spacer(Modifier.height(AzmnSpacing.sm))
+        AdminButton(R.string.retry, onRetry, primary = false)
+    }
+}
+
+/** Server problem codes -> the sentences the app already ships, exactly like Flutter's apiErrorMessage. */
+fun errorMessageRes(code: String?): Int = when (code) {
+    "unauthenticated" -> R.string.error_unauthenticated
+    "forbidden" -> R.string.error_forbidden
+    "not_found" -> R.string.error_not_found
+    "validation", "validation_failed" -> R.string.error_validation
+    "rate_limited" -> R.string.error_rate_limited
+    "mfa_required" -> R.string.error_mfa_required
+    "step_up_required" -> R.string.error_step_up_required
+    "conflict" -> R.string.error_conflict
+    "invalid_state" -> R.string.error_invalid_state
+    "idempotency_in_progress", "idempotency_key_required", "idempotency_key_reused" -> R.string.error_idempotency
+    "insufficient_stock" -> R.string.error_insufficient_stock
+    "insufficient_balance" -> R.string.error_insufficient_balance
+    "feature_disabled" -> R.string.error_feature_disabled
+    "identity_required" -> R.string.error_identity_required
+    "seller_required" -> R.string.error_seller_required
+    "internal_error", "server_error" -> R.string.error_internal
+    else -> R.string.error_network
+}
+
+@Composable
+fun AdminTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    labelRes: Int,
+    enabled: Boolean = true,
+    singleLine: Boolean = true,
+    numeric: Boolean = false,
+    ltr: Boolean = false,
+) {
+    val field = @Composable {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(stringResource(labelRes), style = AzmnType.secondary.textStyle()) },
+            enabled = enabled,
+            singleLine = singleLine,
+            textStyle = AzmnType.body.textStyle(),
+            shape = RoundedCornerShape(AzmnRadii.field),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    if (ltr || numeric) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { field() }
+    } else {
+        field()
+    }
+}
+
+/** A value that must read left to right whatever the interface direction: an id, an email, a tracking number, a secret. */
+@Composable
+fun LtrText(text: String, style: TextStyle = AzmnType.body.textStyle(), color: Color = AzmnColors.textPrimary) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Text(text = text, style = style, color = color)
+    }
+}
+
+/**
+ * Loads once per key, with a retry: the shape every screen that reads one thing shares. The failure is kept, not thrown,
+ * so a refused call draws the sentence and the retry instead of taking the screen down.
+ */
+@Composable
+fun <T : Any> LoadOnce(key: Any?, load: suspend () -> T, content: @Composable (T) -> Unit) {
+    val attempt = remember { mutableStateOf(0) }
+    val data = remember { mutableStateOf<T?>(null) }
+    val failure = remember { mutableStateOf<AdminFailure?>(null) }
+    val loading = remember { mutableStateOf(true) }
+    LaunchedEffect(key, attempt.value) {
+        loading.value = true
+        failure.value = null
+        try {
+            data.value = load()
+        } catch (e: AdminFailure) {
+            failure.value = e
+        } catch (e: Exception) {
+            failure.value = AdminFailure(null, e.message)
+        } finally {
+            loading.value = false
+        }
+    }
+    val value = data.value
+    when {
+        loading.value -> AdminLoading()
+        failure.value != null -> AdminError(failure.value) { attempt.value += 1 }
+        value != null -> content(value)
+        else -> AdminEmpty()
+    }
+}
+
+/**
+ * The second-factor prompt a sensitive action needs. The screen hands it the action to repeat: the server refuses the
+ * write with `step_up_required`, the user enters a code, and the same write is sent again once it is accepted - the
+ * Flutter screens' `afterStepUp` retry, with the retry kept by the caller.
+ */
+@Composable
+fun StepUpGate(model: AdminModel, pending: (() -> Unit)?, onDone: () -> Unit) {
+    if (pending == null) return
+    val scope = rememberCoroutineScope()
+    val code = remember { mutableStateOf("") }
+    AdminCard {
+        Column(Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.error_step_up_required),
+                style = AzmnType.body.textStyle(),
+                color = AzmnColors.warning,
+            )
+            Spacer(Modifier.height(AzmnSpacing.xs))
+            AdminTextField(value = code.value, onValueChange = { code.value = it }, labelRes = R.string.code_hint, numeric = true)
+            Spacer(Modifier.height(AzmnSpacing.xs))
+            AdminButton(
+                textRes = R.string.verify,
+                enabled = code.value.isNotBlank() && !model.busy,
+                onClick = {
+                    scope.launch {
+                        if (model.stepUp(code.value)) {
+                            onDone()
+                            pending()
+                        }
+                    }
+                },
+            )
+        }
+    }
+}
