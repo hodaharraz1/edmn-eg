@@ -59,11 +59,18 @@ abstract class GenerateOpenApiClient : DefaultTask() {
                 "-g", "kotlin",
                 "--library", "jvm-okhttp4",
                 "-o", outputDir.get().asFile.absolutePath,
-                // Free-form objects ({"type":"object","additionalProperties":{}}) come out as Map<String, Any?>, which
-                // kotlinx.serialization cannot serialize ("Serializer for element of type kotlin.Any? has not been
-                // found"). Mapping the generator's AnyType to JsonElement keeps the spec untouched and fixes every such
-                // field at once (4 in mobile.v1.json, 2 in admin.v1.json).
-                "--type-mappings", "AnyType=JsonElement",
+                // Two mappings the spec cannot express, both because the generator's Kotlin default type does not
+                // serialize:
+                // - Free-form objects ({"type":"object","additionalProperties":{}}) come out as Map<String, Any?>, which
+                //   kotlinx.serialization cannot serialize ("Serializer for element of type kotlin.Any? has not been
+                //   found"). Mapping the generator's AnyType to JsonElement keeps the spec untouched and fixes every
+                //   such field at once (4 in mobile.v1.json, 2 in admin.v1.json).
+                // - "type":"number" comes out as java.math.BigDecimal, which kotlinx.serialization cannot serialize
+                //   either ("Serializer for element of type java.math.BigDecimal? has not been found"): the 9 rating and
+                //   rate fields under components/schemas in mobile.v1.json (24 "type":"number" occurrences in the whole
+                //   file, the rest are parameters). No money field is affected, since money is integer piastres. Double
+                //   keeps the JSON wire shape and leaves the spec untouched.
+                "--type-mappings", "AnyType=JsonElement,number=kotlin.Double",
                 "--import-mappings", "JsonElement=kotlinx.serialization.json.JsonElement",
                 "--additional-properties",
                 "packageName=eg.edmn.azmn.core.network.api,sourceFolder=src/main/kotlin," +
