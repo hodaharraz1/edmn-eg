@@ -73,6 +73,26 @@ func sellerStepText(_ step: String) -> LocalizedStringKey {
     sellerStepKey(step) ?? LocalizedStringKey(step)
 }
 
+func productStatusKey(_ status: String) -> LocalizedStringKey? {
+    switch status.uppercased() {
+    case "LIVE": return "productLive"
+    case "DRAFT": return "productDraft"
+    case "SUBMITTED", "UNDER_REVIEW": return "productInReview"
+    case "REJECTED": return "productRejected"
+    case "SUSPENDED": return "productSuspended"
+    case "ARCHIVED": return "productArchived"
+    default: return nil
+    }
+}
+
+func productStatusText(_ status: String) -> LocalizedStringKey {
+    productStatusKey(status) ?? LocalizedStringKey(status)
+}
+
+func productStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+    status.uppercased() == "LIVE" ? .success : .info
+}
+
 /// A rating is shown to one decimal, and a store nobody rated shows the same dash as a missing figure.
 func sellerRating(_ average: Double, count: Int) -> String {
     guard count > 0 else { return AzmnMoney.egp(nil) }

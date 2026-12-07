@@ -143,6 +143,17 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | The rating (iOS) | Shown to one decimal, and a store nobody rated shows the same dash as a missing amount | The server sends a number and a count; the count is what decides whether there is a rating to show. |
 | The buyer's address (iOS) | The governorate, city, district, street and building joined in that order; the rest of the address is not printed | Same five fields the Android order page joins; floor, apartment and landmark are in the response and are read by nobody in either build. |
 
+## NATIVE-07E - the catalogue on iOS: the list and one product
+
+| Area | Difference | Why |
+|---|---|---|
+| The product's long fields (iOS) | The description, the key features, the condition notes, the defects, the accessories and the warranty are single-line fields | The shared field is one line in both builds (`AzmnField`); the features are still split on newlines on the way back, so a pasted list keeps its items. A multi-line field is a design-system change, not a screen change. |
+| Adding a product (iOS) | The list and the editor are drawn; creating a new product is not | `createSellerProduct` takes the category and the first variant, which is the wizard Flutter draws before this editor. The endpoint is wrapped, so the create screen is one screen away and the editor it lands on is this one. |
+| The product's images (iOS) | Not drawn | Uploading needs the file picker and the file endpoints, which are the catalogue package's (NATIVE-03); this editor is the words, the price and the stock. |
+| The used grade (iOS) | The four server grades as tappable words, shown only when the condition is used | The server's enum is the list; a grade is never sent for a new product, so a new product cannot carry a leftover grade. |
+| The variants (iOS) | The sku and the price as the server gave them, and the stock as a number field; the whole list is sent back | The endpoint replaces the list, so every row carries the values the server gave and only the stock is new. Prices are never edited here, which is why no price can drift. |
+| The lifecycle actions (iOS) | Submit, list or unlist, out of stock, archive - each drawn as its own button, and submit is enabled only while the product is a draft | The server's status decides; the buttons do not invent a fifth state. The submission problems the server lists are printed above them. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`
