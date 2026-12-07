@@ -52,6 +52,10 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.core.ktx)
+    // The feature modules. Each one owns its screens and reads R.string from :core:strings; the app only depends on them.
+    implementation(project(":feature:classifieds"))
+    implementation(project(":feature:messaging"))
+    implementation(project(":feature:notifications"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.coil.compose)

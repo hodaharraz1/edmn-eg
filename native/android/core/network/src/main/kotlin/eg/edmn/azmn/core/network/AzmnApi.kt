@@ -31,7 +31,12 @@ import java.time.OffsetDateTime
  * The generated operations are blocking OkHttp calls, so every call here is moved to [Dispatchers.IO]: a Compose frame
  * must never wait on a socket.
  */
-class AzmnApi(baseUrl: String, http: OkHttpClient) {
+/**
+ * `baseUrl` and `http` are properties, not private constructor parameters: a feature module adds its own generated API
+ * (classifieds, messaging, notifications) as an extension on this class, and it must build that client on the same
+ * pinned OkHttp instance instead of creating a second one.
+ */
+class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
     val auth: AuthApi = AuthApi(baseUrl, http)
     val account: AccountApi = AccountApi(baseUrl, http)
     val catalog: CatalogApi = CatalogApi(baseUrl, http)
