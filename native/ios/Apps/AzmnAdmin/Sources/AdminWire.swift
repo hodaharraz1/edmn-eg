@@ -330,7 +330,7 @@ struct NoteWire: Decodable {
     let id: String?
     let header: String?
     let body: String?
-    let internal: Bool?
+    let `internal`: Bool?
     let staff: Bool?
 }
 
@@ -369,7 +369,7 @@ struct DetailWire: Decodable {
                     },
                     notes: (section.notes ?? []).map { note in
                         DetailNote(id: note.id ?? UUID().uuidString, header: note.header ?? "",
-                                   body: note.body ?? "", internal: note.internal ?? false, staff: note.staff ?? false)
+                                   body: note.body ?? "", internal: note.`internal` ?? false, staff: note.staff ?? false)
                     },
                     timeline: (section.timeline ?? []).map { entry in
                         TimelineEntry(status: entry.status, at: entry.at, detail: entry.detail)

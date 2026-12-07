@@ -420,7 +420,7 @@ private struct DetailView: View {
                                     Text(note.body).font(AzmnType.body.font)
                                 }
                                 .padding(AzmnSpacing.xs)
-                                .background(note.internal ? AzmnColors.warningLight : AzmnColors.subtle,
+                                .background(note.`internal` ? AzmnColors.warningLight : AzmnColors.subtle,
                                             in: RoundedRectangle(cornerRadius: AzmnRadii.small))
                             }
                             if !section.timeline.isEmpty {
