@@ -13,6 +13,25 @@ object OrdersFeature : AzmnFeature {
         when (route.screen) {
             "root" -> OrdersScreen(env.state, env.navigator)
             "detail" -> OrderDetailScreen(env.state, env.navigator, route.args["orderId"].orEmpty())
+            "problem" -> OrderActionScreen(
+                env.state,
+                env.navigator,
+                route.args["sellerOrderId"].orEmpty(),
+                OrderAction.Problem,
+            )
+            "cancelRequest" -> OrderActionScreen(
+                env.state,
+                env.navigator,
+                route.args["sellerOrderId"].orEmpty(),
+                OrderAction.Cancel,
+            )
+            "confirmReceipt" -> OrderActionScreen(
+                env.state,
+                env.navigator,
+                route.args["sellerOrderId"].orEmpty(),
+                OrderAction.Confirm,
+            )
+            "review" -> WriteReviewScreen(env.state, env.navigator, route.args["sellerOrderId"].orEmpty())
             else -> AzmnMessageState(title = stringResource(R.string.unavailable))
         }
     }

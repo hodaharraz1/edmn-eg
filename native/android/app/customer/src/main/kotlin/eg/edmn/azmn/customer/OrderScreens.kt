@@ -33,6 +33,7 @@ import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnDate
 import eg.edmn.azmn.core.design.AzmnMessageState
+import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnMoney
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
@@ -203,6 +204,71 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                     TotalRow(stringResource(R.string.shipping_fee), current.shippingTotalPiastres)
                     if (current.discountTotalPiastres > 0) TotalRow(stringResource(R.string.coupon_code), -current.discountTotalPiastres)
                     TotalRow(stringResource(R.string.total), current.grandTotalPiastres, strong = true)
+                }
+                items(current.sellerOrders, key = { it.id.toString() }) { sellerOrder ->
+                    AzmnCard {
+                        Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = sellerOrder.store.name,
+                                    style = AzmnType.bodyStrong.toTextStyle(),
+                                    color = AzmnColors.textPrimary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = orderStatusText(sellerOrder.status),
+                                    style = AzmnType.caption.toTextStyle(),
+                                    color = AzmnColors.textSecondary,
+                                )
+                            }
+                            sellerOrder.items.forEach { item ->
+                                Row {
+                                    Text(
+                                        text = item.quantity.toString() + " x " + item.title,
+                                        style = AzmnType.secondary.toTextStyle(),
+                                        color = AzmnColors.textSecondary,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        text = AzmnMoney.egp(item.lineTotalPiastres),
+                                        style = AzmnType.secondary.toTextStyle(),
+                                        color = AzmnColors.textSecondary,
+                                    )
+                                }
+                            }
+                            val actions = sellerOrder.allowedActions.map { it.value }.toSet()
+                            if ("CONFIRM_RECEIPT" in actions) {
+                                AzmnPrimaryButton(label = stringResource(R.string.confirm_receipt)) {
+                                    nav.push(Route.Feature("orders", "confirmReceipt", mapOf("sellerOrderId" to sellerOrder.id.toString())))
+                                }
+                            }
+                            if ("REQUEST_RETURN" in actions) {
+                                AzmnSecondaryButton(label = stringResource(R.string.return_label)) {
+                                    nav.push(Route.Feature("returns", "new", mapOf("sellerOrderId" to sellerOrder.id.toString())))
+                                }
+                            }
+                            if ("REPORT_PROBLEM" in actions) {
+                                AzmnSecondaryButton(label = stringResource(R.string.problem_not_received)) {
+                                    nav.push(Route.Feature("orders", "problem", mapOf("sellerOrderId" to sellerOrder.id.toString())))
+                                }
+                            }
+                            if ("OPEN_DISPUTE" in actions) {
+                                AzmnSecondaryButton(label = stringResource(R.string.open_dispute)) {
+                                    nav.push(Route.Feature("disputes", "new", mapOf("sellerOrderId" to sellerOrder.id.toString())))
+                                }
+                            }
+                            if ("REQUEST_CANCELLATION" in actions) {
+                                AzmnSecondaryButton(label = stringResource(R.string.cancel_request)) {
+                                    nav.push(Route.Feature("orders", "cancelRequest", mapOf("sellerOrderId" to sellerOrder.id.toString())))
+                                }
+                            }
+                            if ("WRITE_REVIEW" in actions) {
+                                AzmnSecondaryButton(label = stringResource(R.string.write_review)) {
+                                    nav.push(Route.Feature("orders", "review", mapOf("sellerOrderId" to sellerOrder.id.toString())))
+                                }
+                            }
+                        }
+                    }
                 }
                 if (current.allowedActions.contains(Order.AllowedActions.CANCEL_UNPAID)) {
                     item {

@@ -10,6 +10,9 @@ import eg.edmn.azmn.core.network.api.apis.CheckoutApi
 import eg.edmn.azmn.core.network.api.apis.CartApi
 import eg.edmn.azmn.core.network.api.apis.AddressesApi
 import eg.edmn.azmn.core.network.api.apis.QAApi
+import eg.edmn.azmn.core.network.api.apis.ReturnsApi
+import eg.edmn.azmn.core.network.api.apis.DisputesApi
+import eg.edmn.azmn.core.network.api.apis.ReviewsApi
 import eg.edmn.azmn.core.network.api.apis.RecentlyViewedApi
 import eg.edmn.azmn.core.network.api.apis.AuthApi
 import eg.edmn.azmn.core.network.api.infrastructure.ClientError
@@ -56,6 +59,9 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
     val addresses: AddressesApi = AddressesApi(baseUrl, http)
     val geo: GeoApi = GeoApi(baseUrl, http)
     val deal: ProtectedDealApi = ProtectedDealApi(baseUrl, http)
+    val returns: ReturnsApi = ReturnsApi(baseUrl, http)
+    val disputes: DisputesApi = DisputesApi(baseUrl, http)
+    val reviews: ReviewsApi = ReviewsApi(baseUrl, http)
 
     suspend fun me(): Profile = withContext(Dispatchers.IO) {
         when (val response = account.getMeWithHttpInfo()) {
