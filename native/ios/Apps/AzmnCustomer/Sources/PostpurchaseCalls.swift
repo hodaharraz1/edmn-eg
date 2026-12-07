@@ -251,11 +251,11 @@ extension GeneratedGateway {
         }
     }
 
-    func reportOrderProblem(sellerOrderId: UUID, kind: String, description: String) async throws {
+    func reportOrderProblem(sellerOrderId: UUID, kind: String, description: String, key: String) async throws {
         try await Problem.guarded {
             let response = try await client.reportOrderProblem(.init(
                 path: .init(sellerOrderId: sellerOrderId),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(
                     kind: .init(rawValue: kind) ?? .init(rawValue: "PRODUCT_PROBLEM")!,
                     description: description
@@ -267,11 +267,11 @@ extension GeneratedGateway {
     }
 
     /// A cancellation the store has to accept, so the answer is the status it landed in.
-    func requestCancellation(sellerOrderId: UUID, note: String) async throws -> String {
+    func requestCancellation(sellerOrderId: UUID, note: String, key: String) async throws -> String {
         try await Problem.guarded {
             let response = try await client.requestCancellation(.init(
                 path: .init(sellerOrderId: sellerOrderId),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(note: note))
             ))
             if case .ok(let ok) = response { return postWord(try ok.body.json.status) }
@@ -279,11 +279,11 @@ extension GeneratedGateway {
         }
     }
 
-    func confirmSellerOrderReceipt(sellerOrderId: UUID) async throws {
+    func confirmSellerOrderReceipt(sellerOrderId: UUID, key: String) async throws {
         try await Problem.guarded {
             let response = try await client.confirmReceipt(.init(
                 path: .init(sellerOrderId: sellerOrderId),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: key)
             ))
             if case .ok = response { return }
             throw Problem.failure(response)

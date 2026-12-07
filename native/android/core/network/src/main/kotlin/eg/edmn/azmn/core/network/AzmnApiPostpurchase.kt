@@ -124,20 +124,28 @@ suspend fun AzmnApi.orderReceipt(orderId: UUID): GetOrderReceipt200Response = wi
     unwrapCatalog(orders.getOrderReceiptWithHttpInfo(orderId))
 }
 
-suspend fun AzmnApi.reportOrderProblem(sellerOrderId: UUID, request: ReportOrderProblemRequest): Ok = withContext(Dispatchers.IO) {
-    unwrapCatalog(orders.reportOrderProblemWithHttpInfo(sellerOrderId, postIntent(), request))
+suspend fun AzmnApi.reportOrderProblem(
+    sellerOrderId: UUID,
+    request: ReportOrderProblemRequest,
+    idempotencyKey: String,
+): Ok = withContext(Dispatchers.IO) {
+    unwrapCatalog(orders.reportOrderProblemWithHttpInfo(sellerOrderId, idempotencyKey, request))
 }
 
 /** A cancellation the store has to accept, so the answer is the status it landed in, not a promise. */
 suspend fun AzmnApi.requestCancellation(
     sellerOrderId: UUID,
     request: RequestCancellationRequest,
+    idempotencyKey: String,
 ): RequestCancellation200Response = withContext(Dispatchers.IO) {
-    unwrapCatalog(orders.requestCancellationWithHttpInfo(sellerOrderId, postIntent(), request))
+    unwrapCatalog(orders.requestCancellationWithHttpInfo(sellerOrderId, idempotencyKey, request))
 }
 
-suspend fun AzmnApi.confirmSellerOrderReceipt(sellerOrderId: UUID): ConfirmReceipt200Response = withContext(Dispatchers.IO) {
-    unwrapCatalog(orders.confirmReceiptWithHttpInfo(sellerOrderId, postIntent()))
+suspend fun AzmnApi.confirmSellerOrderReceipt(
+    sellerOrderId: UUID,
+    idempotencyKey: String,
+): ConfirmReceipt200Response = withContext(Dispatchers.IO) {
+    unwrapCatalog(orders.confirmReceiptWithHttpInfo(sellerOrderId, idempotencyKey))
 }
 
 // MARK: reviews

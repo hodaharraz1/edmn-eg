@@ -50,6 +50,10 @@ fun OrderActionScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     var done by remember { mutableStateOf<String?>(null) }
+    // One key per action. Confirming a receipt moves money to the store; a retry must replay, not repeat.
+    val problemIntent = remember { MoneyIntent() }
+    val cancelIntent = remember { MoneyIntent() }
+    val receiptIntent = remember { MoneyIntent() }
     val scope = rememberCoroutineScope()
     val orderId = java.util.UUID.fromString(sellerOrderId)
 
@@ -115,11 +119,15 @@ fun OrderActionScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
                                         },
                                         description = note.trim(),
                                     ),
+                                    problemIntent.key,
                                 )
+                                problemIntent.onSuccess()
                                 done = R.string.problem_reported
                             } catch (refused: AuthFailure) {
+                                problemIntent.onFailure(refused.code)
                                 failure = refused.code ?: "network"
                             } catch (_: Exception) {
+                                problemIntent.onFailure("network")
                                 failure = "network"
                             } finally {
                                 busy = false
@@ -146,11 +154,18 @@ fun OrderActionScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
                             busy = true
                             failure = null
                             try {
-                                val answer = state.api.requestCancellation(orderId, RequestCancellationRequest(note = note.trim()))
+                                val answer = state.api.requestCancellation(
+                                    orderId,
+                                    RequestCancellationRequest(note = note.trim()),
+                                    cancelIntent.key,
+                                )
+                                cancelIntent.onSuccess()
                                 done = if (answer.status.value == "CANCELLED") R.string.status_cancelled else R.string.cancellation_requested
                             } catch (refused: AuthFailure) {
+                                cancelIntent.onFailure(refused.code)
                                 failure = refused.code ?: "network"
                             } catch (_: Exception) {
+                                cancelIntent.onFailure("network")
                                 failure = "network"
                             } finally {
                                 busy = false
@@ -171,11 +186,14 @@ fun OrderActionScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
                             busy = true
                             failure = null
                             try {
-                                state.api.confirmSellerOrderReceipt(orderId)
+                                state.api.confirmSellerOrderReceipt(orderId, receiptIntent.key)
+                                receiptIntent.onSuccess()
                                 done = R.string.receipt_confirmed
                             } catch (refused: AuthFailure) {
+                                receiptIntent.onFailure(refused.code)
                                 failure = refused.code ?: "network"
                             } catch (_: Exception) {
+                                receiptIntent.onFailure("network")
                                 failure = "network"
                             } finally {
                                 busy = false

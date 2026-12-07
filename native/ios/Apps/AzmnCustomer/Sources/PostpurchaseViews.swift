@@ -402,6 +402,10 @@ struct OrderActionView: View {
     @State private var busy = false
     @State private var failure: String?
     @State private var done: LocalizedStringKey?
+    // One key per action: confirming the receipt moves money, so a retry must replay the same intent.
+    @State private var problemIntent = MoneyIntent()
+    @State private var cancelIntent = MoneyIntent()
+    @State private var receiptIntent = MoneyIntent()
 
     private var titleKey: LocalizedStringKey {
         switch action {
@@ -456,11 +460,16 @@ struct OrderActionView: View {
             try await model.gateway.reportOrderProblem(
                 sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID(),
                 kind: notReceived ? "NOT_RECEIVED" : "PRODUCT_PROBLEM",
-                description: note.trimmingCharacters(in: .whitespaces)
+                description: note.trimmingCharacters(in: .whitespaces),
+                key: problemIntent.key
             )
+            problemIntent.onSuccess()
             done = "problemReported"
-        } catch let code as AuthFailure { failure = AppModel.problemCode(code) }
-        catch { failure = "network" }
+        } catch let code as AuthFailure {
+            problemIntent.onFailure(code: AppModel.problemCode(code))
+            failure = AppModel.problemCode(code)
+        }
+        catch { problemIntent.onFailure(code: nil); failure = "network" }
         busy = false
     }
 
@@ -470,11 +479,16 @@ struct OrderActionView: View {
         do {
             let status = try await model.gateway.requestCancellation(
                 sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID(),
-                note: note.trimmingCharacters(in: .whitespaces)
+                note: note.trimmingCharacters(in: .whitespaces),
+                key: cancelIntent.key
             )
+            cancelIntent.onSuccess()
             done = status == "CANCELLED" ? "statusCancelled" : "cancellationRequested"
-        } catch let code as AuthFailure { failure = AppModel.problemCode(code) }
-        catch { failure = "network" }
+        } catch let code as AuthFailure {
+            cancelIntent.onFailure(code: AppModel.problemCode(code))
+            failure = AppModel.problemCode(code)
+        }
+        catch { cancelIntent.onFailure(code: nil); failure = "network" }
         busy = false
     }
 
@@ -482,10 +496,17 @@ struct OrderActionView: View {
         busy = true
         failure = nil
         do {
-            try await model.gateway.confirmSellerOrderReceipt(sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID())
+            try await model.gateway.confirmSellerOrderReceipt(
+                sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID(),
+                key: receiptIntent.key
+            )
+            receiptIntent.onSuccess()
             done = "receiptConfirmed"
-        } catch let code as AuthFailure { failure = AppModel.problemCode(code) }
-        catch { failure = "network" }
+        } catch let code as AuthFailure {
+            receiptIntent.onFailure(code: AppModel.problemCode(code))
+            failure = AppModel.problemCode(code)
+        }
+        catch { receiptIntent.onFailure(code: nil); failure = "network" }
         busy = false
     }
 }
