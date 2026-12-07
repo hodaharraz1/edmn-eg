@@ -184,7 +184,13 @@ enum AdminJSON {
         return decoder
     }()
 
-    static let encoder = JSONEncoder()
+    /// The decoder reads ISO 8601, so the encoder must write it: the generated payload is re-encoded before it is read,
+    /// and the default strategy would turn a Date into a number the decoder then refuses.
+    static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
+    }()
 
     static func decode<T: Decodable>(_ type: T.Type, from payload: some Encodable) throws -> T {
         try decoder.decode(type, from: try encoder.encode(payload))
