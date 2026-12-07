@@ -121,7 +121,6 @@ android {
     // tree, which is where the generator writes them for both apps (one ARB, one output). This module copies the two
     // values files into its own build directory rather than sharing the customer's res root, so the two themes.xml
     // files cannot collide.
-    sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/adminStrings"))
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -148,6 +147,18 @@ val syncAdminStrings by tasks.registering(Copy::class) {
     from("../customer/src/main/res/values/strings.xml")
     from("../customer/src/main/res/values-en/strings.xml") { into("values-en") }
     into(layout.buildDirectory.dir("generated/adminStrings"))
+}
+
+// NATIVE-09-06-fix-1: AGP 9 refuses a Provider in the SourceSet API ("You cannot add Provider instances to the Android
+// SourceSet API"), which failed this module's configuration before anything compiled. The copied directory is
+// registered through the Variant API instead, and `preBuild` already depends on the copy, so the two values files are
+// on disk before the resource merge reads them.
+androidComponents {
+    onVariants { variant ->
+        val strings = layout.buildDirectory.dir("generated/adminStrings").get().asFile
+        strings.mkdirs()
+        variant.sources.res?.addStaticSourceDirectory(strings.absolutePath)
+    }
 }
 
 tasks.named("preBuild") {

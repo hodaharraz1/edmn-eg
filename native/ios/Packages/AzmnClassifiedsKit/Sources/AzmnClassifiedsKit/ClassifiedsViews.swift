@@ -137,7 +137,7 @@ public struct ClassifiedsBrowseView: View {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: AzmnSpacing.xs) {
-                        pill(String(localized: "classifiedsBrowseAll", selected: filters.category == nil) { onCategory(nil) }
+                        pill(String(localized: "classifiedsBrowseAll"), selected: filters.category == nil) { onCategory(nil) }
                         ForEach(categories) { category in
                             pill(category.label, selected: filters.category == category.slug) {
                                 onCategory(category.slug)
@@ -147,9 +147,9 @@ public struct ClassifiedsBrowseView: View {
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: AzmnSpacing.xs) {
-                        pill(String(localized: "classifiedsSortNewest", selected: filters.sort == "newest") { onSort("newest") }
-                        pill(String(localized: "classifiedsSortCheapest", selected: filters.sort == "cheapest") { onSort("cheapest") }
-                        pill(String(localized: "classifiedsSortPriciest", selected: filters.sort == "priciest") { onSort("priciest") }
+                        pill(String(localized: "classifiedsSortNewest"), selected: filters.sort == "newest") { onSort("newest") }
+                        pill(String(localized: "classifiedsSortCheapest"), selected: filters.sort == "cheapest") { onSort("cheapest") }
+                        pill(String(localized: "classifiedsSortPriciest"), selected: filters.sort == "priciest") { onSort("priciest") }
                     }
                 }
                 if total > 0 {
