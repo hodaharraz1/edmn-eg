@@ -58,6 +58,7 @@ dependencies {
     implementation(project(":feature:notifications"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.core)
+    testImplementation(libs.junit)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 }

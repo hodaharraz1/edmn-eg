@@ -141,7 +141,7 @@ private fun Screen(route: Route, state: AppState, nav: AzmnNavigator) {
         is Route.Store -> StoreScreen(state, nav, route.slug)
         is Route.Questions -> QuestionsScreen(state, nav, route)
         Route.RecentlyViewed -> RecentlyViewedScreen(state, nav)
-        Route.Account -> MeScreen(state)
+        Route.Account -> MeScreen(state, nav)
         is Route.Feature -> FeatureHost(route.feature, route.screen, state, nav)
     }
 }

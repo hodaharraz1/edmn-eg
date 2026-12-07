@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
  * never blank while the request is in flight.
  */
 @Composable
-fun MeScreen(state: AppState) {
+fun MeScreen(state: AppState, navigator: AzmnNavigator) {
     val scope = rememberCoroutineScope()
     val name = state.profile?.fullName ?: state.session?.fullName.orEmpty()
     val email = state.profile?.email
@@ -48,6 +48,16 @@ fun MeScreen(state: AppState) {
                 Text(text = email, style = MaterialTheme.typography.bodyMedium, color = AzmnColors.textSecondary)
             }
             Spacer(Modifier.height(AzmnSpacing.xl))
+            OutlinedButton(
+                onClick = { navigator.push(Route.Feature("deals", "root")) },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(stringResource(R.string.protected_deal), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(AzmnSpacing.sm))
             OutlinedButton(
                 onClick = { scope.launch { state.signOut() } },
                 shape = RoundedCornerShape(AzmnRadii.button),

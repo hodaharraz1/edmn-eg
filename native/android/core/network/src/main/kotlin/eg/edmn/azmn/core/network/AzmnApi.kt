@@ -4,6 +4,7 @@ import eg.edmn.azmn.core.network.api.apis.AccountApi
 import eg.edmn.azmn.core.network.api.apis.CatalogApi
 import eg.edmn.azmn.core.network.api.apis.WalletApi
 import eg.edmn.azmn.core.network.api.apis.OrdersApi
+import eg.edmn.azmn.core.network.api.apis.ProtectedDealApi
 import eg.edmn.azmn.core.network.api.apis.GeoApi
 import eg.edmn.azmn.core.network.api.apis.CheckoutApi
 import eg.edmn.azmn.core.network.api.apis.CartApi
@@ -54,6 +55,7 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
     val wallet: WalletApi = WalletApi(baseUrl, http)
     val addresses: AddressesApi = AddressesApi(baseUrl, http)
     val geo: GeoApi = GeoApi(baseUrl, http)
+    val deal: ProtectedDealApi = ProtectedDealApi(baseUrl, http)
 
     suspend fun me(): Profile = withContext(Dispatchers.IO) {
         when (val response = account.getMeWithHttpInfo()) {
