@@ -273,7 +273,7 @@ extension GeneratedGateway {
                 return try ok.body.json.items.map {
                     ReceivingAccountData(
                         id: $0.id,
-                        type: walletWord($0.type),
+                        type: walletWord($0._type),
                         label: $0.label,
                         holderName: $0.holderName,
                         status: $0.status,

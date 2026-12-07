@@ -170,7 +170,7 @@ extension GeneratedGateway {
                     includedAccessories: draft.includedAccessories,
                     usageInfo: "",
                     warrantyInfo: draft.warrantyInfo,
-                    attributes: draft.attributes
+                    attributes: .init(additionalProperties: draft.attributes)
                 ))
             ))
             if case .ok(let ok) = response {
@@ -189,7 +189,7 @@ extension GeneratedGateway {
                         id: $0.id.flatMap { UUID(uuidString: $0) },
                         sku: $0.sku,
                         barcode: "",
-                        options: $0.options,
+                        options: .init(additionalProperties: $0.options),
                         price: $0.pricePiastres,
                         compareAtPrice: $0.compareAtPricePiastres,
                         stockOnHand: $0.stockOnHand,
@@ -275,12 +275,12 @@ extension GeneratedGateway {
             defects: body.defects,
             includedAccessories: body.includedAccessories,
             warrantyInfo: body.warrantyInfo,
-            attributes: body.attributes,
+            attributes: body.attributes.additionalProperties,
             variants: body.variants.map {
                 SellerVariantData(
                     id: $0.id,
                     sku: $0.sku,
-                    options: $0.options,
+                    options: $0.options.additionalProperties,
                     pricePiastres: $0.pricePiastres,
                     compareAtPricePiastres: $0.compareAtPricePiastres,
                     stockOnHand: $0.stockOnHand,

@@ -39,6 +39,54 @@ interface SpecFacts {
   operations: number;
 }
 
+function isNullBranch(branch: unknown): boolean {
+  if (!branch || typeof branch !== 'object' || Array.isArray(branch)) return false;
+  return (branch as Record<string, unknown>).type === 'null';
+}
+
+/**
+ * Rewrites `anyOf: [X, {"type": "null"}]` / `oneOf: [...]` into the equivalent `type: [X, "null"]`.
+ *
+ * swift-openapi-generator skips a schema that lists `type: null` as a branch
+ * (apple/swift-openapi-generator#817, open), so the property disappears from the generated Swift struct and the app
+ * cannot read it. The `type: [X, "null"]` spelling, which the spec already uses for the rest of its nullable fields,
+ * generates an optional property. The rewrite is applied to the staged copy only: the source spec keeps its bytes (the
+ * lock hashes it) and the Kotlin client keeps reading the original spelling.
+ */
+function normalizeNullableAnyOf(node: unknown): number {
+  let rewritten = 0;
+  const visit = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item);
+      return;
+    }
+    if (!value || typeof value !== 'object') return;
+    const record = value as Record<string, unknown>;
+    for (const keyword of ['anyOf', 'oneOf']) {
+      const branches = record[keyword];
+      if (!Array.isArray(branches)) continue;
+      const nonNull = branches.filter((branch) => !isNullBranch(branch));
+      if (branches.length !== nonNull.length + 1 || nonNull.length !== 1) continue;
+      const only = nonNull[0];
+      if (!only || typeof only !== 'object' || Array.isArray(only)) continue;
+      const inline = only as Record<string, unknown>;
+      if ('$ref' in inline) continue;
+      const declared = inline.type;
+      const nullable = Array.isArray(declared)
+        ? declared.includes('null') ? declared : [...declared, 'null']
+        : typeof declared === 'string' ? [declared, 'null'] : null;
+      if (!nullable) continue;
+      delete record[keyword];
+      for (const [key, branchValue] of Object.entries(inline)) record[key] = branchValue;
+      record.type = nullable;
+      rewritten += 1;
+    }
+    for (const item of Object.values(record)) visit(item);
+  };
+  visit(node);
+  return rewritten;
+}
+
 function facts(path: string): SpecFacts {
   const bytes = readFileSync(path);
   const doc = JSON.parse(bytes.toString('utf8')) as { paths?: Record<string, Record<string, unknown>> };
@@ -115,6 +163,13 @@ if (process.argv.includes('--stage')) {
   for (const spec of SPECS) {
     const target = resolve(ROOT, 'native/ios/Packages/AzmnAPI/Sources', spec.app === 'customer' ? 'AzmnAPIMobile' : 'AzmnAPIAdmin');
     mkdirSync(target, { recursive: true });
+    if (spec.app === 'customer') {
+      const document = JSON.parse(readFileSync(spec.path, 'utf8')) as Record<string, unknown>;
+      const rewritten = normalizeNullableAnyOf(document);
+      writeFileSync(resolve(target, 'openapi.json'), JSON.stringify(document, null, 2) + '\n');
+      console.log('staged', spec.name, 'into', target, `(nullable anyOf/oneOf rewritten: ${rewritten})`);
+      continue;
+    }
     copyFileSync(spec.path, resolve(target, 'openapi.json'));
     console.log('staged', spec.name, 'into', target);
   }
