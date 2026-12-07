@@ -350,6 +350,7 @@ private struct SellerDetailsForm: View {
         SellerProductDetailsDraft(
             titleAr: titleAr.trimmingCharacters(in: .whitespaces),
             titleEn: titleEn.trimmingCharacters(in: .whitespaces),
+            categoryId: product.categoryId,
             description: description.trimmingCharacters(in: .whitespaces),
             keyFeatures: features
                 .split(separator: "\n")

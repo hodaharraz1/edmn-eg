@@ -80,7 +80,7 @@ extension GeneratedGateway {
     func startSellerApplication(type: String) async throws -> SellerApplicationData {
         try await Problem.guarded {
             let response = try await client.startSellerApplication(.init(body: .json(.init(
-                type: .init(rawValue: type) ?? .init(rawValue: "INDIVIDUAL")!
+                _type: .init(rawValue: type) ?? .init(rawValue: "INDIVIDUAL")!
             ))))
             if case .ok(let ok) = response {
                 guard let data = Self.application(try ok.body.json) else {
@@ -95,7 +95,7 @@ extension GeneratedGateway {
     func saveSellerApplicationIdentity(_ draft: SellerIdentityDraft) async throws -> SellerApplicationData {
         try await Problem.guarded {
             let response = try await client.saveSellerApplicationIdentity(.init(body: .json(.init(
-                type: .init(rawValue: draft.type) ?? .init(rawValue: "INDIVIDUAL")!,
+                _type: .init(rawValue: draft.type) ?? .init(rawValue: "INDIVIDUAL")!,
                 legalName: draft.legalName,
                 nationalId: draft.nationalId,
                 mobile: draft.mobile,

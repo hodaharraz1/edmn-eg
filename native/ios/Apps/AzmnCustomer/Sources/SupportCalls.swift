@@ -38,7 +38,8 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.listSupportTickets(.init())
             if case .ok(let ok) = response {
-                return try ok.body.json.items.map {
+                guard case .json(let payload) = ok.body else { throw Problem.failure(response) }
+                return payload.items.map {
                     SupportTicketRowData(
                         id: $0.id.uuidString,
                         number: $0.number,
@@ -54,7 +55,7 @@ extension GeneratedGateway {
 
     func supportTicket(_ ticketId: UUID) async throws -> SupportTicketData {
         try await Problem.guarded {
-            let response = try await client.getSupportTicket(.init(path: .init(ticketId: ticketId)))
+            let response = try await client.getSupportTicket(.init(path: .init(ticketId: ticketId.uuidString)))
             if case .ok(let ok) = response {
                 let ticket = try ok.body.json
                 return SupportTicketData(
@@ -101,7 +102,7 @@ extension GeneratedGateway {
     func replySupportTicket(_ ticketId: UUID, body: String) async throws {
         try await Problem.guarded {
             let response = try await client.replySupportTicket(.init(
-                path: .init(ticketId: ticketId),
+                path: .init(ticketId: ticketId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
                 body: .multipartForm(.init(body: body, attachment: nil))
             ))

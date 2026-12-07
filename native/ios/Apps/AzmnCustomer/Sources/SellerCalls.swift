@@ -162,7 +162,7 @@ extension GeneratedGateway {
                     pageSize: body.pageSize,
                     items: body.items.map {
                         SellerOrderRowData(
-                            id: $0.id.uuidString,
+                            id: $0.id,
                             number: $0.number,
                             status: $0.status,
                             paidAt: $0.paidAt,
@@ -178,7 +178,7 @@ extension GeneratedGateway {
 
     func sellerOrder(_ sellerOrderId: UUID) async throws -> SellerOrderData {
         try await Problem.guarded {
-            let response = try await client.getSellerOrder(.init(path: .init(sellerOrderId: sellerOrderId)))
+            let response = try await client.getSellerOrder(.init(path: .init(sellerOrderId: sellerOrderId.uuidString)))
             if case .ok(let ok) = response {
                 return Self.sellerOrderData(try ok.body.json)
             }
@@ -192,7 +192,7 @@ extension GeneratedGateway {
         guard SellerSteps.order.contains(step) else { throw AuthFailure.refused(code: "validation") }
         return try await Problem.guarded {
             let response = try await client.runSellerOrderStep(.init(
-                path: .init(sellerOrderId: sellerOrderId),
+                path: .init(sellerOrderId: sellerOrderId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
                 body: .json(.init(
                     step: .init(rawValue: step) ?? .init(rawValue: "CONFIRM_ORDER")!,
@@ -212,7 +212,7 @@ extension GeneratedGateway {
         let now = ISO8601DateFormatter().string(from: Date())
         return try await Problem.guarded {
             let response = try await client.saveSellerShipment(.init(
-                path: .init(sellerOrderId: sellerOrderId),
+                path: .init(sellerOrderId: sellerOrderId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
                 body: .multipartForm(.init(
                     carrierName: carrier,
@@ -242,7 +242,7 @@ extension GeneratedGateway {
         .compactMap { $0 }
         .joined(separator: ", ")
         return SellerOrderData(
-            id: body.id.uuidString,
+            id: body.id,
             number: body.number,
             status: body.status,
             paidAt: body.paidAt,
@@ -252,7 +252,7 @@ extension GeneratedGateway {
             place: place,
             items: body.items.map {
                 SellerOrderLineData(
-                    id: $0.id.uuidString,
+                    id: $0.id,
                     title: $0.title,
                     variantLabel: $0.variantLabel,
                     condition: $0.condition,

@@ -33,9 +33,10 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.listSellerCoupons(.init())
             if case .ok(let ok) = response {
-                return try ok.body.json.items.map {
+                guard case .json(let payload) = ok.body else { throw Problem.failure(response) }
+                return payload.items.map {
                     SellerCouponData(
-                        id: $0.id.uuidString,
+                        id: $0.id,
                         code: $0.code,
                         type: String(describing: $0.type).uppercased(),
                         percentBps: $0.percentBps,
@@ -56,8 +57,7 @@ extension GeneratedGateway {
     func setSellerCouponPaused(_ couponId: UUID, paused: Bool) async throws {
         try await Problem.guarded {
             let response = try await client.setSellerCouponPaused(.init(
-                path: .init(couponId: couponId),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                path: .init(couponId: couponId.uuidString),
                 body: .json(.init(paused: paused))
             ))
             if case .ok = response { return }
@@ -71,7 +71,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
                     SellerFlashDealData(
-                        id: $0.id.uuidString,
+                        id: $0.id,
                         status: $0.status,
                         dealPricePiastres: $0.dealPricePiastres,
                         quantityTotal: $0.quantityTotal,

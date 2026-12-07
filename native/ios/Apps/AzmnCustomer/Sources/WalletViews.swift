@@ -1,4 +1,5 @@
 import AzmnCore
+import AzmnSessionKit
 import SwiftUI
 
 /// The wallet tab: every bucket the server keeps, where the money came from, and what can be done with it next. The

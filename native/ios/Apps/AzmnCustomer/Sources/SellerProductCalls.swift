@@ -71,6 +71,7 @@ struct SellerProductEditorData: Sendable {
 struct SellerProductDetailsDraft: Sendable {
     let titleAr: String
     let titleEn: String
+    let categoryId: String?
     let description: String
     let keyFeatures: [String]
     let condition: String
@@ -111,7 +112,7 @@ extension GeneratedGateway {
                     pageSize: body.pageSize,
                     items: body.items.map {
                         SellerProductRowData(
-                            id: $0.id.uuidString,
+                            id: $0.id,
                             slug: $0.slug,
                             titleAr: $0.titleAr,
                             status: $0.status,
@@ -119,7 +120,7 @@ extension GeneratedGateway {
                             imageUrl: $0.imageUrl,
                             variants: $0.variants.map {
                                 SellerVariantSummaryData(
-                                    id: $0.id.uuidString,
+                                    id: $0.id,
                                     label: $0.label,
                                     pricePiastres: $0.pricePiastres,
                                     stockOnHand: $0.stockOnHand,
@@ -138,7 +139,7 @@ extension GeneratedGateway {
 
     func sellerProduct(_ productId: UUID) async throws -> SellerProductEditorData {
         try await Problem.guarded {
-            let response = try await client.getSellerProduct(.init(path: .init(productId: productId)))
+            let response = try await client.getSellerProduct(.init(path: .init(productId: productId.uuidString)))
             if case .ok(let ok) = response {
                 return Self.productEditor(try ok.body.json)
             }
@@ -154,7 +155,7 @@ extension GeneratedGateway {
         }
         return try await Problem.guarded {
             let response = try await client.saveSellerProductDetails(.init(
-                path: .init(productId: productId),
+                path: .init(productId: productId.uuidString),
                 body: .json(.init(
                     titleAr: draft.titleAr,
                     titleEn: draft.titleEn,
@@ -182,7 +183,7 @@ extension GeneratedGateway {
     func saveSellerProductVariants(_ productId: UUID, variants: [SellerVariantDraft]) async throws -> SellerProductEditorData {
         try await Problem.guarded {
             let response = try await client.saveSellerProductVariants(.init(
-                path: .init(productId: productId),
+                path: .init(productId: productId.uuidString),
                 body: .json(.init(variants: variants.map {
                     .init(
                         id: $0.id.flatMap { UUID(uuidString: $0) },
@@ -207,7 +208,7 @@ extension GeneratedGateway {
     func setSellerProductVisibility(_ productId: UUID, listed: Bool) async throws -> SellerProductEditorData {
         try await Problem.guarded {
             let response = try await client.setSellerProductVisibility(.init(
-                path: .init(productId: productId),
+                path: .init(productId: productId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
                 body: .json(.init(listed: listed))
             ))
@@ -221,7 +222,7 @@ extension GeneratedGateway {
     func submitSellerProduct(_ productId: UUID) async throws -> SellerProductEditorData {
         try await Problem.guarded {
             let response = try await client.submitSellerProduct(.init(
-                path: .init(productId: productId),
+                path: .init(productId: productId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
             if case .ok(let ok) = response {
@@ -234,7 +235,7 @@ extension GeneratedGateway {
     func markSellerProductOutOfStock(_ productId: UUID) async throws -> SellerProductEditorData {
         try await Problem.guarded {
             let response = try await client.markSellerProductOutOfStock(.init(
-                path: .init(productId: productId),
+                path: .init(productId: productId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
             if case .ok(let ok) = response {
@@ -247,7 +248,7 @@ extension GeneratedGateway {
     func archiveSellerProduct(_ productId: UUID) async throws -> SellerProductEditorData {
         try await Problem.guarded {
             let response = try await client.archiveSellerProduct(.init(
-                path: .init(productId: productId),
+                path: .init(productId: productId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
             if case .ok(let ok) = response {
@@ -259,7 +260,7 @@ extension GeneratedGateway {
 
     private static func productEditor(_ body: Components.Schemas.SellerProductEditor) -> SellerProductEditorData {
         SellerProductEditorData(
-            id: body.id.uuidString,
+            id: body.id,
             slug: body.slug,
             status: body.status,
             isListed: body.isListed,
@@ -277,7 +278,7 @@ extension GeneratedGateway {
             attributes: body.attributes,
             variants: body.variants.map {
                 SellerVariantData(
-                    id: $0.id.uuidString,
+                    id: $0.id,
                     sku: $0.sku,
                     options: $0.options,
                     pricePiastres: $0.pricePiastres,

@@ -1,4 +1,5 @@
 import AzmnCore
+import AzmnSessionKit
 import SwiftUI
 
 /// Asking for a payout: the amount, the account it goes to, and the server's own preview before the request is made.
@@ -150,7 +151,7 @@ struct PayoutView: View {
         busy = false
     }
 
-    private func cancel(_ id: UUID) async {
+    private func cancel(_ id: String) async {
         busy = true
         do {
             requests = try await model.gateway.cancelPayout(id: id, key: cancelIntent.key)
@@ -221,7 +222,7 @@ struct ReceivingAccountsView: View {
         loading = false
     }
 
-    private func archive(_ id: UUID) async {
+    private func archive(_ id: String) async {
         do { accounts = try await model.gateway.archiveReceivingAccount(id: id) }
         catch { failure = "network" }
     }

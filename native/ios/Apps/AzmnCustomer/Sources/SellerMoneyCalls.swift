@@ -104,7 +104,8 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.listSellerPayoutRequests(.init())
             if case .ok(let ok) = response {
-                return try ok.body.json.items.map {
+                guard case .json(let payload) = ok.body else { throw Problem.failure(response) }
+                return payload.items.map {
                     SellerPayoutRequestData(
                         id: $0.id.uuidString,
                         amountPiastres: $0.amountPiastres,
@@ -158,7 +159,7 @@ extension GeneratedGateway {
     func cancelSellerPayoutRequest(_ requestId: UUID) async throws -> [SellerPayoutRequestData] {
         try await Problem.guarded {
             let response = try await client.cancelSellerPayoutRequest(.init(
-                path: .init(requestId: requestId),
+                path: .init(requestId: requestId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
             if case .ok(let ok) = response {

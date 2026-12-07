@@ -52,6 +52,11 @@ enum AzmnDate {
         return dateOnlyFormatter.string(from: at)
     }
 
+    static func dateTime(_ at: Date?) -> String {
+        guard let at else { return dash }
+        return dateTimeFormatter.string(from: at)
+    }
+
     private static func parse(_ iso: String?) -> Date? {
         guard let iso, !iso.isEmpty else { return nil }
         return withFraction.date(from: iso) ?? plain.date(from: iso)

@@ -61,13 +61,13 @@ extension GeneratedGateway {
                     avgFirstResponseMinutes: body.avgFirstResponseMinutes,
                     questions: body.questions.map {
                         SellerQuestionData(
-                            id: $0.id.uuidString,
+                            id: $0.id,
                             questionText: $0.questionText,
                             askerFirstName: $0.askerFirstName,
                             createdAt: $0.createdAt,
                             productTitle: $0.productTitle,
                             answers: $0.answers.map {
-                                SellerQuestionAnswerData(id: $0.id.uuidString, answerText: $0.answerText)
+                                SellerQuestionAnswerData(id: $0.id, answerText: $0.answerText)
                             },
                             answered: $0.answered
                         )
@@ -82,7 +82,8 @@ extension GeneratedGateway {
     func answerSellerQuestion(_ questionId: UUID, text: String) async throws -> String {
         try await Problem.guarded {
             let response = try await client.answerProductQuestion(.init(
-                path: .init(questionId: questionId),
+                path: .init(questionId: questionId.uuidString),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
                 body: .json(.init(answerText: text))
             ))
             if case .ok(let ok) = response {
@@ -97,9 +98,10 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.listStoreReturns(.init())
             if case .ok(let ok) = response {
-                return try ok.body.json.items.map {
+                guard case .json(let payload) = ok.body else { throw Problem.failure(response) }
+                return payload.items.map {
                     StoreReturnRowData(
-                        id: $0.id.uuidString,
+                        id: $0.id,
                         number: $0.number,
                         status: $0.status,
                         reason: $0.reason,
@@ -114,7 +116,7 @@ extension GeneratedGateway {
 
     func storeReturn(_ returnId: UUID) async throws -> ReturnData {
         try await Problem.guarded {
-            let response = try await client.getStoreReturn(.init(path: .init(returnId: returnId)))
+            let response = try await client.getStoreReturn(.init(path: .init(returnId: returnId.uuidString)))
             if case .ok(let ok) = response {
                 return Self.returnCase(try ok.body.json)
             }
@@ -126,7 +128,7 @@ extension GeneratedGateway {
     func runStoreReturnStep(_ returnId: UUID, step: String) async throws -> ReturnData {
         try await Problem.guarded {
             let response = try await client.runStoreReturnStep(.init(
-                path: .init(returnId: returnId),
+                path: .init(returnId: returnId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
                 body: .json(.init(
                     step: .init(rawValue: step) ?? .init(rawValue: "APPROVE")!,
@@ -149,7 +151,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
                     StoreDisputeRowData(
-                        id: $0.id.uuidString,
+                        id: $0.id,
                         number: $0.number,
                         status: $0.status,
                         reasonCode: $0.reasonCode,
@@ -163,7 +165,7 @@ extension GeneratedGateway {
 
     func storeDispute(_ disputeId: UUID) async throws -> DisputeData {
         try await Problem.guarded {
-            let response = try await client.getStoreDispute(.init(path: .init(disputeId: disputeId)))
+            let response = try await client.getStoreDispute(.init(path: .init(disputeId: disputeId.uuidString)))
             if case .ok(let ok) = response {
                 return Self.disputeCase(try ok.body.json)
             }
@@ -174,7 +176,7 @@ extension GeneratedGateway {
     func replyStoreDispute(_ disputeId: UUID, body text: String) async throws -> DisputeData {
         try await Problem.guarded {
             let response = try await client.replyStoreDispute(.init(
-                path: .init(disputeId: disputeId),
+                path: .init(disputeId: disputeId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
                 body: .multipartForm(.init(body: text, attachment: nil))
             ))

@@ -67,7 +67,7 @@ struct WalletFullData: Sendable {
 }
 
 struct PayoutRequestData: Identifiable, Sendable {
-    let id: UUID
+    let id: String
     let number: String
     let amountPiastres: Int
     let status: String
@@ -91,7 +91,7 @@ struct PayoutPreviewData: Sendable {
 }
 
 struct ReceivingAccountData: Identifiable, Sendable {
-    let id: UUID
+    let id: String
     let type: String
     let label: String
     let holderName: String
@@ -255,7 +255,7 @@ extension GeneratedGateway {
         }
     }
 
-    func cancelPayout(id: UUID, key: String) async throws -> [PayoutRequestData] {
+    func cancelPayout(id: String, key: String) async throws -> [PayoutRequestData] {
         try await Problem.guarded {
             let response = try await client.cancelAccountPayoutRequest(.init(
                 path: .init(requestId: id),
@@ -286,7 +286,7 @@ extension GeneratedGateway {
         }
     }
 
-    func archiveReceivingAccount(id: UUID) async throws -> [ReceivingAccountData] {
+    func archiveReceivingAccount(id: String) async throws -> [ReceivingAccountData] {
         try await Problem.guarded {
             let response = try await client.archiveReceivingAccount(.init(
                 path: .init(accountId: id),

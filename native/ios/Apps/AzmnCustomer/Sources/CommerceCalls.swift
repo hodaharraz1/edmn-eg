@@ -87,7 +87,7 @@ struct OrderData: Sendable {
 }
 
 struct WalletActivityData: Identifiable, Sendable {
-    let id: UUID
+    let id: String
     let ref: String
     let status: String
     let createdAt: Date?
@@ -305,7 +305,7 @@ extension GeneratedGateway {
                     pendingPiastres: body.balances.pendingPiastres,
                     activity: body.items.map {
                         WalletActivityData(
-                            id: $0.id,
+                            id: $0.id.uuidString,
                             ref: $0.ref,
                             status: $0.status,
                             createdAt: $0.createdAt,

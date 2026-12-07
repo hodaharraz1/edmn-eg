@@ -37,7 +37,7 @@ struct AppShell: View {
         }
         .onChange(of: hooks.pending) { _, route in
             guard let route = hooks.consume() else { return }
-            if case .home = route { router.tab = .home } else { router.push(route) }
+            router.push(route)
         }
         .fullScreenCover(isPresented: $router.authOpen) {
             AuthFlow(model: model, router: router)
