@@ -1,12 +1,5 @@
 import Foundation
 
-/// The two sections of the ads board, spelled as the server spells them. The label comes from the taxonomy, never from
-/// this file, because the server owns the category names.
-public enum ClassifiedsSection: String, CaseIterable, Sendable {
-    case vehicles
-    case realEstate = "real-estate"
-}
-
 /// One card in a list: enough to draw a row, and nothing the server did not send.
 public struct ClassifiedsCard: Identifiable, Hashable, Sendable {
     public let id: String

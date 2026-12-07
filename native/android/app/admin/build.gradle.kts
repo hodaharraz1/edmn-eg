@@ -5,6 +5,7 @@
 // The spec is the copy scripts/native/generate-native-api.ts --stage puts in native/android/core/network/spec; its
 // SHA-256 is what native/api-spec.lock reviews, and nothing generated is committed.
 import javax.inject.Inject
+import java.util.Properties
 import org.gradle.process.ExecOperations
 
 plugins {
@@ -120,7 +121,7 @@ android {
     signingConfigs {
         if (releaseKeystore.exists()) {
             create("release") {
-                val props = java.util.Properties().apply { releaseKeystore.inputStream().use { load(it) } }
+                val props = Properties().apply { releaseKeystore.inputStream().use { load(it) } }
                 storeFile = file(props.getProperty("storeFile"))
                 storePassword = props.getProperty("storePassword")
                 keyAlias = props.getProperty("keyAlias")
