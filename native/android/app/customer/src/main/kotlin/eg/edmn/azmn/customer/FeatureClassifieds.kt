@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.feature.classifieds.ClassifiedsBrowse
@@ -36,6 +37,7 @@ object ClassifiedsFeature : AzmnFeature {
     @Composable
     override fun Screen(route: Route.Feature, env: FeatureEnv) {
         val context = LocalContext.current
+        val resources = LocalResources.current
         var sink by remember { mutableStateOf<((ByteArray, String) -> Unit)?>(null) }
         var choosing by remember { mutableStateOf(false) }
         val picker = rememberPhotoPicker(onPicked = { picked -> sink?.invoke(picked.bytes, picked.name) })
@@ -76,7 +78,7 @@ object ClassifiedsFeature : AzmnFeature {
             }
         }
 
-        val moduleEnv = remember(env.state, nav) {
+        val moduleEnv = remember(env.state, nav, resources) {
             ClassifiedsEnv(
                 api = env.state.api,
                 installationId = env.state.installationId(),
@@ -89,7 +91,7 @@ object ClassifiedsFeature : AzmnFeature {
                 photoFile = { bytes, name ->
                     File(context.cacheDir, "listing-" + UUID.randomUUID().toString() + "-" + name).apply { writeBytes(bytes) }
                 },
-                text = { id -> context.getString(id) },
+                text = { id -> resources.getString(id) },
             )
         }
 

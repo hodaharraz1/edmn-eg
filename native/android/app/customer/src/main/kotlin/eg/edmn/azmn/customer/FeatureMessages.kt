@@ -3,7 +3,7 @@ package eg.edmn.azmn.customer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.feature.messaging.MessagingEnv
 import eg.edmn.azmn.feature.messaging.MessagingInbox
@@ -22,7 +22,7 @@ object MessagesFeature : AzmnFeature {
 
     @Composable
     override fun Screen(route: Route.Feature, env: FeatureEnv) {
-        val context = LocalContext.current
+        val resources = LocalResources.current
         val save = rememberFileSaver()
 
         val nav = remember(env.navigator) {
@@ -49,7 +49,7 @@ object MessagesFeature : AzmnFeature {
             }
         }
 
-        val moduleEnv = remember(env.state, nav) {
+        val moduleEnv = remember(env.state, nav, resources) {
             MessagingEnv(
                 api = env.state.api,
                 nav = nav,
@@ -58,7 +58,7 @@ object MessagesFeature : AzmnFeature {
                 // it is the one line this seam will gain when it does.
                 foreground = true,
                 save = save,
-                text = { id -> context.getString(id) },
+                text = { id -> resources.getString(id) },
             )
         }
 

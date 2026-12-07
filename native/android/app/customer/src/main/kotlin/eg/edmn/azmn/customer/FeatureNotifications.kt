@@ -2,7 +2,7 @@ package eg.edmn.azmn.customer
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import eg.edmn.azmn.feature.notifications.NotificationDestination
 import eg.edmn.azmn.feature.notifications.NotificationsEnv
 import eg.edmn.azmn.feature.notifications.NotificationsNav
@@ -23,7 +23,7 @@ object NotificationsFeature : AzmnFeature {
 
     @Composable
     override fun Screen(route: Route.Feature, env: FeatureEnv) {
-        val context = LocalContext.current
+        val resources = LocalResources.current
 
         val nav = remember(env.navigator) {
             object : NotificationsNav {
@@ -47,12 +47,12 @@ object NotificationsFeature : AzmnFeature {
             }
         }
 
-        val moduleEnv = remember(env.state, nav) {
+        val moduleEnv = remember(env.state, nav, resources) {
             NotificationsEnv(
                 api = env.state.api,
                 nav = nav,
                 push = PushState.Unavailable,
-                text = { id -> context.getString(id) },
+                text = { id -> resources.getString(id) },
             )
         }
 
