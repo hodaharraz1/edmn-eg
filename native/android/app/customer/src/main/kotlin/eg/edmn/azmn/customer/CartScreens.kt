@@ -17,7 +17,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
@@ -57,6 +63,8 @@ import java.util.UUID
 fun CartScreen(state: AppState, nav: AzmnNavigator) {
     val scope = rememberCoroutineScope()
     var coupon by remember { mutableStateOf("") }
+    var clearing by remember { mutableStateOf(false) }
+    var confirmingClear by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.session?.userId) {
         if (state.session != null) state.cart.refresh()
@@ -93,6 +101,25 @@ fun CartScreen(state: AppState, nav: AzmnNavigator) {
                 contentPadding = PaddingValues(AzmnSpacing.screen),
                 verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md),
             ) {
+                item {
+                    // The Flutter cart's first child: one button above the lines, destructive, and it asks first.
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { confirmingClear = true }, enabled = !clearing) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = null,
+                                tint = AzmnColors.error,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(AzmnSpacing.xxs))
+                            Text(
+                                text = stringResource(R.string.clear_cart),
+                                style = AzmnType.secondary.toTextStyle().copy(fontWeight = FontWeight.Bold),
+                                color = AzmnColors.error,
+                            )
+                        }
+                    }
+                }
                 if (cart.hasIssues) {
                     item {
                         AzmnCard {
@@ -141,6 +168,26 @@ fun CartScreen(state: AppState, nav: AzmnNavigator) {
                 }
                 item { Spacer(Modifier.height(AzmnSpacing.xl)) }
             }
+        }
+        if (confirmingClear) {
+            AlertDialog(
+                onDismissRequest = { confirmingClear = false },
+                title = { Text(stringResource(R.string.clear_cart)) },
+                text = { Text(stringResource(R.string.clear_cart_confirm)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmingClear = false
+                        clearing = true
+                        scope.launch {
+                            state.cart.clear()
+                            clearing = false
+                        }
+                    }) { Text(stringResource(R.string.clear_cart), color = AzmnColors.error) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmingClear = false }) { Text(stringResource(R.string.cancel)) }
+                },
+            )
         }
     }
 }

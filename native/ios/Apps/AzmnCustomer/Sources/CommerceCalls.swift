@@ -166,6 +166,17 @@ extension GeneratedGateway {
         }
     }
 
+    /// The whole cart in one request: every line and the coupon. The server answers `Ok`, so the cart is read again
+    /// rather than guessed empty.
+    @discardableResult
+    func clearCart() async throws -> CartData {
+        try await Problem.guarded {
+            let response = try await client.clearCart(.init(headers: .init(Idempotency_hyphen_Key: UUID().uuidString)))
+            if case .ok = response { return try await self.cart() }
+            throw Problem.failure(response)
+        }
+    }
+
     /// After a price change the server refuses to price the cart until the buyer says they saw it.
     @discardableResult
     func acknowledgeCartPrices() async throws -> CartData {

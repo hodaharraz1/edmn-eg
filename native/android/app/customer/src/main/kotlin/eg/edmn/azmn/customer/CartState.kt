@@ -8,6 +8,7 @@ import eg.edmn.azmn.core.network.acknowledgeCartPrices
 import eg.edmn.azmn.core.network.addToCart
 import eg.edmn.azmn.core.network.api.models.Cart
 import eg.edmn.azmn.core.network.cart
+import eg.edmn.azmn.core.network.clearCart
 import eg.edmn.azmn.core.network.clearCoupon
 import eg.edmn.azmn.core.network.setCartQuantity
 import eg.edmn.azmn.core.network.setCoupon
@@ -68,6 +69,13 @@ class CartState(private val api: AzmnApi) {
 
     suspend fun removeCoupon(): Boolean = write {
         cart = api.clearCoupon()
+        true
+    }
+
+    /** The whole cart in one request: every line and the coupon, then the server's empty cart replaces ours. */
+    suspend fun clear(): Boolean = write {
+        api.clearCart()
+        cart = api.cart()
         true
     }
 

@@ -57,6 +57,12 @@ final class CartStore: ObservableObject {
         await write { try await self.gateway.clearCoupon() }
     }
 
+    /// The whole cart in one request: every line and the coupon.
+    @discardableResult
+    func clearCart() async -> Bool {
+        await write { try await self.gateway.clearCart() }
+    }
+
     /// After a price change the server refuses to price the cart until the buyer says they saw it.
     @discardableResult
     func acknowledgePrices() async -> Bool {

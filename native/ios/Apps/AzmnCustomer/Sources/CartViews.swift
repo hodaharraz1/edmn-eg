@@ -18,6 +18,7 @@ struct CartView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var router: AzmnRouter
     @State private var coupon = ""
+    @State private var confirmingClear = false
 
     private var store: CartStore { model.cart }
 
@@ -26,6 +27,7 @@ struct CartView: View {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                 header
                 if let cart = store.cart {
+                    if !cart.groups.isEmpty { clearRow }
                     if cart.hasIssues { issuesCard }
                     ForEach(cart.groups) { group in
                         groupCard(group)
@@ -55,6 +57,31 @@ struct CartView: View {
         .background(AzmnColors.background)
         .task(id: model.session?.userId) {
             if model.session != nil { await store.refresh() }
+        }
+        .alert("clearCart", isPresented: $confirmingClear) {
+            Button("cancel", role: .cancel) {}
+            Button("clearCart", role: .destructive) {
+                Task { await store.clearCart() }
+            }
+        } message: {
+            Text("clearCartConfirm")
+        }
+    }
+
+    /// The Flutter cart's first child: one button above the lines, in the error colour, and it asks first.
+    private var clearRow: some View {
+        HStack {
+            Spacer()
+            Button {
+                confirmingClear = true
+            } label: {
+                HStack(spacing: AzmnSpacing.xxs) {
+                    Image(systemName: "trash").font(.footnote.weight(.bold))
+                    Text("clearCart").font(.footnote.weight(.bold))
+                }
+                .foregroundStyle(AzmnColors.error)
+            }
+            .buttonStyle(.plain)
         }
     }
 
