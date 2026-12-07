@@ -81,7 +81,7 @@ struct SupportTicketsView: View {
     @State private var writing = false
     @State private var type = "ORDER"
     @State private var subject = ""
-    @State private var body = ""
+    @State private var messageBody = ""
     @State private var busy = false
 
     var body: some View {
@@ -161,7 +161,7 @@ struct SupportTicketsView: View {
                     }
                 }
                 AzmnField(key: "ticketSubject", text: $subject)
-                AzmnField(key: "ticketBody", text: $body)
+                AzmnField(key: "ticketBody", text: $messageBody)
                 Text("ticketPrivacyNote")
                     .font(.caption)
                     .foregroundStyle(AzmnColors.textSecondary)
@@ -169,7 +169,7 @@ struct SupportTicketsView: View {
                     key: "sendTicket",
                     loading: busy,
                     enabled: !busy && subject.trimmingCharacters(in: .whitespaces).count >= 5
-                        && body.trimmingCharacters(in: .whitespaces).count >= 10
+                        && messageBody.trimmingCharacters(in: .whitespaces).count >= 10
                 ) {
                     Task { await send() }
                 }
@@ -195,12 +195,12 @@ struct SupportTicketsView: View {
             try await model.gateway.openSupportTicket(
                 type: type,
                 subject: subject.trimmingCharacters(in: .whitespacesAndNewlines),
-                body: body.trimmingCharacters(in: .whitespacesAndNewlines)
+                body: messageBody.trimmingCharacters(in: .whitespacesAndNewlines)
             )
             notice = "ticketSent"
             writing = false
             subject = ""
-            body = ""
+            messageBody = ""
             await load()
         } catch let refused as AuthFailure {
             notice = problemKey(AppModel.problemCode(refused))

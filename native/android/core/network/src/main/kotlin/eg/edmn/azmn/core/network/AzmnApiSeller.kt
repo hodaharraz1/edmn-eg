@@ -26,8 +26,8 @@ import eg.edmn.azmn.core.network.api.models.SellerOrder
 import eg.edmn.azmn.core.network.api.models.SellerProductEditor
 import eg.edmn.azmn.core.network.api.models.SellerStoreSettings
 import eg.edmn.azmn.core.network.api.models.SetSellerProductVisibilityRequest
-import eg.edmn.azmn.core.network.api.models.SetSellerVariantStock200Response
-import eg.edmn.azmn.core.network.api.models.SetSellerVariantStockRequest
+import eg.edmn.azmn.core.network.api.models.SetSellerVn200Response
+import eg.edmn.azmn.core.network.api.models.SetSellerVnRequest
 import eg.edmn.azmn.core.network.api.models.StartSellerApplicationRequest
 import eg.edmn.azmn.core.network.api.models.SubmitSellerApplicationRequest
 import kotlinx.coroutines.Dispatchers
@@ -154,9 +154,9 @@ suspend fun AzmnApi.saveSellerProductLogistics(
 
 suspend fun AzmnApi.setSellerVariantStock(
     variantId: UUID,
-    request: SetSellerVariantStockRequest,
-): SetSellerVariantStock200Response = withContext(Dispatchers.IO) {
-    unwrapCatalog(sellerSetup.setSellerVariantStockWithHttpInfo(variantId, request))
+    request: SetSellerVnRequest,
+): SetSellerVn200Response = withContext(Dispatchers.IO) {
+    unwrapCatalog(sellerSetup.setSellerVnWithHttpInfo(variantId, request))
 }
 
 suspend fun AzmnApi.setSellerProductVisibility(

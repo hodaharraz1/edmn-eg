@@ -31,14 +31,14 @@ private val messagingApis: MutableMap<AzmnApi, MessagingApi> =
     Collections.synchronizedMap(WeakHashMap<AzmnApi, MessagingApi>())
 
 private fun AzmnApi.messagingApi(): MessagingApi = synchronized(messagingApis) {
-    messagingApis.getOrPut(this) { MessagingApi(baseUrl = baseUrl, client = http) }
+    messagingApis.getOrPut(this) { MessagingApi(basePath = baseUrl, client = http) }
 }
 
 private val fileApis: MutableMap<AzmnApi, FilesApi> =
     Collections.synchronizedMap(WeakHashMap<AzmnApi, FilesApi>())
 
 private fun AzmnApi.filesApi(): FilesApi = synchronized(fileApis) {
-    fileApis.getOrPut(this) { FilesApi(baseUrl = baseUrl, client = http) }
+    fileApis.getOrPut(this) { FilesApi(basePath = baseUrl, client = http) }
 }
 
 private fun <T> unwrapMessaging(response: ApiResponse<*>): T = when (response) {

@@ -43,14 +43,14 @@ private val classifiedsApis: MutableMap<AzmnApi, ClassifiedsApi> =
     Collections.synchronizedMap(WeakHashMap<AzmnApi, ClassifiedsApi>())
 
 private fun AzmnApi.classifiedsApi(): ClassifiedsApi = synchronized(classifiedsApis) {
-    classifiedsApis.getOrPut(this) { ClassifiedsApi(baseUrl = baseUrl, client = http) }
+    classifiedsApis.getOrPut(this) { ClassifiedsApi(basePath = baseUrl, client = http) }
 }
 
 private val catalogApis: MutableMap<AzmnApi, CatalogApi> =
     Collections.synchronizedMap(WeakHashMap<AzmnApi, CatalogApi>())
 
 private fun AzmnApi.catalogApi(): CatalogApi = synchronized(catalogApis) {
-    catalogApis.getOrPut(this) { CatalogApi(baseUrl = baseUrl, client = http) }
+    catalogApis.getOrPut(this) { CatalogApi(basePath = baseUrl, client = http) }
 }
 
 /** One answer or one refusal: the generated response shape, with the server's problem code kept as the failure code. */

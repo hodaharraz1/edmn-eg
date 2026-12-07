@@ -32,11 +32,11 @@ private val accountApis: MutableMap<AzmnApi, AccountApi> =
     Collections.synchronizedMap(WeakHashMap<AzmnApi, AccountApi>())
 
 private fun AzmnApi.notificationsApi(): NotificationsApi = synchronized(notificationApis) {
-    notificationApis.getOrPut(this) { NotificationsApi(baseUrl = baseUrl, client = http) }
+    notificationApis.getOrPut(this) { NotificationsApi(basePath = baseUrl, client = http) }
 }
 
 private fun AzmnApi.accountApi(): AccountApi = synchronized(accountApis) {
-    accountApis.getOrPut(this) { AccountApi(baseUrl = baseUrl, client = http) }
+    accountApis.getOrPut(this) { AccountApi(basePath = baseUrl, client = http) }
 }
 
 private fun <T> unwrapNotifications(response: ApiResponse<*>): T = when (response) {

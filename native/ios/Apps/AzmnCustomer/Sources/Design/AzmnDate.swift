@@ -9,7 +9,7 @@ enum AzmnDate {
     private static let locale = Locale(identifier: "ar_EG")
     private static let dash = String(UnicodeScalar(0x2014)!)
 
-    private static let dateOnlyFormatter: DateFormatter = {
+    nonisolated(unsafe) private static let dateOnlyFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.dateStyle = .long
@@ -17,7 +17,7 @@ enum AzmnDate {
         return formatter
     }()
 
-    private static let dateTimeFormatter: DateFormatter = {
+    nonisolated(unsafe) private static let dateTimeFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.dateStyle = .long
@@ -25,13 +25,13 @@ enum AzmnDate {
         return formatter
     }()
 
-    private static let withFraction: ISO8601DateFormatter = {
+    nonisolated(unsafe) private static let withFraction: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return formatter
     }()
 
-    private static let plain: ISO8601DateFormatter = {
+    nonisolated(unsafe) private static let plain: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         return formatter

@@ -106,22 +106,8 @@ suspend fun AzmnApi.cancelUnpaidOrder(orderId: UUID): Unit = withContext(Dispatc
     Unit
 }
 
-suspend fun AzmnApi.addresses(): ListAddresses200Response = withContext(Dispatchers.IO) {
-    unwrapCatalog(addresses.listAddressesWithHttpInfo())
-}
-
 suspend fun AzmnApi.createAddress(request: CreateAddressRequest): Unit = withContext(Dispatchers.IO) {
     unwrapCatalog<Any>(addresses.createAddressWithHttpInfo(idempotency(), request))
-    Unit
-}
-
-suspend fun AzmnApi.updateAddress(addressId: UUID, request: CreateAddressRequest): Unit = withContext(Dispatchers.IO) {
-    unwrapCatalog<Any>(addresses.updateAddressWithHttpInfo(addressId, request))
-    Unit
-}
-
-suspend fun AzmnApi.deleteAddress(addressId: UUID): Unit = withContext(Dispatchers.IO) {
-    unwrapCatalog<Any>(addresses.deleteAddressWithHttpInfo(addressId, idempotency()))
     Unit
 }
 

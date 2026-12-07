@@ -34,12 +34,21 @@ private fun <T> unwrapAuth(response: ApiResponse<*>): T = when (response) {
 }
 
 /** The device block every auth call carries: the same installation id the session module already keeps. */
-fun deviceInfo(installationId: String, platform: String, deviceName: String?, appVersion: String): DeviceInfo =
-    DeviceInfo(installationId = installationId, platform = platform, deviceName = deviceName, appVersion = appVersion)
+fun deviceInfo(
+    installationId: String,
+    platform: DeviceInfo.Platform,
+    deviceName: String?,
+    appVersion: String,
+): DeviceInfo = DeviceInfo(
+    installationId = installationId,
+    platform = platform,
+    deviceName = deviceName,
+    appVersion = appVersion,
+)
 
 /** A recovery link is mailed; the app says so and never claims the message was delivered. */
 suspend fun AzmnApi.forgotPassword(identifier: String): Ok = withContext(Dispatchers.IO) {
-    unwrapAuth(auth.forgotPasswordWithHttpInfo(ForgotPasswordRequest(identifier = identifier), installationId = null))
+    unwrapAuth(auth.forgotPasswordWithHttpInfo(ForgotPasswordRequest(identifier = identifier), xEDMNInstallation = null))
 }
 
 suspend fun AzmnApi.resetPassword(token: String, newPassword: String): Ok = withContext(Dispatchers.IO) {
