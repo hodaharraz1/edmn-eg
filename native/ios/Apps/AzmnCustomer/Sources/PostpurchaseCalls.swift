@@ -183,11 +183,11 @@ extension GeneratedGateway {
         }
     }
 
-    func shipBackReturn(returnId: UUID, carrier: String, tracking: String) async throws -> ReturnData {
+    func shipBackReturn(returnId: UUID, carrier: String, tracking: String, key: String) async throws -> ReturnData {
         try await Problem.guarded {
             let response = try await client.shipBackReturn(.init(
                 path: .init(returnId: returnId),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(carrier: carrier, tracking: tracking))
             ))
             if case .ok(let ok) = response { return Self.returnCase(try ok.body.json) }
@@ -196,11 +196,11 @@ extension GeneratedGateway {
     }
 
     /// Escalating turns the return into a dispute, so the answer is that dispute's id.
-    func escalateReturn(returnId: UUID, description: String) async throws -> UUID {
+    func escalateReturn(returnId: UUID, description: String, key: String) async throws -> UUID {
         try await Problem.guarded {
             let response = try await client.escalateMyReturn(.init(
                 path: .init(returnId: returnId),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(description: description))
             ))
             if case .ok(let ok) = response { return try ok.body.json.disputeId }

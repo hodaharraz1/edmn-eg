@@ -129,6 +129,9 @@ fun ReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
     var failure by remember { mutableStateOf<String?>(null) }
     var actionFailure by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // One key per action: a retry after a lost response must carry the same key, or the return ships back twice.
+    val shipBackIntent = remember { MoneyIntent() }
+    val escalateIntent = remember { MoneyIntent() }
     var carrier by remember { mutableStateOf("") }
     var tracking by remember { mutableStateOf("") }
     var escalating by remember { mutableStateOf(false) }
@@ -306,12 +309,16 @@ fun ReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
                                 current = state.api.shipBackReturn(
                                     id,
                                     ShipBackReturnRequest(carrier = carrier.trim(), tracking = tracking.trim()),
+                                    shipBackIntent.key,
                                 )
+                                shipBackIntent.onSuccess()
                                 carrier = ""
                                 tracking = ""
                             } catch (refused: AuthFailure) {
+                                shipBackIntent.onFailure(refused.code)
                                 actionFailure = refused.code ?: "network"
                             } catch (_: Exception) {
+                                shipBackIntent.onFailure("network")
                                 actionFailure = "network"
                             } finally {
                                 busy = false
@@ -337,12 +344,15 @@ fun ReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
                                 busy = true
                                 actionFailure = null
                                 try {
-                                    val dispute = state.api.escalateMyReturn(id, escalateNote.trim())
+                                    val dispute = state.api.escalateMyReturn(id, escalateNote.trim(), escalateIntent.key)
+                                    escalateIntent.onSuccess()
                                     escalating = false
                                     nav.push(Route.Feature("disputes", "detail", mapOf("disputeId" to dispute.disputeId.toString())))
                                 } catch (refused: AuthFailure) {
+                                    escalateIntent.onFailure(refused.code)
                                     actionFailure = refused.code ?: "network"
                                 } catch (_: Exception) {
+                                    escalateIntent.onFailure("network")
                                     actionFailure = "network"
                                 } finally {
                                     busy = false
@@ -365,6 +375,8 @@ fun ReturnCreateScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: Strin
     var failure by remember { mutableStateOf<String?>(null) }
     var actionFailure by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // One key for the return request: the picker is a retry surface, and a retry must not open a second return.
+    val createIntent = remember { MoneyIntent() }
     var quantities by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var reason by remember { mutableStateOf<String?>(null) }
     var description by remember { mutableStateOf("") }
@@ -504,12 +516,16 @@ fun ReturnCreateScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: Strin
                                 reason = ReturnsApi.ReasonCreateReturn.entries.first { it.value == picked },
                                 description = description.trim(),
                                 itemsJson = itemsJson,
+                                idempotencyKey = createIntent.key,
                             )
+                            createIntent.onSuccess()
                             nav.pop()
                             nav.push(Route.Feature("returns", "detail", mapOf("returnId" to created.id.toString())))
                         } catch (refused: AuthFailure) {
+                            createIntent.onFailure(refused.code)
                             actionFailure = refused.code ?: "network"
                         } catch (_: Exception) {
+                            createIntent.onFailure("network")
                             actionFailure = "network"
                         } finally {
                             busy = false

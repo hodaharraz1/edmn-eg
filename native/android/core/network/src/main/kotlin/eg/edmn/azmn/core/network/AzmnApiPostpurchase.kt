@@ -27,7 +27,9 @@ import java.util.UUID
  * reviews. Every one of these is the server's decision - which window is open, what may be returned, whether a review is
  * still allowed - so the screens draw what these calls answer and never a rule of their own.
  *
- * Every write carries a fresh idempotency key: a retry after a lost response is the same logical step.
+ * Every write takes the idempotency key the screen holds: a retry after a lost response is the same logical step, so the
+ * screen keeps one key per action and hands it back in. The two reviews still mint their own key here; that is debt, not a
+ * decision, and it is recorded in IDEMP-06.
  *
  * The three multipart writes (return, dispute, product review) send their text fields and leave the photo list null: the
  * picker is not in this package, and a text-only return is a complete return.
@@ -58,17 +60,26 @@ suspend fun AzmnApi.createReturn(
     reason: ReturnsApi.ReasonCreateReturn,
     description: String,
     itemsJson: String,
+    idempotencyKey: String,
 ): ReturnCase = withContext(Dispatchers.IO) {
-    unwrapCatalog(returns.createReturnWithHttpInfo(postIntent(), sellerOrderId, reason, description, itemsJson, null))
+    unwrapCatalog(returns.createReturnWithHttpInfo(idempotencyKey, sellerOrderId, reason, description, itemsJson, null))
 }
 
-suspend fun AzmnApi.shipBackReturn(returnId: UUID, request: ShipBackReturnRequest): ReturnCase = withContext(Dispatchers.IO) {
-    unwrapCatalog(returns.shipBackReturnWithHttpInfo(returnId, postIntent(), request))
+suspend fun AzmnApi.shipBackReturn(
+    returnId: UUID,
+    request: ShipBackReturnRequest,
+    idempotencyKey: String,
+): ReturnCase = withContext(Dispatchers.IO) {
+    unwrapCatalog(returns.shipBackReturnWithHttpInfo(returnId, idempotencyKey, request))
 }
 
 /** Escalating a return turns it into a dispute, which is why the answer is the dispute's id and nothing else. */
-suspend fun AzmnApi.escalateMyReturn(returnId: UUID, description: String): EscalatedReturn = withContext(Dispatchers.IO) {
-    unwrapCatalog(returns.escalateMyReturnWithHttpInfo(returnId, postIntent(), ReportDealNotReceivedRequest(description)))
+suspend fun AzmnApi.escalateMyReturn(
+    returnId: UUID,
+    description: String,
+    idempotencyKey: String,
+): EscalatedReturn = withContext(Dispatchers.IO) {
+    unwrapCatalog(returns.escalateMyReturnWithHttpInfo(returnId, idempotencyKey, ReportDealNotReceivedRequest(description)))
 }
 
 // MARK: disputes

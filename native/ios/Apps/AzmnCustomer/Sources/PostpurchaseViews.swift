@@ -79,6 +79,9 @@ struct ReturnDetailView: View {
     @State private var tracking = ""
     @State private var escalating = false
     @State private var escalateNote = ""
+    // One key per action, held by the view: a retry after a lost response must be the same intent, not a second return.
+    @State private var shipBackIntent = MoneyIntent()
+    @State private var escalateIntent = MoneyIntent()
 
     var body: some View {
         ScrollView {
@@ -201,12 +204,17 @@ struct ReturnDetailView: View {
             current = try await model.gateway.shipBackReturn(
                 returnId: UUID(uuidString: returnId) ?? UUID(),
                 carrier: carrier.trimmingCharacters(in: .whitespaces),
-                tracking: tracking.trimmingCharacters(in: .whitespaces)
+                tracking: tracking.trimmingCharacters(in: .whitespaces),
+                key: shipBackIntent.key
             )
+            shipBackIntent.onSuccess()
             carrier = ""
             tracking = ""
-        } catch let code as AuthFailure { actionFailure = AppModel.problemCode(code) }
-        catch { actionFailure = "network" }
+        } catch let code as AuthFailure {
+            shipBackIntent.onFailure(code: AppModel.problemCode(code))
+            actionFailure = AppModel.problemCode(code)
+        }
+        catch { shipBackIntent.onFailure(code: nil); actionFailure = "network" }
         busy = false
     }
 
@@ -216,12 +224,17 @@ struct ReturnDetailView: View {
         do {
             let disputeId = try await model.gateway.escalateReturn(
                 returnId: UUID(uuidString: returnId) ?? UUID(),
-                description: escalateNote.trimmingCharacters(in: .whitespaces)
+                description: escalateNote.trimmingCharacters(in: .whitespaces),
+                key: escalateIntent.key
             )
+            escalateIntent.onSuccess()
             escalating = false
             router.push(.feature(feature: "disputes", screen: "detail", args: ["disputeId": disputeId.uuidString]))
-        } catch let code as AuthFailure { actionFailure = AppModel.problemCode(code) }
-        catch { actionFailure = "network" }
+        } catch let code as AuthFailure {
+            escalateIntent.onFailure(code: AppModel.problemCode(code))
+            actionFailure = AppModel.problemCode(code)
+        }
+        catch { escalateIntent.onFailure(code: nil); actionFailure = "network" }
         busy = false
     }
 }
