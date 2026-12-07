@@ -160,7 +160,7 @@ extension GeneratedGateway {
                     titleAr: draft.titleAr,
                     titleEn: draft.titleEn,
                     brandId: nil,
-                    categoryId: categoryId,
+                    categoryId: categoryId.uuidString,
                     description: draft.description,
                     keyFeatures: draft.keyFeatures,
                     condition: .init(rawValue: draft.condition) ?? .init(rawValue: "NEW")!,
@@ -186,7 +186,7 @@ extension GeneratedGateway {
                 path: .init(productId: productId.uuidString),
                 body: .json(.init(variants: variants.map {
                     .init(
-                        id: $0.id.flatMap { UUID(uuidString: $0) },
+                        id: $0.id,
                         sku: $0.sku,
                         barcode: "",
                         options: .init(additionalProperties: $0.options),

@@ -293,7 +293,7 @@ extension GeneratedGateway {
             let response = try await client.markDealShipped(.init(
                 path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
-                body: .multipartForm(parts)
+                body: .multipartForm(MultipartBody(parts))
             ))
             if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)

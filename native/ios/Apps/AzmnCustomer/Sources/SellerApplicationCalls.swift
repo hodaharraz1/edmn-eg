@@ -156,7 +156,7 @@ extension GeneratedGateway {
             }
             let response = try await client.saveSellerApplicationStore(.init(
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
-                body: .multipartForm(parts)
+                body: .multipartForm(MultipartBody(parts))
             ))
             if case .ok(let ok) = response {
                 guard let data = Self.application(try ok.body.json) else {

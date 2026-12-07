@@ -66,7 +66,7 @@ extension GeneratedGateway {
                     subject: ticket.subject,
                     status: ticket.status,
                     createdAt: ticket.createdAt,
-                    allowedActions: ticket.allowedActions,
+                    allowedActions: ticket.allowedActions.map { $0.rawValue },
                     messages: ticket.messages.map {
                         SupportMessageData(
                             id: $0.id,

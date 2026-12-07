@@ -90,9 +90,8 @@ struct WalletActivityData: Identifiable, Sendable {
     let id: String
     let ref: String
     let status: String
-    /// The ledger's `createdAt` is a plain string in the spec, not a `format: date-time`, so it stays one and the view
-    /// formats it with `AzmnDate.date(_ iso:)`.
-    let createdAt: String?
+    /// The ledger's `createdAt` is `format: date-time`, so the generated client hands back a `Date`.
+    let createdAt: Date?
     let amountPiastres: Int
     let inbound: Bool
 }

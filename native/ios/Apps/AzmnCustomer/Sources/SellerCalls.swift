@@ -222,7 +222,7 @@ extension GeneratedGateway {
             let response = try await client.saveSellerShipment(.init(
                 path: .init(sellerOrderId: sellerOrderId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
-                body: .multipartForm(parts)
+                body: .multipartForm(MultipartBody(parts))
             ))
             if case .ok(let ok) = response {
                 return Self.sellerOrderData(try ok.body.json)
