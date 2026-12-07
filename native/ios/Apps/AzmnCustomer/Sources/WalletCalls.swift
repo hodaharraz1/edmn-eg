@@ -239,14 +239,15 @@ extension GeneratedGateway {
         }
     }
 
-    func requestPayout(amountPiastres: Int, destination: String) async throws -> [PayoutRequestData] {
+    func requestPayout(amountPiastres: Int, destination: String, key: String) async throws -> [PayoutRequestData] {
         try await Problem.guarded {
+            // One key for both: the server replays on the header, and the domain keys the payout on the body.
             let response = try await client.createAccountPayoutRequest(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(
                     amountPiastres: amountPiastres,
                     destination: destination,
-                    clientKey: UUID().uuidString
+                    clientKey: key
                 ))
             ))
             if case .ok = response { return try await self.payoutRequests() }
@@ -254,11 +255,11 @@ extension GeneratedGateway {
         }
     }
 
-    func cancelPayout(id: UUID) async throws -> [PayoutRequestData] {
+    func cancelPayout(id: UUID, key: String) async throws -> [PayoutRequestData] {
         try await Problem.guarded {
             let response = try await client.cancelAccountPayoutRequest(.init(
                 path: .init(requestId: id),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: key)
             ))
             if case .ok = response { return try await self.payoutRequests() }
             throw Problem.failure(response)

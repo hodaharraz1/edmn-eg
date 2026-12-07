@@ -20,6 +20,8 @@ struct PayoutView: View {
         return whole * 100
     }
 
+    @State private var payoutIntent = MoneyIntent()
+    @State private var cancelIntent = MoneyIntent()
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
@@ -130,12 +132,19 @@ struct PayoutView: View {
         busy = true
         failure = nil
         do {
-            requests = try await model.gateway.requestPayout(amountPiastres: amountPiastres, destination: destination)
+            requests = try await model.gateway.requestPayout(
+                amountPiastres: amountPiastres,
+                destination: destination,
+                key: payoutIntent.key
+            )
+            payoutIntent.onSuccess()
             preview = nil
             amount = ""
         } catch let failureCode as AuthFailure {
+            payoutIntent.onFailure(code: AppModel.problemCode(failureCode))
             failure = AppModel.problemCode(failureCode)
         } catch {
+            payoutIntent.onFailure(code: nil)
             failure = "network"
         }
         busy = false
@@ -143,8 +152,16 @@ struct PayoutView: View {
 
     private func cancel(_ id: UUID) async {
         busy = true
-        do { requests = try await model.gateway.cancelPayout(id: id) }
-        catch { failure = "network" }
+        do {
+            requests = try await model.gateway.cancelPayout(id: id, key: cancelIntent.key)
+            cancelIntent.onSuccess()
+        } catch let failureCode as AuthFailure {
+            cancelIntent.onFailure(code: AppModel.problemCode(failureCode))
+            failure = AppModel.problemCode(failureCode)
+        } catch {
+            cancelIntent.onFailure(code: nil)
+            failure = "network"
+        }
         busy = false
     }
 }

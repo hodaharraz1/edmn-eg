@@ -75,6 +75,8 @@ fun PayoutScreen(state: AppState, nav: AzmnNavigator) {
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var requested by remember { mutableStateOf(false) }
+    // One key per payout intent: a retry after a lost response has to carry the same key, or the server sees a second payout.
+    val requestIntent = remember { MoneyIntent() }
 
     suspend fun load() {
         loading = true
@@ -232,14 +234,17 @@ fun PayoutScreen(state: AppState, nav: AzmnNavigator) {
                             busy = true
                             failure = null
                             try {
-                                state.api.requestPayout(piastres, chosen)
+                                state.api.requestPayout(piastres, chosen, requestIntent.key)
+                                requestIntent.onSuccess()
                                 requested = true
                                 preview = null
                                 amount = ""
                                 load()
                             } catch (refused: AuthFailure) {
+                                requestIntent.onFailure(refused.code)
                                 failure = refused.code ?: "network"
                             } catch (_: Exception) {
+                                requestIntent.onFailure("network")
                                 failure = "network"
                             } finally {
                                 busy = false
@@ -261,14 +266,18 @@ fun PayoutScreen(state: AppState, nav: AzmnNavigator) {
                     item { AzmnNotice(message = stringResource(R.string.no_payout_requests), tone = AzmnTone.Info) }
                 } else {
                     items(requests, key = { it.id.toString() }) { request ->
+                        val cancelIntent = remember(request.id) { MoneyIntent() }
                         PayoutRow(request) {
                             scope.launch {
                                 try {
-                                    state.api.cancelPayout(request.id)
+                                    state.api.cancelPayout(request.id, cancelIntent.key)
+                                    cancelIntent.onSuccess()
                                     load()
                                 } catch (refused: AuthFailure) {
+                                    cancelIntent.onFailure(refused.code)
                                     failure = refused.code ?: "network"
                                 } catch (_: Exception) {
+                                    cancelIntent.onFailure("network")
                                     failure = "network"
                                 }
                             }

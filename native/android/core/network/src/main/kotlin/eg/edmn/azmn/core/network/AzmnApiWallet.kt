@@ -22,7 +22,8 @@ import java.util.UUID
  * console, and a deposit is credited only after staff verify the receipt. The app sends the amount the buyer typed and
  * shows what the server answered.
  *
- * Every write carries a fresh idempotency key, so a retry after a lost response is the same logical request.
+ * The money writes take their idempotency key from the caller: a key minted here would make a retry a new request, and a
+ * payout that already reached the ledger would be requested again. The reads and the account bookkeeping still mint one.
  */
 private fun walletIntent(): String = UUID.randomUUID().toString()
 
@@ -66,20 +67,26 @@ suspend fun AzmnApi.previewPayout(amountPiastres: Int, destination: String): Pre
         )
     }
 
-suspend fun AzmnApi.requestPayout(amountPiastres: Int, destination: String): CreateAccountPayoutRequest200Response =
+suspend fun AzmnApi.requestPayout(
+    amountPiastres: Int,
+    destination: String,
+    idempotencyKey: String,
+): CreateAccountPayoutRequest200Response =
     withContext(Dispatchers.IO) {
         unwrapCatalog(
             wallet.createAccountPayoutRequestWithHttpInfo(
+                idempotencyKey,
                 CreateAccountPayoutRequestRequest(
                     amountPiastres = amountPiastres,
                     destination = destination,
-                    clientKey = walletIntent(),
+                    // The same value as the header: the server replays on the header and the domain keys on this one.
+                    clientKey = idempotencyKey,
                 ),
             ),
         )
     }
 
-suspend fun AzmnApi.cancelPayout(requestId: UUID): Unit = withContext(Dispatchers.IO) {
-    unwrapCatalog<Any>(wallet.cancelAccountPayoutRequestWithHttpInfo(requestId, walletIntent()))
+suspend fun AzmnApi.cancelPayout(requestId: UUID, idempotencyKey: String): Unit = withContext(Dispatchers.IO) {
+    unwrapCatalog<Any>(wallet.cancelAccountPayoutRequestWithHttpInfo(requestId, idempotencyKey))
     Unit
 }
