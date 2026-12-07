@@ -60,6 +60,18 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | Deal conversation (both) | The button opens the thread through `openDealConversation` and nothing more | Messaging is NATIVE-06's package. Opening the thread is the boundary; the screen is not drawn here. |
 | Seller statement (both) | Not drawn | It belongs to the seller surface in NATIVE-07/08. |
 
+## NATIVE-05 - returns, disputes, order actions and reviews
+
+| Area | Difference | Why |
+|---|---|---|
+| Photo evidence (both) | No photo picker on a return, a dispute reply, a dispute or a product review | Those four writes are multipart with a file list; the text-only body is a complete request and the server accepts it. The picker is one asset step and lands with the account package, which needs it for the avatar. |
+| Product reviews, iOS | The store review is written on iOS; the per-item product review is not | `reviewProduct` is one of the multipart writes above. The list still shows which items already have a review. |
+| Opening a return, iOS | The list, one return, shipping it back and escalating are drawn; opening a new return is not | `createReturn` is multipart (`items` is a JSON field and `evidence` a file list). Android sends it with the text fields only. |
+| Opening a dispute or replying, iOS | The list and one case are drawn; opening and replying are not | `openDispute` and `replyDispute` are the same multipart shape. Android sends both with text only. |
+| Order receipt (both) | The receipt file id is fetched but the file is not opened | Opening it needs the shared file downloader, which the account package brings with the documents it also has to open. |
+| Return timeline (both) | Six steps with the reached ones highlighted, not the Flutter tracking timeline widget | The Flutter widget draws times per step; the API sends one `createdAt` and no per-step times, so a time per step would be invented. |
+| Order actions (both) | Problem, cancellation request, confirm receipt and review are their own screens, reached from the seller order block on the order | Flutter puts them behind the same routes; the order screen here now lists the seller orders with the actions the server allows on each. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`

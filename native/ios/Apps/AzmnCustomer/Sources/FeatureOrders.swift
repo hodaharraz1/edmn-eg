@@ -12,6 +12,14 @@ struct OrdersFeature: AzmnFeature {
             let id = args["orderId"].flatMap(UUID.init(uuidString:))
             guard let id else { return AnyView(AzmnMessageState(titleKey: "unavailable")) }
             return AnyView(OrderDetailView(model: env.model, orderId: id))
+        case "problem":
+            return AnyView(OrderActionView(model: env.model, sellerOrderId: args["sellerOrderId"] ?? "", action: .problem))
+        case "cancelRequest":
+            return AnyView(OrderActionView(model: env.model, sellerOrderId: args["sellerOrderId"] ?? "", action: .cancel))
+        case "confirmReceipt":
+            return AnyView(OrderActionView(model: env.model, sellerOrderId: args["sellerOrderId"] ?? "", action: .confirm))
+        case "review":
+            return AnyView(WriteReviewView(model: env.model, sellerOrderId: args["sellerOrderId"] ?? ""))
         default:
             return AnyView(AzmnMessageState(titleKey: "unavailable"))
         }
