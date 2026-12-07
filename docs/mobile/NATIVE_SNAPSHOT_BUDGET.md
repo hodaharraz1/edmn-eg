@@ -210,6 +210,19 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | The orders CSV (iOS) | The document's text is shown selectable as it arrived; it is not saved to a file and not shared | The endpoint answers with the text, and writing a file belongs to the document layer, which this package does not have. |
 | Pausing and resuming (iOS) | The switch is drawn only on an active or a paused coupon, and the list is read again after the server answers | A draft, a pending or an expired coupon has no pause to flip, and the row shows the state the server settled on. |
 
+## NATIVE-08C - the account's own pages on iOS
+
+| Area | Difference | Why |
+|---|---|---|
+| The account list (iOS) | One entry on the profile card opens a list, and each page is a screen of its own | The card has room for the seller entry and the sign-out; the list keeps the six pages reachable without scrolling the card. |
+| Editing an address (iOS) | Not drawn; the book reads the server's addresses and deletes one | Editing reuses the create form's body, and that form belongs to the checkout package, so a second copy here would be a second place for the two to disagree. |
+| An address's line (iOS) | Street, building, district and city joined with a comma, with the empty parts left out | The server sends each part separately and the four are what a courier needs. |
+| Adding a block (iOS) | Not drawn here; the page reads the blocked stores and people and unblocks one | Blocking is offered on the store page and on a conversation, which another package owns. |
+| A session's name (iOS) | The device's name, else its platform, else its user agent, else the session id | A session created by an older build carries none of the first three. |
+| Signing out the other devices (iOS) | One button below the list, drawn whatever the list holds | The server decides which sessions go; the screen only asks it. |
+| The deletion request (iOS) | The reason is optional, the status is the server's own word, and each blocker is drawn with its count | The server refuses a request with open operations, so the blockers are shown before the button and the button stays for a request already recorded. |
+| The deletion's words (iOS) | The pending line is drawn as a labelled figure | The sentence form carries a placeholder and the iOS catalogue formats placeholders positionally. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`

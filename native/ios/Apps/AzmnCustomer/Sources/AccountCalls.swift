@@ -1,0 +1,241 @@
+import AzmnAPIMobile
+import AzmnSessionKit
+import Foundation
+
+// MARK: - The shapes the account screens draw
+
+struct WishItemData: Identifiable, Sendable {
+    let id: String
+    let slug: String
+    let titleAr: String
+    let minPricePiastres: Int?
+}
+
+struct AccountAddressData: Identifiable, Sendable {
+    let id: String
+    let label: String
+    let recipientName: String
+    let phone: String
+    let line: String
+    let isDefault: Bool
+}
+
+struct BlockedTargetData: Identifiable, Sendable {
+    let id: String
+    let kind: String
+    let targetId: String
+    let name: String
+}
+
+struct DeviceSessionData: Identifiable, Sendable {
+    let id: String
+    let name: String
+    let lastSeenAt: Date
+    let current: Bool
+}
+
+struct DeletionBlockerData: Identifiable, Sendable {
+    let id: String
+    let label: String
+    let count: Int
+}
+
+/// The deletion request the server holds, or nil when there is none. Nothing is deleted from the app: the request is
+/// recorded and a person finishes it.
+struct DeletionRequestData: Sendable {
+    let status: String
+    let createdAt: Date?
+    let blockers: [DeletionBlockerData]
+}
+
+// MARK: - The calls
+
+extension GeneratedGateway {
+    func wishlist() async throws -> [WishItemData] {
+        try await Problem.guarded {
+            let response = try await client.getWishlist(.init())
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map {
+                    WishItemData(
+                        id: $0.id.uuidString,
+                        slug: $0.slug,
+                        titleAr: $0.titleAr,
+                        minPricePiastres: $0.minPricePiastres
+                    )
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// The heart's undo. The server answers with the list as it stands, so the row disappears on the server's word.
+    func removeWishlistItem(_ productId: UUID) async throws -> [WishItemData] {
+        try await Problem.guarded {
+            let response = try await client.removeWishlistItem(.init(
+                path: .init(productId: productId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map {
+                    WishItemData(
+                        id: $0.id.uuidString,
+                        slug: $0.slug,
+                        titleAr: $0.titleAr,
+                        minPricePiastres: $0.minPricePiastres
+                    )
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func addresses() async throws -> [AccountAddressData] {
+        try await Problem.guarded {
+            let response = try await client.listAddresses(.init())
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map { address in
+                    AccountAddressData(
+                        id: address.id.uuidString,
+                        label: address.label ?? address.recipientName,
+                        recipientName: address.recipientName,
+                        phone: address.phone,
+                        line: [address.street, address.building, address.district, address.city]
+                            .compactMap { $0 }
+                            .filter { !$0.isEmpty }
+                            .joined(separator: ", "),
+                        isDefault: address.isDefault
+                    )
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func deleteAddress(_ addressId: UUID) async throws {
+        try await Problem.guarded {
+            let response = try await client.deleteAddress(.init(
+                path: .init(addressId: addressId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok = response { return }
+            throw Problem.failure(response)
+        }
+    }
+
+    func blocks() async throws -> [BlockedTargetData] {
+        try await Problem.guarded {
+            let response = try await client.getMyBlocks(.init())
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map { block in
+                    BlockedTargetData(
+                        id: block.id.uuidString,
+                        kind: String(describing: block.type).uppercased(),
+                        targetId: block.targetId.uuidString,
+                        name: block.name
+                    )
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// Unblocking needs the target's own kind as well as its id, because a store and a person can carry the same id.
+    func removeBlock(kind: String, targetId: UUID) async throws -> [BlockedTargetData] {
+        try await Problem.guarded {
+            let response = try await client.removeBlock(.init(
+                path: .init(
+                    targetType: kind.uppercased() == "SELLER" ? .SELLER : .USER,
+                    targetId: targetId
+                ),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map { block in
+                    BlockedTargetData(
+                        id: block.id.uuidString,
+                        kind: String(describing: block.type).uppercased(),
+                        targetId: block.targetId.uuidString,
+                        name: block.name
+                    )
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func sessions() async throws -> [DeviceSessionData] {
+        try await Problem.guarded {
+            let response = try await client.listMySessions(.init())
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map {
+                    DeviceSessionData(
+                        id: $0.id,
+                        name: $0.device?.name ?? $0.device?.platform ?? $0.userAgent ?? $0.id,
+                        lastSeenAt: $0.lastSeenAt,
+                        current: $0.current
+                    )
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func revokeSession(_ sessionId: String) async throws {
+        try await Problem.guarded {
+            let response = try await client.revokeMySession(.init(
+                path: .init(sessionId: sessionId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok = response { return }
+            throw Problem.failure(response)
+        }
+    }
+
+    func revokeOtherSessions() async throws {
+        try await Problem.guarded {
+            let response = try await client.revokeMyOtherSessions(.init(
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok = response { return }
+            throw Problem.failure(response)
+        }
+    }
+
+    func deletionRequest() async throws -> DeletionRequestData? {
+        try await Problem.guarded {
+            let response = try await client.getAccountDeletionRequest(.init())
+            if case .ok(let ok) = response {
+                guard let request = try ok.body.json.request else { return nil }
+                return DeletionRequestData(
+                    status: String(describing: request.status).uppercased(),
+                    createdAt: request.createdAt,
+                    blockers: request.blockers.map {
+                        DeletionBlockerData(id: $0.code, label: $0.label, count: $0.count)
+                    }
+                )
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func requestDeletion(reason: String?) async throws {
+        try await Problem.guarded {
+            let response = try await client.requestAccountDeletion(.init(
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                body: .json(.init(reason: reason))
+            ))
+            if case .ok = response { return }
+            throw Problem.failure(response)
+        }
+    }
+
+    func cancelDeletion() async throws {
+        try await Problem.guarded {
+            let response = try await client.cancelAccountDeletionRequest(.init(
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok = response { return }
+            throw Problem.failure(response)
+        }
+    }
+}

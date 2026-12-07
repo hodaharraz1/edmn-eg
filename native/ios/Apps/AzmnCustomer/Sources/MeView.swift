@@ -44,6 +44,17 @@ struct MeView: View {
             .overlay(RoundedRectangle(cornerRadius: AzmnRadii.button).stroke(AzmnColors.border))
             .padding(.top, AzmnSpacing.sm)
             Button {
+                router.push(.feature(feature: "account", screen: "root", args: [:]))
+            } label: {
+                Text("accountTitle")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: AzmnSizes.secondaryButtonHeight)
+            }
+            .foregroundStyle(AzmnColors.textPrimary)
+            .overlay(RoundedRectangle(cornerRadius: AzmnRadii.button).stroke(AzmnColors.border))
+            .padding(.top, AzmnSpacing.sm)
+            Button {
                 Task { await model.signOut() }
             } label: {
                 Text("signOut")
