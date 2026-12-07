@@ -62,10 +62,11 @@ abstract class GenerateAdminClient : DefaultTask() {
                 "-g", "kotlin",
                 "--library", "jvm-okhttp4",
                 "-o", outputDir.get().asFile.absolutePath,
-                // Same mapping as the customer client: free-form objects become JsonElement instead of Map<String, Any?>,
-                // which kotlinx.serialization cannot serialize. Two such fields live in the admin spec (coupon rows).
-                "--type-mappings", "AnyType=kotlinx.serialization.json.JsonElement",
-                "--import-mappings", "AnyType=kotlinx.serialization.json.JsonElement",
+                // Same mappings as the customer client: free-form objects become JsonElement instead of Map<String, Any?>,
+                // and "type":"number" becomes Double instead of BigDecimal, and kotlinx.serialization serializes neither.
+                // Two free-form fields and two number fields live in the admin spec.
+                "--type-mappings", "AnyType=JsonElement,number=kotlin.Double",
+                "--import-mappings", "JsonElement=kotlinx.serialization.json.JsonElement",
                 "--additional-properties",
                 "packageName=eg.edmn.azmn.admin.api,sourceFolder=src/main/kotlin," +
                     "omitGradleWrapper=true,serializationLibrary=kotlinx_serialization",
