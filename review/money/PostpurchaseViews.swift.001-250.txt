@@ -1,0 +1,250 @@
+    1  import AzmnCore
+    2  import SwiftUI
+    3  
+    4  /// The buyer's returns, newest first. The status and the reason are the server's words; the screen only says what they
+    5  /// mean.
+    6  struct ReturnsView: View {
+    7      @ObservedObject var model: AppModel
+    8      let router: AzmnRouter
+    9  
+   10      @State private var items: [ReturnSummaryData] = []
+   11      @State private var loading = true
+   12      @State private var failure: String?
+   13  
+   14      var body: some View {
+   15          ScrollView {
+   16              VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+   17                  if loading {
+   18                      ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+   19                  } else if let failure {
+   20                      AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+   21                          Task { await load() }
+   22                      }
+   23                  } else if items.isEmpty {
+   24                      AzmnMessageState(titleKey: "noReturns")
+   25                  } else {
+   26                      ForEach(items) { entry in
+   27                          Button {
+   28                              router.push(.feature(feature: "returns", screen: "detail", args: ["returnId": entry.id.uuidString]))
+   29                          } label: {
+   30                              AzmnCard {
+   31                                  HStack {
+   32                                      VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+   33                                          Text("\(String(localized: "returnLabel")) #\(entry.number)")
+   34                                              .font(.body.weight(.semibold))
+   35                                              .foregroundStyle(AzmnColors.textPrimary)
+   36                                          Text("\(returnReasonLabel(entry.reason))  \(AzmnDate.date(entry.createdAt))")
+   37                                              .font(.caption)
+   38                                              .foregroundStyle(AzmnColors.textSecondary)
+   39                                      }
+   40                                      Spacer()
+   41                                      AzmnStatusChip(key: returnStatusKey(entry.status), tone: returnStatusTone(entry.status))
+   42                                  }
+   43                              }
+   44                          }
+   45                          .buttonStyle(.plain)
+   46                      }
+   47                  }
+   48              }
+   49              .padding(AzmnSpacing.screen)
+   50          }
+   51          .background(AzmnColors.background)
+   52          .navigationTitle("myReturns")
+   53          .task(id: model.session?.userId) { if model.session != nil { await load() } }
+   54      }
+   55  
+   56      private func load() async {
+   57          loading = true
+   58          failure = nil
+   59          do { items = try await model.gateway.returns() }
+   60          catch let code as AuthFailure { failure = AppModel.problemCode(code) }
+   61          catch { failure = "network" }
+   62          loading = false
+   63      }
+   64  }
+   65  
+   66  /// One return: where it sits in the six steps, what was sent back, the address it goes to, and the two actions a buyer has
+   67  /// here - ship it back, or escalate it to EDMN.
+   68  struct ReturnDetailView: View {
+   69      @ObservedObject var model: AppModel
+   70      let router: AzmnRouter
+   71      let returnId: String
+   72  
+   73      @State private var current: ReturnData?
+   74      @State private var loading = true
+   75      @State private var failure: String?
+   76      @State private var actionFailure: String?
+   77      @State private var busy = false
+   78      @State private var carrier = ""
+   79      @State private var tracking = ""
+   80      @State private var escalating = false
+   81      @State private var escalateNote = ""
+   82      // One key per action, held by the view: a retry after a lost response must be the same intent, not a second return.
+   83      @State private var shipBackIntent = MoneyIntent()
+   84      @State private var escalateIntent = MoneyIntent()
+   85  
+   86      var body: some View {
+   87          ScrollView {
+   88              VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+   89                  if let current {
+   90                      HStack {
+   91                          VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+   92                              Text("\(String(localized: "returnLabel")) #\(current.number)")
+   93                                  .font(.title3.weight(.bold))
+   94                                  .foregroundStyle(AzmnColors.textPrimary)
+   95                              Text("\(String(localized: "orderRefLabel")) #\(current.orderLabel)\(current.storeName.map { "  \($0)" } ?? "")")
+   96                                  .font(.subheadline)
+   97                                  .foregroundStyle(AzmnColors.textSecondary)
+   98                          }
+   99                          Spacer()
+  100                          AzmnStatusChip(key: returnStatusKey(current.status), tone: returnStatusTone(current.status))
+  101                      }
+  102                      AzmnCard {
+  103                          VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  104                              ForEach(Array(returnSteps.enumerated()), id: \.offset) { index, step in
+  105                                  HStack(spacing: AzmnSpacing.xs) {
+  106                                      Text("\(index + 1).")
+  107                                          .font(.caption)
+  108                                          .foregroundStyle(index <= returnStepReached(current.status) ? AzmnColors.primary : AzmnColors.textSecondary)
+  109                                      Text(step)
+  110                                          .font(.body)
+  111                                          .foregroundStyle(index <= returnStepReached(current.status) ? AzmnColors.textPrimary : AzmnColors.textSecondary)
+  112                                  }
+  113                              }
+  114                          }
+  115                      }
+  116                      if let reason = current.decisionReason {
+  117                          AzmnNotice(key: "storeDecision", tone: current.status.uppercased() == "REJECTED" ? .danger : .info)
+  118                          Text(reason).font(.body).foregroundStyle(AzmnColors.textSecondary)
+  119                      }
+  120                      AzmnSectionHeader(key: "returnedItems")
+  121                      AzmnCard {
+  122                          VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  123                              ForEach(current.items) { item in
+  124                                  HStack {
+  125                                      Text("\(item.quantity) x \(item.title)")
+  126                                          .font(.body)
+  127                                          .foregroundStyle(AzmnColors.textPrimary)
+  128                                      Spacer()
+  129                                      Text(AzmnMoney.egp(item.unitPricePiastres * item.quantity))
+  130                                          .font(.body.weight(.semibold))
+  131                                          .foregroundStyle(AzmnColors.textPrimary)
+  132                                  }
+  133                              }
+  134                              Text("\(returnReasonLabel(current.reason)) - \(current.description)")
+  135                                  .font(.caption)
+  136                                  .foregroundStyle(AzmnColors.textSecondary)
+  137                          }
+  138                      }
+  139                      if let address = current.shipBackAddress {
+  140                          AzmnSectionHeader(key: "shipBackTitle")
+  141                          AzmnCard {
+  142                              VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  143                                  Text(address).font(.body).foregroundStyle(AzmnColors.textPrimary)
+  144                                  Text(current.shippingPayer?.uppercased() == "BUYER" ? String(localized: "returnShipBuyerPays") : String(localized: "returnShipSellerPays"))
+  145                                      .font(.caption)
+  146                                      .foregroundStyle(AzmnColors.textSecondary)
+  147                                  if let carrier = current.returnCarrier {
+  148                                      Text("\(carrier)\(current.returnTracking.map { " - \($0)" } ?? "")")
+  149                                          .font(.caption)
+  150                                          .foregroundStyle(AzmnColors.textSecondary)
+  151                                  }
+  152                              }
+  153                          }
+  154                      }
+  155                      if let actionFailure {
+  156                          AzmnNotice(key: problemKey(actionFailure), tone: .danger)
+  157                      }
+  158                      let allowed = Set(current.allowedActions)
+  159                      if allowed.contains("SHIP_BACK") {
+  160                          AzmnField(key: "carrierHint", text: $carrier)
+  161                          AzmnField(key: "waybillHint", text: $tracking)
+  162                          AzmnPrimaryButton(key: "iShippedItBack", loading: busy, enabled: !carrier.trimmingCharacters(in: .whitespaces).isEmpty) {
+  163                              Task { await shipBack() }
+  164                          }
+  165                      }
+  166                      if allowed.contains("ESCALATE") {
+  167                          if escalating {
+  168                              AzmnField(key: "escalateHint", text: $escalateNote)
+  169                              AzmnPrimaryButton(key: "escalateToEdmn", loading: busy, enabled: escalateNote.trimmingCharacters(in: .whitespaces).count >= 10) {
+  170                                  Task { await escalate() }
+  171                              }
+  172                          } else {
+  173                              AzmnSecondaryButton(key: "escalateToEdmn") { escalating = true }
+  174                          }
+  175                      }
+  176                  } else if loading {
+  177                      ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+  178                  } else if let failure {
+  179                      AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+  180                          Task { await load() }
+  181                      }
+  182                  }
+  183              }
+  184              .padding(AzmnSpacing.screen)
+  185          }
+  186          .background(AzmnColors.background)
+  187          .navigationTitle("returnLabel")
+  188          .task(id: returnId) { await load() }
+  189      }
+  190  
+  191      private func load() async {
+  192          loading = true
+  193          failure = nil
+  194          do { current = try await model.gateway.returnCase(id: UUID(uuidString: returnId) ?? UUID()) }
+  195          catch let code as AuthFailure { failure = AppModel.problemCode(code) }
+  196          catch { failure = "network" }
+  197          loading = false
+  198      }
+  199  
+  200      private func shipBack() async {
+  201          busy = true
+  202          actionFailure = nil
+  203          do {
+  204              current = try await model.gateway.shipBackReturn(
+  205                  returnId: UUID(uuidString: returnId) ?? UUID(),
+  206                  carrier: carrier.trimmingCharacters(in: .whitespaces),
+  207                  tracking: tracking.trimmingCharacters(in: .whitespaces),
+  208                  key: shipBackIntent.key
+  209              )
+  210              shipBackIntent.onSuccess()
+  211              carrier = ""
+  212              tracking = ""
+  213          } catch let code as AuthFailure {
+  214              shipBackIntent.onFailure(code: AppModel.problemCode(code))
+  215              actionFailure = AppModel.problemCode(code)
+  216          }
+  217          catch { shipBackIntent.onFailure(code: nil); actionFailure = "network" }
+  218          busy = false
+  219      }
+  220  
+  221      private func escalate() async {
+  222          busy = true
+  223          actionFailure = nil
+  224          do {
+  225              let disputeId = try await model.gateway.escalateReturn(
+  226                  returnId: UUID(uuidString: returnId) ?? UUID(),
+  227                  description: escalateNote.trimmingCharacters(in: .whitespaces),
+  228                  key: escalateIntent.key
+  229              )
+  230              escalateIntent.onSuccess()
+  231              escalating = false
+  232              router.push(.feature(feature: "disputes", screen: "detail", args: ["disputeId": disputeId.uuidString]))
+  233          } catch let code as AuthFailure {
+  234              escalateIntent.onFailure(code: AppModel.problemCode(code))
+  235              actionFailure = AppModel.problemCode(code)
+  236          }
+  237          catch { escalateIntent.onFailure(code: nil); actionFailure = "network" }
+  238          busy = false
+  239      }
+  240  }
+  241  
+  242  /// The buyer's disputes and one case with its conversation. A dispute is EDMN's decision, so the screen shows what was
+  243  /// said and what was decided, never a verdict of its own.
+  244  struct DisputesView: View {
+  245      @ObservedObject var model: AppModel
+  246      let router: AzmnRouter
+  247  
+  248      @State private var items: [DisputeSummaryData] = []
+  249      @State private var loading = true
+  250      @State private var failure: String?

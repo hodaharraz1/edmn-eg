@@ -1,0 +1,119 @@
+  251          }
+  252      }
+  253  
+  254      func reportDealNotReceived(dealId: UUID, description: String) async throws -> DealData {
+  255          try await Problem.guarded {
+  256              let response = try await client.reportDealNotReceived(.init(
+  257                  path: .init(dealId: dealId),
+  258                  headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+  259                  body: .json(.init(description: description))
+  260              ))
+  261              if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+  262              throw Problem.failure(response)
+  263          }
+  264      }
+  265  
+  266      /// The buyer answers the seller's offer. A change request needs its own message, so it stays with the terms form.
+  267      func respondDealOffer(dealId: UUID, version: Int, decision: String) async throws -> DealData {
+  268          try await Problem.guarded {
+  269              let response = try await client.respondDealOffer(.init(
+  270                  path: .init(dealId: dealId),
+  271                  headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+  272                  body: .json(.init(
+  273                      version: version,
+  274                      decision: .init(rawValue: decision) ?? .init(rawValue: "REJECT")!,
+  275                      change: nil
+  276                  ))
+  277              ))
+  278              if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+  279              throw Problem.failure(response)
+  280          }
+  281      }
+  282  
+  283      func markDealShipped(dealId: UUID) async throws -> DealData {
+  284          try await Problem.guarded {
+  285              let response = try await client.markDealShipped(.init(
+  286                  path: .init(dealId: dealId),
+  287                  headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+  288              ))
+  289              if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+  290              throw Problem.failure(response)
+  291          }
+  292      }
+  293  
+  294      func confirmDealReceipt(dealId: UUID, key: String) async throws -> DealData {
+  295          try await Problem.guarded {
+  296              let response = try await client.confirmDealReceipt(.init(
+  297                  path: .init(dealId: dealId),
+  298                  headers: .init(Idempotency_hyphen_Key: key)
+  299              ))
+  300              if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+  301              throw Problem.failure(response)
+  302          }
+  303      }
+  304  
+  305      /// The deal's thread. The messaging screen belongs to its own package; this only says which conversation to open.
+  306      func openDealConversation(dealId: UUID) async throws -> UUID {
+  307          try await Problem.guarded {
+  308              let response = try await client.openDealConversation(.init(path: .init(dealId: dealId)))
+  309              if case .ok(let ok) = response { return try ok.body.json.conversationId }
+  310              throw Problem.failure(response)
+  311          }
+  312      }
+  313  
+  314      // MARK: mapping
+  315  
+  316      private static func deal(_ body: Components.Schemas.ProtectedDeal) -> DealData {
+  317          DealData(
+  318              id: body.id,
+  319              ref: body.ref,
+  320              role: dealWord(body.role),
+  321              status: body.status,
+  322              wizardStep: body.wizardStep,
+  323              title: body.title,
+  324              description: body.description,
+  325              condition: body.condition,
+  326              quantity: body.quantity,
+  327              buyerName: body.buyerName,
+  328              sellerName: body.sellerName,
+  329              deliveryMethod: body.deliveryMethod,
+  330              deliveryDeadline: body.deliveryDeadline,
+  331              inspectionDays: body.inspectionDays,
+  332              money: DealMoneyData(
+  333                  basis: dealWord(body.money.basis),
+  334                  unitPricePiastres: body.money.unitPricePiastres,
+  335                  goodsTotalPiastres: body.money.goodsTotalPiastres,
+  336                  shippingFeePiastres: body.money.shippingFeePiastres,
+  337                  totalPiastres: body.money.totalPiastres,
+  338                  buyerFeePiastres: body.money.buyerFeePiastres,
+  339                  sellerFeePiastres: body.money.sellerFeePiastres,
+  340                  buyerPaysPiastres: body.money.buyerPaysPiastres,
+  341                  sellerReceivesPiastres: body.money.sellerReceivesPiastres
+  342              ),
+  343              terms: DealTermsData(
+  344                  currentVersion: body.terms.currentVersion,
+  345                  latestStatus: body.terms.latestStatus,
+  346                  latestProposedBy: body.terms.latestProposedBy,
+  347                  latestMessage: body.terms.latestMessage,
+  348                  history: body.terms.history.map {
+  349                      DealTermsVersionData(
+  350                          version: $0.version,
+  351                          proposedBy: $0.proposedBy,
+  352                          status: $0.status,
+  353                          message: $0.message,
+  354                          createdAt: $0.createdAt
+  355                      )
+  356                  }
+  357              ),
+  358              payment: body.payment.map {
+  359                  DealPaymentData(status: $0.status, amountDuePiastres: $0.amountDuePiastres, isTest: $0.isTest)
+  360              },
+  361              payoutStatus: body.payout.map { dealWord($0.status) },
+  362              handoverVerified: body.handoverVerified,
+  363              buyerResponseDueAt: body.buyerResponseDueAt,
+  364              financialHold: body.financialHold,
+  365              createdAt: body.createdAt,
+  366              allowedActions: body.allowedActions
+  367          )
+  368      }
+  369  }

@@ -1,0 +1,250 @@
+    1  import AzmnAPIMobile
+    2  import AzmnSessionKit
+    3  import Foundation
+    4  
+    5  // MARK: - The shapes the protected-deal screens draw
+    6  
+    7  struct DealMoneyData: Sendable {
+    8      let basis: String
+    9      let unitPricePiastres: Int?
+   10      let goodsTotalPiastres: Int?
+   11      let shippingFeePiastres: Int?
+   12      let totalPiastres: Int?
+   13      let buyerFeePiastres: Int?
+   14      let sellerFeePiastres: Int?
+   15      let buyerPaysPiastres: Int?
+   16      let sellerReceivesPiastres: Int?
+   17  }
+   18  
+   19  struct DealTermsVersionData: Identifiable, Sendable {
+   20      let version: Int
+   21      let proposedBy: String
+   22      let status: String
+   23      let message: String?
+   24      let createdAt: Date?
+   25      var id: Int { version }
+   26  }
+   27  
+   28  struct DealTermsData: Sendable {
+   29      let currentVersion: Int?
+   30      let latestStatus: String?
+   31      let latestProposedBy: String?
+   32      let latestMessage: String?
+   33      let history: [DealTermsVersionData]
+   34  }
+   35  
+   36  struct DealPaymentData: Sendable {
+   37      let status: String
+   38      let amountDuePiastres: Int
+   39      let isTest: Bool
+   40  }
+   41  
+   42  struct DealData: Identifiable, Sendable {
+   43      let id: UUID
+   44      let ref: String
+   45      let role: String
+   46      let status: String
+   47      let wizardStep: Int
+   48      let title: String
+   49      let description: String?
+   50      let condition: String?
+   51      let quantity: Int
+   52      let buyerName: String
+   53      let sellerName: String?
+   54      let deliveryMethod: String?
+   55      let deliveryDeadline: Date?
+   56      let inspectionDays: Int?
+   57      let money: DealMoneyData
+   58      let terms: DealTermsData
+   59      let payment: DealPaymentData?
+   60      let payoutStatus: String?
+   61      let handoverVerified: Bool
+   62      let buyerResponseDueAt: Date?
+   63      let financialHold: Bool
+   64      let createdAt: Date?
+   65      let allowedActions: [String]
+   66  }
+   67  
+   68  struct DealSummaryData: Identifiable, Sendable {
+   69      let id: UUID
+   70      let ref: String
+   71      let title: String
+   72      let status: String
+   73      let role: String
+   74      let counterparty: String?
+   75      let totalPiastres: Int?
+   76      let createdAt: Date?
+   77  }
+   78  
+   79  struct DealDeliveryCodeData: Sendable {
+   80      let available: Bool
+   81      let code: String?
+   82      let expiresAt: Date?
+   83      let attemptsLeft: Int?
+   84  }
+   85  
+   86  private func dealWord(_ value: Any) -> String {
+   87      String(describing: value).uppercased()
+   88  }
+   89  
+   90  // MARK: - The calls
+   91  
+   92  extension GeneratedGateway {
+   93      func deals() async throws -> [DealSummaryData] {
+   94          try await Problem.guarded {
+   95              let response = try await client.listDeals(.init())
+   96              if case .ok(let ok) = response {
+   97                  return try ok.body.json.items.map {
+   98                      DealSummaryData(
+   99                          id: $0.id,
+  100                          ref: $0.ref,
+  101                          title: $0.title,
+  102                          status: $0.status,
+  103                          role: dealWord($0.role),
+  104                          counterparty: $0.counterparty,
+  105                          totalPiastres: $0.totalPiastres,
+  106                          createdAt: $0.createdAt
+  107                      )
+  108                  }
+  109              }
+  110              throw Problem.failure(response)
+  111          }
+  112      }
+  113  
+  114      func deal(id: UUID) async throws -> DealData {
+  115          try await Problem.guarded {
+  116              let response = try await client.getDeal(path: .init(dealId: id))
+  117              if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+  118              throw Problem.failure(response)
+  119          }
+  120      }
+  121  
+  122      func createDeal(title: String, description: String, condition: String, quantity: Int) async throws -> UUID {
+  123          try await Problem.guarded {
+  124              let response = try await client.createDeal(.init(
+  125                  headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+  126                  body: .json(.init(
+  127                      title: title,
+  128                      description: description,
+  129                      productCategory: nil,
+  130                      condition: .init(rawValue: condition) ?? .init(rawValue: "NEW")!,
+  131                      sourceUrl: nil,
+  132                      categoryId: nil,
+  133                      quantity: quantity
+  134                  ))
+  135              ))
+  136              if case .created(let created) = response { return try created.body.json.id }
+  137              throw Problem.failure(response)
+  138          }
+  139      }
+  140  
+  141      /// Joining by invitation takes the token from the link, not the deal id: the server decides whether it is still open.
+  142      func claimDealInvitation(token: String) async throws -> DealData {
+  143          try await Problem.guarded {
+  144              let response = try await client.claimDealInvitation(.init(body: .json(.init(token: token))))
+  145              if case .ok(let ok) = response { return Self.deal(try ok.body.json.deal) }
+  146              throw Problem.failure(response)
+  147          }
+  148      }
+  149  
+  150      func inviteSeller(dealId: UUID, acceptTerms: Bool) async throws -> String {
+  151          try await Problem.guarded {
+  152              let response = try await client.inviteDealSeller(.init(
+  153                  path: .init(dealId: dealId),
+  154                  body: .json(.init(acceptTerms: acceptTerms))
+  155              ))
+  156              if case .ok(let ok) = response { return try ok.body.json.link }
+  157              throw Problem.failure(response)
+  158          }
+  159      }
+  160  
+  161      func refreshInvitation(dealId: UUID) async throws -> String {
+  162          try await Problem.guarded {
+  163              let response = try await client.refreshDealInvitation(.init(path: .init(dealId: dealId)))
+  164              if case .ok(let ok) = response { return try ok.body.json.link }
+  165              throw Problem.failure(response)
+  166          }
+  167      }
+  168  
+  169      func revokeInvitation(dealId: UUID) async throws -> DealData {
+  170          try await Problem.guarded {
+  171              let response = try await client.revokeDealInvitation(.init(
+  172                  path: .init(dealId: dealId),
+  173                  headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+  174              ))
+  175              if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+  176              throw Problem.failure(response)
+  177          }
+  178      }
+  179  
+  180      /// Declining answers with the list, because the deal leaves the seller's screen once it is refused.
+  181      func declineInvitation(dealId: UUID) async throws -> [DealSummaryData] {
+  182          try await Problem.guarded {
+  183              let response = try await client.declineDealInvitation(.init(
+  184                  path: .init(dealId: dealId),
+  185                  headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+  186              ))
+  187              if case .ok = response { return try await self.deals() }
+  188              throw Problem.failure(response)
+  189          }
+  190      }
+  191  
+  192      func deliveryCode(dealId: UUID) async throws -> DealDeliveryCodeData {
+  193          try await Problem.guarded {
+  194              let response = try await client.getDealDeliveryCode(path: .init(dealId: dealId))
+  195              if case .ok(let ok) = response {
+  196                  let body = try ok.body.json
+  197                  return DealDeliveryCodeData(
+  198                      available: body.available,
+  199                      code: body.code,
+  200                      expiresAt: body.expiresAt,
+  201                      attemptsLeft: body.attemptsLeft
+  202                  )
+  203              }
+  204              throw Problem.failure(response)
+  205          }
+  206      }
+  207  
+  208      func regenerateDeliveryCode(dealId: UUID) async throws -> DealData {
+  209          try await Problem.guarded {
+  210              let response = try await client.regenerateDealDeliveryCode(.init(
+  211                  path: .init(dealId: dealId),
+  212                  headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+  213              ))
+  214              if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+  215              throw Problem.failure(response)
+  216          }
+  217      }
+  218  
+  219      func verifyDeliveryCode(dealId: UUID, code: String) async throws -> DealData {
+  220          try await Problem.guarded {
+  221              let response = try await client.verifyDealDeliveryCode(.init(
+  222                  path: .init(dealId: dealId),
+  223                  body: .json(.init(code: code))
+  224              ))
+  225              if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+  226              throw Problem.failure(response)
+  227          }
+  228      }
+  229  
+  230      func startDealPayment(dealId: UUID, method: String, key: String) async throws -> DealData {
+  231          try await Problem.guarded {
+  232              let response = try await client.startDealPayment(.init(
+  233                  path: .init(dealId: dealId),
+  234                  headers: .init(Idempotency_hyphen_Key: key),
+  235                  body: .json(.init(method: .init(rawValue: method) ?? .init(rawValue: "COD")!))
+  236              ))
+  237              if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+  238              throw Problem.failure(response)
+  239          }
+  240      }
+  241  
+  242      func cancelDeal(dealId: UUID, reason: String, key: String) async throws -> DealData {
+  243          try await Problem.guarded {
+  244              let response = try await client.cancelDeal(.init(
+  245                  path: .init(dealId: dealId),
+  246                  headers: .init(Idempotency_hyphen_Key: key),
+  247                  body: .json(.init(reason: reason))
+  248              ))
+  249              if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+  250              throw Problem.failure(response)

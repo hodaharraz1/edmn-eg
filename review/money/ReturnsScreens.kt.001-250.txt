@@ -1,0 +1,250 @@
+    1  package eg.edmn.azmn.customer
+    2  
+    3  import androidx.compose.foundation.background
+    4  import androidx.compose.foundation.clickable
+    5  import androidx.compose.foundation.layout.Arrangement
+    6  import androidx.compose.foundation.layout.Column
+    7  import androidx.compose.foundation.layout.Row
+    8  import androidx.compose.foundation.layout.fillMaxSize
+    9  import androidx.compose.foundation.layout.fillMaxWidth
+   10  import androidx.compose.foundation.layout.padding
+   11  import androidx.compose.foundation.layout.width
+   12  import androidx.compose.foundation.rememberScrollState
+   13  import androidx.compose.foundation.shape.RoundedCornerShape
+   14  import androidx.compose.foundation.verticalScroll
+   15  import androidx.compose.material3.Text
+   16  import androidx.compose.runtime.Composable
+   17  import androidx.compose.runtime.getValue
+   18  import androidx.compose.runtime.mutableStateOf
+   19  import androidx.compose.runtime.remember
+   20  import androidx.compose.runtime.rememberCoroutineScope
+   21  import androidx.compose.runtime.setValue
+   22  import androidx.compose.ui.Alignment
+   23  import androidx.compose.ui.Modifier
+   24  import androidx.compose.ui.res.stringResource
+   25  import androidx.compose.ui.unit.dp
+   26  import androidx.compose.ui.text.input.KeyboardType
+   27  import eg.edmn.azmn.core.design.AzmnBackButton
+   28  import eg.edmn.azmn.core.design.AzmnCard
+   29  import eg.edmn.azmn.core.design.AzmnColors
+   30  import eg.edmn.azmn.core.design.AzmnField
+   31  import eg.edmn.azmn.core.design.AzmnLoading
+   32  import eg.edmn.azmn.core.design.AzmnMessageState
+   33  import eg.edmn.azmn.core.design.AzmnNotice
+   34  import eg.edmn.azmn.core.design.AzmnPrimaryButton
+   35  import eg.edmn.azmn.core.design.AzmnRadii
+   36  import eg.edmn.azmn.core.design.AzmnSecondaryButton
+   37  import eg.edmn.azmn.core.design.AzmnSectionHeader
+   38  import eg.edmn.azmn.core.design.AzmnSpacing
+   39  import eg.edmn.azmn.core.design.AzmnStatusChip
+   40  import eg.edmn.azmn.core.design.AzmnTone
+   41  import eg.edmn.azmn.core.design.AzmnType
+   42  import eg.edmn.azmn.core.design.toTextStyle
+   43  import eg.edmn.azmn.core.network.api.apis.ReturnsApi
+   44  import eg.edmn.azmn.core.network.api.models.GetReturnOptions200Response
+   45  import eg.edmn.azmn.core.network.api.models.ListMyReturns200ResponseItemsInner
+   46  import eg.edmn.azmn.core.network.api.models.ReturnCase
+   47  import eg.edmn.azmn.core.network.api.models.ShipBackReturnRequest
+   48  import eg.edmn.azmn.core.network.createReturn
+   49  import eg.edmn.azmn.core.network.escalateMyReturn
+   50  import eg.edmn.azmn.core.network.myReturn
+   51  import eg.edmn.azmn.core.network.myReturns
+   52  import eg.edmn.azmn.core.network.returnOptions
+   53  import eg.edmn.azmn.core.network.shipBackReturn
+   54  import eg.edmn.azmn.core.session.AuthFailure
+   55  import kotlinx.coroutines.launch
+   56  
+   57  /**
+   58   * The buyer's returns, newest first. The status word and the reason come from the server; the screen only says what they
+   59   * mean.
+   60   */
+   61  @Composable
+   62  fun ReturnsScreen(state: AppState, nav: AzmnNavigator) {
+   63      var items by remember { mutableStateOf<List<ListMyReturns200ResponseItemsInner>?>(null) }
+   64      var failure by remember { mutableStateOf<String?>(null) }
+   65      val scope = rememberCoroutineScope()
+   66  
+   67      suspend fun load() {
+   68          failure = null
+   69          try {
+   70              items = state.api.myReturns().items
+   71          } catch (refused: AuthFailure) {
+   72              failure = refused.code ?: "network"
+   73          } catch (_: Exception) {
+   74              failure = "network"
+   75          }
+   76      }
+   77  
+   78      androidx.compose.runtime.LaunchedEffect(Unit) { load() }
+   79  
+   80      Column(Modifier.fillMaxSize()) {
+   81          Row(verticalAlignment = Alignment.CenterVertically) {
+   82              AzmnBackButton(onBack = { nav.pop() })
+   83              ScreenTitle(stringResource(R.string.my_returns))
+   84          }
+   85          when {
+   86              failure != null -> AzmnMessageState(
+   87                  title = stringResource(R.string.state_error_title),
+   88                  body = stringResource(errorText(failure)),
+   89                  actionLabel = stringResource(R.string.retry),
+   90                  onAction = { scope.launch { load() } },
+   91              )
+   92              items == null -> AzmnLoading()
+   93              items!!.isEmpty() -> AzmnMessageState(title = stringResource(R.string.no_returns))
+   94              else -> Column(
+   95                  Modifier
+   96                      .fillMaxSize()
+   97                      .verticalScroll(rememberScrollState())
+   98                      .padding(AzmnSpacing.screen),
+   99                  verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+  100              ) {
+  101                  items!!.forEach { entry ->
+  102                      AzmnCard(Modifier.clickable { nav.push(Route.Feature("returns", "detail", mapOf("returnId" to entry.id.toString()))) }) {
+  103                          Row(verticalAlignment = Alignment.CenterVertically) {
+  104                              Column(Modifier.weight(1f)) {
+  105                                  Text(
+  106                                      text = stringResource(R.string.return_label) + " #" + entry.number,
+  107                                      style = AzmnType.bodyStrong.toTextStyle(),
+  108                                      color = AzmnColors.textPrimary,
+  109                                  )
+  110                                  Text(
+  111                                      text = returnReasonText(entry.reason) + " - " + AzmnDate.date(entry.createdAt),
+  112                                      style = AzmnType.caption.toTextStyle(),
+  113                                      color = AzmnColors.textSecondary,
+  114                                  )
+  115                              }
+  116                              AzmnStatusChip(label = stringResource(returnStatusText(entry.status)), tone = returnStatusTone(entry.status))
+  117                          }
+  118                      }
+  119                  }
+  120              }
+  121          }
+  122      }
+  123  }
+  124  
+  125  /** One return: where it is in the six steps, what was sent back, and the actions the server allows right now. */
+  126  @Composable
+  127  fun ReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
+  128      var current by remember { mutableStateOf<ReturnCase?>(null) }
+  129      var failure by remember { mutableStateOf<String?>(null) }
+  130      var actionFailure by remember { mutableStateOf<String?>(null) }
+  131      var busy by remember { mutableStateOf(false) }
+  132      // One key per action: a retry after a lost response must carry the same key, or the return ships back twice.
+  133      val shipBackIntent = remember { MoneyIntent() }
+  134      val escalateIntent = remember { MoneyIntent() }
+  135      var carrier by remember { mutableStateOf("") }
+  136      var tracking by remember { mutableStateOf("") }
+  137      var escalating by remember { mutableStateOf(false) }
+  138      var escalateNote by remember { mutableStateOf("") }
+  139      val scope = rememberCoroutineScope()
+  140      val id = java.util.UUID.fromString(returnId)
+  141  
+  142      suspend fun load() {
+  143          failure = null
+  144          try {
+  145              current = state.api.myReturn(id)
+  146          } catch (refused: AuthFailure) {
+  147              failure = refused.code ?: "network"
+  148          } catch (_: Exception) {
+  149              failure = "network"
+  150          }
+  151      }
+  152  
+  153      androidx.compose.runtime.LaunchedEffect(returnId) { load() }
+  154  
+  155      Column(Modifier.fillMaxSize()) {
+  156          Row(verticalAlignment = Alignment.CenterVertically) {
+  157              AzmnBackButton(onBack = { nav.pop() })
+  158              ScreenTitle(stringResource(R.string.return_label))
+  159          }
+  160          val deal = current
+  161          when {
+  162              failure != null -> AzmnMessageState(
+  163                  title = stringResource(R.string.state_error_title),
+  164                  body = stringResource(errorText(failure)),
+  165                  actionLabel = stringResource(R.string.retry),
+  166                  onAction = { scope.launch { load() } },
+  167              )
+  168              deal == null -> AzmnLoading()
+  169              else -> Column(
+  170                  Modifier
+  171                      .fillMaxSize()
+  172                      .verticalScroll(rememberScrollState())
+  173                      .padding(AzmnSpacing.screen),
+  174                  verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+  175              ) {
+  176                  Row(verticalAlignment = Alignment.CenterVertically) {
+  177                      Column(Modifier.weight(1f)) {
+  178                          Text(
+  179                              text = stringResource(R.string.return_label) + " #" + deal.number,
+  180                              style = AzmnType.section.toTextStyle(),
+  181                              color = AzmnColors.textPrimary,
+  182                          )
+  183                          Text(
+  184                              text = stringResource(R.string.order_ref_label) + " #" + deal.orderLabel +
+  185                                  (deal.storeName?.let { " - $it" } ?: ""),
+  186                              style = AzmnType.secondary.toTextStyle(),
+  187                              color = AzmnColors.textSecondary,
+  188                          )
+  189                      }
+  190                      AzmnStatusChip(label = stringResource(returnStatusText(deal.status)), tone = returnStatusTone(deal.status))
+  191                  }
+  192  
+  193                  AzmnCard {
+  194                      Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+  195                          val reached = returnStepReached(deal.status)
+  196                          ReturnSteps.forEachIndexed { index, label ->
+  197                              Row(verticalAlignment = Alignment.CenterVertically) {
+  198                                  Text(
+  199                                      text = (index + 1).toString() + ".",
+  200                                      style = AzmnType.caption.toTextStyle(),
+  201                                      color = if (index <= reached) AzmnColors.primary else AzmnColors.textSecondary,
+  202                                  )
+  203                                  Text(
+  204                                      text = stringResource(label),
+  205                                      style = AzmnType.body.toTextStyle(),
+  206                                      color = if (index <= reached) AzmnColors.textPrimary else AzmnColors.textSecondary,
+  207                                      modifier = Modifier.padding(start = AzmnSpacing.xs),
+  208                                  )
+  209                              }
+  210                          }
+  211                      }
+  212                  }
+  213  
+  214                  if (deal.decisionReason != null) {
+  215                      AzmnNotice(
+  216                          message = deal.decisionReason,
+  217                          tone = if (deal.status.uppercase() == "REJECTED") AzmnTone.Danger else AzmnTone.Info,
+  218                          title = stringResource(R.string.store_decision),
+  219                      )
+  220                  }
+  221  
+  222                  AzmnSectionHeader(title = stringResource(R.string.returned_items))
+  223                  AzmnCard {
+  224                      Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+  225                          deal.items.forEach { item ->
+  226                              Row {
+  227                                  Text(
+  228                                      text = item.quantity.toString() + " x " + item.title,
+  229                                      style = AzmnType.body.toTextStyle(),
+  230                                      color = AzmnColors.textPrimary,
+  231                                      modifier = Modifier.weight(1f),
+  232                                  )
+  233                                  Text(
+  234                                      text = AzmnMoney.egp(item.unitPricePiastres * item.quantity),
+  235                                      style = AzmnType.bodyStrong.toTextStyle(),
+  236                                      color = AzmnColors.textPrimary,
+  237                                  )
+  238                              }
+  239                          }
+  240                          Text(
+  241                              text = returnReasonText(deal.reason) + " - " + deal.description,
+  242                              style = AzmnType.secondary.toTextStyle(),
+  243                              color = AzmnColors.textSecondary,
+  244                          )
+  245                          if (deal.refundAmountPiastres != null) {
+  246                              Row {
+  247                                  Text(
+  248                                      text = stringResource(R.string.refund_status),
+  249                                      style = AzmnType.body.toTextStyle(),
+  250                                      color = AzmnColors.textSecondary,

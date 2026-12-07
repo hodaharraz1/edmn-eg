@@ -1,0 +1,55 @@
+  501          R.string.deal_tl_released to deal.status.uppercase() == "COMPLETED",
+  502      )
+  503      AzmnCard {
+  504          Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+  505              Text(stringResource(R.string.deal_timeline), style = AzmnType.cardTitle.toTextStyle(), color = AzmnColors.primaryDark)
+  506              steps.forEach { (label, done) ->
+  507                  Row(verticalAlignment = Alignment.CenterVertically) {
+  508                      Box(
+  509                          Modifier
+  510                              .height(8.dp)
+  511                              .fillMaxWidth(0.08f)
+  512                              .clip(RoundedCornerShape(AzmnRadii.chip))
+  513                              .background(if (done) AzmnColors.success else AzmnColors.subtle),
+  514                      )
+  515                      Text(
+  516                          text = stringResource(label),
+  517                          style = AzmnType.secondary.toTextStyle(),
+  518                          color = if (done) AzmnColors.textPrimary else AzmnColors.textSecondary,
+  519                          modifier = Modifier.padding(start = AzmnSpacing.xs),
+  520                      )
+  521                  }
+  522              }
+  523              Text(
+  524                  text = AzmnDate.dateTime(deal.createdAt.toString()),
+  525                  style = AzmnType.caption.toTextStyle(),
+  526                  color = AzmnColors.textSecondary,
+  527              )
+  528          }
+  529      }
+  530  }
+  531  
+  532  /** Where a status sits on the deal's own order, so the timeline never claims a step the server has not reached. */
+  533  internal fun dealRank(status: String): Int = when (status.uppercase()) {
+  534      "DRAFT" -> 0
+  535      "INVITED" -> 1
+  536      "SELLER_JOINED" -> 2
+  537      "OFFER_PENDING_BUYER", "CHANGE_REQUESTED" -> 3
+  538      "ACCEPTED" -> 4
+  539      "PAYMENT_PENDING" -> 4
+  540      "PAYMENT_UNDER_REVIEW" -> 5
+  541      "ACTIVE" -> 6
+  542      "DELIVERED" -> 7
+  543      "DELIVERY_HANDOVER_VERIFIED", "BUYER_CONFIRMATION_PENDING" -> 8
+  544      "BUYER_CONFIRMED_RECEIPT", "ENTITLED_AWAITING_RELEASE" -> 9
+  545      "COMPLETED" -> 10
+  546      else -> 0
+  547  }
+  548  
+  549  internal fun termsStatusText(status: String): Int = when (status.uppercase()) {
+  550      "PROPOSED" -> R.string.terms_proposed
+  551      "ACCEPTED" -> R.string.terms_accepted
+  552      "REJECTED" -> R.string.terms_rejected
+  553      "SUPERSEDED" -> R.string.terms_superseded
+  554      else -> R.string.error_unknown
+  555  }

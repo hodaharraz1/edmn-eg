@@ -1,0 +1,63 @@
+    1  package eg.edmn.azmn.customer
+    2  
+    3  import org.junit.Assert.assertEquals
+    4  import org.junit.Assert.assertNotEquals
+    5  import org.junit.Test
+    6  
+    7  /**
+    8   * The key a money write carries. A fresh key on a retry is a second payout, so the rule below is the whole safety of the
+    9   * retry path and nothing else can catch it at compile time.
+   10   */
+   11  class MoneyIntentTest {
+   12      private fun freshIntent(): MoneyIntent {
+   13          var n = 0
+   14          return MoneyIntent { "k${++n}" }
+   15      }
+   16  
+   17      @Test
+   18      fun `a retry after a network failure reuses the key`() {
+   19          val intent = freshIntent()
+   20          val first = intent.key
+   21          intent.onFailure(null)
+   22          assertEquals(first, intent.key)
+   23          intent.onFailure("network")
+   24          assertEquals(first, intent.key)
+   25      }
+   26  
+   27      @Test
+   28      fun `an attempt still running on the server keeps the key`() {
+   29          val intent = freshIntent()
+   30          val first = intent.key
+   31          intent.onFailure("idempotency_in_progress")
+   32          assertEquals(first, intent.key)
+   33      }
+   34  
+   35      @Test
+   36      fun `a dead intent renews the key`() {
+   37          val intent = freshIntent()
+   38          val first = intent.key
+   39          intent.onFailure("conflict")
+   40          assertNotEquals(first, intent.key)
+   41          val second = intent.key
+   42          intent.onFailure("invalid_state")
+   43          assertNotEquals(second, intent.key)
+   44      }
+   45  
+   46      @Test
+   47      fun `a finished action renews the key so the next one is a new intent`() {
+   48          val intent = freshIntent()
+   49          val first = intent.key
+   50          intent.onSuccess()
+   51          assertNotEquals(first, intent.key)
+   52      }
+   53  
+   54      @Test
+   55      fun `every other code keeps the key`() {
+   56          val intent = freshIntent()
+   57          val first = intent.key
+   58          for (code in listOf("validation_failed", "insufficient_balance", "insufficient_stock", "forbidden", "http_409")) {
+   59              intent.onFailure(code)
+   60              assertEquals(code, first, intent.key)
+   61          }
+   62      }
+   63  }

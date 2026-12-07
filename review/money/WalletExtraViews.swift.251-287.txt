@@ -1,0 +1,37 @@
+  251                                      .font(.caption)
+  252                                      .foregroundStyle(AzmnColors.textSecondary)
+  253                              }
+  254                              Spacer()
+  255                              Text(AzmnMoney.egp(entry.inbound ? entry.amountPiastres : -entry.amountPiastres))
+  256                                  .font(.subheadline.weight(.semibold))
+  257                                  .foregroundStyle(AzmnColors.textPrimary)
+  258                          }
+  259                          .padding(.vertical, AzmnSpacing.xxs)
+  260                      }
+  261                  }
+  262                  if let failure {
+  263                      AzmnNotice(key: problemKey(failure), tone: .danger)
+  264                  }
+  265              }
+  266              .padding(AzmnSpacing.screen)
+  267          }
+  268          .background(AzmnColors.background)
+  269          .navigationTitle("recentActivity")
+  270          .task(id: model.session?.userId) { await load() }
+  271      }
+  272  
+  273      private func load() async {
+  274          loading = true
+  275          do { entries = try await model.gateway.walletActivity() }
+  276          catch let failureCode as AuthFailure { failure = AppModel.problemCode(failureCode) }
+  277          catch { failure = "network" }
+  278          loading = false
+  279      }
+  280  }
+  281  
+  282  func receivingStatusKey(_ status: String) -> LocalizedStringKey {
+  283      let word = status.uppercased()
+  284      if word.contains("APPROV") { return "accountVerified" }
+  285      if word.contains("REJECT") { return "accountRejected" }
+  286      return "accountUnderReview"
+  287  }

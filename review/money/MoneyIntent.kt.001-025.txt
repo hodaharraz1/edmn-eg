@@ -1,0 +1,25 @@
+    1  package eg.edmn.azmn.customer
+    2  
+    3  import java.util.UUID
+    4  
+    5  /**
+    6   * One idempotency key per user action, held by the screen rather than minted inside the network call.
+    7   *
+    8   * A key minted per call makes a retry a new request: the server replays only for the same key, so a payout that already
+    9   * reached the ledger is requested again. The key is renewed when the action is done, and when the server says the intent
+   10   * itself is dead (`conflict` / `invalid_state`); a network failure and `idempotency_in_progress` keep it, because the first
+   11   * attempt may still be running.
+   12   */
+   13  internal class MoneyIntent(private val mint: () -> String = { UUID.randomUUID().toString() }) {
+   14      var key: String = mint()
+   15          private set
+   16  
+   17      /** The action finished, so the next one is a new intent. */
+   18      fun onSuccess() {
+   19          key = mint()
+   20      }
+   21  
+   22      fun onFailure(code: String?) {
+   23          if (code == "conflict" || code == "invalid_state") key = mint()
+   24      }
+   25  }

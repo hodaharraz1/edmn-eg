@@ -1,0 +1,76 @@
+    1  import Testing
+    2  @testable import AzmnCore
+    3  
+    4  /// Reading the server's problem code out of a decoded error body, and what that reading is allowed to do to a money key.
+    5  ///
+    6  /// The fakes below copy the shape the generated client produces: an enum case carrying a value, the value carrying `body`,
+    7  /// the body carrying `json`, and the decoded problem carrying an optional `code` enum.
+    8  @Suite("The problem code and the key")
+    9  struct ProblemCodesTests {
+   10      private enum FakeCode: String {
+   11          case conflict, invalid_state, idempotency_in_progress, validation_failed, something_new
+   12      }
+   13  
+   14      private struct FakeProblem { let code: FakeCode? }
+   15      private struct FakeBody { let json: FakeProblem }
+   16      private struct FakeUndocumented { let statusCode: Int; let body: FakeBody }
+   17      private enum FakeResponse {
+   18          case conflict(FakeUndocumented)
+   19          case unprocessableContent(FakeUndocumented)
+   20      }
+   21  
+   22      private func response(_ code: FakeCode?, status: Int = 409) -> FakeResponse {
+   23          .conflict(FakeUndocumented(statusCode: status, body: FakeBody(json: FakeProblem(code: code))))
+   24      }
+   25  
+   26      @Test("an attempt still running on the server is not read as a moved quote")
+   27      func runningAttemptIsNotAMovedQuote() {
+   28          let read = ProblemCodes.code(inResponse: response(.idempotency_in_progress))
+   29          #expect(read == "idempotency_in_progress")
+   30          #expect(!ProblemCodes.renews(read))
+   31      }
+   32  
+   33      @Test("a moved quote and a dead intent are read as themselves and renew the key")
+   34      func renewingCodesAreRead() {
+   35          #expect(ProblemCodes.code(inResponse: response(.conflict)) == "conflict")
+   36          #expect(ProblemCodes.renews(ProblemCodes.code(inResponse: response(.conflict))))
+   37          #expect(ProblemCodes.code(inResponse: response(.invalid_state)) == "invalid_state")
+   38          #expect(ProblemCodes.renews(ProblemCodes.code(inResponse: response(.invalid_state))))
+   39      }
+   40  
+   41      @Test("a validation failure is read and never renews")
+   42      func validationNeverRenews() {
+   43          let refused = FakeUndocumented(statusCode: 422, body: FakeBody(json: FakeProblem(code: .validation_failed)))
+   44          let read = ProblemCodes.code(inResponse: FakeResponse.unprocessableContent(refused))
+   45          #expect(read == "validation_failed")
+   46          #expect(!ProblemCodes.renews(read))
+   47      }
+   48  
+   49      @Test("a code this build does not document is not passed off as one it does")
+   50      func undocumentedCodeIsUnreadable() {
+   51          #expect(ProblemCodes.code(inResponse: response(.something_new)) == nil)
+   52      }
+   53  
+   54      @Test("a body this build cannot read gives no code, and no code never renews")
+   55      func unreadableBodyKeepsTheKey() {
+   56          #expect(ProblemCodes.code(inResponse: "not a generated response") == nil)
+   57          #expect(ProblemCodes.code(inResponse: response(nil)) == nil)
+   58          #expect(!ProblemCodes.renews(nil))
+   59          #expect(!ProblemCodes.renews("http_409"))
+   60          #expect(!ProblemCodes.renews("http_422"))
+   61          #expect(!ProblemCodes.renews("Optional"))
+   62      }
+   63  
+   64      @Test("the status fallback keeps the key, and only the two renewing codes replace it")
+   65      func intentFollowsTheCode() {
+   66          var intent = CheckoutIntent(key: "k1")
+   67          intent.onFailure(code: nil)
+   68          #expect(intent.key == "k1")
+   69          intent.onFailure(code: "http_409")
+   70          #expect(intent.key == "k1")
+   71          intent.onFailure(code: "idempotency_in_progress")
+   72          #expect(intent.key == "k1")
+   73          intent.onFailure(code: "invalid_state")
+   74          #expect(intent.key != "k1")
+   75      }
+   76  }

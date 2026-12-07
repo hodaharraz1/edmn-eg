@@ -1,0 +1,250 @@
+  251                          item {
+  252                              AzmnSecondaryButton(label = stringResource(R.string.reject_offer), modifier = Modifier.fillMaxWidth()) {
+  253                                  confirm = Prompt.Confirm(
+  254                                      title = stringResource(R.string.reject_offer),
+  255                                      body = stringResource(R.string.reject_offer_confirm),
+  256                                      run = { act { state.api.respondDealOffer(current.id, version, RespondDealOfferRequest.Decision.REJECT) } },
+  257                                  )
+  258                              }
+  259                          }
+  260                      }
+  261                      if (actions.contains("START_PAYMENT")) {
+  262                          item {
+  263                              AzmnPrimaryButton(label = stringResource(R.string.pay_now), loading = busy) {
+  264                                  act(paymentIntent) {
+  265                                      state.api.startDealPayment(
+  266                                          current.id,
+  267                                          StartDealPaymentRequest(method = StartDealPaymentRequest.Method.INSTAPAY),
+  268                                          paymentIntent.key,
+  269                                      )
+  270                                  }
+  271                              }
+  272                          }
+  273                      }
+  274                      if (actions.contains("VIEW_DELIVERY_CODE")) {
+  275                          item {
+  276                              AzmnPrimaryButton(label = stringResource(R.string.show_delivery_code), loading = busy) {
+  277                                  scope.launch {
+  278                                      try {
+  279                                          codeSheet = state.api.dealDeliveryCode(current.id)
+  280                                      } catch (refused: AuthFailure) {
+  281                                          failure = refused.code ?: "network"
+  282                                      } catch (_: Exception) {
+  283                                          failure = "network"
+  284                                      }
+  285                                  }
+  286                              }
+  287                          }
+  288                      }
+  289                      if (actions.contains("CONFIRM_RECEIPT")) {
+  290                          item {
+  291                              AzmnPrimaryButton(label = stringResource(R.string.confirm_receipt), loading = busy) {
+  292                                  confirm = Prompt.Confirm(
+  293                                      title = stringResource(R.string.confirm_receipt),
+  294                                      body = stringResource(R.string.deal_confirm_receipt_confirm),
+  295                                      run = { act(receiptIntent) { state.api.confirmDealReceipt(current.id, receiptIntent.key) } },
+  296                                  )
+  297                              }
+  298                          }
+  299                      }
+  300                      if (actions.contains("REGENERATE_DELIVERY_CODE")) {
+  301                          item {
+  302                              AzmnSecondaryButton(label = stringResource(R.string.new_delivery_code), modifier = Modifier.fillMaxWidth()) {
+  303                                  act { state.api.regenerateDealDeliveryCode(current.id) }
+  304                              }
+  305                          }
+  306                      }
+  307                      if (actions.contains("VERIFY_DELIVERY_CODE")) {
+  308                          item {
+  309                              AzmnPrimaryButton(label = stringResource(R.string.enter_delivery_code), loading = busy) {
+  310                                  prompt = Prompt.Text(
+  311                                      title = stringResource(R.string.enter_delivery_code),
+  312                                      hint = stringResource(R.string.delivery_code),
+  313                                      run = { value -> act { state.api.verifyDealDeliveryCode(current.id, value) } },
+  314                                  )
+  315                              }
+  316                          }
+  317                      }
+  318                      if (actions.contains("MARK_SHIPPED")) {
+  319                          item {
+  320                              AzmnPrimaryButton(label = stringResource(R.string.mark_shipped_deal), loading = busy) {
+  321                                  prompt = Prompt.Text(
+  322                                      title = stringResource(R.string.mark_shipped_deal),
+  323                                      hint = stringResource(R.string.ship_note_hint),
+  324                                      run = { value -> act { state.api.markDealShipped(current.id, value, null) } },
+  325                                  )
+  326                              }
+  327                          }
+  328                      }
+  329                      if (actions.contains("REPORT_NOT_RECEIVED")) {
+  330                          item {
+  331                              AzmnSecondaryButton(label = stringResource(R.string.problem_not_received), modifier = Modifier.fillMaxWidth()) {
+  332                                  prompt = Prompt.Text(
+  333                                      title = stringResource(R.string.problem_not_received),
+  334                                      hint = stringResource(R.string.problem_description_hint),
+  335                                      run = { value -> act { state.api.reportDealNotReceived(current.id, value) } },
+  336                                  )
+  337                              }
+  338                          }
+  339                      }
+  340                      if (actions.contains("REJECT_INVITATION")) {
+  341                          item {
+  342                              AzmnSecondaryButton(label = stringResource(R.string.decline_deal), modifier = Modifier.fillMaxWidth()) {
+  343                                  prompt = Prompt.Text(
+  344                                      title = stringResource(R.string.decline_deal),
+  345                                      hint = stringResource(R.string.cancellation_reason_hint),
+  346                                      run = { value -> act { state.api.declineDealInvitation(current.id, CancelDealRequest(reason = value)) } },
+  347                                  )
+  348                              }
+  349                          }
+  350                      }
+  351                      if (actions.contains("CANCEL")) {
+  352                          item {
+  353                              AzmnSecondaryButton(label = stringResource(R.string.cancel_deal), modifier = Modifier.fillMaxWidth()) {
+  354                                  prompt = Prompt.Text(
+  355                                      title = stringResource(R.string.cancel_deal),
+  356                                      hint = stringResource(R.string.cancellation_reason_hint),
+  357                                      run = { value -> act(cancelIntent) { state.api.cancelDeal(current.id, value, cancelIntent.key) } },
+  358                                  )
+  359                              }
+  360                          }
+  361                      }
+  362                      if (failure != null) {
+  363                          item {
+  364                              Text(stringResource(errorText(failure)), style = AzmnType.secondary.toTextStyle(), color = AzmnColors.error)
+  365                          }
+  366                      }
+  367                      item { AzmnNotice(message = stringResource(R.string.deal_no_release_note), tone = AzmnTone.Info) }
+  368                      item { Spacer(Modifier.height(AzmnSpacing.xl)) }
+  369                  }
+  370              }
+  371          }
+  372      }
+  373  
+  374      prompt?.let { current ->
+  375          if (current is Prompt.Text) {
+  376              TextPrompt(current, onDismiss = { prompt = null }) { value ->
+  377                  prompt = null
+  378                  current.run(value)
+  379              }
+  380          }
+  381      }
+  382      confirm?.let { current ->
+  383          if (current is Prompt.Confirm) {
+  384              AlertDialog(
+  385                  onDismissRequest = { confirm = null },
+  386                  title = { Text(current.title) },
+  387                  text = { Text(current.body) },
+  388                  confirmButton = {
+  389                      TextButton(onClick = {
+  390                          confirm = null
+  391                          current.run()
+  392                      }) { Text(stringResource(R.string.confirm)) }
+  393                  },
+  394                  dismissButton = {
+  395                      TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.cancel)) }
+  396                  },
+  397              )
+  398          }
+  399      }
+  400      codeSheet?.let { code ->
+  401          AlertDialog(
+  402              onDismissRequest = { codeSheet = null },
+  403              title = { Text(stringResource(R.string.delivery_code)) },
+  404              text = {
+  405                  Column {
+  406                      if (code.available && code.code != null) {
+  407                          Text(code.code, style = AzmnType.balance.toTextStyle(), color = AzmnColors.textPrimary)
+  408                      } else {
+  409                          Text(stringResource(R.string.no_active_code), style = AzmnType.body.toTextStyle(), color = AzmnColors.textSecondary)
+  410                      }
+  411                      if (code.expiresAt != null) {
+  412                          Text(
+  413                              text = stringResource(
+  414                                  R.string.code_expires,
+  415                                  AzmnDate.dateTime(code.expiresAt.toString()),
+  416                                  code.attemptsLeft ?: 0,
+  417                              ),
+  418                              style = AzmnType.caption.toTextStyle(),
+  419                              color = AzmnColors.textSecondary,
+  420                          )
+  421                      }
+  422                  }
+  423              },
+  424              confirmButton = {
+  425                  TextButton(onClick = { codeSheet = null }) { Text(stringResource(R.string.cancel)) }
+  426              },
+  427          )
+  428      }
+  429  }
+  430  
+  431  /** The one dialog the page can open: a sentence for the server, or a yes/no. */
+  432  internal sealed interface Prompt {
+  433      data class Text(val title: String, val hint: String, val run: (String) -> Unit) : Prompt
+  434      data class Confirm(val title: String, val body: String, val run: () -> Unit) : Prompt
+  435  }
+  436  
+  437  @Composable
+  438  private fun TextPrompt(prompt: Prompt.Text, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+  439      var value by remember(prompt.title) { mutableStateOf("") }
+  440      AlertDialog(
+  441          onDismissRequest = onDismiss,
+  442          title = { Text(prompt.title) },
+  443          text = {
+  444              AzmnField(value = value, onValueChange = { value = it }, label = prompt.hint, singleLine = false)
+  445          },
+  446          confirmButton = {
+  447              TextButton(onClick = { onConfirm(value.trim()) }, enabled = value.trim().length >= 3) {
+  448                  Text(stringResource(R.string.confirm))
+  449              }
+  450          },
+  451          dismissButton = {
+  452              TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+  453          },
+  454      )
+  455  }
+  456  
+  457  @Composable
+  458  private fun MoneyCard(deal: ProtectedDeal, role: String) {
+  459      val money = deal.money
+  460      val total = if (role == "BUYER") money.buyerPaysPiastres else money.sellerReceivesPiastres
+  461      if (total == null) return
+  462      AzmnCard {
+  463          Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+  464              TotalRow(stringResource(R.string.items_total), money.goodsTotalPiastres ?: 0)
+  465              if ((money.shippingFeePiastres ?: 0) > 0) TotalRow(stringResource(R.string.shipping_fee), money.shippingFeePiastres ?: 0)
+  466              if (role == "BUYER") TotalRow(stringResource(R.string.buyer_fee), money.buyerFeePiastres ?: 0)
+  467              if (role == "SELLER") TotalRow(stringResource(R.string.commission), -(money.sellerFeePiastres ?: 0))
+  468              TotalRow(
+  469                  if (role == "BUYER") stringResource(R.string.deal_buyer_pays) else stringResource(R.string.deal_seller_receives),
+  470                  total,
+  471                  strong = true,
+  472              )
+  473              Text(
+  474                  text = stringResource(
+  475                      when (money.basis.value) {
+  476                          "AGREED" -> R.string.deal_money_note
+  477                          "OFFER" -> R.string.deal_money_offer
+  478                          else -> R.string.deal_money_indicative
+  479                      },
+  480                  ),
+  481                  style = AzmnType.caption.toTextStyle(),
+  482                  color = AzmnColors.textSecondary,
+  483              )
+  484          }
+  485      }
+  486  }
+  487  
+  488  /** The steps in the order the server moves through them; a step is done only when the status has passed it. */
+  489  @Composable
+  490  private fun TimelineCard(deal: ProtectedDeal) {
+  491      val rank = dealRank(deal.status)
+  492      val steps = listOf(
+  493          R.string.deal_tl_created to rank > 0,
+  494          R.string.deal_tl_invited to rank > 1,
+  495          R.string.deal_tl_agreed to rank > 3,
+  496          R.string.deal_tl_paid to rank > 5,
+  497          R.string.deal_tl_held to rank > 6,
+  498          R.string.deal_tl_shipped to rank > 7,
+  499          R.string.deal_tl_handover to rank > 8,
+  500          R.string.deal_tl_confirmed to rank > 9,

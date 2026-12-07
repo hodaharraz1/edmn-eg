@@ -1,0 +1,250 @@
+    1  package eg.edmn.azmn.customer
+    2  
+    3  import androidx.compose.foundation.background
+    4  import androidx.compose.foundation.clickable
+    5  import androidx.compose.foundation.layout.Arrangement
+    6  import androidx.compose.foundation.layout.Column
+    7  import androidx.compose.foundation.layout.PaddingValues
+    8  import androidx.compose.foundation.layout.Row
+    9  import androidx.compose.foundation.layout.Spacer
+   10  import androidx.compose.foundation.layout.fillMaxSize
+   11  import androidx.compose.foundation.layout.fillMaxWidth
+   12  import androidx.compose.foundation.layout.height
+   13  import androidx.compose.foundation.layout.padding
+   14  import androidx.compose.foundation.lazy.LazyColumn
+   15  import androidx.compose.foundation.lazy.items
+   16  import androidx.compose.foundation.shape.RoundedCornerShape
+   17  import androidx.compose.material3.Text
+   18  import androidx.compose.runtime.Composable
+   19  import androidx.compose.runtime.LaunchedEffect
+   20  import androidx.compose.runtime.getValue
+   21  import androidx.compose.runtime.mutableStateOf
+   22  import androidx.compose.runtime.remember
+   23  import androidx.compose.runtime.rememberCoroutineScope
+   24  import androidx.compose.runtime.setValue
+   25  import androidx.compose.ui.Alignment
+   26  import androidx.compose.ui.Modifier
+   27  import androidx.compose.ui.draw.clip
+   28  import androidx.compose.ui.res.stringResource
+   29  import androidx.compose.ui.text.input.KeyboardType
+   30  import eg.edmn.azmn.core.design.AzmnBackButton
+   31  import eg.edmn.azmn.core.design.AzmnCard
+   32  import eg.edmn.azmn.core.design.AzmnColors
+   33  import eg.edmn.azmn.core.design.AzmnDate
+   34  import eg.edmn.azmn.core.design.AzmnField
+   35  import eg.edmn.azmn.core.design.AzmnLoading
+   36  import eg.edmn.azmn.core.design.AzmnMessageState
+   37  import eg.edmn.azmn.core.design.AzmnMoney
+   38  import eg.edmn.azmn.core.design.AzmnNotice
+   39  import eg.edmn.azmn.core.design.AzmnPrimaryButton
+   40  import eg.edmn.azmn.core.design.AzmnRadii
+   41  import eg.edmn.azmn.core.design.AzmnSecondaryButton
+   42  import eg.edmn.azmn.core.design.AzmnSectionHeader
+   43  import eg.edmn.azmn.core.design.AzmnSpacing
+   44  import eg.edmn.azmn.core.design.AzmnStatusChip
+   45  import eg.edmn.azmn.core.design.AzmnTone
+   46  import eg.edmn.azmn.core.design.AzmnType
+   47  import eg.edmn.azmn.core.design.toTextStyle
+   48  import eg.edmn.azmn.core.network.api.models.GetWallet200Response
+   49  import eg.edmn.azmn.core.network.api.models.ListAccountPayoutRequests200ResponseItemsInner
+   50  import eg.edmn.azmn.core.network.api.models.PreviewAccountPayoutRequest200Response
+   51  import eg.edmn.azmn.core.network.cancelPayout
+   52  import eg.edmn.azmn.core.network.payoutRequests
+   53  import eg.edmn.azmn.core.network.previewPayout
+   54  import eg.edmn.azmn.core.network.requestPayout
+   55  import eg.edmn.azmn.core.network.wallet
+   56  import eg.edmn.azmn.core.session.AuthFailure
+   57  import kotlinx.coroutines.CancellationException
+   58  import kotlinx.coroutines.launch
+   59  import java.util.UUID
+   60  
+   61  /**
+   62   * A payout is a REQUEST. EDMN approves it (two people), reserves the money and transfers it in the admin console; this
+   63   * screen previews what the request would cost, then asks, then shows the state the server reports. It never claims the
+   64   * money was sent, and TRANSFER_UNCERTAIN reads as "being verified", not as paid or failed.
+   65   */
+   66  @Composable
+   67  fun PayoutScreen(state: AppState, nav: AzmnNavigator) {
+   68      val scope = rememberCoroutineScope()
+   69      var wallet by remember { mutableStateOf<GetWallet200Response?>(null) }
+   70      var requests by remember { mutableStateOf<List<ListAccountPayoutRequests200ResponseItemsInner>>(emptyList()) }
+   71      var amount by remember { mutableStateOf("") }
+   72      var destination by remember { mutableStateOf<String?>(null) }
+   73      var preview by remember { mutableStateOf<PreviewAccountPayoutRequest200Response?>(null) }
+   74      var failure by remember { mutableStateOf<String?>(null) }
+   75      var loading by remember { mutableStateOf(true) }
+   76      var busy by remember { mutableStateOf(false) }
+   77      var requested by remember { mutableStateOf(false) }
+   78      // One key per payout intent: a retry after a lost response has to carry the same key, or the server sees a second payout.
+   79      val requestIntent = remember { MoneyIntent() }
+   80  
+   81      suspend fun load() {
+   82          loading = true
+   83          failure = null
+   84          try {
+   85              val summary = state.api.wallet()
+   86              wallet = summary
+   87              if (destination == null) destination = summary.payout.destinations.firstOrNull()?.key
+   88              requests = state.api.payoutRequests().items
+   89          } catch (cancelled: CancellationException) {
+   90              throw cancelled
+   91          } catch (refused: AuthFailure) {
+   92              failure = refused.code ?: "network"
+   93          } catch (_: Exception) {
+   94              failure = "network"
+   95          } finally {
+   96              loading = false
+   97          }
+   98      }
+   99  
+  100      LaunchedEffect(Unit) { load() }
+  101  
+  102      /** Piastres from the amount the buyer typed: the app never computes a total, only what was written. */
+  103      fun typedPiastres(): Int? {
+  104          val clean = amount.trim()
+  105          if (clean.isEmpty()) return null
+  106          val parts = clean.split(".")
+  107          val whole = parts[0].toIntOrNull() ?: return null
+  108          val fraction = if (parts.size > 1) parts[1].take(2).padEnd(2, '0').toIntOrNull() ?: return null else 0
+  109          return whole * 100 + fraction
+  110      }
+  111  
+  112      Column(Modifier.fillMaxSize()) {
+  113          Row(verticalAlignment = Alignment.CenterVertically) {
+  114              AzmnBackButton(onBack = { nav.pop() })
+  115              ScreenTitle(stringResource(R.string.request_payout))
+  116          }
+  117          val summary = wallet
+  118          when {
+  119              loading && summary == null -> AzmnLoading()
+  120              summary == null -> AzmnMessageState(
+  121                  title = stringResource(R.string.state_error_title),
+  122                  body = failure?.let { stringResource(errorText(it)) },
+  123                  actionLabel = stringResource(R.string.retry),
+  124                  onAction = { scope.launch { load() } },
+  125              )
+  126              else -> LazyColumn(
+  127                  Modifier.fillMaxSize(),
+  128                  contentPadding = PaddingValues(AzmnSpacing.screen),
+  129                  verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+  130              ) {
+  131                  item {
+  132                      Text(
+  133                          text = stringResource(R.string.available_to_withdraw) + ": " + AzmnMoney.egp(summary.balances.availablePiastres),
+  134                          style = AzmnType.bodyStrong.toTextStyle(),
+  135                          color = AzmnColors.textPrimary,
+  136                      )
+  137                  }
+  138                  val blockReason = summary.payout.blockReason
+  139                  if (blockReason != null) {
+  140                      item { AzmnNotice(message = stringResource(payoutBlockText(blockReason.value)), tone = AzmnTone.Warning) }
+  141                  }
+  142                  if (requested) {
+  143                      item { AzmnNotice(message = stringResource(R.string.payout_requested), tone = AzmnTone.Success) }
+  144                  }
+  145                  item {
+  146                      AzmnField(
+  147                          value = amount,
+  148                          onValueChange = {
+  149                              amount = it
+  150                              preview = null
+  151                          },
+  152                          label = stringResource(R.string.amount_egp_hint),
+  153                          keyboardType = KeyboardType.Decimal,
+  154                      )
+  155                  }
+  156                  item {
+  157                      AzmnSectionHeader(title = stringResource(R.string.payout_account))
+  158                      summary.payout.destinations.forEach { option ->
+  159                          Row(
+  160                              modifier = Modifier
+  161                                  .fillMaxWidth()
+  162                                  .padding(vertical = AzmnSpacing.xxs)
+  163                                  .clip(RoundedCornerShape(AzmnRadii.small))
+  164                                  .background(if (option.key == destination) AzmnColors.primaryLight else AzmnColors.surface)
+  165                                  .clickable {
+  166                                      destination = option.key
+  167                                      preview = null
+  168                                  }
+  169                                  .padding(AzmnSpacing.sm),
+  170                          ) {
+  171                              Text(option.label, style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
+  172                          }
+  173                      }
+  174                      if (summary.payout.destinations.isEmpty()) {
+  175                          Text(
+  176                              text = stringResource(R.string.payout_block_no_account),
+  177                              style = AzmnType.caption.toTextStyle(),
+  178                              color = AzmnColors.error,
+  179                          )
+  180                      }
+  181                  }
+  182                  item {
+  183                      val piastres = typedPiastres()
+  184                      val chosen = destination
+  185                      AzmnSecondaryButton(
+  186                          label = stringResource(R.string.payout_net_amount),
+  187                          modifier = Modifier.fillMaxWidth(),
+  188                          enabled = piastres != null && chosen != null && !busy,
+  189                          onClick = {
+  190                              if (piastres == null || chosen == null) return@AzmnSecondaryButton
+  191                              scope.launch {
+  192                                  busy = true
+  193                                  failure = null
+  194                                  try {
+  195                                      preview = state.api.previewPayout(piastres, chosen)
+  196                                  } catch (refused: AuthFailure) {
+  197                                      failure = refused.code ?: "network"
+  198                                  } catch (_: Exception) {
+  199                                      failure = "network"
+  200                                  } finally {
+  201                                      busy = false
+  202                                  }
+  203                              }
+  204                          },
+  205                      )
+  206                  }
+  207                  preview?.let { quote ->
+  208                      item {
+  209                          AzmnCard {
+  210                              Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+  211                                  TotalRow(stringResource(R.string.amount_label), quote.amountPiastres)
+  212                                  TotalRow(stringResource(R.string.transfer_cost), quote.transferCostPiastres)
+  213                                  TotalRow(stringResource(R.string.payout_net_amount), quote.netPiastres, strong = true)
+  214                                  quote.violations.forEach { rule ->
+  215                                      AzmnNotice(message = rule, tone = AzmnTone.Danger)
+  216                                  }
+  217                                  quote.warnings.forEach { warning ->
+  218                                      AzmnNotice(message = warning, tone = AzmnTone.Warning)
+  219                                  }
+  220                              }
+  221                          }
+  222                      }
+  223                  }
+  224                  item {
+  225                      val piastres = typedPiastres()
+  226                      val chosen = destination
+  227                      AzmnPrimaryButton(
+  228                          label = stringResource(R.string.request_payout),
+  229                          loading = busy,
+  230                          enabled = preview?.fits == true && piastres != null && chosen != null,
+  231                      ) {
+  232                          if (piastres == null || chosen == null) return@AzmnPrimaryButton
+  233                          scope.launch {
+  234                              busy = true
+  235                              failure = null
+  236                              try {
+  237                                  state.api.requestPayout(piastres, chosen, requestIntent.key)
+  238                                  requestIntent.onSuccess()
+  239                                  requested = true
+  240                                  preview = null
+  241                                  amount = ""
+  242                                  load()
+  243                              } catch (refused: AuthFailure) {
+  244                                  requestIntent.onFailure(refused.code)
+  245                                  failure = refused.code ?: "network"
+  246                              } catch (_: Exception) {
+  247                                  requestIntent.onFailure("network")
+  248                                  failure = "network"
+  249                              } finally {
+  250                                  busy = false

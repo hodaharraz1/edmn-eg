@@ -1,0 +1,250 @@
+  251  
+  252      var body: some View {
+  253          ScrollView {
+  254              VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+  255                  if loading {
+  256                      ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+  257                  } else if let failure {
+  258                      AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+  259                          Task { await load() }
+  260                      }
+  261                  } else if items.isEmpty {
+  262                      AzmnMessageState(titleKey: "noDisputes")
+  263                  } else {
+  264                      ForEach(items) { entry in
+  265                          Button {
+  266                              router.push(.feature(feature: "disputes", screen: "detail", args: ["disputeId": entry.id.uuidString]))
+  267                          } label: {
+  268                              AzmnCard {
+  269                                  HStack {
+  270                                      VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  271                                          Text("\(String(localized: "disputeLabel")) #\(entry.number)")
+  272                                              .font(.body.weight(.semibold))
+  273                                              .foregroundStyle(AzmnColors.textPrimary)
+  274                                          Text("\(returnReasonLabel(entry.reasonCode)) - \(entry.role == "CLAIMANT" ? String(localized: "youOpenedIt") : String(localized: "againstYou"))")
+  275                                              .font(.caption)
+  276                                              .foregroundStyle(AzmnColors.textSecondary)
+  277                                      }
+  278                                      Spacer()
+  279                                      AzmnStatusChip(key: disputeStatusKey(entry.status), tone: disputeStatusTone(entry.status))
+  280                                  }
+  281                              }
+  282                          }
+  283                          .buttonStyle(.plain)
+  284                      }
+  285                  }
+  286              }
+  287              .padding(AzmnSpacing.screen)
+  288          }
+  289          .background(AzmnColors.background)
+  290          .navigationTitle("myDisputes")
+  291          .task(id: model.session?.userId) { if model.session != nil { await load() } }
+  292      }
+  293  
+  294      private func load() async {
+  295          loading = true
+  296          failure = nil
+  297          do { items = try await model.gateway.disputes() }
+  298          catch let code as AuthFailure { failure = AppModel.problemCode(code) }
+  299          catch { failure = "network" }
+  300          loading = false
+  301      }
+  302  }
+  303  
+  304  struct DisputeDetailView: View {
+  305      @ObservedObject var model: AppModel
+  306      let disputeId: String
+  307  
+  308      @State private var current: DisputeData?
+  309      @State private var loading = true
+  310      @State private var failure: String?
+  311  
+  312      var body: some View {
+  313          ScrollView {
+  314              VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+  315                  if let current {
+  316                      HStack {
+  317                          VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  318                              Text("\(String(localized: "disputeLabel")) #\(current.number)")
+  319                                  .font(.title3.weight(.bold))
+  320                                  .foregroundStyle(AzmnColors.textPrimary)
+  321                              Text("\(returnReasonLabel(current.reasonCode)) - \(current.ref)")
+  322                                  .font(.subheadline)
+  323                                  .foregroundStyle(AzmnColors.textSecondary)
+  324                          }
+  325                          Spacer()
+  326                          AzmnStatusChip(key: disputeStatusKey(current.status), tone: disputeStatusTone(current.status))
+  327                      }
+  328                      if current.fundsFrozen {
+  329                          AzmnNotice(key: "disputeFreezeNote", tone: .warning)
+  330                      }
+  331                      AzmnCard {
+  332                          VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  333                              Text(current.description).font(.body).foregroundStyle(AzmnColors.textPrimary)
+  334                              if let claimed = current.claimedAmountPiastres {
+  335                                  AzmnKeyValue(name: String(localized: "claimedAmount"), value: AzmnMoney.egp(claimed))
+  336                              }
+  337                          }
+  338                      }
+  339                      if let code = current.decisionCode {
+  340                          AzmnCard {
+  341                              VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  342                                  Text("edmnDecision").font(.caption).foregroundStyle(AzmnColors.textSecondary)
+  343                                  Text("\(decisionLabel(code))\(current.decisionAmountPiastres.map { " - \(AzmnMoney.egp($0))" } ?? "")")
+  344                                      .font(.body.weight(.semibold))
+  345                                      .foregroundStyle(AzmnColors.textPrimary)
+  346                                  if let note = current.decisionNote {
+  347                                      Text(note).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+  348                                  }
+  349                              }
+  350                          }
+  351                      }
+  352                      AzmnSectionHeader(key: "disputeConversation")
+  353                      ForEach(current.messages) { message in
+  354                          AzmnCard {
+  355                              VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  356                                  Text(message.mine ? String(localized: "you") : String(localized: "edmnTeam"))
+  357                                      .font(.caption)
+  358                                      .foregroundStyle(AzmnColors.textSecondary)
+  359                                  Text(message.body).font(.body).foregroundStyle(AzmnColors.textPrimary)
+  360                                  Text(AzmnDate.date(message.createdAt)).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+  361                              }
+  362                          }
+  363                      }
+  364                      if current.allowedActions.contains("ADD_EVIDENCE") {
+  365                          AzmnNotice(key: "addEvidenceFile", tone: .info)
+  366                      }
+  367                  } else if loading {
+  368                      ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+  369                  } else if let failure {
+  370                      AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+  371                          Task { await load() }
+  372                      }
+  373                  }
+  374              }
+  375              .padding(AzmnSpacing.screen)
+  376          }
+  377          .background(AzmnColors.background)
+  378          .navigationTitle("disputeLabel")
+  379          .task(id: disputeId) { await load() }
+  380      }
+  381  
+  382      private func load() async {
+  383          loading = true
+  384          failure = nil
+  385          do { current = try await model.gateway.dispute(id: UUID(uuidString: disputeId) ?? UUID()) }
+  386          catch let code as AuthFailure { failure = AppModel.problemCode(code) }
+  387          catch { failure = "network" }
+  388          loading = false
+  389      }
+  390  }
+  391  
+  392  /// What a buyer can say about one seller order: that something is wrong, that they want it cancelled, or that it arrived.
+  393  struct OrderActionView: View {
+  394      enum Action { case problem, cancel, confirm }
+  395  
+  396      @ObservedObject var model: AppModel
+  397      let sellerOrderId: String
+  398      let action: Action
+  399  
+  400      @State private var note = ""
+  401      @State private var notReceived = false
+  402      @State private var busy = false
+  403      @State private var failure: String?
+  404      @State private var done: LocalizedStringKey?
+  405      // One key per action: confirming the receipt moves money, so a retry must replay the same intent.
+  406      @State private var problemIntent = MoneyIntent()
+  407      @State private var cancelIntent = MoneyIntent()
+  408      @State private var receiptIntent = MoneyIntent()
+  409  
+  410      private var titleKey: LocalizedStringKey {
+  411          switch action {
+  412          case .problem: return "problemNotReceived"
+  413          case .cancel: return "cancelRequest"
+  414          case .confirm: return "confirmReceipt"
+  415          }
+  416      }
+  417  
+  418      var body: some View {
+  419          ScrollView {
+  420              VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+  421                  if let done {
+  422                      AzmnNotice(key: done, tone: .success)
+  423                  }
+  424                  switch action {
+  425                  case .problem:
+  426                      AzmnSectionHeader(key: "problemNotReceived")
+  427                      HStack(spacing: AzmnSpacing.xs) {
+  428                          TogglePill(key: "drNotReceived", selected: notReceived) { notReceived = true }
+  429                          TogglePill(key: "problemProductIssue", selected: !notReceived) { notReceived = false }
+  430                      }
+  431                      AzmnField(key: "problemDescriptionHint", text: $note)
+  432                      AzmnPrimaryButton(key: "send", loading: busy, enabled: note.trimmingCharacters(in: .whitespaces).count >= 10) {
+  433                          Task { await report() }
+  434                      }
+  435                  case .cancel:
+  436                      AzmnSectionHeader(key: "cancelRequest")
+  437                      AzmnNotice(key: "cancellationRequested", tone: .info)
+  438                      AzmnField(key: "cancellationReasonHint", text: $note)
+  439                      AzmnPrimaryButton(key: "cancelRequest", loading: busy, enabled: !note.trimmingCharacters(in: .whitespaces).isEmpty) {
+  440                          Task { await cancel() }
+  441                      }
+  442                  case .confirm:
+  443                      AzmnCard { Text("confirmReceiptConfirm").font(.body).foregroundStyle(AzmnColors.textPrimary) }
+  444                      AzmnPrimaryButton(key: "confirmReceipt", loading: busy) { Task { await confirm() } }
+  445                  }
+  446                  if let failure {
+  447                      AzmnNotice(key: problemKey(failure), tone: .danger)
+  448                  }
+  449              }
+  450              .padding(AzmnSpacing.screen)
+  451          }
+  452          .background(AzmnColors.background)
+  453          .navigationTitle(titleKey)
+  454      }
+  455  
+  456      private func report() async {
+  457          busy = true
+  458          failure = nil
+  459          do {
+  460              try await model.gateway.reportOrderProblem(
+  461                  sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID(),
+  462                  kind: notReceived ? "NOT_RECEIVED" : "PRODUCT_PROBLEM",
+  463                  description: note.trimmingCharacters(in: .whitespaces),
+  464                  key: problemIntent.key
+  465              )
+  466              problemIntent.onSuccess()
+  467              done = "problemReported"
+  468          } catch let code as AuthFailure {
+  469              problemIntent.onFailure(code: AppModel.problemCode(code))
+  470              failure = AppModel.problemCode(code)
+  471          }
+  472          catch { problemIntent.onFailure(code: nil); failure = "network" }
+  473          busy = false
+  474      }
+  475  
+  476      private func cancel() async {
+  477          busy = true
+  478          failure = nil
+  479          do {
+  480              let status = try await model.gateway.requestCancellation(
+  481                  sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID(),
+  482                  note: note.trimmingCharacters(in: .whitespaces),
+  483                  key: cancelIntent.key
+  484              )
+  485              cancelIntent.onSuccess()
+  486              done = status == "CANCELLED" ? "statusCancelled" : "cancellationRequested"
+  487          } catch let code as AuthFailure {
+  488              cancelIntent.onFailure(code: AppModel.problemCode(code))
+  489              failure = AppModel.problemCode(code)
+  490          }
+  491          catch { cancelIntent.onFailure(code: nil); failure = "network" }
+  492          busy = false
+  493      }
+  494  
+  495      private func confirm() async {
+  496          busy = true
+  497          failure = nil
+  498          do {
+  499              try await model.gateway.confirmSellerOrderReceipt(
+  500                  sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID(),

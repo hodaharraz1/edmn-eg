@@ -1,0 +1,46 @@
+    1  import AzmnCore
+    2  import AzmnSessionKit
+    3  import Foundation
+    4  
+    5  /// Turns a generated response that is not the success case into the `AuthFailure` the app already understands.
+    6  ///
+    7  /// The generated response enums differ per operation, so a per-operation switch would repeat the same six lines for every
+    8  /// call. The case label is read instead, and the labels are the ones the generator derives from the HTTP status, so the
+    9  /// mapping stays the same one the NATIVE-01 gateway uses: 401 unauthenticated, 403 forbidden, 404 not_found, 409 conflict,
+   10  /// 422 validation, 429 rate_limited, 5xx transient. An undocumented status keeps its number.
+   11  enum Problem {
+   12      static func failure(_ response: Any) -> AuthFailure {
+   13          let text = String(describing: response)
+   14          let label = String(text.prefix { $0 != "(" })
+   15          switch label {
+   16          case "unauthorized": return .refused(code: "unauthenticated")
+   17          case "forbidden": return .refused(code: "forbidden")
+   18          case "notFound": return .refused(code: "not_found")
+   19          case "conflict": return .refused(code: ProblemCodes.code(inResponse: response) ?? "http_409")
+   20          case "unprocessableContent": return .refused(code: ProblemCodes.code(inResponse: response) ?? "http_422")
+   21          case "tooManyRequests": return .refused(code: "rate_limited")
+   22          case "internalServerError": return .transient(reason: "server_error")
+   23          case "undocumented":
+   24              let status = Self.status(in: text)
+   25              return status >= 500 ? .transient(reason: "http_\(status)") : .refused(code: "http_\(status)")
+   26          default: return .refused(code: "http_error")
+   27          }
+   28      }
+   29  
+   30      private static func status(in text: String) -> Int {
+   31          guard let range = text.range(of: "statusCode: ") else { return 0 }
+   32          let digits = text[range.upperBound...].prefix { $0.isNumber }
+   33          return Int(digits) ?? 0
+   34      }
+   35  
+   36      /// Run a call and keep every failure inside the one type the screens handle.
+   37      static func guarded<T>(_ block: () async throws -> T) async throws -> T {
+   38          do {
+   39              return try await block()
+   40          } catch let failure as AuthFailure {
+   41              throw failure
+   42          } catch {
+   43              throw AuthFailure.transient(reason: "\(error)")
+   44          }
+   45      }
+   46  }

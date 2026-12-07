@@ -1,0 +1,142 @@
+  251          }
+  252      }
+  253  
+  254      func reportOrderProblem(sellerOrderId: UUID, kind: String, description: String, key: String) async throws {
+  255          try await Problem.guarded {
+  256              let response = try await client.reportOrderProblem(.init(
+  257                  path: .init(sellerOrderId: sellerOrderId),
+  258                  headers: .init(Idempotency_hyphen_Key: key),
+  259                  body: .json(.init(
+  260                      kind: .init(rawValue: kind) ?? .init(rawValue: "PRODUCT_PROBLEM")!,
+  261                      description: description
+  262                  ))
+  263              ))
+  264              if case .ok = response { return }
+  265              throw Problem.failure(response)
+  266          }
+  267      }
+  268  
+  269      /// A cancellation the store has to accept, so the answer is the status it landed in.
+  270      func requestCancellation(sellerOrderId: UUID, note: String, key: String) async throws -> String {
+  271          try await Problem.guarded {
+  272              let response = try await client.requestCancellation(.init(
+  273                  path: .init(sellerOrderId: sellerOrderId),
+  274                  headers: .init(Idempotency_hyphen_Key: key),
+  275                  body: .json(.init(note: note))
+  276              ))
+  277              if case .ok(let ok) = response { return postWord(try ok.body.json.status) }
+  278              throw Problem.failure(response)
+  279          }
+  280      }
+  281  
+  282      func confirmSellerOrderReceipt(sellerOrderId: UUID, key: String) async throws {
+  283          try await Problem.guarded {
+  284              let response = try await client.confirmReceipt(.init(
+  285                  path: .init(sellerOrderId: sellerOrderId),
+  286                  headers: .init(Idempotency_hyphen_Key: key)
+  287              ))
+  288              if case .ok = response { return }
+  289              throw Problem.failure(response)
+  290          }
+  291      }
+  292  
+  293      // MARK: reviews
+  294  
+  295      func reviewOptions(sellerOrderId: UUID) async throws -> ReviewOptionsData {
+  296          try await Problem.guarded {
+  297              let response = try await client.getReviewOptions(path: .init(sellerOrderId: sellerOrderId))
+  298              if case .ok(let ok) = response {
+  299                  let body = try ok.body.json
+  300                  return ReviewOptionsData(
+  301                      eligible: body.eligible,
+  302                      storeName: body.storeName,
+  303                      sellerReviewed: body.sellerReviewed,
+  304                      items: body.items.map {
+  305                          ReviewItemData(orderItemId: $0.orderItemId, title: $0.title, reviewed: $0.reviewed)
+  306                      }
+  307                  )
+  308              }
+  309              throw Problem.failure(response)
+  310          }
+  311      }
+  312  
+  313      func reviewSeller(sellerOrderId: UUID, rating: Int, body: String?) async throws -> ReviewOptionsData {
+  314          try await Problem.guarded {
+  315              let response = try await client.reviewSeller(.init(
+  316                  headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+  317                  body: .json(.init(sellerOrderId: sellerOrderId, rating: rating, body: body))
+  318              ))
+  319              if case .ok(let ok) = response {
+  320                  let payload = try ok.body.json
+  321                  return ReviewOptionsData(
+  322                      eligible: payload.eligible,
+  323                      storeName: payload.storeName,
+  324                      sellerReviewed: payload.sellerReviewed,
+  325                      items: payload.items.map {
+  326                          ReviewItemData(orderItemId: $0.orderItemId, title: $0.title, reviewed: $0.reviewed)
+  327                      }
+  328                  )
+  329              }
+  330              throw Problem.failure(response)
+  331          }
+  332      }
+  333  
+  334      // MARK: mapping
+  335  
+  336      /// The same case is drawn by the buyer's screens and by the store's, so the mapping lives in one place.
+  337      static func returnCase(_ body: Components.Schemas.ReturnCase) -> ReturnData {
+  338          ReturnData(
+  339              id: body.id,
+  340              number: body.number,
+  341              status: body.status,
+  342              side: postWord(body.side),
+  343              reason: body.reason,
+  344              description: body.description,
+  345              orderLabel: body.orderLabel,
+  346              sellerOrderId: body.sellerOrderId,
+  347              storeName: body.storeName,
+  348              createdAt: body.createdAt,
+  349              items: body.items.map {
+  350                  ReturnItemData(
+  351                      orderItemId: $0.orderItemId,
+  352                      title: $0.title,
+  353                      quantity: $0.quantity,
+  354                      unitPricePiastres: $0.unitPricePiastres
+  355                  )
+  356              },
+  357              evidenceCount: body.evidence.count,
+  358              decisionReason: body.decisionReason,
+  359              returnCarrier: body.returnCarrier,
+  360              returnTracking: body.returnTracking,
+  361              shipBackAddress: body.shipBackTo?.address,
+  362              shippingPayer: body.shipBackTo?.shippingPayer,
+  363              refundAmountPiastres: body.refundAmountPiastres,
+  364              disputeId: body.disputeId,
+  365              allowedActions: body.allowedActions
+  366          )
+  367      }
+  368  
+  369      static func disputeCase(_ body: Components.Schemas.DisputeCase) -> DisputeData {
+  370          DisputeData(
+  371              id: body.id,
+  372              number: body.number,
+  373              status: body.status,
+  374              role: postWord(body.role),
+  375              kind: postWord(body.context.kind),
+  376              ref: body.context.ref,
+  377              reasonCode: body.reasonCode,
+  378              description: body.description,
+  379              claimedAmountPiastres: body.claimedAmountPiastres,
+  380              createdAt: body.createdAt,
+  381              messages: body.messages.map {
+  382                  DisputeMessageData(id: $0.id, mine: $0.mine, body: $0.body, createdAt: $0.createdAt)
+  383              },
+  384              evidenceCount: body.evidence.count,
+  385              decisionCode: body.decision?.code,
+  386              decisionAmountPiastres: body.decision?.amountPiastres,
+  387              decisionNote: body.decision?.note,
+  388              fundsFrozen: body.fundsFrozen,
+  389              allowedActions: body.allowedActions.map { postWord($0) }
+  390          )
+  391      }
+  392  }

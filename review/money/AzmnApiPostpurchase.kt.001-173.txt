@@ -1,0 +1,173 @@
+    1  package eg.edmn.azmn.core.network
+    2  
+    3  import eg.edmn.azmn.core.network.api.apis.DisputesApi
+    4  import eg.edmn.azmn.core.network.api.apis.ReturnsApi
+    5  import eg.edmn.azmn.core.network.api.models.ConfirmReceipt200Response
+    6  import eg.edmn.azmn.core.network.api.models.DisputeCase
+    7  import eg.edmn.azmn.core.network.api.models.EscalatedReturn
+    8  import eg.edmn.azmn.core.network.api.models.GetOrderReceipt200Response
+    9  import eg.edmn.azmn.core.network.api.models.GetReturnOptions200Response
+   10  import eg.edmn.azmn.core.network.api.models.ListMyDisputes200Response
+   11  import eg.edmn.azmn.core.network.api.models.ListMyReturns200Response
+   12  import eg.edmn.azmn.core.network.api.models.Ok
+   13  import eg.edmn.azmn.core.network.api.models.ReportDealNotReceivedRequest
+   14  import eg.edmn.azmn.core.network.api.models.ReportOrderProblemRequest
+   15  import eg.edmn.azmn.core.network.api.models.RequestCancellation200Response
+   16  import eg.edmn.azmn.core.network.api.models.RequestCancellationRequest
+   17  import eg.edmn.azmn.core.network.api.models.ReturnCase
+   18  import eg.edmn.azmn.core.network.api.models.ReviewOptions
+   19  import eg.edmn.azmn.core.network.api.models.ReviewSellerRequest
+   20  import eg.edmn.azmn.core.network.api.models.ShipBackReturnRequest
+   21  import kotlinx.coroutines.Dispatchers
+   22  import kotlinx.coroutines.withContext
+   23  import java.util.UUID
+   24  
+   25  /**
+   26   * What happens after the order: a return, a dispute, a problem report, a cancellation request, the receipt, and the two
+   27   * reviews. Every one of these is the server's decision - which window is open, what may be returned, whether a review is
+   28   * still allowed - so the screens draw what these calls answer and never a rule of their own.
+   29   *
+   30   * Every write takes the idempotency key the screen holds: a retry after a lost response is the same logical step, so the
+   31   * screen keeps one key per action and hands it back in. The two reviews still mint their own key here; that is debt, not a
+   32   * decision, and it is recorded in IDEMP-06.
+   33   *
+   34   * The three multipart writes (return, dispute, product review) send their text fields and leave the photo list null: the
+   35   * picker is not in this package, and a text-only return is a complete return.
+   36   */
+   37  private fun postIntent(): String = UUID.randomUUID().toString()
+   38  
+   39  // MARK: returns
+   40  
+   41  suspend fun AzmnApi.myReturns(): ListMyReturns200Response = withContext(Dispatchers.IO) {
+   42      unwrapCatalog(returns.listMyReturnsWithHttpInfo())
+   43  }
+   44  
+   45  suspend fun AzmnApi.myReturn(returnId: UUID): ReturnCase = withContext(Dispatchers.IO) {
+   46      unwrapCatalog(returns.getMyReturnWithHttpInfo(returnId))
+   47  }
+   48  
+   49  /** What may be returned on one seller order: the window, the reasons and how many of each item are still returnable. */
+   50  suspend fun AzmnApi.returnOptions(sellerOrderId: UUID): GetReturnOptions200Response = withContext(Dispatchers.IO) {
+   51      unwrapCatalog(returns.getReturnOptionsWithHttpInfo(sellerOrderId))
+   52  }
+   53  
+   54  /**
+   55   * Opens a return. `itemsJson` is the JSON array the endpoint expects in a multipart field
+   56   * (`[{"orderItemId":"...","quantity":1}]`), built by the screen from the quantities the buyer picked.
+   57   */
+   58  suspend fun AzmnApi.createReturn(
+   59      sellerOrderId: UUID,
+   60      reason: ReturnsApi.ReasonCreateReturn,
+   61      description: String,
+   62      itemsJson: String,
+   63      idempotencyKey: String,
+   64  ): ReturnCase = withContext(Dispatchers.IO) {
+   65      unwrapCatalog(returns.createReturnWithHttpInfo(idempotencyKey, sellerOrderId, reason, description, itemsJson, null))
+   66  }
+   67  
+   68  suspend fun AzmnApi.shipBackReturn(
+   69      returnId: UUID,
+   70      request: ShipBackReturnRequest,
+   71      idempotencyKey: String,
+   72  ): ReturnCase = withContext(Dispatchers.IO) {
+   73      unwrapCatalog(returns.shipBackReturnWithHttpInfo(returnId, idempotencyKey, request))
+   74  }
+   75  
+   76  /** Escalating a return turns it into a dispute, which is why the answer is the dispute's id and nothing else. */
+   77  suspend fun AzmnApi.escalateMyReturn(
+   78      returnId: UUID,
+   79      description: String,
+   80      idempotencyKey: String,
+   81  ): EscalatedReturn = withContext(Dispatchers.IO) {
+   82      unwrapCatalog(returns.escalateMyReturnWithHttpInfo(returnId, idempotencyKey, ReportDealNotReceivedRequest(description)))
+   83  }
+   84  
+   85  // MARK: disputes
+   86  
+   87  suspend fun AzmnApi.myDisputes(): ListMyDisputes200Response = withContext(Dispatchers.IO) {
+   88      unwrapCatalog(disputes.listMyDisputesWithHttpInfo())
+   89  }
+   90  
+   91  suspend fun AzmnApi.myDispute(disputeId: UUID): DisputeCase = withContext(Dispatchers.IO) {
+   92      unwrapCatalog(disputes.getMyDisputeWithHttpInfo(disputeId))
+   93  }
+   94  
+   95  /** One dispute hangs off either a seller order or a protected deal; the server refuses a body with neither or both. */
+   96  suspend fun AzmnApi.openDispute(
+   97      idempotencyKey: String,
+   98      reasonCode: DisputesApi.ReasonCodeOpenDispute,
+   99      description: String,
+  100      sellerOrderId: UUID? = null,
+  101      dealId: UUID? = null,
+  102      claimedAmountPiastres: Int? = null,
+  103  ): DisputeCase = withContext(Dispatchers.IO) {
+  104      unwrapCatalog(
+  105          disputes.openDisputeWithHttpInfo(
+  106              idempotencyKey,
+  107              reasonCode,
+  108              description,
+  109              sellerOrderId,
+  110              dealId,
+  111              claimedAmountPiastres,
+  112              null,
+  113          ),
+  114      )
+  115  }
+  116  
+  117  suspend fun AzmnApi.replyDispute(
+  118      disputeId: UUID,
+  119      body: String,
+  120      idempotencyKey: String,
+  121  ): DisputeCase = withContext(Dispatchers.IO) {
+  122      unwrapCatalog(disputes.replyDisputeWithHttpInfo(disputeId, idempotencyKey, body, null))
+  123  }
+  124  
+  125  // MARK: the order itself
+  126  
+  127  /** The receipt is a file on the server; the screen opens the id, it never builds a document of its own. */
+  128  suspend fun AzmnApi.orderReceipt(orderId: UUID): GetOrderReceipt200Response = withContext(Dispatchers.IO) {
+  129      unwrapCatalog(orders.getOrderReceiptWithHttpInfo(orderId))
+  130  }
+  131  
+  132  suspend fun AzmnApi.reportOrderProblem(
+  133      sellerOrderId: UUID,
+  134      request: ReportOrderProblemRequest,
+  135      idempotencyKey: String,
+  136  ): Ok = withContext(Dispatchers.IO) {
+  137      unwrapCatalog(orders.reportOrderProblemWithHttpInfo(sellerOrderId, idempotencyKey, request))
+  138  }
+  139  
+  140  /** A cancellation the store has to accept, so the answer is the status it landed in, not a promise. */
+  141  suspend fun AzmnApi.requestCancellation(
+  142      sellerOrderId: UUID,
+  143      request: RequestCancellationRequest,
+  144      idempotencyKey: String,
+  145  ): RequestCancellation200Response = withContext(Dispatchers.IO) {
+  146      unwrapCatalog(orders.requestCancellationWithHttpInfo(sellerOrderId, idempotencyKey, request))
+  147  }
+  148  
+  149  suspend fun AzmnApi.confirmSellerOrderReceipt(
+  150      sellerOrderId: UUID,
+  151      idempotencyKey: String,
+  152  ): ConfirmReceipt200Response = withContext(Dispatchers.IO) {
+  153      unwrapCatalog(orders.confirmReceiptWithHttpInfo(sellerOrderId, idempotencyKey))
+  154  }
+  155  
+  156  // MARK: reviews
+  157  
+  158  suspend fun AzmnApi.reviewOptions(sellerOrderId: UUID): ReviewOptions = withContext(Dispatchers.IO) {
+  159      unwrapCatalog(reviews.getReviewOptionsWithHttpInfo(sellerOrderId))
+  160  }
+  161  
+  162  suspend fun AzmnApi.reviewProduct(
+  163      orderItemId: UUID,
+  164      rating: Int,
+  165      title: String? = null,
+  166      body: String? = null,
+  167  ): ReviewOptions = withContext(Dispatchers.IO) {
+  168      unwrapCatalog(reviews.reviewProductWithHttpInfo(postIntent(), orderItemId, rating, title, body, null))
+  169  }
+  170  
+  171  suspend fun AzmnApi.reviewSeller(request: ReviewSellerRequest): ReviewOptions = withContext(Dispatchers.IO) {
+  172      unwrapCatalog(reviews.reviewSellerWithHttpInfo(postIntent(), request))
+  173  }

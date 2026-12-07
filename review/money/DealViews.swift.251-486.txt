@@ -1,0 +1,236 @@
+  251              if allowed.contains("CANCEL") {
+  252                  AzmnSecondaryButton(key: "cancelDeal") { showPrompt = true }
+  253              }
+  254          }
+  255          .alert("showDeliveryCode", isPresented: Binding(get: { code != nil }, set: { if !$0 { code = nil } })) {
+  256              Button("cancel", role: .cancel) { code = nil }
+  257          } message: {
+  258              if let code {
+  259                  Text(code.available ? (code.code ?? "") : String(localized: "noActiveCode"))
+  260              }
+  261          }
+  262          .alert("inviteSeller", isPresented: Binding(get: { inviteLink != nil }, set: { if !$0 { inviteLink = nil } })) {
+  263              Button("cancel", role: .cancel) { inviteLink = nil }
+  264          } message: {
+  265              Text(inviteLink ?? "")
+  266          }
+  267          .sheet(isPresented: $showPrompt) {
+  268              PromptSheet(key: "problemNotReceived", text: $promptText) { text in
+  269                  showPrompt = false
+  270                  run { _ = try await self.model.gateway.reportDealNotReceived(dealId: deal.id, description: text) }
+  271              }
+  272          }
+  273      }
+  274  
+  275      /// Runs one action, then re-reads the deal: the server decides the next state, never the app.
+  276      ///
+  277      /// A money action passes the intent it holds, so a retry after a lost response carries the same key and the server can
+  278      /// replay instead of paying twice. The key is renewed only when the action is done or the server says the intent is dead.
+  279      private func run(_ intent: MoneyIntent? = nil, _ block: @escaping () async throws -> Void) {
+  280          busy = true
+  281          actionFailure = nil
+  282          Task {
+  283              do {
+  284                  try await block()
+  285                  intent?.onSuccess()
+  286              } catch let failureCode as AuthFailure {
+  287                  intent?.onFailure(code: AppModel.problemCode(failureCode))
+  288                  actionFailure = AppModel.problemCode(failureCode)
+  289              } catch {
+  290                  intent?.onFailure(code: nil)
+  291                  actionFailure = "network"
+  292              }
+  293              await load()
+  294              busy = false
+  295          }
+  296      }
+  297  
+  298      private func load() async {
+  299          loading = true
+  300          failure = nil
+  301          do {
+  302              deal = try await model.gateway.deal(id: UUID(uuidString: dealId) ?? UUID())
+  303          } catch let failureCode as AuthFailure {
+  304              failure = AppModel.problemCode(failureCode)
+  305          } catch {
+  306              failure = "network"
+  307          }
+  308          loading = false
+  309      }
+  310  }
+  311  
+  312  /// A one-line prompt the server wants a sentence for: a cancellation reason or a not-received report.
+  313  struct PromptSheet: View {
+  314      let key: LocalizedStringKey
+  315      @Binding var text: String
+  316      let submit: (String) -> Void
+  317  
+  318      var body: some View {
+  319          VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+  320              AzmnSectionHeader(key: key)
+  321              AzmnField(key: "fieldRequired", text: $text)
+  322              AzmnPrimaryButton(key: "confirm", enabled: !text.trimmingCharacters(in: .whitespaces).isEmpty) {
+  323                  submit(text)
+  324              }
+  325              AzmnSecondaryButton(key: "cancel") { submit("") }
+  326          }
+  327          .padding(AzmnSpacing.screen)
+  328          .presentationDetents([.medium])
+  329      }
+  330  }
+  331  
+  332  /// Joining a deal from an invitation link: the token is the invitation, so the field takes the whole link or just it.
+  333  struct JoinDealView: View {
+  334      @ObservedObject var model: AppModel
+  335      let router: AzmnRouter
+  336  
+  337      @State private var token = ""
+  338      @State private var busy = false
+  339      @State private var failure: String?
+  340  
+  341      var body: some View {
+  342          ScrollView {
+  343              VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+  344                  Text("joinDealBody").font(.body).foregroundStyle(AzmnColors.textSecondary)
+  345                  AzmnField(key: "inviteLinkHint", text: $token)
+  346                  if let failure {
+  347                      AzmnNotice(key: problemKey(failure), tone: .danger)
+  348                  }
+  349                  AzmnPrimaryButton(key: "joinDeal", loading: busy, enabled: !token.trimmingCharacters(in: .whitespaces).isEmpty) {
+  350                      Task { await join() }
+  351                  }
+  352              }
+  353              .padding(AzmnSpacing.screen)
+  354          }
+  355          .background(AzmnColors.background)
+  356          .navigationTitle("joinDeal")
+  357      }
+  358  
+  359      private func join() async {
+  360          busy = true
+  361          failure = nil
+  362          let raw = token.trimmingCharacters(in: .whitespacesAndNewlines)
+  363          let parsed = raw.split(separator: "/").last.map(String.init) ?? raw
+  364          do {
+  365              let deal = try await model.gateway.claimDealInvitation(token: parsed)
+  366              router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.uuidString]))
+  367          } catch let failureCode as AuthFailure {
+  368              failure = AppModel.problemCode(failureCode)
+  369          } catch {
+  370              failure = "network"
+  371          }
+  372          busy = false
+  373      }
+  374  }
+  375  
+  376  /// A new deal: what it is, its condition and how many. The server answers with the deal and the step it expects next, and
+  377  /// the deal page takes it from there.
+  378  struct NewDealView: View {
+  379      @ObservedObject var model: AppModel
+  380      let router: AzmnRouter
+  381  
+  382      @State private var title = ""
+  383      @State private var detail = ""
+  384      @State private var condition = "NEW"
+  385      @State private var quantity = "1"
+  386      @State private var busy = false
+  387      @State private var failure: String?
+  388  
+  389      private var valid: Bool {
+  390          title.trimmingCharacters(in: .whitespaces).count >= 3
+  391              && detail.trimmingCharacters(in: .whitespaces).count >= 10
+  392              && (Int(quantity) ?? 0) > 0
+  393      }
+  394  
+  395      var body: some View {
+  396          ScrollView {
+  397              VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+  398                  AzmnField(key: "dealTitleHint", text: $title)
+  399                  AzmnField(key: "dealDescriptionHint", text: $detail)
+  400                  AzmnSectionHeader(key: "conditionLabel")
+  401                  HStack(spacing: AzmnSpacing.xs) {
+  402                      FilterButton(key: "conditionNew", selected: condition == "NEW") { condition = "NEW" }
+  403                      FilterButton(key: "conditionUsed", selected: condition == "USED") { condition = "USED" }
+  404                  }
+  405                  AzmnField(key: "quantityHint", text: $quantity, keyboard: .numberPad)
+  406                  AzmnNotice(key: "dealNoReleaseNote", tone: .info)
+  407                  if let failure {
+  408                      AzmnNotice(key: problemKey(failure), tone: .danger)
+  409                  }
+  410                  AzmnPrimaryButton(key: "newDeal", loading: busy, enabled: valid) {
+  411                      Task { await create() }
+  412                  }
+  413              }
+  414              .padding(AzmnSpacing.screen)
+  415          }
+  416          .background(AzmnColors.background)
+  417          .navigationTitle("newDeal")
+  418      }
+  419  
+  420      private func create() async {
+  421          busy = true
+  422          failure = nil
+  423          do {
+  424              let id = try await model.gateway.createDeal(
+  425                  title: title.trimmingCharacters(in: .whitespaces),
+  426                  description: detail.trimmingCharacters(in: .whitespaces),
+  427                  condition: condition,
+  428                  quantity: Int(quantity) ?? 1
+  429              )
+  430              router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": id.uuidString]))
+  431          } catch let failureCode as AuthFailure {
+  432              failure = AppModel.problemCode(failureCode)
+  433          } catch {
+  434              failure = "network"
+  435          }
+  436          busy = false
+  437      }
+  438  }
+  439  
+  440  // MARK: - The words the deal states read as
+  441  
+  442  func dealIsClosed(_ status: String) -> Bool {
+  443      let word = status.uppercased()
+  444      return word.contains("CANCELLED") || word.contains("CANCELED") || word.contains("COMPLETED")
+  445          || word.contains("REFUNDED") || word.contains("DISPUTED") || word.contains("DECLINED") || word.contains("EXPIRED")
+  446  }
+  447  
+  448  func dealStatusKey(_ status: String, role: String) -> LocalizedStringKey {
+  449      let word = status.uppercased()
+  450      if word.contains("DRAFT") { return "dealDraft" }
+  451      if word.contains("INVITED") { return "dealInvited" }
+  452      if word.contains("OFFER") { return "dealOfferPending" }
+  453      if word.contains("CHANGE") { return "dealChangeRequested" }
+  454      if word.contains("PAID") || word.contains("HELD") { return "dealFundsHeld" }
+  455      if word.contains("SHIPPED") { return "dealDelivered" }
+  456      if word.contains("INSPECTION") { return "dealInspection" }
+  457      if word.contains("RELEASED") || word.contains("COMPLETED") { return role == "BUYER" ? "dealDelivered" : "dealFundsHeld" }
+  458      if word.contains("DISPUTE") { return "disputeOpen" }
+  459      if word.contains("REFUND") { return "refundInProgress" }
+  460      if word.contains("CANCEL") { return "cancelDeal" }
+  461      return "dealDraft"
+  462  }
+  463  
+  464  func dealStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+  465      let word = status.uppercased()
+  466      if word.contains("DISPUTE") || word.contains("CANCEL") { return .danger }
+  467      if word.contains("REFUND") || word.contains("CHANGE") { return .warning }
+  468      if word.contains("RELEASED") || word.contains("COMPLETED") { return .success }
+  469      return .info
+  470  }
+  471  
+  472  func termsStatusKey(_ status: String) -> LocalizedStringKey {
+  473      let word = status.uppercased()
+  474      if word.contains("ACCEPT") { return "termsAccepted" }
+  475      if word.contains("REJECT") { return "termsRejected" }
+  476      if word.contains("SUPERSEDE") { return "termsSuperseded" }
+  477      return "termsProposed"
+  478  }
+  479  
+  480  func moneyBasisKey(_ basis: String) -> LocalizedStringKey {
+  481      switch basis.uppercased() {
+  482      case "AGREED": return "dealMoneyNote"
+  483      case "OFFER": return "dealMoneyOffer"
+  484      default: return "dealMoneyIndicative"
+  485      }
+  486  }

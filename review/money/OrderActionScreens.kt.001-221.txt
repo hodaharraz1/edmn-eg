@@ -1,0 +1,221 @@
+    1  package eg.edmn.azmn.customer
+    2  
+    3  import androidx.compose.foundation.layout.Arrangement
+    4  import androidx.compose.foundation.layout.Column
+    5  import androidx.compose.foundation.layout.Row
+    6  import androidx.compose.foundation.layout.fillMaxSize
+    7  import androidx.compose.foundation.layout.padding
+    8  import androidx.compose.foundation.rememberScrollState
+    9  import androidx.compose.foundation.verticalScroll
+   10  import androidx.compose.material3.Text
+   11  import androidx.compose.runtime.Composable
+   12  import androidx.compose.runtime.getValue
+   13  import androidx.compose.runtime.mutableStateOf
+   14  import androidx.compose.runtime.remember
+   15  import androidx.compose.runtime.rememberCoroutineScope
+   16  import androidx.compose.runtime.setValue
+   17  import androidx.compose.ui.Alignment
+   18  import androidx.compose.ui.Modifier
+   19  import androidx.compose.ui.res.stringResource
+   20  import eg.edmn.azmn.core.design.AzmnBackButton
+   21  import eg.edmn.azmn.core.design.AzmnCard
+   22  import eg.edmn.azmn.core.design.AzmnColors
+   23  import eg.edmn.azmn.core.design.AzmnField
+   24  import eg.edmn.azmn.core.design.AzmnNotice
+   25  import eg.edmn.azmn.core.design.AzmnPrimaryButton
+   26  import eg.edmn.azmn.core.design.AzmnSectionHeader
+   27  import eg.edmn.azmn.core.design.AzmnSpacing
+   28  import eg.edmn.azmn.core.design.AzmnTone
+   29  import eg.edmn.azmn.core.design.AzmnType
+   30  import eg.edmn.azmn.core.design.toTextStyle
+   31  import eg.edmn.azmn.core.network.api.models.ReportOrderProblemRequest
+   32  import eg.edmn.azmn.core.network.api.models.RequestCancellationRequest
+   33  import eg.edmn.azmn.core.network.confirmSellerOrderReceipt
+   34  import eg.edmn.azmn.core.network.reportOrderProblem
+   35  import eg.edmn.azmn.core.network.requestCancellation
+   36  import eg.edmn.azmn.core.session.AuthFailure
+   37  import kotlinx.coroutines.launch
+   38  
+   39  /**
+   40   * What a buyer can say about one seller order: that something is wrong, that they want it cancelled, or that it arrived.
+   41   * The first two ask the store for something and answer with what the server recorded; the third is a fact the server
+   42   * accepts once.
+   43   */
+   44  enum class OrderAction { Problem, Cancel, Confirm }
+   45  
+   46  @Composable
+   47  fun OrderActionScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String, action: OrderAction) {
+   48      var note by remember { mutableStateOf("") }
+   49      var notReceived by remember { mutableStateOf(false) }
+   50      var busy by remember { mutableStateOf(false) }
+   51      var failure by remember { mutableStateOf<String?>(null) }
+   52      var done by remember { mutableStateOf<String?>(null) }
+   53      // One key per action. Confirming a receipt moves money to the store; a retry must replay, not repeat.
+   54      val problemIntent = remember { MoneyIntent() }
+   55      val cancelIntent = remember { MoneyIntent() }
+   56      val receiptIntent = remember { MoneyIntent() }
+   57      val scope = rememberCoroutineScope()
+   58      val orderId = java.util.UUID.fromString(sellerOrderId)
+   59  
+   60      val title = when (action) {
+   61          OrderAction.Problem -> R.string.problem_not_received
+   62          OrderAction.Cancel -> R.string.cancel_request
+   63          OrderAction.Confirm -> R.string.confirm_receipt
+   64      }
+   65  
+   66      Column(Modifier.fillMaxSize()) {
+   67          Row(verticalAlignment = Alignment.CenterVertically) {
+   68              AzmnBackButton(onBack = { nav.pop() })
+   69              ScreenTitle(stringResource(title))
+   70          }
+   71          Column(
+   72              Modifier
+   73                  .fillMaxSize()
+   74                  .verticalScroll(rememberScrollState())
+   75                  .padding(AzmnSpacing.screen),
+   76              verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+   77          ) {
+   78              if (done != null) {
+   79                  AzmnNotice(message = stringResource(done!!), tone = AzmnTone.Success)
+   80              }
+   81              when (action) {
+   82                  OrderAction.Problem -> {
+   83                      AzmnSectionHeader(title = stringResource(R.string.problem_not_received))
+   84                      Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+   85                          ActionPill(
+   86                              label = stringResource(R.string.dr_not_received),
+   87                              selected = notReceived,
+   88                              modifier = Modifier.weight(1f),
+   89                          ) { notReceived = true }
+   90                          ActionPill(
+   91                              label = stringResource(R.string.problem_product_issue),
+   92                              selected = !notReceived,
+   93                              modifier = Modifier.weight(1f),
+   94                          ) { notReceived = false }
+   95                      }
+   96                      AzmnField(
+   97                          value = note,
+   98                          onValueChange = { note = it },
+   99                          label = stringResource(R.string.problem_description_hint),
+  100                          singleLine = false,
+  101                          maxLength = 2000,
+  102                      )
+  103                      AzmnPrimaryButton(
+  104                          label = stringResource(R.string.send),
+  105                          loading = busy,
+  106                          enabled = note.trim().length >= 10,
+  107                      ) {
+  108                          scope.launch {
+  109                              busy = true
+  110                              failure = null
+  111                              try {
+  112                                  state.api.reportOrderProblem(
+  113                                      orderId,
+  114                                      ReportOrderProblemRequest(
+  115                                          kind = if (notReceived) {
+  116                                              ReportOrderProblemRequest.Kind.NOT_RECEIVED
+  117                                          } else {
+  118                                              ReportOrderProblemRequest.Kind.PRODUCT_PROBLEM
+  119                                          },
+  120                                          description = note.trim(),
+  121                                      ),
+  122                                      problemIntent.key,
+  123                                  )
+  124                                  problemIntent.onSuccess()
+  125                                  done = R.string.problem_reported
+  126                              } catch (refused: AuthFailure) {
+  127                                  problemIntent.onFailure(refused.code)
+  128                                  failure = refused.code ?: "network"
+  129                              } catch (_: Exception) {
+  130                                  problemIntent.onFailure("network")
+  131                                  failure = "network"
+  132                              } finally {
+  133                                  busy = false
+  134                              }
+  135                          }
+  136                      }
+  137                  }
+  138                  OrderAction.Cancel -> {
+  139                      AzmnSectionHeader(title = stringResource(R.string.cancel_request))
+  140                      AzmnNotice(message = stringResource(R.string.cancellation_requested), tone = AzmnTone.Info)
+  141                      AzmnField(
+  142                          value = note,
+  143                          onValueChange = { note = it },
+  144                          label = stringResource(R.string.cancellation_reason_hint),
+  145                          singleLine = false,
+  146                          maxLength = 2000,
+  147                      )
+  148                      AzmnPrimaryButton(
+  149                          label = stringResource(R.string.cancel_request),
+  150                          loading = busy,
+  151                          enabled = note.trim().isNotEmpty(),
+  152                      ) {
+  153                          scope.launch {
+  154                              busy = true
+  155                              failure = null
+  156                              try {
+  157                                  val answer = state.api.requestCancellation(
+  158                                      orderId,
+  159                                      RequestCancellationRequest(note = note.trim()),
+  160                                      cancelIntent.key,
+  161                                  )
+  162                                  cancelIntent.onSuccess()
+  163                                  done = if (answer.status.value == "CANCELLED") R.string.status_cancelled else R.string.cancellation_requested
+  164                              } catch (refused: AuthFailure) {
+  165                                  cancelIntent.onFailure(refused.code)
+  166                                  failure = refused.code ?: "network"
+  167                              } catch (_: Exception) {
+  168                                  cancelIntent.onFailure("network")
+  169                                  failure = "network"
+  170                              } finally {
+  171                                  busy = false
+  172                              }
+  173                          }
+  174                      }
+  175                  }
+  176                  OrderAction.Confirm -> {
+  177                      AzmnCard {
+  178                          Text(
+  179                              text = stringResource(R.string.confirm_receipt_confirm),
+  180                              style = AzmnType.body.toTextStyle(),
+  181                              color = AzmnColors.textPrimary,
+  182                          )
+  183                      }
+  184                      AzmnPrimaryButton(label = stringResource(R.string.confirm_receipt), loading = busy) {
+  185                          scope.launch {
+  186                              busy = true
+  187                              failure = null
+  188                              try {
+  189                                  state.api.confirmSellerOrderReceipt(orderId, receiptIntent.key)
+  190                                  receiptIntent.onSuccess()
+  191                                  done = R.string.receipt_confirmed
+  192                              } catch (refused: AuthFailure) {
+  193                                  receiptIntent.onFailure(refused.code)
+  194                                  failure = refused.code ?: "network"
+  195                              } catch (_: Exception) {
+  196                                  receiptIntent.onFailure("network")
+  197                                  failure = "network"
+  198                              } finally {
+  199                                  busy = false
+  200                              }
+  201                          }
+  202                      }
+  203                  }
+  204              }
+  205              if (failure != null) {
+  206                  AzmnNotice(message = stringResource(errorText(failure)), tone = AzmnTone.Danger)
+  207              }
+  208          }
+  209      }
+  210  }
+  211  
+  212  @Composable
+  213  private fun ActionPill(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+  214      AzmnPrimaryButton(
+  215          label = label,
+  216          modifier = modifier,
+  217          color = if (selected) AzmnColors.primary else AzmnColors.subtle,
+  218          contentColor = if (selected) AzmnColors.onPrimary else AzmnColors.textPrimary,
+  219          onClick = onClick,
+  220      )
+  221  }

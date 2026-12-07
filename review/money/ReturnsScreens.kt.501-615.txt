@@ -1,0 +1,115 @@
+  501                          quantities.values.any { it > 0 },
+  502                  ) {
+  503                      val picked = reason
+  504                      scope.launch {
+  505                          if (picked == null) return@launch
+  506                          busy = true
+  507                          actionFailure = null
+  508                          try {
+  509                              val itemsJson = quantities.entries
+  510                                  .filter { it.value > 0 }
+  511                                  .joinToString(prefix = "[", postfix = "]") { (key, count) ->
+  512                                      "{\"orderItemId\":\"$key\",\"quantity\":$count}"
+  513                                  }
+  514                              val created = state.api.createReturn(
+  515                                  sellerOrderId = orderId,
+  516                                  reason = ReturnsApi.ReasonCreateReturn.entries.first { it.value == picked },
+  517                                  description = description.trim(),
+  518                                  itemsJson = itemsJson,
+  519                                  idempotencyKey = createIntent.key,
+  520                              )
+  521                              createIntent.onSuccess()
+  522                              nav.pop()
+  523                              nav.push(Route.Feature("returns", "detail", mapOf("returnId" to created.id.toString())))
+  524                          } catch (refused: AuthFailure) {
+  525                              createIntent.onFailure(refused.code)
+  526                              actionFailure = refused.code ?: "network"
+  527                          } catch (_: Exception) {
+  528                              createIntent.onFailure("network")
+  529                              actionFailure = "network"
+  530                          } finally {
+  531                              busy = false
+  532                          }
+  533                      }
+  534                  }
+  535              }
+  536          }
+  537      }
+  538  }
+  539  
+  540  @Composable
+  541  private fun StepButtons(value: Int, max: Int, onChange: (Int) -> Unit) {
+  542      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+  543          AzmnSecondaryButton(
+  544              label = "-",
+  545              modifier = Modifier.width(48.dp),
+  546              onClick = { if (value > 0) onChange(value - 1) },
+  547          )
+  548          Text(value.toString(), style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+  549          AzmnSecondaryButton(
+  550              label = "+",
+  551              modifier = Modifier.width(48.dp),
+  552              onClick = { if (value < max) onChange(value + 1) },
+  553          )
+  554      }
+  555  }
+  556  
+  557  private val ReturnSteps = listOf(
+  558      R.string.ret_requested,
+  559      R.string.ret_approved,
+  560      R.string.ret_in_transit,
+  561      R.string.ret_received,
+  562      R.string.ret_refund_pending,
+  563      R.string.ret_refunded,
+  564  )
+  565  
+  566  /** How far along the six return steps a status sits. A refusal is not a step, so it stays at the request. */
+  567  internal fun returnStepReached(status: String): Int = when (status.uppercase()) {
+  568      "REQUESTED" -> 0
+  569      "APPROVED" -> 1
+  570      "IN_TRANSIT", "SHIPPED_BACK" -> 2
+  571      "RECEIVED" -> 3
+  572      "REFUND_PENDING" -> 4
+  573      "REFUNDED" -> 5
+  574      else -> 0
+  575  }
+  576  
+  577  internal fun returnStatusText(status: String): Int = when (status.uppercase()) {
+  578      "REQUESTED" -> R.string.ret_requested
+  579      "APPROVED" -> R.string.ret_approved
+  580      "REJECTED" -> R.string.ret_rejected
+  581      "IN_TRANSIT", "SHIPPED_BACK" -> R.string.ret_in_transit
+  582      "RECEIVED" -> R.string.ret_received
+  583      "REFUND_PENDING" -> R.string.ret_refund_pending
+  584      "REFUNDED" -> R.string.ret_refunded
+  585      "DISPUTED" -> R.string.ret_disputed
+  586      else -> R.string.error_unknown
+  587  }
+  588  
+  589  internal fun returnStatusTone(status: String): AzmnTone = when (status.uppercase()) {
+  590      "REFUNDED", "RECEIVED" -> AzmnTone.Success
+  591      "REJECTED", "DISPUTED" -> AzmnTone.Danger
+  592      "REFUND_PENDING", "APPROVED" -> AzmnTone.Warning
+  593      else -> AzmnTone.Info
+  594  }
+  595  
+  596  internal fun returnBlockText(reason: String?): Int = when (reason) {
+  597      "NOT_DELIVERED" -> R.string.return_not_delivered
+  598      "WINDOW_CLOSED" -> R.string.return_window_closed
+  599      else -> R.string.return_nothing_left
+  600  }
+  601  
+  602  /** The reason codes the API documents, in the buyer's words. An unknown code is shown as the code itself. */
+  603  @Composable
+  604  internal fun returnReasonText(code: String): String = when (code.uppercase()) {
+  605      "CHANGED_MIND" -> stringResource(R.string.rr_changed_mind)
+  606      "WRONG_ITEM" -> stringResource(R.string.rr_wrong_item)
+  607      "DAMAGED" -> stringResource(R.string.rr_damaged)
+  608      "DEFECTIVE" -> stringResource(R.string.rr_defective)
+  609      "MISSING_PARTS" -> stringResource(R.string.rr_missing_parts)
+  610      "NOT_AS_DESCRIBED" -> stringResource(R.string.rr_not_as_described)
+  611      "COUNTERFEIT", "COUNTERFEIT_SUSPECTED" -> stringResource(R.string.rr_counterfeit)
+  612      "NOT_RECEIVED" -> stringResource(R.string.dr_not_received)
+  613      "SELLER_UNRESPONSIVE" -> stringResource(R.string.dr_seller_unresponsive)
+  614      else -> stringResource(R.string.rr_other)
+  615  }

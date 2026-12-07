@@ -1,0 +1,49 @@
+  251                  ))
+  252              ))
+  253              if case .ok = response { return try await self.payoutRequests() }
+  254              throw Problem.failure(response)
+  255          }
+  256      }
+  257  
+  258      func cancelPayout(id: UUID, key: String) async throws -> [PayoutRequestData] {
+  259          try await Problem.guarded {
+  260              let response = try await client.cancelAccountPayoutRequest(.init(
+  261                  path: .init(requestId: id),
+  262                  headers: .init(Idempotency_hyphen_Key: key)
+  263              ))
+  264              if case .ok = response { return try await self.payoutRequests() }
+  265              throw Problem.failure(response)
+  266          }
+  267      }
+  268  
+  269      func receivingAccounts() async throws -> [ReceivingAccountData] {
+  270          try await Problem.guarded {
+  271              let response = try await client.listReceivingAccounts(.init())
+  272              if case .ok(let ok) = response {
+  273                  return try ok.body.json.items.map {
+  274                      ReceivingAccountData(
+  275                          id: $0.id,
+  276                          type: walletWord($0.type),
+  277                          label: $0.label,
+  278                          holderName: $0.holderName,
+  279                          status: $0.status,
+  280                          reviewNote: $0.reviewNote,
+  281                          createdAt: $0.createdAt
+  282                      )
+  283                  }
+  284              }
+  285              throw Problem.failure(response)
+  286          }
+  287      }
+  288  
+  289      func archiveReceivingAccount(id: UUID) async throws -> [ReceivingAccountData] {
+  290          try await Problem.guarded {
+  291              let response = try await client.archiveReceivingAccount(.init(
+  292                  path: .init(accountId: id),
+  293                  headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+  294              ))
+  295              if case .ok = response { return try await self.receivingAccounts() }
+  296              throw Problem.failure(response)
+  297          }
+  298      }
+  299  }

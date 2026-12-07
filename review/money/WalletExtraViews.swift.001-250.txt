@@ -1,0 +1,250 @@
+    1  import AzmnCore
+    2  import SwiftUI
+    3  
+    4  /// Asking for a payout: the amount, the account it goes to, and the server's own preview before the request is made.
+    5  /// The transfer cost and the net are the server's numbers, never the app's arithmetic.
+    6  struct PayoutView: View {
+    7      @ObservedObject var model: AppModel
+    8  
+    9      @State private var wallet: WalletFullData?
+   10      @State private var requests: [PayoutRequestData] = []
+   11      @State private var amount = ""
+   12      @State private var destination: String?
+   13      @State private var preview: PayoutPreviewData?
+   14      @State private var loading = true
+   15      @State private var busy = false
+   16      @State private var failure: String?
+   17  
+   18      private var amountPiastres: Int? {
+   19          guard let whole = Int(amount.trimmingCharacters(in: .whitespaces)), whole > 0 else { return nil }
+   20          return whole * 100
+   21      }
+   22  
+   23      @State private var payoutIntent = MoneyIntent()
+   24      @State private var cancelIntent = MoneyIntent()
+   25      var body: some View {
+   26          ScrollView {
+   27              VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+   28                  if let wallet {
+   29                      if let blocked = wallet.payout.blockReason {
+   30                          AzmnNotice(key: payoutBlockKey(blocked), tone: .warning)
+   31                      }
+   32                      AzmnField(key: "amountEgpHint", text: $amount, keyboard: .numberPad)
+   33                      if !wallet.payout.destinations.isEmpty {
+   34                          AzmnSectionHeader(key: "payoutDestination")
+   35                          ForEach(wallet.payout.destinations) { option in
+   36                              Button {
+   37                                  destination = option.key
+   38                                  Task { await loadPreview() }
+   39                              } label: {
+   40                                  HStack {
+   41                                      Text(option.label).font(.body).foregroundStyle(AzmnColors.textPrimary)
+   42                                      Spacer()
+   43                                      if destination == option.key {
+   44                                          Image(systemName: "checkmark").foregroundStyle(AzmnColors.primary)
+   45                                      }
+   46                                  }
+   47                                  .padding(.vertical, AzmnSpacing.xxs)
+   48                              }
+   49                              .buttonStyle(.plain)
+   50                          }
+   51                      }
+   52                      if let preview {
+   53                          AzmnCard {
+   54                              VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+   55                                  AzmnKeyValue(name: String(localized: "transferCost"), value: AzmnMoney.egp(preview.transferCostPiastres))
+   56                                  AzmnKeyValue(name: String(localized: "payoutNetAmount"), value: AzmnMoney.egp(preview.netPiastres))
+   57                                  ForEach(preview.violations, id: \.self) { violation in
+   58                                      AzmnNotice(key: problemKey(violation), tone: .danger)
+   59                                  }
+   60                                  ForEach(preview.warnings, id: \.self) { warning in
+   61                                      AzmnNotice(key: problemKey(warning), tone: .warning)
+   62                                  }
+   63                              }
+   64                          }
+   65                      }
+   66                      if let failure {
+   67                          AzmnNotice(key: problemKey(failure), tone: .danger)
+   68                      }
+   69                      AzmnPrimaryButton(
+   70                          key: "requestPayout",
+   71                          loading: busy,
+   72                          enabled: preview?.fits == true && destination != nil && amountPiastres != nil
+   73                      ) {
+   74                          Task { await submit() }
+   75                      }
+   76                      if !requests.isEmpty {
+   77                          AzmnSectionHeader(key: "payoutRequests")
+   78                          ForEach(requests) { request in
+   79                              AzmnCard {
+   80                                  VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+   81                                      HStack {
+   82                                          Text(request.number).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+   83                                          Spacer()
+   84                                          Text(request.status).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+   85                                      }
+   86                                      AzmnKeyValue(name: String(localized: "checkAmount"), value: AzmnMoney.egp(request.amountPiastres))
+   87                                      if let reason = request.reasonAr, !request.cancellable {
+   88                                          Text(reason).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+   89                                      }
+   90                                      if request.cancellable {
+   91                                          AzmnSecondaryButton(key: "cancel") {
+   92                                              Task { await cancel(request.id) }
+   93                                          }
+   94                                      }
+   95                                  }
+   96                              }
+   97                          }
+   98                      }
+   99                  } else if loading {
+  100                      ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+  101                  }
+  102              }
+  103              .padding(AzmnSpacing.screen)
+  104          }
+  105          .background(AzmnColors.background)
+  106          .navigationTitle("requestPayout")
+  107          .task(id: model.session?.userId) { await load() }
+  108      }
+  109  
+  110      private func load() async {
+  111          loading = true
+  112          do {
+  113              wallet = try await model.gateway.walletFull()
+  114              requests = try await model.gateway.payoutRequests()
+  115              destination = destination ?? wallet?.payout.destinations.first?.key
+  116          } catch let failureCode as AuthFailure {
+  117              failure = AppModel.problemCode(failureCode)
+  118          } catch {
+  119              failure = "network"
+  120          }
+  121          loading = false
+  122      }
+  123  
+  124      private func loadPreview() async {
+  125          guard let amountPiastres, let destination else { preview = nil; return }
+  126          do { preview = try await model.gateway.previewPayout(amountPiastres: amountPiastres, destination: destination) }
+  127          catch { preview = nil; failure = "network" }
+  128      }
+  129  
+  130      private func submit() async {
+  131          guard let amountPiastres, let destination else { return }
+  132          busy = true
+  133          failure = nil
+  134          do {
+  135              requests = try await model.gateway.requestPayout(
+  136                  amountPiastres: amountPiastres,
+  137                  destination: destination,
+  138                  key: payoutIntent.key
+  139              )
+  140              payoutIntent.onSuccess()
+  141              preview = nil
+  142              amount = ""
+  143          } catch let failureCode as AuthFailure {
+  144              payoutIntent.onFailure(code: AppModel.problemCode(failureCode))
+  145              failure = AppModel.problemCode(failureCode)
+  146          } catch {
+  147              payoutIntent.onFailure(code: nil)
+  148              failure = "network"
+  149          }
+  150          busy = false
+  151      }
+  152  
+  153      private func cancel(_ id: UUID) async {
+  154          busy = true
+  155          do {
+  156              requests = try await model.gateway.cancelPayout(id: id, key: cancelIntent.key)
+  157              cancelIntent.onSuccess()
+  158          } catch let failureCode as AuthFailure {
+  159              cancelIntent.onFailure(code: AppModel.problemCode(failureCode))
+  160              failure = AppModel.problemCode(failureCode)
+  161          } catch {
+  162              cancelIntent.onFailure(code: nil)
+  163              failure = "network"
+  164          }
+  165          busy = false
+  166      }
+  167  }
+  168  
+  169  /// The accounts a payout can go to. Adding one asks for a shape the server validates per type, so this screen lists what
+  170  /// exists and archives what is no longer wanted; a new account is added from the Flutter-parity form in a later package.
+  171  struct ReceivingAccountsView: View {
+  172      @ObservedObject var model: AppModel
+  173  
+  174      @State private var accounts: [ReceivingAccountData] = []
+  175      @State private var loading = true
+  176      @State private var failure: String?
+  177  
+  178      var body: some View {
+  179          ScrollView {
+  180              VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+  181                  if loading {
+  182                      ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+  183                  } else if accounts.isEmpty {
+  184                      AzmnMessageState(titleKey: "noReceivingAccounts", bodyKey: "receivingAccountsNote")
+  185                  } else {
+  186                      ForEach(accounts) { account in
+  187                          AzmnCard {
+  188                              VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  189                                  HStack {
+  190                                      Text(account.label).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+  191                                      Spacer()
+  192                                      AzmnStatusChip(key: receivingStatusKey(account.status), tone: account.status.uppercased() == "APPROVED" ? .success : .warning)
+  193                                  }
+  194                                  Text(account.holderName).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+  195                                  if let note = account.reviewNote, !note.isEmpty {
+  196                                      Text(note).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+  197                                  }
+  198                                  AzmnSecondaryButton(key: "removeAccount") {
+  199                                      Task { await archive(account.id) }
+  200                                  }
+  201                              }
+  202                          }
+  203                      }
+  204                  }
+  205                  if let failure {
+  206                      AzmnNotice(key: problemKey(failure), tone: .danger)
+  207                  }
+  208              }
+  209              .padding(AzmnSpacing.screen)
+  210          }
+  211          .background(AzmnColors.background)
+  212          .navigationTitle("receivingAccounts")
+  213          .task(id: model.session?.userId) { await load() }
+  214      }
+  215  
+  216      private func load() async {
+  217          loading = true
+  218          do { accounts = try await model.gateway.receivingAccounts() }
+  219          catch let failureCode as AuthFailure { failure = AppModel.problemCode(failureCode) }
+  220          catch { failure = "network" }
+  221          loading = false
+  222      }
+  223  
+  224      private func archive(_ id: UUID) async {
+  225          do { accounts = try await model.gateway.archiveReceivingAccount(id: id) }
+  226          catch { failure = "network" }
+  227      }
+  228  }
+  229  
+  230  /// The wallet's own ledger: every payment, refund and payout the server recorded, newest first.
+  231  struct WalletActivityView: View {
+  232      @ObservedObject var model: AppModel
+  233  
+  234      @State private var entries: [WalletActivityData] = []
+  235      @State private var loading = true
+  236      @State private var failure: String?
+  237  
+  238      var body: some View {
+  239          ScrollView {
+  240              VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+  241                  if loading {
+  242                      ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+  243                  } else if entries.isEmpty {
+  244                      AzmnMessageState(titleKey: "noActivity")
+  245                  } else {
+  246                      ForEach(entries) { entry in
+  247                          HStack {
+  248                              VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  249                                  Text(entry.ref).font(.body).foregroundStyle(AzmnColors.textPrimary)
+  250                                  Text("\(AzmnDate.date(entry.createdAt))  \(entry.status)")

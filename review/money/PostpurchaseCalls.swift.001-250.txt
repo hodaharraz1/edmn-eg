@@ -1,0 +1,250 @@
+    1  import AzmnAPIMobile
+    2  import AzmnSessionKit
+    3  import Foundation
+    4  
+    5  // MARK: - The shapes the post-purchase screens draw
+    6  
+    7  struct ReturnSummaryData: Identifiable, Sendable {
+    8      let id: UUID
+    9      let number: String
+   10      let status: String
+   11      let reason: String
+   12      let refundAmountPiastres: Int?
+   13      let createdAt: Date?
+   14  }
+   15  
+   16  struct ReturnItemData: Identifiable, Sendable {
+   17      let orderItemId: UUID
+   18      let title: String
+   19      let quantity: Int
+   20      let unitPricePiastres: Int
+   21      var id: UUID { orderItemId }
+   22  }
+   23  
+   24  struct ReturnData: Identifiable, Sendable {
+   25      let id: UUID
+   26      let number: String
+   27      let status: String
+   28      let side: String
+   29      let reason: String
+   30      let description: String
+   31      let orderLabel: String
+   32      let sellerOrderId: UUID
+   33      let storeName: String?
+   34      let createdAt: Date?
+   35      let items: [ReturnItemData]
+   36      let evidenceCount: Int
+   37      let decisionReason: String?
+   38      let returnCarrier: String?
+   39      let returnTracking: String?
+   40      let shipBackAddress: String?
+   41      let shippingPayer: String?
+   42      let refundAmountPiastres: Int?
+   43      let disputeId: UUID?
+   44      let allowedActions: [String]
+   45  }
+   46  
+   47  struct ReturnReasonOptionData: Identifiable, Sendable {
+   48      let code: String
+   49      let available: Bool
+   50      let requiresEvidence: Bool
+   51      let protected: Bool
+   52      var id: String { code }
+   53  }
+   54  
+   55  struct ReturnOptionsData: Sendable {
+   56      let eligible: Bool
+   57      let blockReason: String?
+   58      let reasons: [ReturnReasonOptionData]
+   59      let items: [ReturnItemData]
+   60      let returnableQuantity: [UUID: Int]
+   61      let returnShippingPayer: String
+   62  }
+   63  
+   64  struct DisputeSummaryData: Identifiable, Sendable {
+   65      let id: UUID
+   66      let number: String
+   67      let status: String
+   68      let role: String
+   69      let kind: String
+   70      let reasonCode: String
+   71      let decision: String?
+   72      let createdAt: Date?
+   73  }
+   74  
+   75  struct DisputeMessageData: Identifiable, Sendable {
+   76      let id: UUID
+   77      let mine: Bool
+   78      let body: String
+   79      let createdAt: Date?
+   80  }
+   81  
+   82  struct DisputeData: Identifiable, Sendable {
+   83      let id: UUID
+   84      let number: String
+   85      let status: String
+   86      let role: String
+   87      let kind: String
+   88      let ref: String
+   89      let reasonCode: String
+   90      let description: String
+   91      let claimedAmountPiastres: Int?
+   92      let createdAt: Date?
+   93      let messages: [DisputeMessageData]
+   94      let evidenceCount: Int
+   95      let decisionCode: String?
+   96      let decisionAmountPiastres: Int?
+   97      let decisionNote: String?
+   98      let fundsFrozen: Bool
+   99      let allowedActions: [String]
+  100  }
+  101  
+  102  struct ReviewItemData: Identifiable, Sendable {
+  103      let orderItemId: UUID
+  104      let title: String
+  105      let reviewed: Bool
+  106      var id: UUID { orderItemId }
+  107  }
+  108  
+  109  struct ReviewOptionsData: Sendable {
+  110      let eligible: Bool
+  111      let storeName: String?
+  112      let sellerReviewed: Bool
+  113      let items: [ReviewItemData]
+  114  }
+  115  
+  116  private func postWord(_ value: Any) -> String {
+  117      String(describing: value).uppercased()
+  118  }
+  119  
+  120  // MARK: - The calls
+  121  
+  122  extension GeneratedGateway {
+  123      // MARK: returns
+  124  
+  125      func returns() async throws -> [ReturnSummaryData] {
+  126          try await Problem.guarded {
+  127              let response = try await client.listMyReturns(.init())
+  128              if case .ok(let ok) = response {
+  129                  return try ok.body.json.items.map {
+  130                      ReturnSummaryData(
+  131                          id: $0.id,
+  132                          number: $0.number,
+  133                          status: $0.status,
+  134                          reason: $0.reason,
+  135                          refundAmountPiastres: $0.refundAmountPiastres,
+  136                          createdAt: $0.createdAt
+  137                      )
+  138                  }
+  139              }
+  140              throw Problem.failure(response)
+  141          }
+  142      }
+  143  
+  144      func returnCase(id: UUID) async throws -> ReturnData {
+  145          try await Problem.guarded {
+  146              let response = try await client.getMyReturn(path: .init(returnId: id))
+  147              if case .ok(let ok) = response { return Self.returnCase(try ok.body.json) }
+  148              throw Problem.failure(response)
+  149          }
+  150      }
+  151  
+  152      func returnOptions(sellerOrderId: UUID) async throws -> ReturnOptionsData {
+  153          try await Problem.guarded {
+  154              let response = try await client.getReturnOptions(path: .init(sellerOrderId: sellerOrderId))
+  155              if case .ok(let ok) = response {
+  156                  let body = try ok.body.json
+  157                  return ReturnOptionsData(
+  158                      eligible: body.eligible,
+  159                      blockReason: body.blockReason.map { postWord($0) },
+  160                      reasons: body.reasons.map {
+  161                          ReturnReasonOptionData(
+  162                              code: postWord($0.code),
+  163                              available: $0.available,
+  164                              requiresEvidence: $0.requiresEvidence,
+  165                              protected: $0.protected
+  166                          )
+  167                      },
+  168                      items: body.items.map {
+  169                          ReturnItemData(
+  170                              orderItemId: $0.orderItemId,
+  171                              title: $0.title,
+  172                              quantity: $0.quantity,
+  173                              unitPricePiastres: $0.unitPricePiastres
+  174                          )
+  175                      },
+  176                      returnableQuantity: Dictionary(
+  177                          uniqueKeysWithValues: body.items.map { ($0.orderItemId, $0.returnableQuantity) }
+  178                      ),
+  179                      returnShippingPayer: body.returnShippingPayer
+  180                  )
+  181              }
+  182              throw Problem.failure(response)
+  183          }
+  184      }
+  185  
+  186      func shipBackReturn(returnId: UUID, carrier: String, tracking: String, key: String) async throws -> ReturnData {
+  187          try await Problem.guarded {
+  188              let response = try await client.shipBackReturn(.init(
+  189                  path: .init(returnId: returnId),
+  190                  headers: .init(Idempotency_hyphen_Key: key),
+  191                  body: .json(.init(carrier: carrier, tracking: tracking))
+  192              ))
+  193              if case .ok(let ok) = response { return Self.returnCase(try ok.body.json) }
+  194              throw Problem.failure(response)
+  195          }
+  196      }
+  197  
+  198      /// Escalating turns the return into a dispute, so the answer is that dispute's id.
+  199      func escalateReturn(returnId: UUID, description: String, key: String) async throws -> UUID {
+  200          try await Problem.guarded {
+  201              let response = try await client.escalateMyReturn(.init(
+  202                  path: .init(returnId: returnId),
+  203                  headers: .init(Idempotency_hyphen_Key: key),
+  204                  body: .json(.init(description: description))
+  205              ))
+  206              if case .ok(let ok) = response { return try ok.body.json.disputeId }
+  207              throw Problem.failure(response)
+  208          }
+  209      }
+  210  
+  211      // MARK: disputes
+  212  
+  213      func disputes() async throws -> [DisputeSummaryData] {
+  214          try await Problem.guarded {
+  215              let response = try await client.listMyDisputes(.init())
+  216              if case .ok(let ok) = response {
+  217                  return try ok.body.json.items.map {
+  218                      DisputeSummaryData(
+  219                          id: $0.id,
+  220                          number: $0.number,
+  221                          status: $0.status,
+  222                          role: postWord($0.role),
+  223                          kind: postWord($0.kind),
+  224                          reasonCode: $0.reasonCode,
+  225                          decision: $0.decision,
+  226                          createdAt: $0.createdAt
+  227                      )
+  228                  }
+  229              }
+  230              throw Problem.failure(response)
+  231          }
+  232      }
+  233  
+  234      func dispute(id: UUID) async throws -> DisputeData {
+  235          try await Problem.guarded {
+  236              let response = try await client.getMyDispute(path: .init(disputeId: id))
+  237              if case .ok(let ok) = response {
+  238                  return Self.disputeCase(try ok.body.json)
+  239              }
+  240              throw Problem.failure(response)
+  241          }
+  242      }
+  243  
+  244      // MARK: the order itself
+  245  
+  246      func orderReceiptFileId(orderId: UUID) async throws -> UUID {
+  247          try await Problem.guarded {
+  248              let response = try await client.getOrderReceipt(path: .init(orderId: orderId))
+  249              if case .ok(let ok) = response { return try ok.body.json.fileId }
+  250              throw Problem.failure(response)

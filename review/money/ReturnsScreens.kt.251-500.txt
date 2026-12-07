@@ -1,0 +1,250 @@
+  251                                      modifier = Modifier.weight(1f),
+  252                                  )
+  253                                  Text(
+  254                                      text = AzmnMoney.egp(deal.refundAmountPiastres),
+  255                                      style = AzmnType.bodyStrong.toTextStyle(),
+  256                                      color = AzmnColors.textPrimary,
+  257                                  )
+  258                              }
+  259                          }
+  260                      }
+  261                  }
+  262  
+  263                  if (deal.shipBackTo != null) {
+  264                      AzmnSectionHeader(title = stringResource(R.string.ship_back_title))
+  265                      AzmnCard {
+  266                          Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+  267                              Text(
+  268                                  text = deal.shipBackTo.address,
+  269                                  style = AzmnType.body.toTextStyle(),
+  270                                  color = AzmnColors.textPrimary,
+  271                              )
+  272                              Text(
+  273                                  text = if (deal.shipBackTo.shippingPayer.uppercase() == "BUYER") {
+  274                                      stringResource(R.string.return_ship_buyer_pays)
+  275                                  } else {
+  276                                      stringResource(R.string.return_ship_seller_pays)
+  277                                  },
+  278                                  style = AzmnType.caption.toTextStyle(),
+  279                                  color = AzmnColors.textSecondary,
+  280                              )
+  281                              if (deal.returnCarrier != null) {
+  282                                  Text(
+  283                                      text = deal.returnCarrier + (deal.returnTracking?.let { " - $it" } ?: ""),
+  284                                      style = AzmnType.caption.toTextStyle(),
+  285                                      color = AzmnColors.textSecondary,
+  286                                  )
+  287                              }
+  288                          }
+  289                      }
+  290                  }
+  291  
+  292                  if (actionFailure != null) {
+  293                      AzmnNotice(message = stringResource(errorText(actionFailure)), tone = AzmnTone.Danger)
+  294                  }
+  295  
+  296                  val allowed = deal.allowedActions.map { it.value }.toSet()
+  297                  if ("SHIP_BACK" in allowed) {
+  298                      AzmnField(value = carrier, onValueChange = { carrier = it }, label = stringResource(R.string.carrier_hint))
+  299                      AzmnField(value = tracking, onValueChange = { tracking = it }, label = stringResource(R.string.waybill_hint))
+  300                      AzmnPrimaryButton(
+  301                          label = stringResource(R.string.i_shipped_it_back),
+  302                          loading = busy,
+  303                          enabled = carrier.trim().isNotEmpty(),
+  304                      ) {
+  305                          scope.launch {
+  306                              busy = true
+  307                              actionFailure = null
+  308                              try {
+  309                                  current = state.api.shipBackReturn(
+  310                                      id,
+  311                                      ShipBackReturnRequest(carrier = carrier.trim(), tracking = tracking.trim()),
+  312                                      shipBackIntent.key,
+  313                                  )
+  314                                  shipBackIntent.onSuccess()
+  315                                  carrier = ""
+  316                                  tracking = ""
+  317                              } catch (refused: AuthFailure) {
+  318                                  shipBackIntent.onFailure(refused.code)
+  319                                  actionFailure = refused.code ?: "network"
+  320                              } catch (_: Exception) {
+  321                                  shipBackIntent.onFailure("network")
+  322                                  actionFailure = "network"
+  323                              } finally {
+  324                                  busy = false
+  325                              }
+  326                          }
+  327                      }
+  328                  }
+  329  
+  330                  if ("ESCALATE" in allowed) {
+  331                      if (escalating) {
+  332                          AzmnField(
+  333                              value = escalateNote,
+  334                              onValueChange = { escalateNote = it },
+  335                              label = stringResource(R.string.escalate_hint),
+  336                              singleLine = false,
+  337                          )
+  338                          AzmnPrimaryButton(
+  339                              label = stringResource(R.string.escalate_to_edmn),
+  340                              loading = busy,
+  341                              enabled = escalateNote.trim().length >= 10,
+  342                          ) {
+  343                              scope.launch {
+  344                                  busy = true
+  345                                  actionFailure = null
+  346                                  try {
+  347                                      val dispute = state.api.escalateMyReturn(id, escalateNote.trim(), escalateIntent.key)
+  348                                      escalateIntent.onSuccess()
+  349                                      escalating = false
+  350                                      nav.push(Route.Feature("disputes", "detail", mapOf("disputeId" to dispute.disputeId.toString())))
+  351                                  } catch (refused: AuthFailure) {
+  352                                      escalateIntent.onFailure(refused.code)
+  353                                      actionFailure = refused.code ?: "network"
+  354                                  } catch (_: Exception) {
+  355                                      escalateIntent.onFailure("network")
+  356                                      actionFailure = "network"
+  357                                  } finally {
+  358                                      busy = false
+  359                                  }
+  360                              }
+  361                          }
+  362                      } else {
+  363                          AzmnSecondaryButton(label = stringResource(R.string.escalate_to_edmn)) { escalating = true }
+  364                      }
+  365                  }
+  366              }
+  367          }
+  368      }
+  369  }
+  370  
+  371  /** A new return: what the server says may come back, how many of each, why, and a description it will not accept short. */
+  372  @Composable
+  373  fun ReturnCreateScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String) {
+  374      var options by remember { mutableStateOf<GetReturnOptions200Response?>(null) }
+  375      var failure by remember { mutableStateOf<String?>(null) }
+  376      var actionFailure by remember { mutableStateOf<String?>(null) }
+  377      var busy by remember { mutableStateOf(false) }
+  378      // One key for the return request: the picker is a retry surface, and a retry must not open a second return.
+  379      val createIntent = remember { MoneyIntent() }
+  380      var quantities by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+  381      var reason by remember { mutableStateOf<String?>(null) }
+  382      var description by remember { mutableStateOf("") }
+  383      val scope = rememberCoroutineScope()
+  384      val orderId = java.util.UUID.fromString(sellerOrderId)
+  385  
+  386      androidx.compose.runtime.LaunchedEffect(sellerOrderId) {
+  387          try {
+  388              options = state.api.returnOptions(orderId)
+  389          } catch (refused: AuthFailure) {
+  390              failure = refused.code ?: "network"
+  391          } catch (_: Exception) {
+  392              failure = "network"
+  393          }
+  394      }
+  395  
+  396      Column(Modifier.fillMaxSize()) {
+  397          Row(verticalAlignment = Alignment.CenterVertically) {
+  398              AzmnBackButton(onBack = { nav.pop() })
+  399              ScreenTitle(stringResource(R.string.return_label))
+  400          }
+  401          val opts = options
+  402          when {
+  403              failure != null -> AzmnMessageState(
+  404                  title = stringResource(R.string.state_error_title),
+  405                  body = stringResource(errorText(failure)),
+  406              )
+  407              opts == null -> AzmnLoading()
+  408              !opts.eligible -> Column(
+  409                  Modifier
+  410                      .fillMaxSize()
+  411                      .verticalScroll(rememberScrollState())
+  412                      .padding(AzmnSpacing.screen),
+  413                  verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+  414              ) {
+  415                  AzmnNotice(message = stringResource(returnBlockText(opts.blockReason?.value)), tone = AzmnTone.Warning)
+  416                  AzmnSecondaryButton(label = stringResource(R.string.open_dispute)) {
+  417                      nav.push(Route.Feature("disputes", "new", mapOf("sellerOrderId" to sellerOrderId)))
+  418                  }
+  419              }
+  420              else -> Column(
+  421                  Modifier
+  422                      .fillMaxSize()
+  423                      .verticalScroll(rememberScrollState())
+  424                      .padding(AzmnSpacing.screen),
+  425                  verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+  426              ) {
+  427                  AzmnSectionHeader(title = stringResource(R.string.which_items))
+  428                  opts.items.filter { it.returnableQuantity > 0 }.forEach { item ->
+  429                      val picked = quantities[item.orderItemId.toString()] ?: 0
+  430                      AzmnCard {
+  431                          Row(verticalAlignment = Alignment.CenterVertically) {
+  432                              Column(Modifier.weight(1f)) {
+  433                                  Text(item.title, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+  434                                  Text(
+  435                                      text = stringResource(
+  436                                          R.string.returnable_of,
+  437                                          item.returnableQuantity,
+  438                                          item.quantity,
+  439                                      ),
+  440                                      style = AzmnType.caption.toTextStyle(),
+  441                                      color = AzmnColors.textSecondary,
+  442                                  )
+  443                                  Text(AzmnMoney.egp(item.unitPricePiastres), style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
+  444                              }
+  445                              StepButtons(
+  446                                  value = picked,
+  447                                  max = item.returnableQuantity,
+  448                                  onChange = { next -> quantities = quantities + (item.orderItemId.toString() to next) },
+  449                              )
+  450                          }
+  451                      }
+  452                  }
+  453                  AzmnSectionHeader(title = stringResource(R.string.return_reason))
+  454                  opts.reasons.forEach { option ->
+  455                      val selected = reason == option.code.value
+  456                      AzmnCard(
+  457                          Modifier.clickable(enabled = option.available) { reason = option.code.value },
+  458                      ) {
+  459                          Row(verticalAlignment = Alignment.CenterVertically) {
+  460                              Column(Modifier.weight(1f)) {
+  461                                  Text(
+  462                                      text = returnReasonText(option.code.value),
+  463                                      style = AzmnType.body.toTextStyle(),
+  464                                      color = if (option.available) AzmnColors.textPrimary else AzmnColors.textSecondary,
+  465                                  )
+  466                                  if (!option.available) {
+  467                                      Text(
+  468                                          text = stringResource(R.string.reason_window_closed),
+  469                                          style = AzmnType.caption.toTextStyle(),
+  470                                          color = AzmnColors.textSecondary,
+  471                                      )
+  472                                  } else if (option.requiresEvidence) {
+  473                                      Text(
+  474                                          text = stringResource(R.string.photos_required),
+  475                                          style = AzmnType.caption.toTextStyle(),
+  476                                          color = AzmnColors.textSecondary,
+  477                                      )
+  478                                  }
+  479                              }
+  480                              if (selected) {
+  481                                  Text(stringResource(R.string.confirm), style = AzmnType.caption.toTextStyle(), color = AzmnColors.primary)
+  482                              }
+  483                          }
+  484                      }
+  485                  }
+  486                  AzmnField(
+  487                      value = description,
+  488                      onValueChange = { description = it },
+  489                      label = stringResource(R.string.return_description_hint),
+  490                      singleLine = false,
+  491                      maxLength = 2000,
+  492                  )
+  493                  AzmnNotice(message = stringResource(R.string.return_refund_note), tone = AzmnTone.Info)
+  494                  if (actionFailure != null) {
+  495                      AzmnNotice(message = stringResource(errorText(actionFailure)), tone = AzmnTone.Danger)
+  496                  }
+  497                  AzmnPrimaryButton(
+  498                      label = stringResource(R.string.send_return_request),
+  499                      loading = busy,
+  500                      enabled = reason != null && description.trim().length >= 10 &&

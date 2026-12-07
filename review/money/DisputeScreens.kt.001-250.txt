@@ -1,0 +1,250 @@
+    1  package eg.edmn.azmn.customer
+    2  
+    3  import androidx.compose.foundation.clickable
+    4  import androidx.compose.foundation.layout.Arrangement
+    5  import androidx.compose.foundation.layout.Column
+    6  import androidx.compose.foundation.layout.Row
+    7  import androidx.compose.foundation.layout.fillMaxSize
+    8  import androidx.compose.foundation.layout.padding
+    9  import androidx.compose.foundation.rememberScrollState
+   10  import androidx.compose.foundation.verticalScroll
+   11  import androidx.compose.material3.Text
+   12  import androidx.compose.runtime.Composable
+   13  import androidx.compose.runtime.LaunchedEffect
+   14  import androidx.compose.runtime.getValue
+   15  import androidx.compose.runtime.mutableStateOf
+   16  import androidx.compose.runtime.remember
+   17  import androidx.compose.runtime.rememberCoroutineScope
+   18  import androidx.compose.runtime.setValue
+   19  import androidx.compose.ui.Alignment
+   20  import androidx.compose.ui.Modifier
+   21  import androidx.compose.ui.res.stringResource
+   22  import androidx.compose.ui.text.input.KeyboardType
+   23  import eg.edmn.azmn.core.design.AzmnBackButton
+   24  import eg.edmn.azmn.core.design.AzmnCard
+   25  import eg.edmn.azmn.core.design.AzmnColors
+   26  import eg.edmn.azmn.core.design.AzmnField
+   27  import eg.edmn.azmn.core.design.AzmnLoading
+   28  import eg.edmn.azmn.core.design.AzmnMessageState
+   29  import eg.edmn.azmn.core.design.AzmnNotice
+   30  import eg.edmn.azmn.core.design.AzmnPrimaryButton
+   31  import eg.edmn.azmn.core.design.AzmnSectionHeader
+   32  import eg.edmn.azmn.core.design.AzmnSpacing
+   33  import eg.edmn.azmn.core.design.AzmnStatusChip
+   34  import eg.edmn.azmn.core.design.AzmnTone
+   35  import eg.edmn.azmn.core.design.AzmnType
+   36  import eg.edmn.azmn.core.design.toTextStyle
+   37  import eg.edmn.azmn.core.network.api.apis.DisputesApi
+   38  import eg.edmn.azmn.core.network.api.models.DisputeCase
+   39  import eg.edmn.azmn.core.network.api.models.DisputeSummary
+   40  import eg.edmn.azmn.core.network.myDispute
+   41  import eg.edmn.azmn.core.network.myDisputes
+   42  import eg.edmn.azmn.core.network.openDispute
+   43  import eg.edmn.azmn.core.network.replyDispute
+   44  import eg.edmn.azmn.core.session.AuthFailure
+   45  import kotlinx.coroutines.launch
+   46  
+   47  /**
+   48   * The buyer's disputes. A dispute is the step after a store refuses or ignores: EDMN decides, so the screen shows the
+   49   * conversation and never a verdict of its own.
+   50   */
+   51  @Composable
+   52  fun DisputesScreen(state: AppState, nav: AzmnNavigator) {
+   53      var items by remember { mutableStateOf<List<DisputeSummary>?>(null) }
+   54      var failure by remember { mutableStateOf<String?>(null) }
+   55      val scope = rememberCoroutineScope()
+   56  
+   57      suspend fun load() {
+   58          failure = null
+   59          try {
+   60              items = state.api.myDisputes().items
+   61          } catch (refused: AuthFailure) {
+   62              failure = refused.code ?: "network"
+   63          } catch (_: Exception) {
+   64              failure = "network"
+   65          }
+   66      }
+   67  
+   68      LaunchedEffect(Unit) { load() }
+   69  
+   70      Column(Modifier.fillMaxSize()) {
+   71          Row(verticalAlignment = Alignment.CenterVertically) {
+   72              AzmnBackButton(onBack = { nav.pop() })
+   73              ScreenTitle(stringResource(R.string.my_disputes))
+   74          }
+   75          when {
+   76              failure != null -> AzmnMessageState(
+   77                  title = stringResource(R.string.state_error_title),
+   78                  body = stringResource(errorText(failure)),
+   79                  actionLabel = stringResource(R.string.retry),
+   80                  onAction = { scope.launch { load() } },
+   81              )
+   82              items == null -> AzmnLoading()
+   83              items!!.isEmpty() -> AzmnMessageState(title = stringResource(R.string.no_disputes))
+   84              else -> Column(
+   85                  Modifier
+   86                      .fillMaxSize()
+   87                      .verticalScroll(rememberScrollState())
+   88                      .padding(AzmnSpacing.screen),
+   89                  verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+   90              ) {
+   91                  items!!.forEach { entry ->
+   92                      AzmnCard(Modifier.clickable { nav.push(Route.Feature("disputes", "detail", mapOf("disputeId" to entry.id.toString()))) }) {
+   93                          Row(verticalAlignment = Alignment.CenterVertically) {
+   94                              Column(Modifier.weight(1f)) {
+   95                                  Text(
+   96                                      text = stringResource(R.string.dispute_label) + " #" + entry.number,
+   97                                      style = AzmnType.bodyStrong.toTextStyle(),
+   98                                      color = AzmnColors.textPrimary,
+   99                                  )
+  100                                  Text(
+  101                                      text = returnReasonText(entry.reasonCode) + " - " +
+  102                                          stringResource(
+  103                                              if (entry.role.value == "CLAIMANT") R.string.you_opened_it else R.string.against_you,
+  104                                          ),
+  105                                      style = AzmnType.caption.toTextStyle(),
+  106                                      color = AzmnColors.textSecondary,
+  107                                  )
+  108                                  Text(
+  109                                      text = AzmnDate.date(entry.createdAt),
+  110                                      style = AzmnType.caption.toTextStyle(),
+  111                                      color = AzmnColors.textSecondary,
+  112                                  )
+  113                              }
+  114                              AzmnStatusChip(label = stringResource(disputeStatusText(entry.status)), tone = disputeStatusTone(entry.status))
+  115                          }
+  116                      }
+  117                  }
+  118              }
+  119          }
+  120      }
+  121  }
+  122  
+  123  /** One dispute: what it is about, whether the money is frozen, the conversation, and a reply box when the server allows it. */
+  124  @Composable
+  125  fun DisputeScreen(state: AppState, nav: AzmnNavigator, disputeId: String) {
+  126      var current by remember { mutableStateOf<DisputeCase?>(null) }
+  127      var failure by remember { mutableStateOf<String?>(null) }
+  128      var actionFailure by remember { mutableStateOf<String?>(null) }
+  129      var busy by remember { mutableStateOf(false) }
+  130      // One key per reply: a reply carries evidence in a frozen-funds case, so a retry must not post it twice.
+  131      val replyIntent = remember { MoneyIntent() }
+  132      var reply by remember { mutableStateOf("") }
+  133      val scope = rememberCoroutineScope()
+  134      val id = java.util.UUID.fromString(disputeId)
+  135  
+  136      suspend fun load() {
+  137          failure = null
+  138          try {
+  139              current = state.api.myDispute(id)
+  140          } catch (refused: AuthFailure) {
+  141              failure = refused.code ?: "network"
+  142          } catch (_: Exception) {
+  143              failure = "network"
+  144          }
+  145      }
+  146  
+  147      LaunchedEffect(disputeId) { load() }
+  148  
+  149      Column(Modifier.fillMaxSize()) {
+  150          Row(verticalAlignment = Alignment.CenterVertically) {
+  151              AzmnBackButton(onBack = { nav.pop() })
+  152              ScreenTitle(stringResource(R.string.dispute_label))
+  153          }
+  154          val case = current
+  155          when {
+  156              failure != null -> AzmnMessageState(
+  157                  title = stringResource(R.string.state_error_title),
+  158                  body = stringResource(errorText(failure)),
+  159                  actionLabel = stringResource(R.string.retry),
+  160                  onAction = { scope.launch { load() } },
+  161              )
+  162              case == null -> AzmnLoading()
+  163              else -> Column(
+  164                  Modifier
+  165                      .fillMaxSize()
+  166                      .verticalScroll(rememberScrollState())
+  167                      .padding(AzmnSpacing.screen),
+  168                  verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+  169              ) {
+  170                  Row(verticalAlignment = Alignment.CenterVertically) {
+  171                      Column(Modifier.weight(1f)) {
+  172                          Text(
+  173                              text = stringResource(R.string.dispute_label) + " #" + case.number,
+  174                              style = AzmnType.section.toTextStyle(),
+  175                              color = AzmnColors.textPrimary,
+  176                          )
+  177                          Text(
+  178                              text = returnReasonText(case.reasonCode) + " - " + case.context.ref,
+  179                              style = AzmnType.secondary.toTextStyle(),
+  180                              color = AzmnColors.textSecondary,
+  181                          )
+  182                      }
+  183                      AzmnStatusChip(label = stringResource(disputeStatusText(case.status)), tone = disputeStatusTone(case.status))
+  184                  }
+  185  
+  186                  if (case.fundsFrozen) {
+  187                      AzmnNotice(message = stringResource(R.string.dispute_freeze_note), tone = AzmnTone.Warning)
+  188                  }
+  189  
+  190                  AzmnCard {
+  191                      Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+  192                          Text(case.description, style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
+  193                          if (case.claimedAmountPiastres != null) {
+  194                              Row {
+  195                                  Text(
+  196                                      text = stringResource(R.string.claimed_amount),
+  197                                      style = AzmnType.body.toTextStyle(),
+  198                                      color = AzmnColors.textSecondary,
+  199                                      modifier = Modifier.weight(1f),
+  200                                  )
+  201                                  Text(
+  202                                      text = AzmnMoney.egp(case.claimedAmountPiastres),
+  203                                      style = AzmnType.bodyStrong.toTextStyle(),
+  204                                      color = AzmnColors.textPrimary,
+  205                                  )
+  206                              }
+  207                          }
+  208                      }
+  209                  }
+  210  
+  211                  if (case.decision != null) {
+  212                      AzmnCard {
+  213                          Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+  214                              Text(
+  215                                  text = stringResource(R.string.edmn_decision),
+  216                                  style = AzmnType.caption.toTextStyle(),
+  217                                  color = AzmnColors.textSecondary,
+  218                              )
+  219                              Text(
+  220                                  text = decisionText(case.decision.code) +
+  221                                      (case.decision.amountPiastres?.let { " - " + AzmnMoney.egp(it) } ?: ""),
+  222                                  style = AzmnType.bodyStrong.toTextStyle(),
+  223                                  color = AzmnColors.textPrimary,
+  224                              )
+  225                              case.decision.note?.let { note ->
+  226                                  Text(note, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
+  227                              }
+  228                          }
+  229                      }
+  230                  }
+  231  
+  232                  AzmnSectionHeader(title = stringResource(R.string.dispute_conversation))
+  233                  case.messages.forEach { message ->
+  234                      AzmnCard {
+  235                          Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+  236                              Text(
+  237                                  text = if (message.mine) stringResource(R.string.you) else stringResource(R.string.edmn_team),
+  238                                  style = AzmnType.caption.toTextStyle(),
+  239                                  color = AzmnColors.textSecondary,
+  240                              )
+  241                              Text(message.body, style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
+  242                              Text(
+  243                                  text = AzmnDate.dateTime(message.createdAt),
+  244                                  style = AzmnType.caption.toTextStyle(),
+  245                                  color = AzmnColors.textSecondary,
+  246                              )
+  247                          }
+  248                      }
+  249                  }
+  250  

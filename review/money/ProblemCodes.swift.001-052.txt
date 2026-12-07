@@ -1,0 +1,52 @@
+    1  import Foundation
+    2  
+    3  /// The server's own problem code, read out of the decoded body of a generated error.
+    4  ///
+    5  /// The generated error enums differ per operation and their sources are produced at build time, so the gateway cannot name
+    6  /// the type. It walks the case's decoded payload instead: the case carries a value, that value carries `body`, the body
+    7  /// carries `json`, and the decoded problem carries `code`. The walk is typed data all the way down; only the last step, an
+    8  /// enum case with no children to read, is turned into a string, and that string is checked against the codes the server
+    9  /// documents, so a value this build does not know can never pass for one it does.
+   10  ///
+   11  /// This replaces the `03-fix-1` parser, which scanned `String(describing:)` of the whole error for `"code: "`. The generated
+   12  /// `code` is optional, so that text reads `Optional(...)` and the parser took the word `Optional`; its 409 fallback was
+   13  /// `conflict`, the renewing code, so the checkout renewed the key on `idempotency_in_progress` and a still-running attempt
+   14  /// could become a second order.
+   15  public enum ProblemCodes {
+   16      /// Every code the server documents (`src/server/api/errors.ts`). A leaf outside this list is treated as unreadable.
+   17      public static let documented: [String] = [
+   18          "conflict", "invalid_state", "insufficient_stock", "insufficient_balance", "idempotency_in_progress",
+   19          "validation_failed", "idempotency_key_reused", "not_found", "forbidden", "unauthenticated", "rate_limited",
+   20      ]
+   21  
+   22      /// The codes that renew a key. They live next to the reader so the rule and the reading cannot drift apart.
+   23      public static let renewing: [String] = ["conflict", "invalid_state"]
+   24  
+   25      /// The code the response carries, or nil when this build cannot read one. Nil is not an error: the caller falls back to
+   26      /// the status, and a status fallback never renews a key.
+   27      public static func code(inResponse response: Any) -> String? {
+   28          guard let payload = Mirror(reflecting: response).children.first?.value,
+   29                let body = child(of: payload, labelled: "body"),
+   30                let json = child(of: body, labelled: "json"),
+   31                let code = child(of: json, labelled: "code")
+   32          else { return nil }
+   33          let leaf = unwrapOptional(code)
+   34          let text = String(describing: leaf)
+   35          return documented.contains(text) ? text : nil
+   36      }
+   37  
+   38      public static func renews(_ code: String?) -> Bool {
+   39          guard let code else { return false }
+   40          return renewing.contains(code)
+   41      }
+   42  
+   43      private static func child(of value: Any, labelled label: String) -> Any? {
+   44          Mirror(reflecting: value).children.first { $0.label == label }?.value
+   45      }
+   46  
+   47      private static func unwrapOptional(_ value: Any) -> Any {
+   48          let mirror = Mirror(reflecting: value)
+   49          if mirror.displayStyle == .optional, let wrapped = mirror.children.first?.value { return wrapped }
+   50          return value
+   51      }
+   52  }

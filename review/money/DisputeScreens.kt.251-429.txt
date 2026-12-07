@@ -1,0 +1,179 @@
+  251                  if (actionFailure != null) {
+  252                      AzmnNotice(message = stringResource(errorText(actionFailure)), tone = AzmnTone.Danger)
+  253                  }
+  254  
+  255                  val allowed = case.allowedActions.map { it.value }.toSet()
+  256                  if ("REPLY" in allowed) {
+  257                      AzmnField(
+  258                          value = reply,
+  259                          onValueChange = { reply = it },
+  260                          label = stringResource(R.string.write_reply),
+  261                          singleLine = false,
+  262                      )
+  263                      AzmnPrimaryButton(
+  264                          label = stringResource(R.string.send),
+  265                          loading = busy,
+  266                          enabled = reply.trim().length >= 2,
+  267                      ) {
+  268                          scope.launch {
+  269                              busy = true
+  270                              actionFailure = null
+  271                              try {
+  272                                  current = state.api.replyDispute(id, reply.trim(), replyIntent.key)
+  273                                  replyIntent.onSuccess()
+  274                                  reply = ""
+  275                              } catch (refused: AuthFailure) {
+  276                                  replyIntent.onFailure(refused.code)
+  277                                  actionFailure = refused.code ?: "network"
+  278                              } catch (_: Exception) {
+  279                                  replyIntent.onFailure("network")
+  280                                  actionFailure = "network"
+  281                              } finally {
+  282                                  busy = false
+  283                              }
+  284                          }
+  285                      }
+  286                  }
+  287                  if ("ADD_EVIDENCE" in allowed) {
+  288                      AzmnNotice(message = stringResource(R.string.add_evidence_file), tone = AzmnTone.Info)
+  289                  }
+  290              }
+  291          }
+  292      }
+  293  }
+  294  
+  295  /** Opening a dispute against a store order: the reason, what happened, and what is being claimed back. */
+  296  @Composable
+  297  fun DisputeNewScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String) {
+  298      var reason by remember { mutableStateOf<String?>(null) }
+  299      var description by remember { mutableStateOf("") }
+  300      var claimed by remember { mutableStateOf("") }
+  301      var busy by remember { mutableStateOf(false) }
+  302      // One key for the opening: a dispute freezes funds, so a retry must land on the same case.
+  303      val openIntent = remember { MoneyIntent() }
+  304      var failure by remember { mutableStateOf<String?>(null) }
+  305      val scope = rememberCoroutineScope()
+  306      val orderId = java.util.UUID.fromString(sellerOrderId)
+  307  
+  308      Column(Modifier.fillMaxSize()) {
+  309          Row(verticalAlignment = Alignment.CenterVertically) {
+  310              AzmnBackButton(onBack = { nav.pop() })
+  311              ScreenTitle(stringResource(R.string.open_dispute))
+  312          }
+  313          Column(
+  314              Modifier
+  315                  .fillMaxSize()
+  316                  .verticalScroll(rememberScrollState())
+  317                  .padding(AzmnSpacing.screen),
+  318              verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+  319          ) {
+  320              AzmnNotice(message = stringResource(R.string.dispute_try_first), tone = AzmnTone.Info)
+  321              AzmnSectionHeader(title = stringResource(R.string.dispute_reason_title))
+  322              DisputeReasons.forEach { option ->
+  323                  val selected = reason == option
+  324                  AzmnCard(Modifier.clickable { reason = option }) {
+  325                      Row(verticalAlignment = Alignment.CenterVertically) {
+  326                          Text(
+  327                              text = returnReasonText(option),
+  328                              style = AzmnType.body.toTextStyle(),
+  329                              color = AzmnColors.textPrimary,
+  330                              modifier = Modifier.weight(1f),
+  331                          )
+  332                          if (selected) {
+  333                              Text(stringResource(R.string.confirm), style = AzmnType.caption.toTextStyle(), color = AzmnColors.primary)
+  334                          }
+  335                      }
+  336                  }
+  337              }
+  338              AzmnField(
+  339                  value = description,
+  340                  onValueChange = { description = it },
+  341                  label = stringResource(R.string.dispute_description_hint),
+  342                  singleLine = false,
+  343                  maxLength = 2000,
+  344              )
+  345              AzmnField(
+  346                  value = claimed,
+  347                  onValueChange = { claimed = it.filter { ch -> ch.isDigit() } },
+  348                  label = stringResource(R.string.dispute_claim_hint),
+  349                  keyboardType = KeyboardType.Number,
+  350              )
+  351              if (failure != null) {
+  352                  AzmnNotice(message = stringResource(errorText(failure)), tone = AzmnTone.Danger)
+  353              }
+  354              AzmnPrimaryButton(
+  355                  label = stringResource(R.string.open_dispute),
+  356                  loading = busy,
+  357                  enabled = reason != null && description.trim().length >= 10,
+  358              ) {
+  359                  val picked = reason
+  360                  scope.launch {
+  361                      if (picked == null) return@launch
+  362                      busy = true
+  363                      failure = null
+  364                      try {
+  365                          val opened = state.api.openDispute(
+  366                              idempotencyKey = openIntent.key,
+  367                              reasonCode = DisputesApi.ReasonCodeOpenDispute.entries.first { it.value == picked },
+  368                              description = description.trim(),
+  369                              sellerOrderId = orderId,
+  370                              dealId = null,
+  371                              claimedAmountPiastres = claimed.toIntOrNull()?.let { it * 100 },
+  372                          )
+  373                          openIntent.onSuccess()
+  374                          nav.pop()
+  375                          nav.push(Route.Feature("disputes", "detail", mapOf("disputeId" to opened.id.toString())))
+  376                      } catch (refused: AuthFailure) {
+  377                          openIntent.onFailure(refused.code)
+  378                          failure = refused.code ?: "network"
+  379                      } catch (_: Exception) {
+  380                          openIntent.onFailure("network")
+  381                          failure = "network"
+  382                      } finally {
+  383                          busy = false
+  384                      }
+  385                  }
+  386              }
+  387          }
+  388      }
+  389  }
+  390  
+  391  /** The reasons the endpoint documents. The screen sends the word the server knows, never a translated label. */
+  392  private val DisputeReasons = listOf(
+  393      "NOT_RECEIVED",
+  394      "NOT_AS_DESCRIBED",
+  395      "DAMAGED",
+  396      "DEFECTIVE",
+  397      "WRONG_ITEM",
+  398      "COUNTERFEIT",
+  399      "SELLER_UNRESPONSIVE",
+  400      "OTHER",
+  401  )
+  402  
+  403  internal fun disputeStatusText(status: String): Int = when (status.uppercase()) {
+  404      "OPEN" -> R.string.dsp_open
+  405      "AWAITING_INFO" -> R.string.dsp_awaiting_info
+  406      "UNDER_REVIEW" -> R.string.dsp_under_review
+  407      "RESOLVED" -> R.string.dsp_resolved
+  408      "CLOSED" -> R.string.dsp_closed
+  409      else -> R.string.error_unknown
+  410  }
+  411  
+  412  internal fun disputeStatusTone(status: String): AzmnTone = when (status.uppercase()) {
+  413      "RESOLVED" -> AzmnTone.Success
+  414      "CLOSED" -> AzmnTone.Info
+  415      "AWAITING_INFO" -> AzmnTone.Warning
+  416      else -> AzmnTone.Info
+  417  }
+  418  
+  419  /** What EDMN decided, in the buyer's words. The codes are the ones the dispute decision carries. */
+  420  @Composable
+  421  internal fun decisionText(code: String): String = when (code.uppercase()) {
+  422      "FULL_REFUND" -> stringResource(R.string.dec_full_refund)
+  423      "PARTIAL_REFUND" -> stringResource(R.string.dec_partial_refund)
+  424      "REJECT_CLAIM" -> stringResource(R.string.dec_reject_claim)
+  425      "RELEASE_TO_SELLER" -> stringResource(R.string.dec_release_to_seller)
+  426      "RETURN_REQUIRED" -> stringResource(R.string.dec_return_required)
+  427      "REPLACEMENT" -> stringResource(R.string.dec_replacement)
+  428      else -> stringResource(R.string.error_unknown)
+  429  }

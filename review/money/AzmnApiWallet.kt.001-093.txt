@@ -1,0 +1,93 @@
+    1  package eg.edmn.azmn.core.network
+    2  
+    3  import eg.edmn.azmn.core.network.api.models.AddReceivingAccountRequest
+    4  import eg.edmn.azmn.core.network.api.models.CreateAccountPayoutRequest200Response
+    5  import eg.edmn.azmn.core.network.api.models.CreateAccountPayoutRequestRequest
+    6  import eg.edmn.azmn.core.network.api.models.CreateWalletTopup201ResponseTopup
+    7  import eg.edmn.azmn.core.network.api.models.GetWalletActivity200Response
+    8  import eg.edmn.azmn.core.network.api.models.ListAccountPayoutRequests200Response
+    9  import eg.edmn.azmn.core.network.api.models.ListReceivingAccounts200Response
+   10  import eg.edmn.azmn.core.network.api.models.ListWalletTopups200Response
+   11  import eg.edmn.azmn.core.network.api.models.PreviewAccountPayoutRequest200Response
+   12  import eg.edmn.azmn.core.network.api.models.PreviewAccountPayoutRequestRequest
+   13  import kotlinx.coroutines.Dispatchers
+   14  import kotlinx.coroutines.withContext
+   15  import java.util.UUID
+   16  
+   17  /**
+   18   * The wallet actions that are not reads of the summary: one activity entry, the deposits list, the payout requests and
+   19   * the receiving accounts.
+   20   *
+   21   * Money never moves from here: a payout is a REQUEST that EDMN approves (two people), reserves and transfers in the admin
+   22   * console, and a deposit is credited only after staff verify the receipt. The app sends the amount the buyer typed and
+   23   * shows what the server answered.
+   24   *
+   25   * The money writes take their idempotency key from the caller: a key minted here would make a retry a new request, and a
+   26   * payout that already reached the ledger would be requested again. The reads and the account bookkeeping still mint one.
+   27   */
+   28  private fun walletIntent(): String = UUID.randomUUID().toString()
+   29  
+   30  suspend fun AzmnApi.walletActivityEntry(activityId: UUID): GetWalletActivity200Response = withContext(Dispatchers.IO) {
+   31      unwrapCatalog(wallet.getWalletActivityWithHttpInfo(activityId))
+   32  }
+   33  
+   34  suspend fun AzmnApi.walletTopups(): ListWalletTopups200Response = withContext(Dispatchers.IO) {
+   35      unwrapCatalog(wallet.listWalletTopupsWithHttpInfo())
+   36  }
+   37  
+   38  suspend fun AzmnApi.cancelWalletTopup(topupId: UUID, idempotencyKey: String): CreateWalletTopup201ResponseTopup =
+   39      withContext(Dispatchers.IO) {
+   40          unwrapCatalog(wallet.cancelWalletTopupWithHttpInfo(topupId, idempotencyKey))
+   41      }
+   42  
+   43  suspend fun AzmnApi.receivingAccounts(): ListReceivingAccounts200Response = withContext(Dispatchers.IO) {
+   44      unwrapCatalog(wallet.listReceivingAccountsWithHttpInfo())
+   45  }
+   46  
+   47  suspend fun AzmnApi.addReceivingAccount(request: AddReceivingAccountRequest): Unit = withContext(Dispatchers.IO) {
+   48      unwrapCatalog<Any>(wallet.addReceivingAccountWithHttpInfo(walletIntent(), request))
+   49      Unit
+   50  }
+   51  
+   52  suspend fun AzmnApi.archiveReceivingAccount(accountId: UUID): Unit = withContext(Dispatchers.IO) {
+   53      unwrapCatalog<Any>(wallet.archiveReceivingAccountWithHttpInfo(accountId, walletIntent()))
+   54      Unit
+   55  }
+   56  
+   57  suspend fun AzmnApi.payoutRequests(): ListAccountPayoutRequests200Response = withContext(Dispatchers.IO) {
+   58      unwrapCatalog(wallet.listAccountPayoutRequestsWithHttpInfo())
+   59  }
+   60  
+   61  /** What the request would cost and whether it fits, before anything is created. */
+   62  suspend fun AzmnApi.previewPayout(amountPiastres: Int, destination: String): PreviewAccountPayoutRequest200Response =
+   63      withContext(Dispatchers.IO) {
+   64          unwrapCatalog(
+   65              wallet.previewAccountPayoutRequestWithHttpInfo(
+   66                  PreviewAccountPayoutRequestRequest(amountPiastres = amountPiastres, destination = destination),
+   67              ),
+   68          )
+   69      }
+   70  
+   71  suspend fun AzmnApi.requestPayout(
+   72      amountPiastres: Int,
+   73      destination: String,
+   74      idempotencyKey: String,
+   75  ): CreateAccountPayoutRequest200Response =
+   76      withContext(Dispatchers.IO) {
+   77          unwrapCatalog(
+   78              wallet.createAccountPayoutRequestWithHttpInfo(
+   79                  idempotencyKey,
+   80                  CreateAccountPayoutRequestRequest(
+   81                      amountPiastres = amountPiastres,
+   82                      destination = destination,
+   83                      // The same value as the header: the server replays on the header and the domain keys on this one.
+   84                      clientKey = idempotencyKey,
+   85                  ),
+   86              ),
+   87          )
+   88      }
+   89  
+   90  suspend fun AzmnApi.cancelPayout(requestId: UUID, idempotencyKey: String): Unit = withContext(Dispatchers.IO) {
+   91      unwrapCatalog<Any>(wallet.cancelAccountPayoutRequestWithHttpInfo(requestId, idempotencyKey))
+   92      Unit
+   93  }

@@ -1,0 +1,250 @@
+    1  import AzmnCore
+    2  import SwiftUI
+    3  
+    4  /// The protected-deal hub: the deals the server says this account is part of, split the way it splits them. Nothing is
+    5  /// filtered on the phone beyond open and closed, because the status word is the server's and it may add more.
+    6  struct DealsView: View {
+    7      @ObservedObject var model: AppModel
+    8      let router: AzmnRouter
+    9  
+   10      @State private var deals: [DealSummaryData] = []
+   11      @State private var loading = true
+   12      @State private var failure: String?
+   13      @State private var closed = false
+   14  
+   15      private var shown: [DealSummaryData] {
+   16          deals.filter { closed ? dealIsClosed($0.status) : !dealIsClosed($0.status) }
+   17      }
+   18  
+   19      var body: some View {
+   20          ScrollView {
+   21              VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+   22                  HStack(spacing: AzmnSpacing.xs) {
+   23                      FilterButton(key: "dealsActive", selected: !closed) { closed = false }
+   24                      FilterButton(key: "dealsClosed", selected: closed) { closed = true }
+   25                  }
+   26                  HStack(spacing: AzmnSpacing.xs) {
+   27                      AzmnSecondaryButton(key: "haveInvitation") {
+   28                          router.push(.feature(feature: "deals", screen: "join", args: [:]))
+   29                      }
+   30                      AzmnPrimaryButton(key: "newDeal") {
+   31                          router.push(.feature(feature: "deals", screen: "new", args: [:]))
+   32                      }
+   33                  }
+   34                  if loading {
+   35                      ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+   36                  } else if let failure {
+   37                      AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+   38                          Task { await load() }
+   39                      }
+   40                  } else if shown.isEmpty {
+   41                      AzmnMessageState(titleKey: "noDeals", bodyKey: "dealHubBody")
+   42                  } else {
+   43                      ForEach(shown) { deal in
+   44                          Button {
+   45                              router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.uuidString]))
+   46                          } label: {
+   47                              AzmnCard {
+   48                                  VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+   49                                      HStack {
+   50                                          Text(deal.title).font(.body.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+   51                                          Spacer()
+   52                                          AzmnStatusChip(key: dealStatusKey(deal.status, role: deal.role), tone: dealStatusTone(deal.status))
+   53                                      }
+   54                                      Text("\(deal.ref)  \(deal.role == "BUYER" ? String(localized: "dealRoleBuyer") : String(localized: "dealRoleSeller"))")
+   55                                          .font(.caption)
+   56                                          .foregroundStyle(AzmnColors.textSecondary)
+   57                                      if let total = deal.totalPiastres {
+   58                                          Text(AzmnMoney.egp(total)).font(.body).foregroundStyle(AzmnColors.textPrimary)
+   59                                      }
+   60                                  }
+   61                              }
+   62                          }
+   63                          .buttonStyle(.plain)
+   64                      }
+   65                  }
+   66              }
+   67              .padding(AzmnSpacing.screen)
+   68          }
+   69          .background(AzmnColors.background)
+   70          .navigationTitle("protectedDeal")
+   71          .task(id: model.session?.userId) {
+   72              if model.session != nil { await load() }
+   73          }
+   74      }
+   75  
+   76      private func load() async {
+   77          loading = true
+   78          failure = nil
+   79          do {
+   80              deals = try await model.gateway.deals()
+   81          } catch let failureCode as AuthFailure {
+   82              failure = AppModel.problemCode(failureCode)
+   83          } catch {
+   84              failure = "network"
+   85          }
+   86          loading = false
+   87      }
+   88  }
+   89  
+   90  private struct FilterButton: View {
+   91      let key: LocalizedStringKey
+   92      let selected: Bool
+   93      let action: () -> Void
+   94  
+   95      var body: some View {
+   96          Button(action: action) {
+   97              Text(key)
+   98                  .font(.subheadline.weight(.semibold))
+   99                  .padding(.horizontal, AzmnSpacing.sm)
+  100                  .padding(.vertical, AzmnSpacing.xxs)
+  101          }
+  102          .foregroundStyle(selected ? AzmnColors.onPrimary : AzmnColors.textPrimary)
+  103          .background(selected ? AzmnColors.primary : AzmnColors.subtle)
+  104          .clipShape(Capsule())
+  105      }
+  106  }
+  107  
+  108  /// One deal: what it is, what it costs each side, what the terms history says, and the actions the server allows this
+  109  /// account right now. The buttons are the server's list, not a guess from the status.
+  110  struct DealDetailView: View {
+  111      @ObservedObject var model: AppModel
+  112      let router: AzmnRouter
+  113      let dealId: String
+  114  
+  115      @State private var deal: DealData?
+  116      // One key per money action: a retry after a lost response must carry the same key, or the deal pays twice.
+  117      @State private var paymentIntent = MoneyIntent()
+  118      @State private var receiptIntent = MoneyIntent()
+  119      @State private var loading = true
+  120      @State private var failure: String?
+  121      @State private var busy = false
+  122      @State private var actionFailure: String?
+  123      @State private var code: DealDeliveryCodeData?
+  124      @State private var inviteLink: String?
+  125      @State private var showPrompt = false
+  126      @State private var promptText = ""
+  127  
+  128      var body: some View {
+  129          ScrollView {
+  130              VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+  131                  if let deal {
+  132                      AzmnCard {
+  133                          VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  134                              HStack {
+  135                                  Text(deal.title).font(.title3.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+  136                                  Spacer()
+  137                                  AzmnStatusChip(key: dealStatusKey(deal.status, role: deal.role), tone: dealStatusTone(deal.status))
+  138                              }
+  139                              Text(deal.ref).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+  140                              if let description = deal.description {
+  141                                  Text(description).font(.body).foregroundStyle(AzmnColors.textSecondary)
+  142                              }
+  143                              AzmnKeyValue(name: String(localized: "dealQuantity"), value: String(deal.quantity))
+  144                              if let deadline = deal.deliveryDeadline {
+  145                                  AzmnKeyValue(name: String(localized: "dealDeadlineHint"), value: AzmnDate.date(deadline))
+  146                              }
+  147                          }
+  148                      }
+  149                      if deal.financialHold {
+  150                          AzmnNotice(key: "dealOnHold", tone: .warning)
+  151                      }
+  152                      moneyCard(deal)
+  153                      if !deal.terms.history.isEmpty {
+  154                          AzmnSectionHeader(key: "dealTermsHistory")
+  155                          ForEach(deal.terms.history) { version in
+  156                              AzmnCard {
+  157                                  VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  158                                      Text("v\(version.version) - \(String(localized: termsStatusKey(version.status)))")
+  159                                          .font(.subheadline.weight(.semibold))
+  160                                          .foregroundStyle(AzmnColors.textPrimary)
+  161                                      if let message = version.message {
+  162                                          Text(message).font(.body).foregroundStyle(AzmnColors.textSecondary)
+  163                                      }
+  164                                      Text(AzmnDate.date(version.createdAt)).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+  165                                  }
+  166                              }
+  167                          }
+  168                      }
+  169                      if let actionFailure {
+  170                          AzmnNotice(key: problemKey(actionFailure), tone: .danger)
+  171                      }
+  172                      actions(deal)
+  173                  } else if loading {
+  174                      ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+  175                  } else if let failure {
+  176                      AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+  177                          Task { await load() }
+  178                      }
+  179                  }
+  180              }
+  181              .padding(AzmnSpacing.screen)
+  182          }
+  183          .background(AzmnColors.background)
+  184          .navigationTitle("protectedDeal")
+  185          .task(id: dealId) { await load() }
+  186      }
+  187  
+  188      @ViewBuilder
+  189      private func moneyCard(_ deal: DealData) -> some View {
+  190          let total = deal.role == "BUYER" ? deal.money.buyerPaysPiastres : deal.money.sellerReceivesPiastres
+  191          if let total {
+  192              AzmnCard {
+  193                  VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+  194                      AzmnKeyValue(name: String(localized: "itemsTotal"), value: AzmnMoney.egp(deal.money.goodsTotalPiastres ?? 0))
+  195                      if let shipping = deal.money.shippingFeePiastres, shipping > 0 {
+  196                          AzmnKeyValue(name: String(localized: "shippingFee"), value: AzmnMoney.egp(shipping))
+  197                      }
+  198                      if deal.role == "BUYER" {
+  199                          AzmnKeyValue(name: String(localized: "buyerFee"), value: AzmnMoney.egp(deal.money.buyerFeePiastres ?? 0))
+  200                      } else {
+  201                          AzmnKeyValue(name: String(localized: "commission"), value: AzmnMoney.egp(-(deal.money.sellerFeePiastres ?? 0)))
+  202                      }
+  203                      AzmnKeyValue(
+  204                          name: deal.role == "BUYER" ? String(localized: "dealBuyerPays") : String(localized: "dealSellerReceives"),
+  205                          value: AzmnMoney.egp(total)
+  206                      )
+  207                      Text(moneyBasisKey(deal.money.basis)).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+  208                  }
+  209              }
+  210          }
+  211      }
+  212  
+  213      @ViewBuilder
+  214      private func actions(_ deal: DealData) -> some View {
+  215          let allowed = Set(deal.allowedActions)
+  216          VStack(spacing: AzmnSpacing.xs) {
+  217              if allowed.contains("PAY") {
+  218                  AzmnPrimaryButton(key: "payNow", loading: busy) {
+  219                      run(paymentIntent) { _ = try await self.model.gateway.startDealPayment(dealId: deal.id, method: "COD", key: paymentIntent.key) }
+  220                  }
+  221              }
+  222              if allowed.contains("CONFIRM_RECEIPT") {
+  223                  AzmnPrimaryButton(key: "confirmReceipt", loading: busy) {
+  224                      run(receiptIntent) { _ = try await self.model.gateway.confirmDealReceipt(dealId: deal.id, key: receiptIntent.key) }
+  225                  }
+  226              }
+  227              if allowed.contains("MARK_SHIPPED") {
+  228                  AzmnSecondaryButton(key: "markShippedDeal") {
+  229                      run { _ = try await self.model.gateway.markDealShipped(dealId: deal.id) }
+  230                  }
+  231              }
+  232              if allowed.contains("SHOW_DELIVERY_CODE") {
+  233                  AzmnSecondaryButton(key: "showDeliveryCode") {
+  234                      Task {
+  235                          do { code = try await model.gateway.deliveryCode(dealId: deal.id) }
+  236                          catch { actionFailure = "network" }
+  237                      }
+  238                  }
+  239              }
+  240              if allowed.contains("INVITE") {
+  241                  AzmnSecondaryButton(key: "inviteSeller") {
+  242                      Task {
+  243                          do { inviteLink = try await model.gateway.inviteSeller(dealId: deal.id, acceptTerms: true) }
+  244                          catch { actionFailure = "network" }
+  245                      }
+  246                  }
+  247              }
+  248              if allowed.contains("REPORT_NOT_RECEIVED") {
+  249                  AzmnSecondaryButton(key: "problemNotReceived") { showPrompt = true }
+  250              }

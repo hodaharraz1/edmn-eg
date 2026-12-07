@@ -1,0 +1,49 @@
+    1  import Testing
+    2  @testable import AzmnCore
+    3  
+    4  /// The key a money write carries. A fresh key on a retry is a second payout, so this rule is the whole safety of the retry
+    5  /// path and nothing catches it at compile time.
+    6  @Suite("The money intent key")
+    7  struct MoneyIntentTests {
+    8      @Test("a retry after a network failure reuses the key")
+    9      func networkFailureKeepsTheKey() {
+   10          var intent = MoneyIntent(key: "k1")
+   11          intent.onFailure(code: nil)
+   12          #expect(intent.key == "k1")
+   13          intent.onFailure(code: "network")
+   14          #expect(intent.key == "k1")
+   15      }
+   16  
+   17      @Test("an attempt still running on the server keeps the key")
+   18      func runningAttemptKeepsTheKey() {
+   19          var intent = MoneyIntent(key: "k1")
+   20          intent.onFailure(code: "idempotency_in_progress")
+   21          #expect(intent.key == "k1")
+   22      }
+   23  
+   24      @Test("a dead intent renews the key")
+   25      func deadIntentRenews() {
+   26          var intent = MoneyIntent(key: "k1")
+   27          intent.onFailure(code: "conflict")
+   28          #expect(intent.key != "k1")
+   29          let second = intent.key
+   30          intent.onFailure(code: "invalid_state")
+   31          #expect(intent.key != second)
+   32      }
+   33  
+   34      @Test("a finished action renews the key so the next one is a new intent")
+   35      func successRenews() {
+   36          var intent = MoneyIntent(key: "k1")
+   37          intent.onSuccess()
+   38          #expect(intent.key != "k1")
+   39      }
+   40  
+   41      @Test("every other code keeps the key")
+   42      func otherCodesKeepTheKey() {
+   43          var intent = MoneyIntent(key: "k1")
+   44          for code in ["validation_failed", "insufficient_balance", "insufficient_stock", "forbidden", "http_409"] {
+   45              intent.onFailure(code: code)
+   46              #expect(intent.key == "k1", "\(code)")
+   47          }
+   48      }
+   49  }

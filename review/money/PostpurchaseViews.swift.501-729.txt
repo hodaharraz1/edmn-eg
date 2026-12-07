@@ -1,0 +1,229 @@
+  501                  key: receiptIntent.key
+  502              )
+  503              receiptIntent.onSuccess()
+  504              done = "receiptConfirmed"
+  505          } catch let code as AuthFailure {
+  506              receiptIntent.onFailure(code: AppModel.problemCode(code))
+  507              failure = AppModel.problemCode(code)
+  508          }
+  509          catch { receiptIntent.onFailure(code: nil); failure = "network" }
+  510          busy = false
+  511      }
+  512  }
+  513  
+  514  private struct TogglePill: View {
+  515      let key: LocalizedStringKey
+  516      let selected: Bool
+  517      let action: () -> Void
+  518  
+  519      var body: some View {
+  520          Button(action: action) {
+  521              Text(key)
+  522                  .font(.subheadline.weight(.semibold))
+  523                  .padding(.horizontal, AzmnSpacing.sm)
+  524                  .padding(.vertical, AzmnSpacing.xxs)
+  525          }
+  526          .foregroundStyle(selected ? AzmnColors.onPrimary : AzmnColors.textPrimary)
+  527          .background(selected ? AzmnColors.primary : AzmnColors.subtle)
+  528          .clipShape(Capsule())
+  529      }
+  530  }
+  531  
+  532  /// The reviews one order earns: the store's, from this account. The item reviews are a multipart write and land with the
+  533  /// photo picker.
+  534  struct WriteReviewView: View {
+  535      @ObservedObject var model: AppModel
+  536      let sellerOrderId: String
+  537  
+  538      @State private var options: ReviewOptionsData?
+  539      @State private var loading = true
+  540      @State private var failure: String?
+  541      @State private var stars = 0
+  542      @State private var body_ = ""
+  543      @State private var busy = false
+  544  
+  545      var body: some View {
+  546          ScrollView {
+  547              VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+  548                  if let options {
+  549                      if !options.eligible {
+  550                          AzmnNotice(key: "reviewAfterDelivery", tone: .warning)
+  551                      } else {
+  552                          AzmnNotice(key: "reviewVerifiedNote", tone: .info)
+  553                          AzmnSectionHeader(key: "rateStore")
+  554                          if options.sellerReviewed {
+  555                              AzmnCard {
+  556                                  HStack {
+  557                                      Text(options.storeName ?? "").font(.body.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+  558                                      Spacer()
+  559                                      AzmnStatusChip(key: "reviewed", tone: .success)
+  560                                  }
+  561                              }
+  562                          } else {
+  563                              AzmnCard {
+  564                                  VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+  565                                      StarRow(stars: stars) { stars = $0 }
+  566                                      AzmnField(key: "reviewBodyHint", text: $body_)
+  567                                      AzmnPrimaryButton(key: "publishReview", loading: busy, enabled: stars > 0) {
+  568                                          Task { await publish() }
+  569                                      }
+  570                                  }
+  571                              }
+  572                          }
+  573                          if !options.items.isEmpty {
+  574                              AzmnSectionHeader(key: "rateProducts")
+  575                              ForEach(options.items) { item in
+  576                                  AzmnCard {
+  577                                      HStack {
+  578                                          Text(item.title).font(.body.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+  579                                          Spacer()
+  580                                          AzmnStatusChip(key: item.reviewed ? "reviewed" : "writeReview", tone: item.reviewed ? .success : .info)
+  581                                      }
+  582                                  }
+  583                              }
+  584                          }
+  585                      }
+  586                  } else if loading {
+  587                      ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+  588                  } else if let failure {
+  589                      AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+  590                          Task { await load() }
+  591                      }
+  592                  }
+  593              }
+  594              .padding(AzmnSpacing.screen)
+  595          }
+  596          .background(AzmnColors.background)
+  597          .navigationTitle("writeReview")
+  598          .task(id: sellerOrderId) { await load() }
+  599      }
+  600  
+  601      private func load() async {
+  602          loading = true
+  603          failure = nil
+  604          do { options = try await model.gateway.reviewOptions(sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID()) }
+  605          catch let code as AuthFailure { failure = AppModel.problemCode(code) }
+  606          catch { failure = "network" }
+  607          loading = false
+  608      }
+  609  
+  610      private func publish() async {
+  611          busy = true
+  612          failure = nil
+  613          do {
+  614              options = try await model.gateway.reviewSeller(
+  615                  sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID(),
+  616                  rating: stars,
+  617                  body: body_.trimmingCharacters(in: .whitespaces).isEmpty ? nil : body_
+  618              )
+  619          } catch let code as AuthFailure { failure = AppModel.problemCode(code) }
+  620          catch { failure = "network" }
+  621          busy = false
+  622      }
+  623  }
+  624  
+  625  private struct StarRow: View {
+  626      let stars: Int
+  627      let onPick: (Int) -> Void
+  628  
+  629      private static let full = String(UnicodeScalar(0x2605)!)
+  630      private static let empty = String(UnicodeScalar(0x2606)!)
+  631  
+  632      var body: some View {
+  633          HStack(spacing: AzmnSpacing.xxs) {
+  634              ForEach(1...5, id: \.self) { index in
+  635                  Button { onPick(index) } label: {
+  636                      Text(index <= stars ? Self.full : Self.empty)
+  637                          .font(.title2)
+  638                          .foregroundStyle(index <= stars ? AzmnColors.warning : AzmnColors.textSecondary)
+  639                  }
+  640                  .buttonStyle(.plain)
+  641              }
+  642          }
+  643      }
+  644  }
+  645  
+  646  // MARK: - The words these states read as
+  647  
+  648  let returnSteps = ["retRequested", "retApproved", "retInTransit", "retReceived", "retRefundPending", "retRefunded"]
+  649  
+  650  func returnStepReached(_ status: String) -> Int {
+  651      switch status.uppercased() {
+  652      case "REQUESTED": return 0
+  653      case "APPROVED": return 1
+  654      case "IN_TRANSIT", "SHIPPED_BACK": return 2
+  655      case "RECEIVED": return 3
+  656      case "REFUND_PENDING": return 4
+  657      case "REFUNDED": return 5
+  658      default: return 0
+  659      }
+  660  }
+  661  
+  662  func returnStatusKey(_ status: String) -> LocalizedStringKey {
+  663      switch status.uppercased() {
+  664      case "REQUESTED": return "retRequested"
+  665      case "APPROVED": return "retApproved"
+  666      case "REJECTED": return "retRejected"
+  667      case "IN_TRANSIT", "SHIPPED_BACK": return "retInTransit"
+  668      case "RECEIVED": return "retReceived"
+  669      case "REFUND_PENDING": return "retRefundPending"
+  670      case "REFUNDED": return "retRefunded"
+  671      case "DISPUTED": return "retDisputed"
+  672      default: return "errorUnknown"
+  673      }
+  674  }
+  675  
+  676  func returnStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+  677      switch status.uppercased() {
+  678      case "REFUNDED", "RECEIVED": return .success
+  679      case "REJECTED", "DISPUTED": return .danger
+  680      case "REFUND_PENDING", "APPROVED": return .warning
+  681      default: return .info
+  682      }
+  683  }
+  684  
+  685  func disputeStatusKey(_ status: String) -> LocalizedStringKey {
+  686      switch status.uppercased() {
+  687      case "OPEN": return "dspOpen"
+  688      case "AWAITING_INFO": return "dspAwaitingInfo"
+  689      case "UNDER_REVIEW": return "dspUnderReview"
+  690      case "RESOLVED": return "dspResolved"
+  691      case "CLOSED": return "dspClosed"
+  692      default: return "errorUnknown"
+  693      }
+  694  }
+  695  
+  696  func disputeStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+  697      switch status.uppercased() {
+  698      case "RESOLVED": return .success
+  699      case "AWAITING_INFO": return .warning
+  700      default: return .info
+  701      }
+  702  }
+  703  
+  704  func returnReasonLabel(_ code: String) -> String {
+  705      switch code.uppercased() {
+  706      case "CHANGED_MIND": return String(localized: "rrChangedMind")
+  707      case "WRONG_ITEM": return String(localized: "rrWrongItem")
+  708      case "DAMAGED": return String(localized: "rrDamaged")
+  709      case "DEFECTIVE": return String(localized: "rrDefective")
+  710      case "MISSING_PARTS": return String(localized: "rrMissingParts")
+  711      case "NOT_AS_DESCRIBED": return String(localized: "rrNotAsDescribed")
+  712      case "COUNTERFEIT", "COUNTERFEIT_SUSPECTED": return String(localized: "rrCounterfeit")
+  713      case "NOT_RECEIVED": return String(localized: "drNotReceived")
+  714      case "SELLER_UNRESPONSIVE": return String(localized: "drSellerUnresponsive")
+  715      default: return String(localized: "rrOther")
+  716      }
+  717  }
+  718  
+  719  func decisionLabel(_ code: String) -> String {
+  720      switch code.uppercased() {
+  721      case "FULL_REFUND": return String(localized: "decFullRefund")
+  722      case "PARTIAL_REFUND": return String(localized: "decPartialRefund")
+  723      case "REJECT_CLAIM": return String(localized: "decRejectClaim")
+  724      case "RELEASE_TO_SELLER": return String(localized: "decReleaseToSeller")
+  725      case "RETURN_REQUIRED": return String(localized: "decReturnRequired")
+  726      case "REPLACEMENT": return String(localized: "decReplacement")
+  727      default: return String(localized: "errorUnknown")
+  728      }
+  729  }

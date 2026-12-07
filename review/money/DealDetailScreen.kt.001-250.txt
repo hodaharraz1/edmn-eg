@@ -1,0 +1,250 @@
+    1  package eg.edmn.azmn.customer
+    2  
+    3  import androidx.compose.foundation.background
+    4  import androidx.compose.foundation.layout.Arrangement
+    5  import androidx.compose.foundation.layout.Box
+    6  import androidx.compose.foundation.layout.Column
+    7  import androidx.compose.foundation.layout.PaddingValues
+    8  import androidx.compose.foundation.layout.Row
+    9  import androidx.compose.foundation.layout.Spacer
+   10  import androidx.compose.foundation.layout.fillMaxSize
+   11  import androidx.compose.foundation.layout.fillMaxWidth
+   12  import androidx.compose.foundation.layout.height
+   13  import androidx.compose.foundation.layout.padding
+   14  import androidx.compose.foundation.lazy.LazyColumn
+   15  import androidx.compose.foundation.shape.RoundedCornerShape
+   16  import androidx.compose.material3.AlertDialog
+   17  import androidx.compose.material3.Text
+   18  import androidx.compose.material3.TextButton
+   19  import androidx.compose.runtime.Composable
+   20  import androidx.compose.runtime.LaunchedEffect
+   21  import androidx.compose.runtime.getValue
+   22  import androidx.compose.runtime.mutableStateOf
+   23  import androidx.compose.runtime.remember
+   24  import androidx.compose.runtime.rememberCoroutineScope
+   25  import androidx.compose.runtime.setValue
+   26  import androidx.compose.ui.Alignment
+   27  import androidx.compose.ui.Modifier
+   28  import androidx.compose.ui.draw.clip
+   29  import androidx.compose.ui.res.stringResource
+   30  import androidx.compose.ui.unit.dp
+   31  import eg.edmn.azmn.core.design.AzmnBackButton
+   32  import eg.edmn.azmn.core.design.AzmnCard
+   33  import eg.edmn.azmn.core.design.AzmnColors
+   34  import eg.edmn.azmn.core.design.AzmnDate
+   35  import eg.edmn.azmn.core.design.AzmnField
+   36  import eg.edmn.azmn.core.design.AzmnLoading
+   37  import eg.edmn.azmn.core.design.AzmnMessageState
+   38  import eg.edmn.azmn.core.design.AzmnMoney
+   39  import eg.edmn.azmn.core.design.AzmnNotice
+   40  import eg.edmn.azmn.core.design.AzmnPrimaryButton
+   41  import eg.edmn.azmn.core.design.AzmnRadii
+   42  import eg.edmn.azmn.core.design.AzmnSecondaryButton
+   43  import eg.edmn.azmn.core.design.AzmnSectionHeader
+   44  import eg.edmn.azmn.core.design.AzmnSpacing
+   45  import eg.edmn.azmn.core.design.AzmnStatusChip
+   46  import eg.edmn.azmn.core.design.AzmnTestMoneyNotice
+   47  import eg.edmn.azmn.core.design.AzmnTone
+   48  import eg.edmn.azmn.core.design.AzmnType
+   49  import eg.edmn.azmn.core.design.toTextStyle
+   50  import eg.edmn.azmn.core.network.api.models.CancelDealRequest
+   51  import eg.edmn.azmn.core.network.api.models.GetDealDeliveryCode200Response
+   52  import eg.edmn.azmn.core.network.api.models.ProtectedDeal
+   53  import eg.edmn.azmn.core.network.api.models.RespondDealOfferRequest
+   54  import eg.edmn.azmn.core.network.api.models.StartDealPaymentRequest
+   55  import eg.edmn.azmn.core.network.cancelDeal
+   56  import eg.edmn.azmn.core.network.confirmDealReceipt
+   57  import eg.edmn.azmn.core.network.deal
+   58  import eg.edmn.azmn.core.network.dealDeliveryCode
+   59  import eg.edmn.azmn.core.network.declineDealInvitation
+   60  import eg.edmn.azmn.core.network.inviteDealSeller
+   61  import eg.edmn.azmn.core.network.markDealShipped
+   62  import eg.edmn.azmn.core.network.refreshDealInvitation
+   63  import eg.edmn.azmn.core.network.regenerateDealDeliveryCode
+   64  import eg.edmn.azmn.core.network.respondDealOffer
+   65  import eg.edmn.azmn.core.network.reportDealNotReceived
+   66  import eg.edmn.azmn.core.network.revokeDealInvitation
+   67  import eg.edmn.azmn.core.network.startDealPayment
+   68  import eg.edmn.azmn.core.network.verifyDealDeliveryCode
+   69  import eg.edmn.azmn.core.session.AuthFailure
+   70  import kotlinx.coroutines.CancellationException
+   71  import kotlinx.coroutines.launch
+   72  import java.util.UUID
+   73  
+   74  /**
+   75   * The deal page: what it costs, where it stands, and only the actions the server says are allowed right now.
+   76   *
+   77   * The timeline is read from the status, so a step is never drawn as done because the app assumed it. The delivery code
+   78   * is fetched from the server when the sheet opens and never cached: expiry and attempts change on the server.
+   79   */
+   80  @Composable
+   81  fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
+   82      val scope = rememberCoroutineScope()
+   83      val id = remember(dealId) { runCatching { UUID.fromString(dealId) }.getOrNull() }
+   84      var deal by remember { mutableStateOf<ProtectedDeal?>(null) }
+   85      var failure by remember { mutableStateOf<String?>(null) }
+   86      var busy by remember { mutableStateOf(false) }
+   87      // One key per money action: a retry after a lost response must carry the same key, or the deal pays twice.
+   88      val paymentIntent = remember { MoneyIntent() }
+   89      val receiptIntent = remember { MoneyIntent() }
+   90      val cancelIntent = remember { MoneyIntent() }
+   91      var inviteLink by remember { mutableStateOf<String?>(null) }
+   92      var prompt by remember { mutableStateOf<Prompt?>(null) }
+   93      var confirm by remember { mutableStateOf<Prompt?>(null) }
+   94      var codeSheet by remember { mutableStateOf<GetDealDeliveryCode200Response?>(null) }
+   95  
+   96      suspend fun load() {
+   97          failure = null
+   98          if (id == null) {
+   99              failure = "not_found"
+  100              return
+  101          }
+  102          try {
+  103              deal = state.api.getDeal(id)
+  104          } catch (cancelled: CancellationException) {
+  105              throw cancelled
+  106          } catch (refused: AuthFailure) {
+  107              failure = refused.code ?: "network"
+  108          } catch (_: Exception) {
+  109              failure = "network"
+  110          }
+  111      }
+  112  
+  113      LaunchedEffect(dealId) { load() }
+  114  
+  115      /**
+  116       * Runs one action, then re-reads the deal: the server decides what the next state is, never the app.
+  117       *
+  118       * A money action passes the intent it holds, so a retry after a lost response carries the same key and the server can
+  119       * replay instead of paying twice. The key is renewed only when the action is done or the server says the intent is dead.
+  120       */
+  121      fun act(intent: MoneyIntent? = null, block: suspend () -> Unit) {
+  122          scope.launch {
+  123              busy = true
+  124              failure = null
+  125              try {
+  126                  block()
+  127                  intent?.onSuccess()
+  128                  load()
+  129              } catch (cancelled: CancellationException) {
+  130                  throw cancelled
+  131              } catch (refused: AuthFailure) {
+  132                  intent?.onFailure(refused.code)
+  133                  failure = refused.code ?: "network"
+  134              } catch (_: Exception) {
+  135                  intent?.onFailure("network")
+  136                  failure = "network"
+  137              } finally {
+  138                  busy = false
+  139              }
+  140          }
+  141      }
+  142  
+  143      Column(Modifier.fillMaxSize()) {
+  144          Row(verticalAlignment = Alignment.CenterVertically) {
+  145              AzmnBackButton(onBack = { nav.pop() })
+  146              ScreenTitle(stringResource(R.string.protected_deal))
+  147          }
+  148          val current = deal
+  149          when {
+  150              current == null && failure == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }
+  151              current == null -> AzmnMessageState(
+  152                  title = stringResource(R.string.state_error_title),
+  153                  body = stringResource(errorText(failure)),
+  154                  actionLabel = stringResource(R.string.retry),
+  155                  onAction = { scope.launch { load() } },
+  156              )
+  157              else -> {
+  158                  val actions = current.allowedActions.toSet()
+  159                  val role = current.role.value
+  160                  LazyColumn(
+  161                      Modifier.fillMaxSize(),
+  162                      contentPadding = PaddingValues(AzmnSpacing.screen),
+  163                      verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+  164                  ) {
+  165                      item {
+  166                          Row(verticalAlignment = Alignment.CenterVertically) {
+  167                              Column(Modifier.weight(1f)) {
+  168                                  Text(current.title, style = AzmnType.section.toTextStyle(), color = AzmnColors.textPrimary)
+  169                                  Text(
+  170                                      text = current.ref + " - " + stringResource(if (role == "BUYER") R.string.deal_role_buyer else R.string.deal_role_seller),
+  171                                      style = AzmnType.caption.toTextStyle(),
+  172                                      color = AzmnColors.textSecondary,
+  173                                  )
+  174                              }
+  175                              AzmnStatusChip(label = stringResource(dealStatusText(current.status, role)), tone = dealStatusTone(current.status))
+  176                          }
+  177                      }
+  178                      if (current.financialHold) {
+  179                          item { AzmnNotice(message = stringResource(R.string.deal_on_hold), tone = AzmnTone.Warning) }
+  180                      }
+  181                      inviteLink?.let { link ->
+  182                          item {
+  183                              AzmnCard {
+  184                                  Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+  185                                      Text(stringResource(R.string.invite_link_ready), style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+  186                                      Text(link, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.primary)
+  187                                  }
+  188                              }
+  189                          }
+  190                      }
+  191                      item { MoneyCard(current, role) }
+  192                      if (current.payment?.isTest != true) {
+  193                          item { AzmnTestMoneyNotice(stringResource(R.string.test_payment_notice)) }
+  194                      }
+  195                      item { TimelineCard(current) }
+  196                      if (current.terms.history.isNotEmpty()) {
+  197                          item {
+  198                              Column {
+  199                                  AzmnSectionHeader(title = stringResource(R.string.deal_terms_history))
+  200                                  current.terms.history.forEach { version ->
+  201                                      Text(
+  202                                          text = "v" + version.version + " - " + stringResource(
+  203                                              if (version.proposedBy == "SELLER") R.string.deal_party_seller else R.string.deal_party_buyer,
+  204                                          ),
+  205                                          style = AzmnType.bodyStrong.toTextStyle(),
+  206                                          color = AzmnColors.textPrimary,
+  207                                      )
+  208                                      Text(
+  209                                          text = stringResource(termsStatusText(version.status)) + (version.message?.let { " - $it" } ?: ""),
+  210                                          style = AzmnType.caption.toTextStyle(),
+  211                                          color = AzmnColors.textSecondary,
+  212                                      )
+  213                                  }
+  214                              }
+  215                          }
+  216                      }
+  217                      if (actions.contains("INVITE_SELLER")) {
+  218                          item {
+  219                              AzmnPrimaryButton(label = stringResource(R.string.invite_seller), loading = busy) {
+  220                                  act {
+  221                                      inviteLink = state.api.inviteDealSeller(current.id, eg.edmn.azmn.core.network.api.models.InviteDealSellerRequest(acceptTerms = eg.edmn.azmn.core.network.api.models.InviteDealSellerRequest.AcceptTerms.`true`)).link
+  222                                  }
+  223                              }
+  224                          }
+  225                      }
+  226                      if (actions.contains("REFRESH_INVITATION")) {
+  227                          item {
+  228                              AzmnSecondaryButton(label = stringResource(R.string.new_invite_link), modifier = Modifier.fillMaxWidth()) {
+  229                                  act { inviteLink = state.api.refreshDealInvitation(current.id).link }
+  230                              }
+  231                          }
+  232                      }
+  233                      if (actions.contains("REVOKE_INVITATION")) {
+  234                          item {
+  235                              AzmnSecondaryButton(label = stringResource(R.string.revoke_invite), modifier = Modifier.fillMaxWidth()) {
+  236                                  act { state.api.revokeDealInvitation(current.id) }
+  237                              }
+  238                          }
+  239                      }
+  240                      val version = current.terms.currentVersion
+  241                      if (actions.contains("RESPOND_TO_OFFER") && version != null) {
+  242                          item {
+  243                              AzmnPrimaryButton(label = stringResource(R.string.accept_offer), loading = busy) {
+  244                                  confirm = Prompt.Confirm(
+  245                                      title = stringResource(R.string.accept_offer),
+  246                                      body = stringResource(R.string.accept_offer_confirm),
+  247                                      run = { act { state.api.respondDealOffer(current.id, version, RespondDealOfferRequest.Decision.ACCEPT) } },
+  248                                  )
+  249                              }
+  250                          }
