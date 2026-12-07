@@ -1,6 +1,7 @@
 import AzmnAPIMobile
 import AzmnSessionKit
 import Foundation
+import OpenAPIRuntime
 
 // MARK: - The shapes the application screens draw
 
@@ -142,16 +143,20 @@ extension GeneratedGateway {
         supportPhone: String?
     ) async throws -> SellerApplicationData {
         try await Problem.guarded {
+            var parts: [Operations.SaveSellerApplicationStore.Input.Body.multipartFormPayload] = [
+                .name(.init(payload: .init(body: HTTPBody(name)))),
+                .returnAddress(.init(payload: .init(body: HTTPBody(returnAddress)))),
+                .returnGovernorateId(.init(payload: .init(body: HTTPBody(String(returnGovernorateId))))),
+            ]
+            if let description {
+                parts.append(.description(.init(payload: .init(body: HTTPBody(description)))))
+            }
+            if let supportPhone {
+                parts.append(.supportPhone(.init(payload: .init(body: HTTPBody(supportPhone)))))
+            }
             let response = try await client.saveSellerApplicationStore(.init(
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
-                body: .multipartForm(.init(
-                    name: name,
-                    description: description,
-                    returnAddress: returnAddress,
-                    returnGovernorateId: returnGovernorateId,
-                    supportPhone: supportPhone,
-                    logo: nil
-                ))
+                body: .multipartForm(parts)
             ))
             if case .ok(let ok) = response {
                 guard let data = Self.application(try ok.body.json) else {

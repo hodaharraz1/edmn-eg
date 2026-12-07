@@ -1,6 +1,7 @@
 import AzmnAPIMobile
 import AzmnSessionKit
 import Foundation
+import OpenAPIRuntime
 
 // MARK: - The shapes the store screens draw
 
@@ -211,17 +212,17 @@ extension GeneratedGateway {
     func saveSellerShipment(_ sellerOrderId: UUID, carrier: String, tracking: String?) async throws -> SellerOrderData {
         let now = ISO8601DateFormatter().string(from: Date())
         return try await Problem.guarded {
+            var parts: [Operations.SaveSellerShipment.Input.Body.multipartFormPayload] = [
+                .carrierName(.init(payload: .init(body: HTTPBody(carrier)))),
+                .shippedAt(.init(payload: .init(body: HTTPBody(now)))),
+            ]
+            if let tracking, !tracking.isEmpty {
+                parts.append(.trackingNumber(.init(payload: .init(body: HTTPBody(tracking)))))
+            }
             let response = try await client.saveSellerShipment(.init(
                 path: .init(sellerOrderId: sellerOrderId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
-                body: .multipartForm(.init(
-                    carrierName: carrier,
-                    trackingNumber: tracking,
-                    shippedAt: now,
-                    expectedDeliveryAt: nil,
-                    note: nil,
-                    waybill: nil
-                ))
+                body: .multipartForm(parts)
             ))
             if case .ok(let ok) = response {
                 return Self.sellerOrderData(try ok.body.json)

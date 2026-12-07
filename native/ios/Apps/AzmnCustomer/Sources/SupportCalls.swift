@@ -1,6 +1,7 @@
 import AzmnAPIMobile
 import AzmnSessionKit
 import Foundation
+import OpenAPIRuntime
 
 // MARK: - The shapes the support screens draw
 
@@ -87,12 +88,11 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.openSupportTicket(.init(
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
-                body: .multipartForm(.init(
-                    type: .init(rawValue: type) ?? .ORDER,
-                    subject: subject,
-                    body: body,
-                    attachment: nil
-                ))
+                body: .multipartForm([
+                    ._type(.init(payload: .init(body: HTTPBody(type)))),
+                    .subject(.init(payload: .init(body: HTTPBody(subject)))),
+                    .body(.init(payload: .init(body: HTTPBody(body)))),
+                ])
             ))
             if case .ok = response { return }
             throw Problem.failure(response)
@@ -104,7 +104,9 @@ extension GeneratedGateway {
             let response = try await client.replySupportTicket(.init(
                 path: .init(ticketId: ticketId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
-                body: .multipartForm(.init(body: body, attachment: nil))
+                body: .multipartForm([
+                    .body(.init(payload: .init(body: HTTPBody(body))))
+                ])
             ))
             if case .ok = response { return }
             throw Problem.failure(response)

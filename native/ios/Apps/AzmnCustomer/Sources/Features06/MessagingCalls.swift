@@ -70,11 +70,10 @@ extension GeneratedGateway: MessagingCalling {
         try await Problem.guarded {
             let response = try await client.sendMessage(.init(
                 path: .init(conversationId: conversationId),
-                body: .multipartForm(.init(
-                    body: body,
-                    clientKey: clientKey,
-                    attachments: nil
-                ))
+                body: .multipartForm([
+                    .clientKey(.init(payload: .init(body: HTTPBody(clientKey)))),
+                    .body(.init(payload: .init(body: HTTPBody(body)))),
+                ])
             ))
             if case .ok = response { return }
             throw Problem.failure(response)

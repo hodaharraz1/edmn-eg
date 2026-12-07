@@ -1,6 +1,7 @@
 import AzmnAPIMobile
 import AzmnSessionKit
 import Foundation
+import OpenAPIRuntime
 
 // MARK: - The shapes the store's inbox screens draw
 
@@ -178,7 +179,9 @@ extension GeneratedGateway {
             let response = try await client.replyStoreDispute(.init(
                 path: .init(disputeId: disputeId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
-                body: .multipartForm(.init(body: text, attachment: nil))
+                body: .multipartForm([
+                    .body(.init(payload: .init(body: HTTPBody(text))))
+                ])
             ))
             if case .ok(let ok) = response {
                 return Self.disputeCase(try ok.body.json)
