@@ -12,6 +12,10 @@ struct SellerFeature: AzmnFeature {
             return AnyView(SellerApplicationView(model: env.model))
         case "identity":
             return AnyView(IdentityView(model: env.model))
+        case "promotions":
+            return AnyView(SellerPromotionsView(model: env.model))
+        case "csv":
+            return AnyView(SellerCsvView(model: env.model))
         case "questions":
             return AnyView(SellerQuestionsView(model: env.model))
         case "returns":

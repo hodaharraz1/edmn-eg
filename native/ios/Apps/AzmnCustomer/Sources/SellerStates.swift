@@ -138,6 +138,44 @@ func payoutStatusTone(_ status: String) -> AzmnStatusChip.Tone {
     }
 }
 
+func couponStatusKey(_ status: String) -> LocalizedStringKey? {
+    switch status.uppercased() {
+    case "DRAFT": return "couponStatusDraft"
+    case "PENDING": return "couponStatusPending"
+    case "ACTIVE": return "couponStatusActive"
+    case "PAUSED": return "couponStatusPaused"
+    case "EXPIRED": return "couponStatusExpired"
+    default: return nil
+    }
+}
+
+func couponStatusText(_ status: String) -> LocalizedStringKey {
+    couponStatusKey(status) ?? LocalizedStringKey(status)
+}
+
+func flashStatusKey(_ status: String) -> LocalizedStringKey? {
+    switch status.uppercased() {
+    case "PENDING": return "flashStatusPending"
+    case "ACTIVE": return "flashStatusActive"
+    case "REJECTED": return "flashStatusRejected"
+    case "ENDED": return "flashStatusEnded"
+    case "CANCELLED": return "flashStatusCancelled"
+    default: return nil
+    }
+}
+
+func flashStatusText(_ status: String) -> LocalizedStringKey {
+    flashStatusKey(status) ?? LocalizedStringKey(status)
+}
+
+func flashStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+    switch status.uppercased() {
+    case "ACTIVE": return .success
+    case "REJECTED": return .danger
+    default: return .warning
+    }
+}
+
 /// A rating is shown to one decimal, and a store nobody rated shows the same dash as a missing figure.
 func sellerRating(_ average: Double, count: Int) -> String {
     guard count > 0 else { return AzmnMoney.egp(nil) }

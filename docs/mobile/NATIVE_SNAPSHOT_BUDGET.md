@@ -197,6 +197,19 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | The store's disputes (iOS) | The list, then one case with its messages and a reply field | A reply is a multipart body on the server; the attachment is not drawn because the picker is not in this package, and a text reply is a complete reply. |
 | The case mapping (iOS) | The buyer's and the store's screens share one mapper per case type | Both sides of a return and a dispute read the same server schema, so a second mapper would be a second place for the two to disagree. |
 
+## NATIVE-07J - the store's promotions and the orders CSV on iOS
+
+| Area | Difference | Why |
+|---|---|---|
+| Creating a coupon (iOS) | Not drawn; the list shows the coupons the store has, each one pausable and resumable | A coupon needs a start and an end date and the date picker is not in this package, so the form is left out rather than sending a discount with no window. |
+| Creating a flash deal (iOS) | Not drawn; the list shows the deals the store submitted with the server's status and its decision note | Same reason as the coupon: the deal's window is two dates. The note above the list says the deal runs after approval and must undercut the lowest price of the last thirty days. |
+| A coupon's value (iOS) | A percentage is drawn as whole percent from `percentBps`, a fixed coupon as pounds from `fixedPiastres` | The server sends basis points; the buyer reads a percentage. |
+| The coupon's window (iOS) | The start and the end are drawn as two dates under the coupon, not as the countdown the buyer's catalogue uses | The store reads when the coupon runs, not how long is left. |
+| The minimum order (iOS) | Drawn as one labelled figure from `minOrderPiastres` | The label carries a placeholder in the sentence form and the iOS catalogue formats placeholders positionally. |
+| The sold quantity (iOS) | Drawn as `sold / total` beside the deal's price | The sentence form carries two placeholders; the ratio is the same two numbers. |
+| The orders CSV (iOS) | The document's text is shown selectable as it arrived; it is not saved to a file and not shared | The endpoint answers with the text, and writing a file belongs to the document layer, which this package does not have. |
+| Pausing and resuming (iOS) | The switch is drawn only on an active or a paused coupon, and the list is read again after the server answers | A draft, a pending or an expired coupon has no pause to flip, and the row shows the state the server settled on. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`
