@@ -33,6 +33,18 @@ public struct Kpis: Equatable, Sendable {
     public let activeSellers: Int?
     public let returnRate: Double
     public let disputeRate: Double
+
+    public init(gmv: Int?, revenue: Int?, ordersPaid: Int?, ordersTotal: Int?, deals: Int?, activeBuyers: Int?, activeSellers: Int?, returnRate: Double, disputeRate: Double) {
+        self.gmv = gmv
+        self.revenue = revenue
+        self.ordersPaid = ordersPaid
+        self.ordersTotal = ordersTotal
+        self.deals = deals
+        self.activeBuyers = activeBuyers
+        self.activeSellers = activeSellers
+        self.returnRate = returnRate
+        self.disputeRate = disputeRate
+    }
 }
 
 public struct Queues: Equatable, Sendable {
@@ -45,11 +57,28 @@ public struct Queues: Equatable, Sendable {
     public let openDisputes: Int
     public let openTickets: Int
     public let unconfirmedDeliveries: Int
+
+    public init(pendingSellers: Int, pendingProducts: Int, pendingPayments: Int, pendingWithdrawals: Int, pendingWithdrawalsAmount: Int?, pendingRefunds: Int, openDisputes: Int, openTickets: Int, unconfirmedDeliveries: Int) {
+        self.pendingSellers = pendingSellers
+        self.pendingProducts = pendingProducts
+        self.pendingPayments = pendingPayments
+        self.pendingWithdrawals = pendingWithdrawals
+        self.pendingWithdrawalsAmount = pendingWithdrawalsAmount
+        self.pendingRefunds = pendingRefunds
+        self.openDisputes = openDisputes
+        self.openTickets = openTickets
+        self.unconfirmedDeliveries = unconfirmedDeliveries
+    }
 }
 
 public struct RankRow: Equatable, Sendable {
     public let name: String
     public let gmv: Int?
+
+    public init(name: String, gmv: Int?) {
+        self.name = name
+        self.gmv = gmv
+    }
 }
 
 public struct Dashboard: Equatable, Sendable {
@@ -59,6 +88,15 @@ public struct Dashboard: Equatable, Sendable {
     public let queues: Queues
     public let topCategories: [RankRow]
     public let topSellers: [RankRow]
+
+    public init(range: String, realMoney: Bool, kpis: Kpis, queues: Queues, topCategories: [RankRow], topSellers: [RankRow]) {
+        self.range = range
+        self.realMoney = realMoney
+        self.kpis = kpis
+        self.queues = queues
+        self.topCategories = topCategories
+        self.topSellers = topSellers
+    }
 }
 
 /// One row of any monitoring list. `status` stays the server's code: the label and the tone are decided at render time.
@@ -131,6 +169,12 @@ public struct TimelineEntry: Identifiable, Equatable, Sendable {
     public let status: String
     public let at: Date?
     public let detail: String?
+
+    public init(status: String, at: Date?, detail: String?) {
+        self.status = status
+        self.at = at
+        self.detail = detail
+    }
 }
 
 /// A message bubble (dispute messages, support replies): `internal` paints the staff-only background.
@@ -140,6 +184,14 @@ public struct DetailNote: Identifiable, Equatable, Sendable {
     public let body: String
     public let `internal`: Bool
     public let staff: Bool
+
+    public init(id: String, header: String, body: String, `internal`: Bool, staff: Bool) {
+        self.id = id
+        self.header = header
+        self.body = body
+        self.`internal` = `internal`
+        self.staff = staff
+    }
 }
 
 public struct DetailSection: Identifiable, Equatable, Sendable {
@@ -149,6 +201,14 @@ public struct DetailSection: Identifiable, Equatable, Sendable {
     public let fields: [DetailField]
     public let notes: [DetailNote]
     public let timeline: [TimelineEntry]
+
+    public init(titleKey: String?, title: String?, fields: [DetailField], notes: [DetailNote], timeline: [TimelineEntry]) {
+        self.titleKey = titleKey
+        self.title = title
+        self.fields = fields
+        self.notes = notes
+        self.timeline = timeline
+    }
 }
 
 /// A whole detail screen, already assembled from the server's answer: one renderer, so a new entity is a mapping.
@@ -158,12 +218,26 @@ public struct AdminDetail: Equatable, Sendable {
     public let noticeKey: String?
     public let open: Bool
     public let actionId: String?
+
+    public init(status: String, sections: [DetailSection], noticeKey: String?, open: Bool, actionId: String?) {
+        self.status = status
+        self.sections = sections
+        self.noticeKey = noticeKey
+        self.open = open
+        self.actionId = actionId
+    }
 }
 
 public struct Assignee: Identifiable, Equatable, Sendable {
     public let id: String
     public let name: String?
     public let isMe: Bool
+
+    public init(id: String, name: String?, isMe: Bool) {
+        self.id = id
+        self.name = name
+        self.isMe = isMe
+    }
 }
 
 public struct SafetyReportRow: Identifiable, Equatable, Sendable {
@@ -173,6 +247,15 @@ public struct SafetyReportRow: Identifiable, Equatable, Sendable {
     public let status: String
     public let note: String?
     public let resolutionNote: String?
+
+    public init(id: String, targetLabel: String, reason: String, status: String, note: String?, resolutionNote: String?) {
+        self.id = id
+        self.targetLabel = targetLabel
+        self.reason = reason
+        self.status = status
+        self.note = note
+        self.resolutionNote = resolutionNote
+    }
 }
 
 public struct SafetyPage: Equatable, Sendable {
@@ -180,6 +263,11 @@ public struct SafetyPage: Equatable, Sendable {
     public let counts: [String: Int]
 
     public func count(_ status: String) -> Int { counts[status] ?? 0 }
+
+    public init(rows: [SafetyReportRow], counts: [String: Int]) {
+        self.rows = rows
+        self.counts = counts
+    }
 }
 
 public struct AdminDeviceSession: Identifiable, Equatable, Sendable {
@@ -190,6 +278,16 @@ public struct AdminDeviceSession: Identifiable, Equatable, Sendable {
     public let lastSeenAt: Date?
     public let expiresAt: Date?
     public let device: String?
+
+    public init(id: String, scope: String, current: Bool, createdAt: Date?, lastSeenAt: Date?, expiresAt: Date?, device: String?) {
+        self.id = id
+        self.scope = scope
+        self.current = current
+        self.createdAt = createdAt
+        self.lastSeenAt = lastSeenAt
+        self.expiresAt = expiresAt
+        self.device = device
+    }
 }
 
 public struct ClassifiedRow: Identifiable, Equatable, Sendable {
@@ -205,11 +303,31 @@ public struct ClassifiedRow: Identifiable, Equatable, Sendable {
     public let status: String
     public let rejectionReason: String?
     public let createdAt: Date?
+
+    public init(id: String, section: String, categoryLabel: String, title: String, description: String, pricePiastres: Int, area: String, governorateName: String, advertiserName: String, status: String, rejectionReason: String?, createdAt: Date?) {
+        self.id = id
+        self.section = section
+        self.categoryLabel = categoryLabel
+        self.title = title
+        self.description = description
+        self.pricePiastres = pricePiastres
+        self.area = area
+        self.governorateName = governorateName
+        self.advertiserName = advertiserName
+        self.status = status
+        self.rejectionReason = rejectionReason
+        self.createdAt = createdAt
+    }
 }
 
 public struct ClassifiedPage: Equatable, Sendable {
     public let rows: [ClassifiedRow]
     public let pending: Int?
+
+    public init(rows: [ClassifiedRow], pending: Int?) {
+        self.rows = rows
+        self.pending = pending
+    }
 }
 
 /// A refusal the UI can name, with the server's own code (`step_up_required`, `mfa_required`, `forbidden`, ...).

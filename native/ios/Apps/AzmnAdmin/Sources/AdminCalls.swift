@@ -26,11 +26,24 @@ struct AdminCalls: Sendable {
         return try Self.decoder.decode(type, from: data)
     }
 
+    /// The generated query parameters are enums, so a screen's tab or range string is translated here, once per call.
+    private static func queryValue<T: RawRepresentable>(_ raw: String, as type: T.Type) throws -> T where T.RawValue == String {
+        guard let value = T(rawValue: raw) else { throw AdminFailure("bad_query") }
+        return value
+    }
+
+    /// An optional filter the app does not recognise means "no filter", which is the whole queue: better a full list than
+    /// an error screen on a tab the spec has since renamed.
+    private static func optionalQueryValue<T: RawRepresentable>(_ raw: String?, as type: T.Type) -> T? where T.RawValue == String {
+        guard let raw else { return nil }
+        return T(rawValue: raw)
+    }
+
     // MARK: - Dashboard
 
     func dashboard(range: String) async throws -> Dashboard {
         try await AdminProblem.guardCall {
-            let response = try await client.adminGetDashboard(query: .init(range: range))
+            let response = try await client.adminGetDashboard(query: .init(range: try Self.queryValue(range, as: Operations.adminGetDashboard.Input.Query.rangePayload.self)))
             switch response {
             case .ok(let ok):
                 let wire = try decode(DashboardWire.self, from: try ok.body.json)
@@ -66,50 +79,68 @@ struct AdminCalls: Sendable {
         try await AdminProblem.guardCall {
             switch specId {
             case "coupons":
-                let response = try await client.adminListCoupons(query: .init(status: tab == "all" ? nil : tab, page: page))
+                let response = try await client.adminListCoupons(query: .init(
+                    status: Self.optionalQueryValue(tab == "all" ? nil : tab,
+                                                     as: Operations.adminListCoupons.Input.Query.statusPayload.self),
+                    page: page))
                 switch response {
                 case .ok(let ok): return try page(try decode(CouponPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
                 }
             case "flash-deals":
-                let response = try await client.adminListFlashDeals(query: .init(status: tab))
+                let response = try await client.adminListFlashDeals(query: .init(
+                    status: Self.optionalQueryValue(tab,
+                                                     as: Operations.adminListFlashDeals.Input.Query.statusPayload.self)))
                 switch response {
                 case .ok(let ok): return try page(try decode(FlashPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
                 }
             case "sellers":
-                let response = try await client.adminListSellerApplications(query: .init(tab: tab))
+                let response = try await client.adminListSellerApplications(query: .init(
+                    tab: Self.optionalQueryValue(tab,
+                                                 as: Operations.adminListSellerApplications.Input.Query.tabPayload.self)))
                 switch response {
                 case .ok(let ok): return try page(try decode(SellerPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
                 }
             case "identity":
-                let response = try await client.adminListIdentityReviews(query: .init(tab: tab))
+                let response = try await client.adminListIdentityReviews(query: .init(
+                    tab: Self.optionalQueryValue(tab,
+                                                 as: Operations.adminListIdentityReviews.Input.Query.tabPayload.self)))
                 switch response {
                 case .ok(let ok): return try page(try decode(IdentityPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
                 }
             case "orders":
-                let response = try await client.adminListOrders(query: .init(tab: tab, status: nil,
-                                                                         q: query.isEmpty ? nil : query, page: page))
+                let response = try await client.adminListOrders(query: .init(
+                    tab: Self.optionalQueryValue(tab, as: Operations.adminListOrders.Input.Query.tabPayload.self),
+                    status: nil,
+                    q: query.isEmpty ? nil : query,
+                    page: page))
                 switch response {
                 case .ok(let ok): return try page(try decode(OrderPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
                 }
             case "deals":
-                let response = try await client.adminListDeals(query: .init(tab: tab))
+                let response = try await client.adminListDeals(query: .init(
+                    tab: Self.optionalQueryValue(tab,
+                                                 as: Operations.adminListDeals.Input.Query.tabPayload.self)))
                 switch response {
                 case .ok(let ok): return try page(try decode(DealPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
                 }
             case "disputes":
-                let response = try await client.adminListDisputes(query: .init(tab: tab))
+                let response = try await client.adminListDisputes(query: .init(
+                    tab: Self.optionalQueryValue(tab,
+                                                 as: Operations.adminListDisputes.Input.Query.tabPayload.self)))
                 switch response {
                 case .ok(let ok): return try page(try decode(DisputePageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
                 }
             case "closures":
-                let response = try await client.adminListClosureRequests(query: .init(tab: tab))
+                let response = try await client.adminListClosureRequests(query: .init(
+                    tab: Self.optionalQueryValue(tab,
+                                                 as: Operations.adminListClosureRequests.Input.Query.tabPayload.self)))
                 switch response {
                 case .ok(let ok): return try page(try decode(ClosurePageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
@@ -118,20 +149,26 @@ struct AdminCalls: Sendable {
                 let response = try await client.adminListAuditLog(query: .init(
                     action: query.isEmpty ? nil : query,
                     entityType: nil,
-                    actorType: tab == "all" ? nil : tab,
+                    actorType: Self.optionalQueryValue(tab == "all" ? nil : tab,
+                                                       as: Operations.adminListAuditLog.Input.Query.actorTypePayload.self),
                     before: page == 1 ? nil : page))
                 switch response {
                 case .ok(let ok): return try page(try decode(AuditPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
                 }
             case "returns":
-                let response = try await client.adminListReturns(query: .init(tab: tab, q: query.isEmpty ? nil : query, page: page))
+                let response = try await client.adminListReturns(query: .init(
+                    tab: Self.optionalQueryValue(tab, as: Operations.adminListReturns.Input.Query.tabPayload.self),
+                    q: query.isEmpty ? nil : query,
+                    page: page))
                 switch response {
                 case .ok(let ok): return try page(try decode(ReturnPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
                 }
             case "cod":
-                let response = try await client.adminCodMonitor(query: .init(tab: tab, page: page))
+                let response = try await client.adminCodMonitor(query: .init(
+                    tab: Self.optionalQueryValue(tab, as: Operations.adminCodMonitor.Input.Query.tabPayload.self),
+                    page: page))
                 switch response {
                 case .ok(let ok): return try page(try decode(CodPageWire.self, from: try ok.body.json), amountKey: tab == "shortfalls" ? .shortfall : .expected)
                 default: throw AdminProblem.failure(response)
@@ -143,13 +180,19 @@ struct AdminCalls: Sendable {
                 default: throw AdminProblem.failure(response)
                 }
             case "support":
-                let response = try await client.adminListSupportTickets(query: .init(tab: tab, page: page))
+                let response = try await client.adminListSupportTickets(query: .init(
+                    tab: Self.optionalQueryValue(tab, as: Operations.adminListSupportTickets.Input.Query.tabPayload.self),
+                    page: page))
                 switch response {
                 case .ok(let ok): return try page(try decode(SupportPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
                 }
             case "alerts":
-                let response = try await client.adminListAlerts(query: .init(stage: tab == "all" ? nil : tab, rule: nil, page: page))
+                let response = try await client.adminListAlerts(query: .init(
+                    stage: Self.optionalQueryValue(tab == "all" ? nil : tab,
+                                                   as: Operations.adminListAlerts.Input.Query.stagePayload.self),
+                    rule: nil,
+                    page: page))
                 switch response {
                 case .ok(let ok): return try page(try decode(AlertPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
@@ -285,7 +328,9 @@ struct AdminCalls: Sendable {
 
     func safetyReports(status: String?) async throws -> SafetyPage {
         try await AdminProblem.guardCall {
-            let response = try await client.adminListSafetyReports(query: .init(status: status))
+            let response = try await client.adminListSafetyReports(query: .init(
+                    status: Self.optionalQueryValue(status,
+                                                    as: Operations.adminListSafetyReports.Input.Query.statusPayload.self)))
             switch response {
             case .ok(let ok):
                 let wire = try decode(SafetyPageWire.self, from: try ok.body.json)
@@ -389,7 +434,9 @@ struct AdminCalls: Sendable {
 
     func classifiedQueue(status: String?) async throws -> ClassifiedPage {
         try await AdminProblem.guardCall {
-            let response = try await client.adminClassifiedQueue(query: .init(status: status))
+            let response = try await client.adminClassifiedQueue(query: .init(
+                    status: Self.optionalQueryValue(status,
+                                                    as: Operations.adminClassifiedQueue.Input.Query.statusPayload.self)))
             switch response {
             case .ok(let ok):
                 let wire = try decode(ClassifiedPageWire.self, from: try ok.body.json)
@@ -427,20 +474,20 @@ struct AdminCalls: Sendable {
 
     private func page(_ wire: CouponPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.code ?? "", subtitle: $0.type, status: $0.status,
-                   amount: $0.discountCost, at: $0.createdAt) }, wire.hasMore ? 2 : nil) }
+                   amount: $0.discountCost, at: $0.createdAt) }, wire.hasMore == true ? 2 : nil) }
     private func page(_ wire: FlashPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.title, subtitle: $0.storeName, status: $0.status,
-                   amount: $0.dealPrice, at: $0.startsAt) }, wire.hasMore ? 2 : nil) }
+                   amount: $0.dealPrice, at: $0.startsAt) }, wire.hasMore == true ? 2 : nil) }
     private func page(_ wire: SellerPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.storeName ?? "-", subtitle: $0.applicant, status: $0.status,
-                   badge: nil, at: $0.submittedAt) }, wire.hasMore ? 2 : nil) }
+                   badge: nil, at: $0.submittedAt) }, wire.hasMore == true ? 2 : nil) }
     private func page(_ wire: IdentityPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.name ?? "-", status: $0.status,
                    badge: $0.documentsComplete ? "docs-ok" : "docs-missing", at: $0.submittedAt) }, nil) }
     private func page(_ wire: OrderPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, detailId: $0.orderId, title: "#\($0.number)",
                    subtitle: [$0.customer, $0.store].compactMap { $0 }.joined(separator: " \(Self.sep) "),
-                   status: $0.status, amount: $0.total, at: $0.at) }, wire.hasMore ? 2 : nil) }
+                   status: $0.status, amount: $0.total, at: $0.at) }, wire.hasMore == true ? 2 : nil) }
     private func page(_ wire: DealPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number) \(Self.sep) \($0.title)",
                    subtitle: [$0.buyer, $0.seller].compactMap { $0 }.joined(separator: " \(Self.swap) "),
@@ -460,20 +507,20 @@ struct AdminCalls: Sendable {
     private func page(_ wire: ReturnPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number)",
                    subtitle: [$0.store, $0.customer, $0.reason].compactMap { $0 }.joined(separator: " \(Self.sep) "),
-                   status: $0.status, amount: $0.refundAmount, at: $0.createdAt) }, wire.hasMore ? 2 : nil) }
+                   status: $0.status, amount: $0.refundAmount, at: $0.createdAt) }, wire.hasMore == true ? 2 : nil) }
     private func page(_ wire: CodPageWire, amountKey: AmountKey) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.orderNumber.map { "#\($0)" } ?? "",
                    subtitle: [$0.customer, $0.statementRef].compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.status, amount: amountKey == .shortfall ? $0.shortfallAmount : $0.expectedAmount,
-                   at: $0.at) }, wire.hasMore ? 2 : nil) }
+                   at: $0.at) }, wire.hasMore == true ? 2 : nil) }
     private func page(_ wire: CustomerPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.fullName ?? $0.email ?? "-",
                    subtitle: [$0.email, $0.phone, $0.orderCount.map { String($0) }].compactMap { $0 }.joined(separator: " \(Self.sep) "),
-                   status: $0.status ?? "", at: $0.createdAt) }, wire.hasMore ? 2 : nil) }
+                   status: $0.status ?? "", at: $0.createdAt) }, wire.hasMore == true ? 2 : nil) }
     private func page(_ wire: SupportPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number) \(Self.sep) \($0.subject)",
                    subtitle: [$0.requester, $0.type, $0.priority].compactMap { $0 }.joined(separator: " \(Self.sep) "),
-                   status: $0.status, at: $0.updatedAt) }, wire.hasMore ? 2 : nil) }
+                   status: $0.status, at: $0.updatedAt) }, wire.hasMore == true ? 2 : nil) }
     private func page(_ wire: AlertPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.title, subtitle: [$0.ref, $0.severity].compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.stage, at: $0.at) }, nil) }
