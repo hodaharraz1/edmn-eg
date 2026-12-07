@@ -14,13 +14,18 @@ extension GeneratedGateway {
         }
     }
 
-    private static func category(_ c: Components.Schemas.Category) -> CategoryData {
-        CategoryData(id: c.id, slug: c.slug, nameAr: c.nameAr, children: c.children.map(category))
+    private static func category(_ c: Components.Schemas.Category) throws -> CategoryData {
+        CategoryData(
+            id: try parsedId(c.id),
+            slug: c.slug,
+            nameAr: c.nameAr,
+            children: try c.children.map(category)
+        )
     }
 
-    private static func card(_ p: Components.Schemas.ProductCard) -> ProductCardData {
+    private static func card(_ p: Components.Schemas.ProductCard) throws -> ProductCardData {
         ProductCardData(
-            id: p.id,
+            id: try parsedId(p.id),
             slug: p.slug,
             titleAr: p.titleAr,
             minPricePiastres: p.minPricePiastres,
@@ -35,7 +40,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.searchProducts(.init(query: .init(
                 q: query.q,
-                categoryId: query.categoryId,
+                categoryId: query.categoryId?.uuidString,
                 condition: query.condition.flatMap { .init(rawValue: $0) },
                 storeSlug: query.storeSlug,
                 sort: query.sort.flatMap { .init(rawValue: $0) },
@@ -44,7 +49,7 @@ extension GeneratedGateway {
             )))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
-                return ProductPage(items: body.items.map(Self.card), page: body.page, pages: body.pages)
+                return ProductPage(items: try body.items.map(Self.card), page: body.page, pages: body.pages)
             }
             throw Problem.failure(response)
         }
@@ -56,7 +61,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 let p = try ok.body.json
                 return ProductData(
-                    id: p.id,
+                    id: try parsedId(p.id),
                     slug: p.slug,
                     titleAr: p.titleAr,
                     description: p.description,
@@ -69,9 +74,9 @@ extension GeneratedGateway {
                     storeVerified: p.store.verified,
                     images: p.images.map { ImageData(url: $0.url, alt: $0.alt) },
                     specs: p.specs.map { SpecData(name: $0.name, value: $0.value) },
-                    variants: p.variants.map { v in
+                    variants: try p.variants.map { v in
                         VariantData(
-                            id: v.id,
+                            id: try parsedId(v.id),
                             label: v.label,
                             pricePiastres: v.pricePiastres,
                             compareAtPricePiastres: v.compareAtPricePiastres,
@@ -91,7 +96,7 @@ extension GeneratedGateway {
             let response = try await client.listProductReviews(.init(path: .init(slug: slug), query: .init(limit: limit)))
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
-                    ReviewData(id: $0.id, rating: $0.rating, title: $0.title, body: $0.body, author: $0.author)
+                    ReviewData(id: try parsedId($0.id), rating: $0.rating, title: $0.title, body: $0.body, author: $0.author)
                 }
             }
             throw Problem.failure(response)
@@ -116,11 +121,11 @@ extension GeneratedGateway {
                 let body = try ok.body.json
                 return QuestionsPage(
                     total: body.total,
-                    questions: body.questions.map { q in
+                    questions: try body.questions.map { q in
                         QuestionData(
-                            id: q.id,
+                            id: try parsedId(q.id),
                             text: q.questionText,
-                            answers: q.answers.map { AnswerData(id: $0.id, text: $0.answerText) }
+                            answers: try q.answers.map { AnswerData(id: try parsedId($0.id), text: $0.answerText) }
                         )
                     }
                 )

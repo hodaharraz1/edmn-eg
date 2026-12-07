@@ -121,7 +121,7 @@ private func postWord(_ value: Any) -> String {
 /// `int32`, `int64`, `float` and `double` change the Swift type, and "other format values don't change the generated
 /// Swift type". The app's own structs carry ids as `UUID`, so each id is parsed once where it crosses the wire, and
 /// printed back on the way out. A body whose id is not a uuid is a server bug, not a screen state.
-private func parsedId(_ value: String) throws -> UUID {
+func parsedId(_ value: String) throws -> UUID {
     guard let id = UUID(uuidString: value) else { throw AuthFailure.transient(reason: "invalid_response") }
     return id
 }

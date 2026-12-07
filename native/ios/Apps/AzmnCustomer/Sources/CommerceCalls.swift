@@ -120,7 +120,7 @@ extension GeneratedGateway {
     func cart(governorateId: Int? = nil) async throws -> CartData {
         try await Problem.guarded {
             let response = try await client.getCart(query: .init(governorateId: governorateId))
-            if case .ok(let ok) = response { return Self.cart(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.cart(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -155,7 +155,7 @@ extension GeneratedGateway {
     func setCoupon(code: String) async throws -> CartData {
         try await Problem.guarded {
             let response = try await client.setCartCoupon(.init(body: .json(.init(code: code))))
-            if case .ok(let ok) = response { return Self.cart(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.cart(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -163,7 +163,7 @@ extension GeneratedGateway {
     func clearCoupon() async throws -> CartData {
         try await Problem.guarded {
             let response = try await client.clearCartCoupon(.init(headers: .init(Idempotency_hyphen_Key: UUID().uuidString)))
-            if case .ok(let ok) = response { return Self.cart(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.cart(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -197,11 +197,11 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return CheckoutData(
-                    selectedAddressId: body.selectedAddressId,
-                    addresses: body.addresses.map {
-                        AddressData(id: $0.id, label: $0.label, recipientName: $0.recipientName, phone: $0.phone, city: $0.city, street: $0.street)
+                    selectedAddressId: try body.selectedAddressId.map(parsedId),
+                    addresses: try body.addresses.map {
+                        AddressData(id: try parsedId($0.id), label: $0.label, recipientName: $0.recipientName, phone: $0.phone, city: $0.city, street: $0.street)
                     },
-                    cart: Self.cart(body.cart),
+                    cart: try Self.cart(body.cart),
                     methods: body.paymentMethods.map {
                         PaymentMethodData(code: enumWord($0.code), nameAr: $0.nameAr, instructionsAr: $0.instructionsAr)
                     },
@@ -248,7 +248,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
                     OrderSummaryData(
-                        id: $0.id,
+                        id: try parsedId($0.id),
                         number: $0.number,
                         status: $0.status,
                         grandTotalPiastres: $0.grandTotalPiastres,
@@ -267,7 +267,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return OrderData(
-                    id: body.id,
+                    id: try parsedId(body.id),
                     number: body.number,
                     status: body.status,
                     placedAt: body.placedAt,
@@ -373,15 +373,15 @@ extension GeneratedGateway {
 
     // MARK: mapping
 
-    private static func cart(_ body: Components.Schemas.Cart) -> CartData {
+    private static func cart(_ body: Components.Schemas.Cart) throws -> CartData {
         CartData(
-            groups: body.groups.map { group in
+            groups: try body.groups.map { group in
                 CartGroupData(
                     storeSlug: group.store.slug,
                     storeName: group.store.name,
-                    lines: group.lines.map { line in
+                    lines: try group.lines.map { line in
                         CartLineData(
-                            variantId: line.variantId,
+                            variantId: try parsedId(line.variantId),
                             title: line.title,
                             variantLabel: line.variantLabel,
                             imageUrl: line.imageUrl,

@@ -96,7 +96,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
                     DealSummaryData(
-                        id: $0.id,
+                        id: try parsedId($0.id),
                         ref: $0.ref,
                         title: $0.title,
                         status: $0.status,
@@ -114,7 +114,7 @@ extension GeneratedGateway {
     func deal(id: UUID) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.getDeal(path: .init(dealId: id.uuidString))
-            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -133,7 +133,7 @@ extension GeneratedGateway {
                     quantity: quantity
                 ))
             ))
-            if case .created(let created) = response { return try created.body.json.id }
+            if case .created(let created) = response { return try parsedId(created.body.json.id) }
             throw Problem.failure(response)
         }
     }
@@ -142,7 +142,7 @@ extension GeneratedGateway {
     func claimDealInvitation(token: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.claimDealInvitation(.init(body: .json(.init(token: token))))
-            if case .ok(let ok) = response { return Self.deal(try ok.body.json.deal) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json.deal) }
             throw Problem.failure(response)
         }
     }
@@ -172,7 +172,7 @@ extension GeneratedGateway {
                 path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
-            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -211,7 +211,7 @@ extension GeneratedGateway {
                 path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
-            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -222,7 +222,7 @@ extension GeneratedGateway {
                 path: .init(dealId: dealId.uuidString),
                 body: .json(.init(code: code))
             ))
-            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -234,7 +234,7 @@ extension GeneratedGateway {
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(method: .init(rawValue: method) ?? .init(rawValue: "COD")!))
             ))
-            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -246,7 +246,7 @@ extension GeneratedGateway {
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(reason: reason))
             ))
-            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -258,7 +258,7 @@ extension GeneratedGateway {
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
                 body: .json(.init(description: description))
             ))
-            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -275,7 +275,7 @@ extension GeneratedGateway {
                     change: nil
                 ))
             ))
-            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -286,7 +286,7 @@ extension GeneratedGateway {
                 path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
             ))
-            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -297,7 +297,7 @@ extension GeneratedGateway {
                 path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: key)
             ))
-            if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -306,16 +306,16 @@ extension GeneratedGateway {
     func openDealConversation(dealId: UUID) async throws -> UUID {
         try await Problem.guarded {
             let response = try await client.openDealConversation(.init(path: .init(dealId: dealId.uuidString)))
-            if case .ok(let ok) = response { return try ok.body.json.conversationId }
+            if case .ok(let ok) = response { return try parsedId(ok.body.json.conversationId) }
             throw Problem.failure(response)
         }
     }
 
     // MARK: mapping
 
-    private static func deal(_ body: Components.Schemas.ProtectedDeal) -> DealData {
+    private static func deal(_ body: Components.Schemas.ProtectedDeal) throws -> DealData {
         DealData(
-            id: body.id,
+            id: try parsedId(body.id),
             ref: body.ref,
             role: dealWord(body.role),
             status: body.status,
