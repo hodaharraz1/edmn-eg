@@ -14,6 +14,9 @@ import eg.edmn.azmn.core.network.api.apis.ReturnsApi
 import eg.edmn.azmn.core.network.api.apis.DisputesApi
 import eg.edmn.azmn.core.network.api.apis.ReviewsApi
 import eg.edmn.azmn.core.network.api.apis.RecentlyViewedApi
+import eg.edmn.azmn.core.network.api.apis.SellerApi
+import eg.edmn.azmn.core.network.api.apis.SellerDashboardApi
+import eg.edmn.azmn.core.network.api.apis.SellerSetupApi
 import eg.edmn.azmn.core.network.api.apis.AuthApi
 import eg.edmn.azmn.core.network.api.infrastructure.ClientError
 import eg.edmn.azmn.core.network.api.infrastructure.ServerError
@@ -62,6 +65,9 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
     val returns: ReturnsApi = ReturnsApi(baseUrl, http)
     val disputes: DisputesApi = DisputesApi(baseUrl, http)
     val reviews: ReviewsApi = ReviewsApi(baseUrl, http)
+    val seller: SellerApi = SellerApi(baseUrl, http)
+    val sellerSetup: SellerSetupApi = SellerSetupApi(baseUrl, http)
+    val sellerDashboard: SellerDashboardApi = SellerDashboardApi(baseUrl, http)
 
     suspend fun me(): Profile = withContext(Dispatchers.IO) {
         when (val response = account.getMeWithHttpInfo()) {

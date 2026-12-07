@@ -59,6 +59,16 @@ fun MeScreen(state: AppState, navigator: AzmnNavigator) {
             }
             Spacer(Modifier.height(AzmnSpacing.sm))
             OutlinedButton(
+                onClick = { navigator.push(Route.Feature("seller", "root")) },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(stringResource(R.string.seller_center), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(AzmnSpacing.sm))
+            OutlinedButton(
                 onClick = { scope.launch { state.signOut() } },
                 shape = RoundedCornerShape(AzmnRadii.button),
                 modifier = Modifier

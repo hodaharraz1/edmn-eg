@@ -72,6 +72,19 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | Return timeline (both) | Six steps with the reached ones highlighted, not the Flutter tracking timeline widget | The Flutter widget draws times per step; the API sends one `createdAt` and no per-step times, so a time per step would be invented. |
 | Order actions (both) | Problem, cancellation request, confirm receipt and review are their own screens, reached from the seller order block on the order | Flutter puts them behind the same routes; the order screen here now lists the seller orders with the actions the server allows on each. |
 
+## NATIVE-07A - the store: application, orders, catalogue, dashboard
+
+| Area | Difference | Why |
+|---|---|---|
+| Store messages (both) | The seller centre does not draw a messages row | The store conversation surface belongs to the messaging package (NATIVE-06). Opening a buyer thread from an order is a hook there; the centre stays out of it. |
+| Identity and application uploads (both) | The identity card's photos, the commercial registration document, the store logo and the payout account form are not drawn | All four are multipart writes and need the document picker, which is not in this package. The application screen draws the server's checklist, so what is still missing is visible instead of hidden. |
+| Product images (both) | Adding and deleting images is not drawn | `addSellerProductImages` is multipart. The editor shows the images the server already has and how many, and the rest of the editor works without them. |
+| Product logistics (both) | The weight, the dimensions and the return-policy override are not editable | The editor response carries the processing days and the return policy but not the weight or the dimensions, so a save built from this screen would send empty values over numbers the store had already set. The form waits for a response that returns them. |
+| New product (both) | The catalogue can be filtered, opened and edited; a new product is not created from the app | Creating one starts from a category, and the category picker is the catalogue's tree, which this package does not draw. The editor's save is disabled when the server sends no category, so it never writes half a product. |
+| Variant prices (both) | The editor changes the stock of each variant, not its price | The variant list endpoint replaces the whole list and takes the price in piastres; the Flutter editor sends the same shape. Prices move with the catalogue package so a price edit is never sent from a screen that cannot show the commission. |
+| CSV export, funds, statement, payouts, coupons, flash deals, questions, store returns, store disputes (both) | Not drawn in 07A | They are the store's money and inbox surfaces and they are NATIVE-07B. |
+| Order steps (both) | The buttons are exactly the server's `allowedActions`, in the Flutter order | A step that is not offered is not drawn, and the note under the action is the server's answer, not a local guess. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`

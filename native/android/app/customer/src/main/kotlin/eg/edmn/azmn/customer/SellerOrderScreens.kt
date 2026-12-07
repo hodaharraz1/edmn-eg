@@ -1,0 +1,446 @@
+package eg.edmn.azmn.customer
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import eg.edmn.azmn.core.design.AzmnBackButton
+import eg.edmn.azmn.core.design.AzmnCard
+import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnDate
+import eg.edmn.azmn.core.design.AzmnField
+import eg.edmn.azmn.core.design.AzmnKeyValue
+import eg.edmn.azmn.core.design.AzmnLoading
+import eg.edmn.azmn.core.design.AzmnMessageState
+import eg.edmn.azmn.core.design.AzmnMoney
+import eg.edmn.azmn.core.design.AzmnNotice
+import eg.edmn.azmn.core.design.AzmnPrimaryButton
+import eg.edmn.azmn.core.design.AzmnRadii
+import eg.edmn.azmn.core.design.AzmnSecondaryButton
+import eg.edmn.azmn.core.design.AzmnSectionHeader
+import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnStatusChip
+import eg.edmn.azmn.core.design.AzmnTone
+import eg.edmn.azmn.core.design.AzmnType
+import eg.edmn.azmn.core.design.toTextStyle
+import eg.edmn.azmn.core.network.api.models.ListSellerOrders200ResponseItemsInner
+import eg.edmn.azmn.core.network.api.models.RunSellerOrderStepRequest
+import eg.edmn.azmn.core.network.api.models.SellerOrder
+import eg.edmn.azmn.core.network.runSellerOrderStep
+import eg.edmn.azmn.core.network.saveSellerShipment
+import eg.edmn.azmn.core.network.sellerOrder
+import eg.edmn.azmn.core.network.sellerOrders
+import eg.edmn.azmn.core.session.AuthFailure
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+/** The store's orders: the server's page of them, newest first, with the count of items and what the buyer paid. */
+@Composable
+fun SellerOrdersScreen(state: AppState, nav: AzmnNavigator) {
+    val scope = rememberCoroutineScope()
+    var page by remember { mutableStateOf(1) }
+    var items by remember { mutableStateOf<List<ListSellerOrders200ResponseItemsInner>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    var more by remember { mutableStateOf(true) }
+
+    suspend fun load(next: Int) {
+        loading = true
+        failure = null
+        try {
+            val result = state.api.sellerOrders(page = next)
+            items = if (next == 1) result.items else items + result.items
+            page = next
+            more = result.items.size >= result.pageSize
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (refused: AuthFailure) {
+            failure = refused.code ?: "network"
+        } catch (_: Exception) {
+            failure = "network"
+        } finally {
+            loading = false
+        }
+    }
+
+    LaunchedEffect(Unit) { load(1) }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AzmnBackButton(onBack = { nav.pop() })
+            ScreenTitle(stringResource(R.string.seller_orders))
+        }
+        when {
+            loading && items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                AzmnLoading()
+            }
+            failure != null && items.isEmpty() -> AzmnMessageState(
+                title = stringResource(R.string.state_error_title),
+                body = stringResource(errorText(failure)),
+                actionLabel = stringResource(R.string.retry),
+                onAction = { scope.launch { load(1) } },
+            )
+            items.isEmpty() -> AzmnMessageState(title = stringResource(R.string.orders_empty_title))
+            else -> LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(AzmnSpacing.screen),
+                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+            ) {
+                items(items, key = { it.id.toString() }) { order ->
+                    SellerOrderRow(order) {
+                        nav.push(Route.Feature("seller", "order", mapOf("sellerOrderId" to order.id.toString())))
+                    }
+                }
+                if (more) {
+                    item {
+                        AzmnSecondaryButton(
+                            label = stringResource(R.string.load_more),
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { scope.launch { load(page + 1) } },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SellerOrderRow(order: ListSellerOrders200ResponseItemsInner, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(AzmnRadii.card))
+            .background(AzmnColors.surface)
+            .clickable(onClick = onClick)
+            .padding(AzmnSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+            Text(
+                stringResource(R.string.order_ref, order.number),
+                style = AzmnType.bodyStrong.toTextStyle(),
+                color = AzmnColors.textPrimary,
+            )
+            Text(
+                sellerStatusLabel(order.status)?.let { stringResource(it) } ?: order.status,
+                style = AzmnType.caption.toTextStyle(),
+                color = AzmnColors.textSecondary,
+            )
+            Text(
+                AzmnDate.dateTime(order.paidAt?.toString()),
+                style = AzmnType.caption.toTextStyle(),
+                color = AzmnColors.textSecondary,
+            )
+        }
+        Text(
+            AzmnMoney.egp(order.merchandiseSubtotalPiastres),
+            style = AzmnType.bodyStrong.toTextStyle(),
+            color = AzmnColors.textPrimary,
+        )
+    }
+}
+
+/**
+ * One order as the store sees it: the buyer's address, the lines, what the store keeps after the commission, the
+ * shipment, and only the steps the server put in `allowedActions`.
+ */
+@Composable
+fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String) {
+    val scope = rememberCoroutineScope()
+    val id = remember(sellerOrderId) { runCatching { UUID.fromString(sellerOrderId) }.getOrNull() }
+    var order by remember { mutableStateOf<SellerOrder?>(null) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var showShipment by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<Int?>(null) }
+
+    suspend fun load() {
+        if (id == null) {
+            failure = "not_found"
+            return
+        }
+        failure = null
+        try {
+            order = state.api.sellerOrder(id)
+        } catch (refused: AuthFailure) {
+            failure = refused.code ?: "network"
+        } catch (_: Exception) {
+            failure = "network"
+        }
+    }
+
+    LaunchedEffect(sellerOrderId) { load() }
+
+    suspend fun step(name: String) {
+        if (id == null) return
+        busy = name
+        notice = null
+        try {
+            order = state.api.runSellerOrderStep(id, RunSellerOrderStepRequest(RunSellerOrderStepRequest.Step.valueOf(name)))
+            notice = R.string.seller_step_confirm
+        } catch (refused: AuthFailure) {
+            notice = errorText(refused.code)
+        } catch (_: Exception) {
+            notice = R.string.error_network
+        } finally {
+            busy = null
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AzmnBackButton(onBack = { nav.pop() })
+            ScreenTitle(stringResource(R.string.order_details))
+        }
+        val current = order
+        when {
+            failure != null -> AzmnMessageState(
+                title = stringResource(R.string.state_error_title),
+                body = stringResource(errorText(failure)),
+                actionLabel = stringResource(R.string.retry),
+                onAction = { scope.launch { load() } },
+            )
+            current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }
+            else -> Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(AzmnSpacing.screen),
+                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.order_ref, current.number),
+                        style = AzmnType.bodyStrong.toTextStyle(),
+                        color = AzmnColors.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    AzmnStatusChip(
+                        label = sellerStatusLabel(current.status)?.let { stringResource(it) } ?: current.status,
+                        tone = AzmnTone.Info,
+                    )
+                }
+
+                AzmnSectionHeader(stringResource(R.string.recipient_details_title))
+                AzmnCard {
+                    current.shipTo.recipientName?.let { AzmnKeyValue(stringResource(R.string.recipient_hint), it) }
+                    current.shipTo.phone?.let {
+                        Text(it, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+                    }
+                    val place = listOfNotNull(
+                        current.shipTo.governorate,
+                        current.shipTo.city,
+                        current.shipTo.district,
+                        current.shipTo.street,
+                        current.shipTo.building,
+                    ).joinToString(", ")
+                    if (place.isNotBlank()) AzmnKeyValue(stringResource(R.string.shipping_address), place)
+                }
+
+                AzmnSectionHeader(stringResource(R.string.items_total))
+                AzmnCard {
+                    current.items.forEach { line ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    line.title,
+                                    style = AzmnType.bodyStrong.toTextStyle(),
+                                    color = AzmnColors.textPrimary,
+                                )
+                                Text(
+                                    line.quantity.toString() + " x " + line.variantLabel,
+                                    style = AzmnType.secondary.toTextStyle(),
+                                    color = AzmnColors.textSecondary,
+                                )
+                            }
+                            Text(
+                                AzmnMoney.egp(line.lineTotalPiastres),
+                                style = AzmnType.bodyStrong.toTextStyle(),
+                                color = AzmnColors.textPrimary,
+                            )
+                        }
+                        Spacer(Modifier.height(AzmnSpacing.xs))
+                    }
+                    AzmnKeyValue(stringResource(R.string.items_total), AzmnMoney.egp(current.merchandiseSubtotalPiastres))
+                    AzmnKeyValue(stringResource(R.string.shipping_fee), AzmnMoney.egp(current.shippingFeePiastres))
+                }
+
+                current.economics?.let { money ->
+                    AzmnCard {
+                        AzmnKeyValue(stringResource(R.string.commission), AzmnMoney.egp(-money.commissionPiastres))
+                        AzmnKeyValue(stringResource(R.string.seller_net), AzmnMoney.egp(money.sellerNetPiastres))
+                        Text(
+                            stringResource(R.string.seller_net_note),
+                            style = AzmnType.secondary.toTextStyle(),
+                            color = AzmnColors.textSecondary,
+                        )
+                    }
+                }
+
+                current.cancellationRequest?.let { request ->
+                    AzmnNotice(
+                        title = stringResource(R.string.cancellation_requested),
+                        message = request.note.orEmpty(),
+                        tone = AzmnTone.Warning,
+                    )
+                }
+                if (current.openDispute) {
+                    AzmnNotice(message = stringResource(R.string.dispute_open), tone = AzmnTone.Warning)
+                }
+                notice?.let { AzmnNotice(message = stringResource(it), tone = AzmnTone.Info) }
+
+                current.shipment?.let { shipment ->
+                    AzmnCard {
+                        Text(
+                            shipment.carrierName,
+                            style = AzmnType.bodyStrong.toTextStyle(),
+                            color = AzmnColors.textPrimary,
+                        )
+                        shipment.trackingNumber?.let {
+                            Text(
+                                stringResource(R.string.tracking_number, it),
+                                style = AzmnType.secondary.toTextStyle(),
+                                color = AzmnColors.textSecondary,
+                            )
+                        }
+                        if (shipment.hasWaybill) {
+                            Text(
+                                stringResource(R.string.waybill_attached),
+                                style = AzmnType.secondary.toTextStyle(),
+                                color = AzmnColors.success,
+                            )
+                        }
+                    }
+                }
+
+                if (showShipment) {
+                    SellerShipmentForm(
+                        carrier = current.shipment?.carrierName.orEmpty(),
+                        tracking = current.shipment?.trackingNumber.orEmpty(),
+                        busy = busy == "SHIPMENT",
+                        onCancel = { showShipment = false },
+                        onSave = { carrier, tracking ->
+                            if (id != null) {
+                                busy = "SHIPMENT"
+                                notice = null
+                                scope.launch {
+                                    try {
+                                        order = state.api.saveSellerShipment(
+                                            id,
+                                            carrier,
+                                            java.time.OffsetDateTime.now().toString(),
+                                            tracking.ifBlank { null },
+                                        )
+                                        showShipment = false
+                                    } catch (refused: AuthFailure) {
+                                        notice = errorText(refused.code)
+                                    } catch (_: Exception) {
+                                        notice = R.string.error_network
+                                    } finally {
+                                        busy = null
+                                    }
+                                }
+                            }
+                        },
+                    )
+                }
+
+                sellerStepsFor(current.allowedActions).forEach { name ->
+                    AzmnPrimaryButton(
+                        label = sellerStepLabel(name)?.let { stringResource(it) } ?: name,
+                        modifier = Modifier.fillMaxWidth(),
+                        loading = busy == name,
+                        enabled = busy == null,
+                        onClick = { scope.launch { step(name) } },
+                    )
+                }
+                if (current.allowedActions.contains("SAVE_SHIPMENT") && !showShipment) {
+                    AzmnSecondaryButton(
+                        label = stringResource(
+                            if (current.shipment == null) R.string.add_shipment else R.string.edit_shipment,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { showShipment = true },
+                    )
+                }
+                if (current.allowedActions.contains("MESSAGE_BUYER")) {
+                    AzmnSecondaryButton(
+                        label = stringResource(R.string.message_buyer),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { nav.push(Route.Feature("messages", "order", mapOf("sellerOrderId" to current.id.toString()))) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The two fields the shipment needs: who carried it, and the number the carrier gave. The day is now. */
+@Composable
+private fun SellerShipmentForm(
+    carrier: String,
+    tracking: String,
+    busy: Boolean,
+    onCancel: () -> Unit,
+    onSave: (String, String) -> Unit,
+) {
+    var carrierName by remember { mutableStateOf(carrier) }
+    var trackingNumber by remember { mutableStateOf(tracking) }
+    AzmnCard {
+        AzmnSectionHeader(stringResource(R.string.shipment_details))
+        AzmnField(
+            value = carrierName,
+            onValueChange = { carrierName = it },
+            label = stringResource(R.string.carrier_hint),
+        )
+        Spacer(Modifier.height(AzmnSpacing.xs))
+        AzmnField(
+            value = trackingNumber,
+            onValueChange = { trackingNumber = it },
+            label = stringResource(R.string.tracking_hint),
+        )
+        Spacer(Modifier.height(AzmnSpacing.sm))
+        Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+            AzmnSecondaryButton(
+                label = stringResource(R.string.cancel),
+                modifier = Modifier.weight(1f),
+                onClick = onCancel,
+            )
+            AzmnPrimaryButton(
+                label = stringResource(R.string.save),
+                modifier = Modifier.weight(1f),
+                loading = busy,
+                enabled = carrierName.trim().length >= 2 && !busy,
+                onClick = { onSave(carrierName.trim(), trackingNumber.trim()) },
+            )
+        }
+    }
+}
