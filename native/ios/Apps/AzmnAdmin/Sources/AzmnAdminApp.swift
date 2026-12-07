@@ -30,7 +30,7 @@ struct AzmnAdminApp: App {
             serverURL: URL(string: "https://edmn-staging.vercel.app")!,
             transport: URLSessionTransport(configuration: .init(session: session)),
             middlewares: [
-                SessionHeaders(
+                AdminSessionHeaders(
                     token: { store.read()?.accessToken },
                     installationId: { store.installationId() }
                 )
@@ -66,14 +66,13 @@ final class AdminAuthAdapter: AuthGateway, @unchecked Sendable {
     init(calls: AdminAuthCalls) { self.calls = calls }
 
     var lastMfaEnrolled: Bool {
-        lock.lock(); defer { lock.unlock() }
-        return answer?.mfaEnrolled ?? true
+        lock.withLock { answer?.mfaEnrolled ?? true }
     }
 
     func signIn(identifier: String, password: String, device: Device) async throws -> TokenSet {
         let signedIn = try await calls.login(identifier: identifier, password: password,
                                              installationId: device.installationId, appVersion: device.appVersion)
-        lock.lock(); answer = signedIn; lock.unlock()
+        lock.withLock { answer = signedIn }
         return TokenSet(userId: signedIn.userId, fullName: signedIn.fullName,
                         accessToken: signedIn.accessToken, accessTokenExpiresAt: signedIn.accessTokenExpiresAt,
                         refreshToken: signedIn.refreshToken, sessionExpiresAt: signedIn.sessionExpiresAt)
@@ -81,9 +80,7 @@ final class AdminAuthAdapter: AuthGateway, @unchecked Sendable {
 
     func refresh(refreshToken: String, installationId: String) async throws -> TokenSet {
         let pair = try await calls.refresh(refreshToken: refreshToken, installationId: installationId)
-        lock.lock()
-        let identity = answer
-        lock.unlock()
+        let identity = lock.withLock { answer }
         return TokenSet(userId: identity?.userId ?? "", fullName: identity?.fullName ?? "",
                         accessToken: pair.accessToken, accessTokenExpiresAt: pair.accessTokenExpiresAt,
                         refreshToken: pair.refreshToken, sessionExpiresAt: pair.sessionExpiresAt)
