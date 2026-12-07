@@ -75,14 +75,14 @@ struct AdminCalls: Sendable {
 
     /// One loader per queue, keyed by the spec id the menu uses: the same table the Android gateway implements, so the two
     /// platforms read the same server fields into the same rows.
-    func monitor(specId: String, tab: String, query: String, page: Int) async throws -> MonitorPage {
+    func monitor(specId: String, tab: String, query: String, page pageNumber: Int) async throws -> MonitorPage {
         try await AdminProblem.guardCall {
             switch specId {
             case "coupons":
                 let response = try await client.adminListCoupons(query: .init(
                     status: Self.optionalQueryValue(tab == "all" ? nil : tab,
                                                      as: Operations.adminListCoupons.Input.Query.statusPayload.self),
-                    page: page))
+                    page: pageNumber))
                 switch response {
                 case .ok(let ok): return try page(try decode(CouponPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
@@ -116,7 +116,7 @@ struct AdminCalls: Sendable {
                     tab: Self.optionalQueryValue(tab, as: Operations.adminListOrders.Input.Query.tabPayload.self),
                     status: nil,
                     q: query.isEmpty ? nil : query,
-                    page: page))
+                    page: pageNumber))
                 switch response {
                 case .ok(let ok): return try page(try decode(OrderPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
@@ -151,7 +151,7 @@ struct AdminCalls: Sendable {
                     entityType: nil,
                     actorType: Self.optionalQueryValue(tab == "all" ? nil : tab,
                                                        as: Operations.adminListAuditLog.Input.Query.actorTypePayload.self),
-                    before: page == 1 ? nil : page))
+                    before: pageNumber == 1 ? nil : pageNumber))
                 switch response {
                 case .ok(let ok): return try page(try decode(AuditPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
@@ -160,7 +160,7 @@ struct AdminCalls: Sendable {
                 let response = try await client.adminListReturns(query: .init(
                     tab: Self.optionalQueryValue(tab, as: Operations.adminListReturns.Input.Query.tabPayload.self),
                     q: query.isEmpty ? nil : query,
-                    page: page))
+                    page: pageNumber))
                 switch response {
                 case .ok(let ok): return try page(try decode(ReturnPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
@@ -168,13 +168,13 @@ struct AdminCalls: Sendable {
             case "cod":
                 let response = try await client.adminCodMonitor(query: .init(
                     tab: Self.optionalQueryValue(tab, as: Operations.adminCodMonitor.Input.Query.tabPayload.self),
-                    page: page))
+                    page: pageNumber))
                 switch response {
                 case .ok(let ok): return try page(try decode(CodPageWire.self, from: try ok.body.json), amountKey: tab == "shortfalls" ? .shortfall : .expected)
                 default: throw AdminProblem.failure(response)
                 }
             case "customers":
-                let response = try await client.adminListCustomers(query: .init(q: query.isEmpty ? nil : query, page: page))
+                let response = try await client.adminListCustomers(query: .init(q: query.isEmpty ? nil : query, page: pageNumber))
                 switch response {
                 case .ok(let ok): return try page(try decode(CustomerPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
@@ -182,7 +182,7 @@ struct AdminCalls: Sendable {
             case "support":
                 let response = try await client.adminListSupportTickets(query: .init(
                     tab: Self.optionalQueryValue(tab, as: Operations.adminListSupportTickets.Input.Query.tabPayload.self),
-                    page: page))
+                    page: pageNumber))
                 switch response {
                 case .ok(let ok): return try page(try decode(SupportPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
@@ -192,7 +192,7 @@ struct AdminCalls: Sendable {
                     stage: Self.optionalQueryValue(tab == "all" ? nil : tab,
                                                    as: Operations.adminListAlerts.Input.Query.stagePayload.self),
                     rule: nil,
-                    page: page))
+                    page: pageNumber))
                 switch response {
                 case .ok(let ok): return try page(try decode(AlertPageWire.self, from: try ok.body.json))
                 default: throw AdminProblem.failure(response)
