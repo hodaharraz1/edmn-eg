@@ -127,6 +127,8 @@ fun DisputeScreen(state: AppState, nav: AzmnNavigator, disputeId: String) {
     var failure by remember { mutableStateOf<String?>(null) }
     var actionFailure by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // One key per reply: a reply carries evidence in a frozen-funds case, so a retry must not post it twice.
+    val replyIntent = remember { MoneyIntent() }
     var reply by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val id = java.util.UUID.fromString(disputeId)
@@ -267,11 +269,14 @@ fun DisputeScreen(state: AppState, nav: AzmnNavigator, disputeId: String) {
                             busy = true
                             actionFailure = null
                             try {
-                                current = state.api.replyDispute(id, reply.trim())
+                                current = state.api.replyDispute(id, reply.trim(), replyIntent.key)
+                                replyIntent.onSuccess()
                                 reply = ""
                             } catch (refused: AuthFailure) {
+                                replyIntent.onFailure(refused.code)
                                 actionFailure = refused.code ?: "network"
                             } catch (_: Exception) {
+                                replyIntent.onFailure("network")
                                 actionFailure = "network"
                             } finally {
                                 busy = false
@@ -294,6 +299,8 @@ fun DisputeNewScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String)
     var description by remember { mutableStateOf("") }
     var claimed by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    // One key for the opening: a dispute freezes funds, so a retry must land on the same case.
+    val openIntent = remember { MoneyIntent() }
     var failure by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val orderId = java.util.UUID.fromString(sellerOrderId)
@@ -356,17 +363,21 @@ fun DisputeNewScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String)
                     failure = null
                     try {
                         val opened = state.api.openDispute(
+                            idempotencyKey = openIntent.key,
                             reasonCode = DisputesApi.ReasonCodeOpenDispute.entries.first { it.value == picked },
                             description = description.trim(),
                             sellerOrderId = orderId,
                             dealId = null,
                             claimedAmountPiastres = claimed.toIntOrNull()?.let { it * 100 },
                         )
+                        openIntent.onSuccess()
                         nav.pop()
                         nav.push(Route.Feature("disputes", "detail", mapOf("disputeId" to opened.id.toString())))
                     } catch (refused: AuthFailure) {
+                        openIntent.onFailure(refused.code)
                         failure = refused.code ?: "network"
                     } catch (_: Exception) {
+                        openIntent.onFailure("network")
                         failure = "network"
                     } finally {
                         busy = false

@@ -94,6 +94,7 @@ suspend fun AzmnApi.myDispute(disputeId: UUID): DisputeCase = withContext(Dispat
 
 /** One dispute hangs off either a seller order or a protected deal; the server refuses a body with neither or both. */
 suspend fun AzmnApi.openDispute(
+    idempotencyKey: String,
     reasonCode: DisputesApi.ReasonCodeOpenDispute,
     description: String,
     sellerOrderId: UUID? = null,
@@ -102,7 +103,7 @@ suspend fun AzmnApi.openDispute(
 ): DisputeCase = withContext(Dispatchers.IO) {
     unwrapCatalog(
         disputes.openDisputeWithHttpInfo(
-            postIntent(),
+            idempotencyKey,
             reasonCode,
             description,
             sellerOrderId,
@@ -113,8 +114,12 @@ suspend fun AzmnApi.openDispute(
     )
 }
 
-suspend fun AzmnApi.replyDispute(disputeId: UUID, body: String): DisputeCase = withContext(Dispatchers.IO) {
-    unwrapCatalog(disputes.replyDisputeWithHttpInfo(disputeId, postIntent(), body, null))
+suspend fun AzmnApi.replyDispute(
+    disputeId: UUID,
+    body: String,
+    idempotencyKey: String,
+): DisputeCase = withContext(Dispatchers.IO) {
+    unwrapCatalog(disputes.replyDisputeWithHttpInfo(disputeId, idempotencyKey, body, null))
 }
 
 // MARK: the order itself
