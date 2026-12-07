@@ -77,7 +77,7 @@ public struct NotificationsView: View {
                     .buttonStyle(.plain)
                 }
                 if notifications.isEmpty {
-                    Text("notificationsEmpty")
+                    Text("noNotifications")
                         .font(AzmnType.cardTitle.font)
                         .foregroundStyle(AzmnColors.textPrimary)
                         .frame(maxWidth: .infinity, minHeight: 160)
@@ -122,7 +122,7 @@ public struct PushNoticeView: View {
         VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
             switch permission {
             case .denied:
-                Text("pushDeniedBody")
+                Text("pushExplainerBody")
                     .font(AzmnType.secondary.font)
                     .foregroundStyle(AzmnColors.textPrimary)
                 Button(action: onOpenSettings) {
@@ -132,7 +132,7 @@ public struct PushNoticeView: View {
                 }
                 .buttonStyle(.plain)
             case .granted, .unknown:
-                Text(registration == .failed ? "pushFailedBody" : "pushBody")
+                Text("pushExplainerBody")
                     .font(AzmnType.secondary.font)
                     .foregroundStyle(AzmnColors.textPrimary)
                 if registration == .failed {

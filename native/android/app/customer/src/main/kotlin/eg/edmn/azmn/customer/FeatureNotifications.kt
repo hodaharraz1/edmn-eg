@@ -1,15 +1,61 @@
 package eg.edmn.azmn.customer
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import eg.edmn.azmn.core.design.AzmnMessageState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import eg.edmn.azmn.feature.notifications.NotificationDestination
+import eg.edmn.azmn.feature.notifications.NotificationsEnv
+import eg.edmn.azmn.feature.notifications.NotificationsNav
+import eg.edmn.azmn.feature.notifications.NotificationsScreen
+import eg.edmn.azmn.feature.notifications.PushState
 
-/** Placeholder until the package that owns "notifications" replaces this file. It shows the honest "not available yet" state. */
+/**
+ * The notification centre, wired to the shell. This file is the seam: it turns a destination into a route and hands the
+ * module the navigator.
+ *
+ * Only routes this build can reach are pushed. A target for a screen another package owns (payments, returns, disputes,
+ * support, the seller console, identity) marks the notification read and opens nothing yet, which is better than a route
+ * the registry does not know. Push registration is the app's: no credentials in this build means [PushState.Unavailable]
+ * and the centre shows the plain notice.
+ */
 object NotificationsFeature : AzmnFeature {
     override val id: String = "notifications"
 
     @Composable
     override fun Screen(route: Route.Feature, env: FeatureEnv) {
-        AzmnMessageState(title = stringResource(R.string.unavailable))
+        val context = LocalContext.current
+
+        val nav = remember(env.navigator) {
+            object : NotificationsNav {
+                override fun back() {
+                    env.navigator.pop()
+                }
+
+                override fun open(destination: NotificationDestination) {
+                    when (destination) {
+                        is NotificationDestination.Order ->
+                            env.navigator.push(Route.Feature("orders", "detail", mapOf("orderId" to destination.id)))
+                        is NotificationDestination.Conversation ->
+                            env.navigator.push(Route.Feature("messaging", "thread", mapOf("threadId" to destination.id)))
+                        NotificationDestination.Wallet, NotificationDestination.ReceivingAccounts ->
+                            env.navigator.push(Route.Feature("wallet", "root"))
+                        NotificationDestination.Orders ->
+                            env.navigator.push(Route.Feature("orders", "root"))
+                        else -> Unit
+                    }
+                }
+            }
+        }
+
+        val moduleEnv = remember(env.state, nav) {
+            NotificationsEnv(
+                api = env.state.api,
+                nav = nav,
+                push = PushState.Unavailable,
+                text = { id -> context.getString(id) },
+            )
+        }
+
+        NotificationsScreen(moduleEnv)
     }
 }

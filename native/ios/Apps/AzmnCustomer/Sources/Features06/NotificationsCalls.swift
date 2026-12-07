@@ -75,13 +75,27 @@ extension GeneratedGateway: NotificationsCalling {
         }
     }
 
+    /// The same kind table the Flutter app uses, with the paths the app's deep links already understand. A kind this
+    /// build has no screen for opens nothing rather than guessing.
     private static func notificationLink(kind: String?, id: String?) -> String? {
-        guard let kind, let id else { return nil }
         switch kind {
-        case "ORDER": return "/account/orders/\(id)"
-        case "DEAL": return "/deals/\(id)"
-        case "CONVERSATION": return "/messages/\(id)"
-        case "LISTING": return "/classifieds/listing/\(id)"
+        case "ORDER": return id.map { "/account/orders/\($0)" }
+        case "PAYMENT": return id.map { "/payments/\($0)" }
+        case "DEAL": return id.map { "/deals/\($0)" }
+        case "RETURN": return id.map { "/returns/\($0)" }
+        case "STORE_RETURN": return id.map { "/seller/returns/\($0)" }
+        case "DISPUTE": return id.map { "/disputes/\($0)" }
+        case "TICKET": return id.map { "/support/\($0)" }
+        case "CONVERSATION": return id.map { "/messages/\($0)" }
+        case "STORE_CONVERSATION": return id.map { "/seller/messages/\($0)" }
+        case "STORE_ORDER": return id.map { "/seller/orders/\($0)" }
+        case "STORE_PRODUCT": return id.map { "/seller/products/\($0)/edit" }
+        case "WALLET": return "/wallet"
+        case "IDENTITY": return "/account/identity"
+        case "RECEIVING_ACCOUNTS": return "/wallet/accounts"
+        case "ORDERS": return "/orders"
+        case "DEALS": return "/deals"
+        case "STORE": return "/seller"
         default: return nil
         }
     }
