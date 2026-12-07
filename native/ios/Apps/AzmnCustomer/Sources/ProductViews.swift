@@ -1,0 +1,260 @@
+import AzmnCore
+import SwiftUI
+
+/// The product page: photos, title, the chosen variant's price, the variants, the facts the seller gave, the specs, the
+/// reviews and the questions. Buying belongs to the cart package; nothing here draws a dead button for it.
+struct ProductView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+    let slug: String
+
+    var body: some View {
+        LoadView(key: slug, load: { [gateway = model.gateway, slug] in try await gateway.product(slug: slug) }) { product in
+            ProductBody(model: model, router: router, product: product)
+        }
+        .background(AzmnColors.background)
+    }
+}
+
+private struct ProductBody: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+    let product: ProductData
+    @State private var variantIndex = 0
+
+    private var variant: VariantData? {
+        product.variants.indices.contains(variantIndex) ? product.variants[variantIndex] : nil
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+                images
+                header
+                if product.variants.count > 1 { variantPicker }
+                storeRow
+                section("productDescription", product.description)
+                section("conditionNotes", product.conditionNotes)
+                section("warranty", product.warrantyInfo)
+                specs
+                ProductReviews(model: model, slug: product.slug)
+                ProductQuestionsPreview(model: model, router: router, product: product)
+            }
+            .padding(.bottom, AzmnSpacing.xxl)
+        }
+        .task(id: product.id) {
+            // The anonymous view ping and, when signed in, the recently-viewed record. Neither is ever shown as an error.
+            if model.session != nil { try? await model.gateway.recordRecentlyViewed(productId: product.id) }
+        }
+        .onAppear {
+            variantIndex = product.variants.firstIndex { $0.available } ?? 0
+        }
+    }
+
+    private var images: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: AzmnSpacing.xs) {
+                ForEach(product.images, id: \.url) { image in
+                    RemoteImage(url: image.url)
+                        .frame(width: 280, height: 280)
+                        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
+                }
+            }
+            .padding(.horizontal, AzmnSpacing.screen)
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+            Text(product.titleAr).font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+            if let brand = product.brandName {
+                Text("brandLabel \(brand)").font(.footnote).foregroundStyle(AzmnColors.textSecondary)
+            }
+            HStack {
+                AzmnStatusChip(key: product.isNew ? "conditionNew" : "conditionUsed", tone: .info)
+                if let variant {
+                    AzmnStatusChip(key: variant.available ? "inStock" : "outOfStock", tone: variant.available ? .success : .danger)
+                }
+            }
+            if let variant {
+                AzmnPrice(piastres: variant.dealPricePiastres ?? variant.pricePiastres)
+                if variant.dealPricePiastres != nil {
+                    struck(variant.pricePiastres)
+                } else if let compare = variant.compareAtPricePiastres, compare > variant.pricePiastres {
+                    struck(compare)
+                }
+            }
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+    }
+
+    private func struck(_ piastres: Int) -> some View {
+        Text(AzmnMoney.egp(piastres)).font(.footnote).strikethrough().foregroundStyle(AzmnColors.textSecondary)
+    }
+
+    private var variantPicker: some View {
+        VStack(alignment: .leading) {
+            AzmnSectionHeader(key: "chooseVariant")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: AzmnSpacing.xs) {
+                    ForEach(Array(product.variants.enumerated()), id: \.element.id) { index, v in
+                        Button { variantIndex = index } label: {
+                            Text(v.label)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(index == variantIndex ? AzmnColors.onPrimary : (v.available ? AzmnColors.textPrimary : AzmnColors.disabled))
+                                .padding(.horizontal, AzmnSpacing.md)
+                                .padding(.vertical, AzmnSpacing.xs)
+                                .background(index == variantIndex ? AzmnColors.primary : AzmnColors.subtle)
+                                .clipShape(Capsule())
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+    }
+
+    private var storeRow: some View {
+        Button { router.push(.store(slug: product.storeSlug)) } label: {
+            AzmnCard {
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text(product.storeName).font(.headline).foregroundStyle(AzmnColors.textPrimary)
+                        if product.storeVerified {
+                            Text("verifiedSeller").font(.caption).foregroundStyle(AzmnColors.success)
+                        }
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.left").foregroundStyle(AzmnColors.textSecondary)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, AzmnSpacing.screen)
+    }
+
+    @ViewBuilder
+    private func section(_ key: LocalizedStringKey, _ text: String?) -> some View {
+        if let text, !text.isEmpty {
+            VStack(alignment: .leading) {
+                AzmnSectionHeader(key: key)
+                Text(text).font(.body).foregroundStyle(AzmnColors.textPrimary)
+            }
+            .padding(.horizontal, AzmnSpacing.screen)
+        }
+    }
+
+    @ViewBuilder
+    private var specs: some View {
+        let all = (variant?.specs ?? []) + product.specs
+        if !all.isEmpty {
+            VStack(alignment: .leading) {
+                AzmnSectionHeader(key: "specifications")
+                ForEach(all, id: \.self) { AzmnKeyValue(name: $0.name, value: $0.value) }
+            }
+            .padding(.horizontal, AzmnSpacing.screen)
+        }
+    }
+}
+
+private struct ProductReviews: View {
+    @ObservedObject var model: AppModel
+    let slug: String
+    @State private var reviews: [ReviewData]?
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            AzmnSectionHeader(key: "reviews")
+            if let reviews {
+                if reviews.isEmpty {
+                    Text("noReviews").font(.body).foregroundStyle(AzmnColors.textSecondary)
+                } else {
+                    ForEach(reviews) { review in
+                        AzmnCard {
+                            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                Text("\(review.author)  \(review.rating)/5").font(.subheadline.weight(.semibold))
+                                if let title = review.title, !title.isEmpty { Text(title).font(.body) }
+                                if let body = review.body, !body.isEmpty { Text(body).font(.body) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+        .task(id: slug) { reviews = try? await model.gateway.reviews(slug: slug, limit: 5) }
+    }
+}
+
+private struct ProductQuestionsPreview: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+    let product: ProductData
+    @State private var total: Int?
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            AzmnSectionHeader(key: "qaTitle")
+            if let total {
+                if total == 0 {
+                    Text("qaEmpty").font(.body).foregroundStyle(AzmnColors.textSecondary)
+                } else {
+                    Button { router.push(.questions(productId: product.id, title: product.titleAr)) } label: {
+                        Text("qaSeeAll \(String(total))").font(.body)
+                    }
+                    .foregroundStyle(AzmnColors.primary)
+                }
+            }
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+        .task(id: product.id) { total = (try? await model.gateway.questions(productId: product.id, page: 1))?.total }
+    }
+}
+
+/// The read-only list of questions and answers. Asking and answering arrive with the Q&A package.
+struct QuestionsView: View {
+    @ObservedObject var model: AppModel
+    let productId: UUID
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("qaTitle").font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+                .padding(.horizontal, AzmnSpacing.screen)
+            LoadView(key: productId, load: { [gateway = model.gateway, productId] in try await gateway.questions(productId: productId, page: 1) }) { page in
+                if page.questions.isEmpty {
+                    AzmnMessageState(titleKey: "qaEmpty")
+                } else {
+                    ScrollView {
+                        LazyVStack(spacing: AzmnSpacing.sm) {
+                            ForEach(page.questions) { question in
+                                AzmnCard {
+                                    VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                        Text(question.text).font(.subheadline.weight(.semibold))
+                                        ForEach(question.answers) { answer in
+                                            Text(answer.text).font(.body).foregroundStyle(AzmnColors.textSecondary)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        .padding(AzmnSpacing.screen)
+                    }
+                }
+            }
+        }
+        .background(AzmnColors.background)
+    }
+}
+
+/// A store page: its name and the store's own product list underneath.
+struct StoreView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+    let slug: String
+    @State private var name = ""
+
+    var body: some View {
+        ProductListView(model: model, router: router, titleKey: nil, titleText: name, base: ProductQuery(storeSlug: slug))
+            .task(id: slug) { name = (try? await model.gateway.store(slug: slug))?.name ?? "" }
+    }
+}

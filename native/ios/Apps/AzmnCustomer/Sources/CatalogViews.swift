@@ -1,0 +1,372 @@
+import AzmnCore
+import SwiftUI
+
+/// The product tile used by every list and rail: photo, title, price, store and stock.
+struct ProductTile: View {
+    let card: ProductCardData
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+            RemoteImage(url: card.imageUrl)
+                .aspectRatio(1, contentMode: .fit)
+                .clipped()
+            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                Text(card.titleAr)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AzmnColors.textPrimary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                AzmnPrice(piastres: card.minPricePiastres)
+                if let compare = card.compareAtPricePiastres, compare > (card.minPricePiastres ?? 0) {
+                    Text(AzmnMoney.egp(compare))
+                        .font(.caption)
+                        .strikethrough()
+                        .foregroundStyle(AzmnColors.textSecondary)
+                }
+                Text(card.storeName).font(.caption).foregroundStyle(AzmnColors.textSecondary).lineLimit(1)
+                if !card.inStock {
+                    Text("outOfStock").font(.caption2.weight(.semibold)).foregroundStyle(AzmnColors.error)
+                }
+            }
+            .padding(AzmnSpacing.xs)
+        }
+        .background(AzmnColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
+    }
+}
+
+/// A horizontal rail of tiles with its header. Nothing is drawn for an empty list.
+struct ProductRail: View {
+    let titleKey: LocalizedStringKey
+    let items: [ProductCardData]
+    let onOpen: (ProductCardData) -> Void
+    var onSeeAll: (() -> Void)?
+
+    var body: some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading) {
+                AzmnSectionHeader(key: titleKey, actionKey: onSeeAll == nil ? nil : "seeAll", action: onSeeAll)
+                    .padding(.horizontal, AzmnSpacing.screen)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: AzmnSpacing.sm) {
+                        ForEach(items) { card in
+                            Button { onOpen(card) } label: { ProductTile(card: card).frame(width: 160) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, AzmnSpacing.screen)
+                }
+            }
+        }
+    }
+}
+
+/// The query box. Submitting opens the search results; it never filters in place, as in the Flutter home.
+struct SearchBar: View {
+    let initial: String
+    let onSubmit: (String) -> Void
+    @State private var text: String
+
+    init(initial: String, onSubmit: @escaping (String) -> Void) {
+        self.initial = initial
+        self.onSubmit = onSubmit
+        _text = State(initialValue: initial)
+    }
+
+    var body: some View {
+        HStack {
+            AzmnField(key: "searchProductsHint", text: $text)
+            Button { submit() } label: { Text("searchTitle").font(.subheadline.weight(.semibold)) }
+                .foregroundStyle(AzmnColors.primary)
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+    }
+
+    private func submit() {
+        let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !q.isEmpty { onSubmit(q) }
+    }
+}
+
+/// Home: search, categories, then the featured and latest rails and recently viewed, all in the server's order.
+struct HomeView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+                accountEntry
+                SearchBar(initial: "") { router.push(.search($0)) }
+                CategoryChips(model: model, router: router)
+                HomeRail(model: model, router: router, titleKey: "featuredProducts", sort: "recommended", size: 10)
+                HomeRail(model: model, router: router, titleKey: "latestProducts", sort: "newest", size: 12)
+                RecentlyViewedRail(model: model, router: router)
+            }
+            .padding(.vertical, AzmnSpacing.md)
+        }
+        .background(AzmnColors.background)
+    }
+
+    /// Signed out: a sign-in button. Signed in: the name, which opens the account page (sign-out lives there).
+    @ViewBuilder
+    private var accountEntry: some View {
+        HStack {
+            if model.session == nil {
+                Button { router.openLogin() } label: { Text("signIn").font(.subheadline.weight(.semibold)) }
+                    .foregroundStyle(AzmnColors.primary)
+            } else {
+                Button { router.push(.account) } label: {
+                    Text(model.profile?.fullName ?? model.session?.fullName ?? "").font(.subheadline.weight(.semibold))
+                }
+                .foregroundStyle(AzmnColors.textPrimary)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+    }
+}
+
+private struct CategoryChips: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+
+    var body: some View {
+        LoadView(key: 0, load: { [gateway = model.gateway] in try await gateway.categories() }) { categories in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: AzmnSpacing.xs) {
+                    ForEach(categories) { category in
+                        Button {
+                            router.push(.category(id: category.id, slug: category.slug, name: category.nameAr))
+                        } label: {
+                            Text(category.nameAr)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AzmnColors.textPrimary)
+                                .padding(.horizontal, AzmnSpacing.md)
+                                .padding(.vertical, AzmnSpacing.xs)
+                                .background(AzmnColors.primaryLight)
+                                .clipShape(Capsule())
+                        }
+                    }
+                }
+                .padding(.horizontal, AzmnSpacing.screen)
+            }
+        }
+        .frame(height: 48)
+    }
+}
+
+private struct HomeRail: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+    let titleKey: LocalizedStringKey
+    let sort: String
+    let size: Int
+
+    var body: some View {
+        LoadView(key: sort, load: { [gateway = model.gateway, sort, size] in
+            try await gateway.searchProducts(ProductQuery(sort: sort), page: 1, pageSize: size).items
+        }) { items in
+            ProductRail(titleKey: titleKey, items: items) { router.push(.product(slug: $0.slug)) }
+        }
+        .frame(minHeight: 0)
+    }
+}
+
+private struct RecentlyViewedRail: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+
+    var body: some View {
+        if model.session != nil {
+            LoadView(key: model.session?.accessToken ?? "", load: { [gateway = model.gateway] in try await gateway.recentlyViewed() }) { items in
+                ProductRail(titleKey: "recentlyViewedTitle", items: items, onOpen: { router.push(.product(slug: $0.slug)) }) {
+                    router.push(.recentlyViewed)
+                }
+            }
+            .frame(minHeight: 0)
+        }
+    }
+}
+
+/// The category tab: every top-level category as a tile, three to a row like the Flutter grid.
+struct CategoriesView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("categories").font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+                .padding(.horizontal, AzmnSpacing.screen)
+            LoadView(key: 0, load: { [gateway = model.gateway] in try await gateway.categories() }) { categories in
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: 3), spacing: AzmnSpacing.sm) {
+                        ForEach(categories) { category in
+                            Button {
+                                router.push(.category(id: category.id, slug: category.slug, name: category.nameAr))
+                            } label: {
+                                Text(category.nameAr)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AzmnColors.textPrimary)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 90)
+                                    .background(AzmnColors.primaryLight)
+                                    .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.tile))
+                            }
+                        }
+                    }
+                    .padding(AzmnSpacing.screen)
+                }
+            }
+        }
+        .background(AzmnColors.background)
+    }
+}
+
+/// Product list for a category, a search or a store. Pages are appended; a failed page keeps the ones already loaded and
+/// offers a retry for the next one, which is what the Flutter list does.
+struct ProductListView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+    let titleKey: LocalizedStringKey?
+    let titleText: String?
+    let base: ProductQuery
+    var searchable = false
+
+    @State private var items: [ProductCardData] = []
+    @State private var page = 0
+    @State private var pages = 1
+    @State private var loading = false
+    @State private var failure: String?
+    @State private var sort: String?
+    @State private var condition: String?
+
+    private var reloadKey: String { "\(base.hashValue)|\(sort ?? "")|\(condition ?? "")" }
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Group {
+                if let titleKey { Text(titleKey) } else { Text(titleText ?? "") }
+            }
+            .font(.title2.weight(.bold))
+            .foregroundStyle(AzmnColors.textPrimary)
+            .padding(.horizontal, AzmnSpacing.screen)
+            if searchable { SearchBar(initial: base.q ?? "") { router.push(.search($0)) } }
+            filters
+            if items.isEmpty && !loading && failure == nil {
+                AzmnMessageState(titleKey: "noProductsTitle", bodyKey: "noProductsBody")
+            } else {
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: 2), spacing: AzmnSpacing.sm) {
+                        ForEach(items) { card in
+                            Button { router.push(.product(slug: card.slug)) } label: { ProductTile(card: card) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(AzmnSpacing.screen)
+                    footer
+                }
+            }
+        }
+        .background(AzmnColors.background)
+        .task(id: reloadKey) { await load(reset: true) }
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if loading {
+            ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.md)
+        } else if let failure {
+            AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+                Task { await load(reset: false) }
+            }
+            .frame(height: 160)
+        } else if page < pages {
+            AzmnSecondaryButton(key: "loadMore") { Task { await load(reset: false) } }
+                .padding(.horizontal, AzmnSpacing.screen)
+        }
+    }
+
+    private var filters: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: AzmnSpacing.xs) {
+                pill("sortNewest", selected: sort == "newest") { sort = sort == "newest" ? nil : "newest" }
+                pill("sortPriceAsc", selected: sort == "price_asc") { sort = sort == "price_asc" ? nil : "price_asc" }
+                pill("sortPriceDesc", selected: sort == "price_desc") { sort = sort == "price_desc" ? nil : "price_desc" }
+                pill("sortRating", selected: sort == "top_rated") { sort = sort == "top_rated" ? nil : "top_rated" }
+                pill("conditionNew", selected: condition == "NEW") { condition = condition == "NEW" ? nil : "NEW" }
+                pill("conditionUsed", selected: condition == "USED") { condition = condition == "USED" ? nil : "USED" }
+            }
+            .padding(.horizontal, AzmnSpacing.screen)
+        }
+    }
+
+    private func pill(_ key: LocalizedStringKey, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(key)
+                .font(.footnote)
+                .foregroundStyle(selected ? AzmnColors.onPrimary : AzmnColors.textPrimary)
+                .padding(.horizontal, AzmnSpacing.sm)
+                .padding(.vertical, AzmnSpacing.xxs)
+                .background(selected ? AzmnColors.primary : AzmnColors.subtle)
+                .clipShape(Capsule())
+        }
+    }
+
+    private func load(reset: Bool) async {
+        if loading { return }
+        if reset {
+            items = []
+            page = 0
+            pages = 1
+        }
+        guard page < pages else { return }
+        loading = true
+        failure = nil
+        var query = base
+        query.sort = sort
+        query.condition = condition
+        do {
+            let result = try await model.gateway.searchProducts(query, page: page + 1, pageSize: 20)
+            items.append(contentsOf: result.items)
+            page = result.page
+            pages = result.pages
+        } catch is CancellationError {
+            // A newer load replaced this one: nothing to show.
+        } catch let refused as AuthFailure {
+            failure = AppModel.problemCode(refused)
+        } catch {
+            failure = "network"
+        }
+        loading = false
+    }
+}
+
+struct RecentlyViewedView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("recentlyViewedTitle").font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+                .padding(.horizontal, AzmnSpacing.screen)
+            LoadView(key: 0, load: { [gateway = model.gateway] in try await gateway.recentlyViewed() }) { items in
+                if items.isEmpty {
+                    AzmnMessageState(titleKey: "emptyRecentlyViewed")
+                } else {
+                    ScrollView {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: 2), spacing: AzmnSpacing.sm) {
+                            ForEach(items) { card in
+                                Button { router.push(.product(slug: card.slug)) } label: { ProductTile(card: card) }
+                                    .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(AzmnSpacing.screen)
+                    }
+                }
+            }
+        }
+        .background(AzmnColors.background)
+    }
+}

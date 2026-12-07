@@ -1,0 +1,84 @@
+import Foundation
+import SwiftUI
+
+/// The five tabs, in the Flutter order.
+enum AzmnTab: Int, CaseIterable, Hashable {
+    case home, categories, wallet, cart, orders
+
+    /// Wallet, cart and orders need an account, so a signed-out user is sent to sign-in first.
+    var needsAccount: Bool { self == .wallet || self == .cart || self == .orders }
+}
+
+/// Every screen a tab can push. Plain data, so a route can be compared and restored without the feature importing views.
+enum Route: Hashable {
+    case category(id: UUID, slug: String, name: String)
+    case search(String)
+    case product(slug: String)
+    case store(slug: String)
+    case questions(productId: UUID, title: String)
+    case recentlyViewed
+    case account
+    /// A screen owned by a later package. `feature` picks the registry entry, `args` carry its parameters.
+    case feature(feature: String, screen: String, args: [String: String])
+}
+
+/// The sign-in screens sit above every tab and close themselves on success.
+enum AuthRoute: Hashable {
+    case login, register, forgot
+    case reset(token: String?)
+    case verify(channel: String)
+}
+
+/// One back stack per tab, so a tab keeps its place when the user switches away and back (the Flutter shell does the same
+/// with branches), and one stack for the sign-in overlay.
+@MainActor
+final class AzmnRouter: ObservableObject {
+    @Published var tab: AzmnTab = .home
+    @Published var homePath: [Route] = []
+    @Published var categoriesPath: [Route] = []
+    @Published var walletPath: [Route] = []
+    @Published var cartPath: [Route] = []
+    @Published var ordersPath: [Route] = []
+    @Published var authOpen = false
+    @Published var authPath: [AuthRoute] = []
+
+    func path(for tab: AzmnTab) -> Binding<[Route]> {
+        switch tab {
+        case .home: return Binding(get: { self.homePath }, set: { self.homePath = $0 })
+        case .categories: return Binding(get: { self.categoriesPath }, set: { self.categoriesPath = $0 })
+        case .wallet: return Binding(get: { self.walletPath }, set: { self.walletPath = $0 })
+        case .cart: return Binding(get: { self.cartPath }, set: { self.cartPath = $0 })
+        case .orders: return Binding(get: { self.ordersPath }, set: { self.ordersPath = $0 })
+        }
+    }
+
+    func push(_ route: Route) {
+        switch tab {
+        case .home: homePath.append(route)
+        case .categories: categoriesPath.append(route)
+        case .wallet: walletPath.append(route)
+        case .cart: cartPath.append(route)
+        case .orders: ordersPath.append(route)
+        }
+    }
+
+    func select(_ target: AzmnTab, signedIn: Bool) {
+        if target.needsAccount && !signedIn {
+            openLogin()
+        } else {
+            tab = target
+        }
+    }
+
+    func openLogin() {
+        authPath = []
+        authOpen = true
+    }
+
+    func pushAuth(_ route: AuthRoute) { authPath.append(route) }
+
+    func closeAuth() {
+        authOpen = false
+        authPath = []
+    }
+}

@@ -42,6 +42,7 @@ actor FakeGateway: AuthGateway {
     private let refreshAnswer: @Sendable () throws -> TokenSet
     private let signInAnswer: @Sendable () throws -> TokenSet
     private(set) var signInCalls = 0
+    private(set) var registerCalls = 0
     private(set) var refreshCalls = 0
     private(set) var signOutCalls = 0
 
@@ -51,6 +52,18 @@ actor FakeGateway: AuthGateway {
     ) {
         self.refreshAnswer = refreshAnswer
         self.signInAnswer = signInAnswer
+    }
+
+    func register(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        marketingConsent: Bool,
+        device: Device
+    ) async throws -> TokenSet {
+        registerCalls += 1
+        return try signInAnswer()
     }
 
     func signIn(identifier: String, password: String, device: Device) async throws -> TokenSet {

@@ -29,6 +29,26 @@ public actor SessionManager {
         return try persist(tokens, identity: nil, installationId: device.installationId)
     }
 
+    /// Create the account. The server answers with a session, so the user is signed in on the same call, as in Flutter.
+    public func register(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        marketingConsent: Bool,
+        device: Device
+    ) async throws -> AzmnSession {
+        let tokens = try await gateway.register(
+            fullName: fullName,
+            email: email,
+            phone: phone,
+            password: password,
+            marketingConsent: marketingConsent,
+            device: device
+        )
+        return try persist(tokens, identity: nil, installationId: device.installationId)
+    }
+
     public func validSession() async throws -> AzmnSession? {
         guard let stored = store.read() else { return nil }
         if stored.isSessionOver(now: now()) {

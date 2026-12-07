@@ -8,6 +8,8 @@ import SwiftUI
 /// Every word is a generated key from the ARB files (rule 7): the literal here is the key, the text is the catalog.
 struct LoginView: View {
     @ObservedObject var model: AppModel
+    var onRegister: () -> Void = {}
+    var onForgot: () -> Void = {}
     @State private var identifier = ""
     @State private var password = ""
     @State private var showRequired = false
@@ -87,6 +89,15 @@ struct LoginView: View {
                     .font(.body)
                     .foregroundStyle(AzmnColors.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture { onForgot() }
+
+                HStack(spacing: AzmnSpacing.xxs) {
+                    Text("noAccount").font(.body).foregroundStyle(AzmnColors.textSecondary)
+                    Button { onRegister() } label: { Text("createAccount").font(.body) }
+                        .foregroundStyle(AzmnColors.primary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, AzmnSpacing.screen)
             .padding(.bottom, AzmnSpacing.xl)

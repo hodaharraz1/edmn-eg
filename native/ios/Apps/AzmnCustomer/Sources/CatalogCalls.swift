@@ -1,0 +1,156 @@
+import AzmnAPIMobile
+import AzmnSessionKit
+import Foundation
+
+
+extension GeneratedGateway {
+    func categories() async throws -> [CategoryData] {
+        try await Problem.guarded {
+            let response = try await client.listCategories(.init())
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map(Self.category)
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    private static func category(_ c: Components.Schemas.Category) -> CategoryData {
+        CategoryData(id: c.id, slug: c.slug, nameAr: c.nameAr, children: c.children.map(category))
+    }
+
+    private static func card(_ p: Components.Schemas.ProductCard) -> ProductCardData {
+        ProductCardData(
+            id: p.id,
+            slug: p.slug,
+            titleAr: p.titleAr,
+            minPricePiastres: p.minPricePiastres,
+            compareAtPricePiastres: p.compareAtPricePiastres,
+            inStock: p.inStock,
+            storeName: p.store.name,
+            imageUrl: p.imageUrl
+        )
+    }
+
+    func searchProducts(_ query: ProductQuery, page: Int, pageSize: Int) async throws -> ProductPage {
+        try await Problem.guarded {
+            let response = try await client.searchProducts(.init(query: .init(
+                q: query.q,
+                categoryId: query.categoryId,
+                condition: query.condition.flatMap { .init(rawValue: $0) },
+                storeSlug: query.storeSlug,
+                sort: query.sort.flatMap { .init(rawValue: $0) },
+                page: page,
+                pageSize: pageSize
+            )))
+            if case .ok(let ok) = response {
+                let body = try ok.body.json
+                return ProductPage(items: body.items.map(Self.card), page: body.page, pages: body.pages)
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func product(slug: String) async throws -> ProductData {
+        try await Problem.guarded {
+            let response = try await client.getProduct(.init(path: .init(slug: slug)))
+            if case .ok(let ok) = response {
+                let p = try ok.body.json
+                return ProductData(
+                    id: p.id,
+                    slug: p.slug,
+                    titleAr: p.titleAr,
+                    description: p.description,
+                    isNew: p.condition.rawValue == "NEW",
+                    conditionNotes: p.conditionNotes,
+                    warrantyInfo: p.warrantyInfo,
+                    brandName: p.brand?.name,
+                    storeName: p.store.name,
+                    storeSlug: p.store.slug,
+                    storeVerified: p.store.verified,
+                    images: p.images.map { ImageData(url: $0.url, alt: $0.alt) },
+                    specs: p.specs.map { SpecData(name: $0.name, value: $0.value) },
+                    variants: p.variants.map { v in
+                        VariantData(
+                            id: v.id,
+                            label: v.label,
+                            pricePiastres: v.pricePiastres,
+                            compareAtPricePiastres: v.compareAtPricePiastres,
+                            dealPricePiastres: v.flash?.dealPricePiastres,
+                            available: v.available,
+                            specs: v.specs.map { SpecData(name: $0.name, value: $0.value) }
+                        )
+                    }
+                )
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func reviews(slug: String, limit: Int) async throws -> [ReviewData] {
+        try await Problem.guarded {
+            let response = try await client.listProductReviews(.init(path: .init(slug: slug), query: .init(limit: limit)))
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map {
+                    ReviewData(id: $0.id, rating: $0.rating, title: $0.title, body: $0.body, author: $0.author)
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func store(slug: String) async throws -> StoreData {
+        try await Problem.guarded {
+            let response = try await client.getStore(.init(path: .init(slug: slug)))
+            if case .ok(let ok) = response {
+                let s = try ok.body.json
+                return StoreData(name: s.name, slug: s.slug)
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func questions(productId: UUID, page: Int) async throws -> QuestionsPage {
+        try await Problem.guarded {
+            let response = try await client.listProductQuestions(.init(path: .init(productId: productId), query: .init(page: page)))
+            if case .ok(let ok) = response {
+                let body = try ok.body.json
+                return QuestionsPage(
+                    total: body.total,
+                    questions: body.questions.map { q in
+                        QuestionData(
+                            id: q.id,
+                            text: q.questionText,
+                            answers: q.answers.map { AnswerData(id: $0.id, text: $0.answerText) }
+                        )
+                    }
+                )
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    func recentlyViewed() async throws -> [ProductCardData] {
+        try await Problem.guarded {
+            let response = try await client.getRecentlyViewed(.init())
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map(Self.card)
+            }
+            throw Problem.failure(response)
+        }
+    }
+}
+
+extension GeneratedGateway {
+    /// Records the product in the signed-in user's history. The server wants an idempotency key on every write, so a
+    /// fresh one is sent per call; the answer is not used.
+    func recordRecentlyViewed(productId: UUID) async throws {
+        try await Problem.guarded {
+            let response = try await client.recordRecentlyViewed(.init(
+                path: .init(productId: productId),
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+            ))
+            if case .ok = response { return }
+            throw Problem.failure(response)
+        }
+    }
+}

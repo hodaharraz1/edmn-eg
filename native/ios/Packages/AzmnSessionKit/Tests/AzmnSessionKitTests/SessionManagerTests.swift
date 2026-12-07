@@ -20,6 +20,28 @@ struct SessionManagerTests {
         #expect(await manager.current() == session)
     }
 
+    @Test("registration stores the session the server returned, with the installation id from the device")
+    func registerStores() async throws {
+        let store = FakeStore()
+        let gateway = FakeGateway(refreshAnswer: { Fixtures.tokens("a", "r") })
+        let manager = SessionManager(store: store, gateway: gateway, now: { Fixtures.base })
+
+        let session = try await manager.register(
+            fullName: "Mona Ali",
+            email: "mona@demo.edmn.local",
+            phone: "01012345678",
+            password: "Passw0rd!",
+            marketingConsent: true,
+            device: Fixtures.device
+        )
+
+        #expect(session.accessToken == "access-1")
+        #expect(session.installationId == "installation-0000000001")
+        #expect(store.writes == 1)
+        #expect(await gateway.registerCalls == 1)
+        #expect(await manager.current() == session)
+    }
+
     @Test("a fresh access token is used as it is, with no refresh call")
     func freshToken() async throws {
         let store = FakeStore(session: Fixtures.session())

@@ -92,8 +92,31 @@ public enum AuthFailure: Error, Equatable {
 /// The calls the session needs. Implemented over the generated client by the app; scripted by the tests.
 public protocol AuthGateway: Sendable {
     func signIn(identifier: String, password: String, device: Device) async throws -> TokenSet
+    func register(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        marketingConsent: Bool,
+        device: Device
+    ) async throws -> TokenSet
     func refresh(refreshToken: String, installationId: String) async throws -> TokenSet
     func signOut(accessToken: String) async throws
+}
+
+extension AuthGateway {
+    /// Registration is a customer-app call. A gateway that has no account creation (the admin app signs in only)
+    /// refuses it instead of having to implement it.
+    public func register(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        marketingConsent: Bool,
+        device: Device
+    ) async throws -> TokenSet {
+        throw AuthFailure.refused(code: "unsupported")
+    }
 }
 
 /// Where the session lives between launches: the Keychain in the app, a variable in the tests.

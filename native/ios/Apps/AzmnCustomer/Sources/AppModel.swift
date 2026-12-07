@@ -15,7 +15,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var ready = false
 
     private let sessions: SessionManager
-    private let gateway: GeneratedGateway
+    let gateway: GeneratedGateway
     private let appVersion: String
 
     init(sessions: SessionManager, gateway: GeneratedGateway, appVersion: String) {
@@ -58,6 +58,81 @@ final class AppModel: ObservableObject {
             errorCode = "network"
         }
         busy = false
+    }
+
+    /// Create the account. The server answers with a session, so the app is signed in on the frame the registration
+    /// succeeds, as in Flutter; the profile is then fetched so the screen shows the server's name.
+    func register(fullName: String, email: String, phone: String, password: String, marketingConsent: Bool) async {
+        busy = true
+        errorCode = nil
+        do {
+            session = try await sessions.register(
+                fullName: fullName.trimmingCharacters(in: .whitespacesAndNewlines),
+                email: email.trimmingCharacters(in: .whitespacesAndNewlines),
+                phone: phone.trimmingCharacters(in: .whitespacesAndNewlines),
+                password: password,
+                marketingConsent: marketingConsent,
+                device: await device()
+            )
+            await loadProfile()
+        } catch {
+            errorCode = Self.code(error)
+        }
+        busy = false
+    }
+
+    /// The small auth calls return the problem code, or nil when it worked. A screen holds a code, never a sentence.
+    func requestPasswordReset(identifier: String) async -> String? {
+        await attempt { try await self.gateway.forgotPassword(identifier: identifier.trimmingCharacters(in: .whitespacesAndNewlines)) }
+    }
+
+    func resetPassword(token: String, newPassword: String) async -> String? {
+        await attempt { try await self.gateway.resetPassword(token: token.trimmingCharacters(in: .whitespacesAndNewlines), newPassword: newPassword) }
+    }
+
+    func sendVerification(channel: String) async -> String? {
+        await attempt { try await self.gateway.sendVerification(channel: channel) }
+    }
+
+    func confirmVerification(channel: String, code: String) async -> String? {
+        await attempt {
+            self.profile = try await self.gateway.confirmVerification(
+                channel: channel,
+                code: code.trimmingCharacters(in: .whitespacesAndNewlines)
+            )
+        }
+    }
+
+    private func attempt(_ block: () async throws -> Void) async -> String? {
+        busy = true
+        errorCode = nil
+        defer { busy = false }
+        do {
+            try await block()
+            return nil
+        } catch {
+            let code = Self.code(error)
+            errorCode = code
+            return code
+        }
+    }
+
+    private func device() async -> Device {
+        Device(installationId: await sessions.installationId(), platform: "IOS", deviceName: nil, appVersion: appVersion)
+    }
+
+    func installationId() async -> String { await sessions.installationId() }
+
+    private static func code(_ error: Error) -> String {
+        guard let failure = error as? AuthFailure else { return "network" }
+        return problemCode(failure)
+    }
+
+    nonisolated static func problemCode(_ failure: AuthFailure) -> String {
+        switch failure {
+        case .refused(let code): return code ?? "unauthenticated"
+        case .transient: return "network"
+        }
     }
 
     func signOut() async {

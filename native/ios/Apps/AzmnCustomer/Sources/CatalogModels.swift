@@ -1,0 +1,102 @@
+import Foundation
+
+/// What the catalog screens draw. Plain values, so the views never name a generated type and a change in how the
+/// generator spells a nested payload cannot reach them.
+struct CategoryData: Identifiable, Hashable, Sendable {
+    let id: UUID
+    let slug: String
+    let nameAr: String
+    let children: [CategoryData]
+}
+
+struct ProductCardData: Identifiable, Hashable, Sendable {
+    let id: UUID
+    let slug: String
+    let titleAr: String
+    let minPricePiastres: Int?
+    let compareAtPricePiastres: Int?
+    let inStock: Bool
+    let storeName: String
+    let imageUrl: String?
+}
+
+struct ProductPage: Sendable {
+    let items: [ProductCardData]
+    let page: Int
+    let pages: Int
+}
+
+struct ImageData: Hashable, Sendable {
+    let url: String
+    let alt: String?
+}
+
+struct SpecData: Hashable, Sendable {
+    let name: String
+    let value: String
+}
+
+struct VariantData: Identifiable, Hashable, Sendable {
+    let id: UUID
+    let label: String
+    let pricePiastres: Int
+    let compareAtPricePiastres: Int?
+    let dealPricePiastres: Int?
+    let available: Bool
+    let specs: [SpecData]
+}
+
+struct ProductData: Identifiable, Sendable {
+    let id: UUID
+    let slug: String
+    let titleAr: String
+    let description: String?
+    let isNew: Bool
+    let conditionNotes: String?
+    let warrantyInfo: String?
+    let brandName: String?
+    let storeName: String
+    let storeSlug: String
+    let storeVerified: Bool
+    let images: [ImageData]
+    let specs: [SpecData]
+    let variants: [VariantData]
+}
+
+struct ReviewData: Identifiable, Hashable, Sendable {
+    let id: UUID
+    let rating: Int
+    let title: String?
+    let body: String?
+    let author: String
+}
+
+struct StoreData: Sendable {
+    let name: String
+    let slug: String
+}
+
+struct AnswerData: Identifiable, Hashable, Sendable {
+    let id: UUID
+    let text: String
+}
+
+struct QuestionData: Identifiable, Hashable, Sendable {
+    let id: UUID
+    let text: String
+    let answers: [AnswerData]
+}
+
+struct QuestionsPage: Sendable {
+    let total: Int
+    let questions: [QuestionData]
+}
+
+/// The filters the search and category screens send. `sort` and `condition` carry the server's own words.
+struct ProductQuery: Hashable, Sendable {
+    var q: String?
+    var categoryId: UUID?
+    var storeSlug: String?
+    var sort: String?
+    var condition: String?
+}

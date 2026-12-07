@@ -47,13 +47,12 @@ struct RootView: View {
         Group {
             if !model.ready {
                 ProgressView()
-            } else if model.session == nil {
-                LoginView(model: model)
             } else {
-                MeView(model: model)
+                AppShell(model: model)
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
         .task { await model.restore() }
+        .onOpenURL { url in ShellHooks.shared.open(url: url) }
     }
 }
