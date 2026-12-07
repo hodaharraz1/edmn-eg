@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import eg.edmn.azmn.core.design.AzmnMessageState
-import eg.edmn.azmn.core.strings.R
 import eg.edmn.azmn.feature.classifieds.ClassifiedsBrowse
 import eg.edmn.azmn.feature.classifieds.ClassifiedsEnv
 import eg.edmn.azmn.feature.classifieds.ClassifiedsFavorites

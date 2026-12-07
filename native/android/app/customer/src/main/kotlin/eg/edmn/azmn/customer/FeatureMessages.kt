@@ -5,7 +5,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import eg.edmn.azmn.core.design.AzmnMessageState
-import eg.edmn.azmn.core.strings.R
 import eg.edmn.azmn.feature.messaging.MessagingEnv
 import eg.edmn.azmn.feature.messaging.MessagingInbox
 import eg.edmn.azmn.feature.messaging.MessagingNav

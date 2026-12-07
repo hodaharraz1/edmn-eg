@@ -56,11 +56,10 @@ import eg.edmn.azmn.core.network.api.models.StartDealPaymentRequest
 import eg.edmn.azmn.core.network.cancelDeal
 import eg.edmn.azmn.core.network.claimDealInvitation
 import eg.edmn.azmn.core.network.confirmDealReceipt
-import eg.edmn.azmn.core.network.deal
 import eg.edmn.azmn.core.network.dealDeliveryCode
-import eg.edmn.azmn.core.network.deals
 import eg.edmn.azmn.core.network.declineDealInvitation
 import eg.edmn.azmn.core.network.inviteDealSeller
+import eg.edmn.azmn.core.network.listDeals
 import eg.edmn.azmn.core.network.markDealShipped
 import eg.edmn.azmn.core.network.refreshDealInvitation
 import eg.edmn.azmn.core.network.regenerateDealDeliveryCode

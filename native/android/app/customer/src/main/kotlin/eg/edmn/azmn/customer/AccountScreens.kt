@@ -311,7 +311,7 @@ fun BlocksScreen(state: AppState, nav: AzmnNavigator) {
                                 )
                                 Text(
                                     stringResource(
-                                        if (block.type == MyBlocksItemsInner.Type.STORE) {
+                                        if (block.type == MyBlocksItemsInner.Type.SELLER) {
                                             R.string.blocked_kind_store
                                         } else {
                                             R.string.blocked_kind_user
@@ -326,8 +326,8 @@ fun BlocksScreen(state: AppState, nav: AzmnNavigator) {
                                 onClick = {
                                     scope.launch {
                                         try {
-                                            val target = if (block.type == MyBlocksItemsInner.Type.STORE) {
-                                                SafetyApi.TargetTypeRemoveBlock.STORE
+                                            val target = if (block.type == MyBlocksItemsInner.Type.SELLER) {
+                                                SafetyApi.TargetTypeRemoveBlock.SELLER
                                             } else {
                                                 SafetyApi.TargetTypeRemoveBlock.USER
                                             }

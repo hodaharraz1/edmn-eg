@@ -1,5 +1,6 @@
 package eg.edmn.azmn.customer
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,9 +55,9 @@ import eg.edmn.azmn.core.network.api.models.RespondDealOfferRequest
 import eg.edmn.azmn.core.network.api.models.StartDealPaymentRequest
 import eg.edmn.azmn.core.network.cancelDeal
 import eg.edmn.azmn.core.network.confirmDealReceipt
-import eg.edmn.azmn.core.network.deal
 import eg.edmn.azmn.core.network.dealDeliveryCode
 import eg.edmn.azmn.core.network.declineDealInvitation
+import eg.edmn.azmn.core.network.getDeal
 import eg.edmn.azmn.core.network.inviteDealSeller
 import eg.edmn.azmn.core.network.markDealShipped
 import eg.edmn.azmn.core.network.refreshDealInvitation
@@ -242,8 +243,8 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                         item {
                             AzmnPrimaryButton(label = stringResource(R.string.accept_offer), loading = busy) {
                                 confirm = Prompt.Confirm(
-                                    title = stringResource(R.string.accept_offer),
-                                    body = stringResource(R.string.accept_offer_confirm),
+                                    title = R.string.accept_offer,
+                                    body = R.string.accept_offer_confirm,
                                     run = { act { state.api.respondDealOffer(current.id, version, RespondDealOfferRequest.Decision.ACCEPT) } },
                                 )
                             }
@@ -251,8 +252,8 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                         item {
                             AzmnSecondaryButton(label = stringResource(R.string.reject_offer), modifier = Modifier.fillMaxWidth()) {
                                 confirm = Prompt.Confirm(
-                                    title = stringResource(R.string.reject_offer),
-                                    body = stringResource(R.string.reject_offer_confirm),
+                                    title = R.string.reject_offer,
+                                    body = R.string.reject_offer_confirm,
                                     run = { act { state.api.respondDealOffer(current.id, version, RespondDealOfferRequest.Decision.REJECT) } },
                                 )
                             }
@@ -290,8 +291,8 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                         item {
                             AzmnPrimaryButton(label = stringResource(R.string.confirm_receipt), loading = busy) {
                                 confirm = Prompt.Confirm(
-                                    title = stringResource(R.string.confirm_receipt),
-                                    body = stringResource(R.string.deal_confirm_receipt_confirm),
+                                    title = R.string.confirm_receipt,
+                                    body = R.string.deal_confirm_receipt_confirm,
                                     run = { act(receiptIntent) { state.api.confirmDealReceipt(current.id, receiptIntent.key) } },
                                 )
                             }
@@ -308,8 +309,8 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                         item {
                             AzmnPrimaryButton(label = stringResource(R.string.enter_delivery_code), loading = busy) {
                                 prompt = Prompt.Text(
-                                    title = stringResource(R.string.enter_delivery_code),
-                                    hint = stringResource(R.string.delivery_code),
+                                    title = R.string.enter_delivery_code,
+                                    hint = R.string.delivery_code,
                                     run = { value -> act { state.api.verifyDealDeliveryCode(current.id, value) } },
                                 )
                             }
@@ -319,8 +320,8 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                         item {
                             AzmnPrimaryButton(label = stringResource(R.string.mark_shipped_deal), loading = busy) {
                                 prompt = Prompt.Text(
-                                    title = stringResource(R.string.mark_shipped_deal),
-                                    hint = stringResource(R.string.ship_note_hint),
+                                    title = R.string.mark_shipped_deal,
+                                    hint = R.string.ship_note_hint,
                                     run = { value -> act { state.api.markDealShipped(current.id, value, null) } },
                                 )
                             }
@@ -330,8 +331,8 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                         item {
                             AzmnSecondaryButton(label = stringResource(R.string.problem_not_received), modifier = Modifier.fillMaxWidth()) {
                                 prompt = Prompt.Text(
-                                    title = stringResource(R.string.problem_not_received),
-                                    hint = stringResource(R.string.problem_description_hint),
+                                    title = R.string.problem_not_received,
+                                    hint = R.string.problem_description_hint,
                                     run = { value -> act { state.api.reportDealNotReceived(current.id, value) } },
                                 )
                             }
@@ -341,8 +342,8 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                         item {
                             AzmnSecondaryButton(label = stringResource(R.string.decline_deal), modifier = Modifier.fillMaxWidth()) {
                                 prompt = Prompt.Text(
-                                    title = stringResource(R.string.decline_deal),
-                                    hint = stringResource(R.string.cancellation_reason_hint),
+                                    title = R.string.decline_deal,
+                                    hint = R.string.cancellation_reason_hint,
                                     run = { value -> act { state.api.declineDealInvitation(current.id, CancelDealRequest(reason = value)) } },
                                 )
                             }
@@ -352,8 +353,8 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                         item {
                             AzmnSecondaryButton(label = stringResource(R.string.cancel_deal), modifier = Modifier.fillMaxWidth()) {
                                 prompt = Prompt.Text(
-                                    title = stringResource(R.string.cancel_deal),
-                                    hint = stringResource(R.string.cancellation_reason_hint),
+                                    title = R.string.cancel_deal,
+                                    hint = R.string.cancellation_reason_hint,
                                     run = { value -> act(cancelIntent) { state.api.cancelDeal(current.id, value, cancelIntent.key) } },
                                 )
                             }
@@ -383,8 +384,8 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
         if (current is Prompt.Confirm) {
             AlertDialog(
                 onDismissRequest = { confirm = null },
-                title = { Text(current.title) },
-                text = { Text(current.body) },
+                title = { Text(stringResource(current.title)) },
+                text = { Text(stringResource(current.body)) },
                 confirmButton = {
                     TextButton(onClick = {
                         confirm = null
@@ -403,8 +404,9 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
             title = { Text(stringResource(R.string.delivery_code)) },
             text = {
                 Column {
-                    if (code.available && code.code != null) {
-                        Text(code.code, style = AzmnType.balance.toTextStyle(), color = AzmnColors.textPrimary)
+                    val codeText = code.code
+                    if (code.available && codeText != null) {
+                        Text(codeText, style = AzmnType.balance.toTextStyle(), color = AzmnColors.textPrimary)
                     } else {
                         Text(stringResource(R.string.no_active_code), style = AzmnType.body.toTextStyle(), color = AzmnColors.textSecondary)
                     }
@@ -430,8 +432,8 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
 
 /** The one dialog the page can open: a sentence for the server, or a yes/no. */
 internal sealed interface Prompt {
-    data class Text(val title: String, val hint: String, val run: (String) -> Unit) : Prompt
-    data class Confirm(val title: String, val body: String, val run: () -> Unit) : Prompt
+    data class Text(@StringRes val title: Int, @StringRes val hint: Int, val run: (String) -> Unit) : Prompt
+    data class Confirm(@StringRes val title: Int, @StringRes val body: Int, val run: () -> Unit) : Prompt
 }
 
 @Composable
@@ -439,9 +441,9 @@ private fun TextPrompt(prompt: Prompt.Text, onDismiss: () -> Unit, onConfirm: (S
     var value by remember(prompt.title) { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(prompt.title) },
+        title = { Text(stringResource(prompt.title)) },
         text = {
-            AzmnField(value = value, onValueChange = { value = it }, label = prompt.hint, singleLine = false)
+            AzmnField(value = value, onValueChange = { value = it }, label = stringResource(prompt.hint), singleLine = false)
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(value.trim()) }, enabled = value.trim().length >= 3) {
@@ -490,15 +492,15 @@ private fun MoneyCard(deal: ProtectedDeal, role: String) {
 private fun TimelineCard(deal: ProtectedDeal) {
     val rank = dealRank(deal.status)
     val steps = listOf(
-        R.string.deal_tl_created to rank > 0,
-        R.string.deal_tl_invited to rank > 1,
-        R.string.deal_tl_agreed to rank > 3,
-        R.string.deal_tl_paid to rank > 5,
-        R.string.deal_tl_held to rank > 6,
-        R.string.deal_tl_shipped to rank > 7,
-        R.string.deal_tl_handover to rank > 8,
-        R.string.deal_tl_confirmed to rank > 9,
-        R.string.deal_tl_released to deal.status.uppercase() == "COMPLETED",
+        R.string.deal_tl_created to (rank > 0),
+        R.string.deal_tl_invited to (rank > 1),
+        R.string.deal_tl_agreed to (rank > 3),
+        R.string.deal_tl_paid to (rank > 5),
+        R.string.deal_tl_held to (rank > 6),
+        R.string.deal_tl_shipped to (rank > 7),
+        R.string.deal_tl_handover to (rank > 8),
+        R.string.deal_tl_confirmed to (rank > 9),
+        R.string.deal_tl_released to (deal.status.uppercase() == "COMPLETED"),
     )
     AzmnCard {
         Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {

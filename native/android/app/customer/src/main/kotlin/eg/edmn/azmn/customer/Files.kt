@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -83,7 +84,7 @@ fun rememberPhotoPicker(onPicked: (PickedFile) -> Unit): PhotoPicker {
                 target.value = file
                 captureLauncher.launch(FileProvider.getUriForFile(context, context.packageName + ".files", file))
             },
-            gallery = { galleryLauncher.launch(ActivityResultContracts.PickVisualMedia.ImageOnly) },
+            gallery = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         )
     }
 }

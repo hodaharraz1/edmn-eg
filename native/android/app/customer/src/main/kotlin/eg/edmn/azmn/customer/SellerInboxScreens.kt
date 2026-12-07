@@ -114,7 +114,7 @@ fun SellerQuestionsScreen(state: AppState, nav: AzmnNavigator) {
                 }
                 current.avgFirstResponseMinutes?.let {
                     Text(
-                        stringResource(R.string.seller_qa_avg_response, it.toPlainString()),
+                        stringResource(R.string.seller_qa_avg_response, it.toString()),
                         style = AzmnType.caption.toTextStyle(),
                         color = AzmnColors.textSecondary,
                     )

@@ -177,7 +177,7 @@ private fun SellerHome(
                 AzmnKeyValue(stringResource(R.string.products_live), figures.products.live.toString())
                 AzmnKeyValue(
                     stringResource(R.string.rating_label),
-                    if (figures.rating.count == 0) AzmnMoney.egp(null) else figures.rating.average.toPlainString(),
+                    if (figures.rating.count == 0) AzmnMoney.egp(null) else figures.rating.average.toString(),
                 )
             }
         }

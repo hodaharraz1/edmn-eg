@@ -109,9 +109,9 @@ fun SellerDashboardScreen(state: AppState, nav: AzmnNavigator) {
                         AzmnKeyValue(stringResource(R.string.dash_net_payable), AzmnMoney.egp(kpis.netPayable))
                         AzmnKeyValue(stringResource(R.string.dash_awaiting_shipping), kpis.awaitingShipping.toString())
                         AzmnKeyValue(stringResource(R.string.dash_views), kpis.views.toString())
-                        AzmnKeyValue(stringResource(R.string.dash_conversion), kpis.conversionRate.toPlainString())
+                        AzmnKeyValue(stringResource(R.string.dash_conversion), kpis.conversionRate.toString())
                         kpis.avgFirstResponseMinutes?.let {
-                            AzmnKeyValue(stringResource(R.string.dash_avg_qa_response), it.toPlainString())
+                            AzmnKeyValue(stringResource(R.string.dash_avg_qa_response), it.toString())
                         }
                     }
                     Text(

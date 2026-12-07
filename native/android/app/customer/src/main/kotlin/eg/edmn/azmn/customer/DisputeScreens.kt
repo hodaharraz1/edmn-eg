@@ -23,9 +23,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnDate
 import eg.edmn.azmn.core.design.AzmnField
 import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
+import eg.edmn.azmn.core.design.AzmnMoney
 import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
@@ -106,7 +108,7 @@ fun DisputesScreen(state: AppState, nav: AzmnNavigator) {
                                     color = AzmnColors.textSecondary,
                                 )
                                 Text(
-                                    text = AzmnDate.date(entry.createdAt),
+                                    text = AzmnDate.date(entry.createdAt.toString()),
                                     style = AzmnType.caption.toTextStyle(),
                                     color = AzmnColors.textSecondary,
                                 )
@@ -208,7 +210,8 @@ fun DisputeScreen(state: AppState, nav: AzmnNavigator, disputeId: String) {
                     }
                 }
 
-                if (case.decision != null) {
+                val decision = case.decision
+                if (decision != null) {
                     AzmnCard {
                         Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
                             Text(
@@ -217,12 +220,12 @@ fun DisputeScreen(state: AppState, nav: AzmnNavigator, disputeId: String) {
                                 color = AzmnColors.textSecondary,
                             )
                             Text(
-                                text = decisionText(case.decision.code) +
-                                    (case.decision.amountPiastres?.let { " - " + AzmnMoney.egp(it) } ?: ""),
+                                text = decisionText(decision.code) +
+                                    (decision.amountPiastres?.let { " - " + AzmnMoney.egp(it) } ?: ""),
                                 style = AzmnType.bodyStrong.toTextStyle(),
                                 color = AzmnColors.textPrimary,
                             )
-                            case.decision.note?.let { note ->
+                            decision.note?.let { note ->
                                 Text(note, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
                             }
                         }
@@ -240,7 +243,7 @@ fun DisputeScreen(state: AppState, nav: AzmnNavigator, disputeId: String) {
                             )
                             Text(message.body, style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
                             Text(
-                                text = AzmnDate.dateTime(message.createdAt),
+                                text = AzmnDate.dateTime(message.createdAt.toString()),
                                 style = AzmnType.caption.toTextStyle(),
                                 color = AzmnColors.textSecondary,
                             )

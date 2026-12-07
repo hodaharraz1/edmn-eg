@@ -49,7 +49,7 @@ fun OrderActionScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
     var notReceived by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
-    var done by remember { mutableStateOf<String?>(null) }
+    var done by remember { mutableStateOf<Int?>(null) }
     // One key per action. Confirming a receipt moves money to the store; a retry must replay, not repeat.
     val problemIntent = remember { MoneyIntent() }
     val cancelIntent = remember { MoneyIntent() }

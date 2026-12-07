@@ -27,10 +27,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnDate
 import eg.edmn.azmn.core.design.AzmnField
 import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnNotice
+import eg.edmn.azmn.core.design.AzmnMoney
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
@@ -42,8 +44,8 @@ import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.api.apis.ReturnsApi
 import eg.edmn.azmn.core.network.api.models.GetReturnOptions200Response
-import eg.edmn.azmn.core.network.api.models.ListMyReturns200ResponseItemsInner
 import eg.edmn.azmn.core.network.api.models.ReturnCase
+import eg.edmn.azmn.core.network.api.models.ReturnSummary
 import eg.edmn.azmn.core.network.api.models.ShipBackReturnRequest
 import eg.edmn.azmn.core.network.createReturn
 import eg.edmn.azmn.core.network.escalateMyReturn
@@ -60,7 +62,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun ReturnsScreen(state: AppState, nav: AzmnNavigator) {
-    var items by remember { mutableStateOf<List<ListMyReturns200ResponseItemsInner>?>(null) }
+    var items by remember { mutableStateOf<List<ReturnSummary>?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -108,7 +110,7 @@ fun ReturnsScreen(state: AppState, nav: AzmnNavigator) {
                                     color = AzmnColors.textPrimary,
                                 )
                                 Text(
-                                    text = returnReasonText(entry.reason) + " - " + AzmnDate.date(entry.createdAt),
+                                    text = returnReasonText(entry.reason) + " - " + AzmnDate.date(entry.createdAt.toString()),
                                     style = AzmnType.caption.toTextStyle(),
                                     color = AzmnColors.textSecondary,
                                 )
@@ -211,9 +213,10 @@ fun ReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
                     }
                 }
 
-                if (deal.decisionReason != null) {
+                val decisionReason = deal.decisionReason
+                if (decisionReason != null) {
                     AzmnNotice(
-                        message = deal.decisionReason,
+                        message = decisionReason,
                         tone = if (deal.status.uppercase() == "REJECTED") AzmnTone.Danger else AzmnTone.Info,
                         title = stringResource(R.string.store_decision),
                     )
@@ -260,17 +263,18 @@ fun ReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
                     }
                 }
 
-                if (deal.shipBackTo != null) {
+                val shipBackTo = deal.shipBackTo
+                if (shipBackTo != null) {
                     AzmnSectionHeader(title = stringResource(R.string.ship_back_title))
                     AzmnCard {
                         Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
                             Text(
-                                text = deal.shipBackTo.address,
+                                text = shipBackTo.address,
                                 style = AzmnType.body.toTextStyle(),
                                 color = AzmnColors.textPrimary,
                             )
                             Text(
-                                text = if (deal.shipBackTo.shippingPayer.uppercase() == "BUYER") {
+                                text = if (shipBackTo.shippingPayer.uppercase() == "BUYER") {
                                     stringResource(R.string.return_ship_buyer_pays)
                                 } else {
                                     stringResource(R.string.return_ship_seller_pays)
@@ -293,7 +297,7 @@ fun ReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
                     AzmnNotice(message = stringResource(errorText(actionFailure)), tone = AzmnTone.Danger)
                 }
 
-                val allowed = deal.allowedActions.map { it.value }.toSet()
+                val allowed = deal.allowedActions.toSet()
                 if ("SHIP_BACK" in allowed) {
                     AzmnField(value = carrier, onValueChange = { carrier = it }, label = stringResource(R.string.carrier_hint))
                     AzmnField(value = tracking, onValueChange = { tracking = it }, label = stringResource(R.string.waybill_hint))
