@@ -85,6 +85,20 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | CSV export, funds, statement, payouts, coupons, flash deals, questions, store returns, store disputes (both) | Not drawn in 07A | They are the store's money and inbox surfaces and they are NATIVE-07B. |
 | Order steps (both) | The buttons are exactly the server's `allowedActions`, in the Flutter order | A step that is not offered is not drawn, and the note under the action is the server's answer, not a local guess. |
 
+## NATIVE-07B - the store's money, its questions and its cases
+
+| Area | Difference | Why |
+|---|---|---|
+| Adding a payout account (both) | The account the server has is shown; a new one is not added | The body is a union in which every field is required (bank, InstaPay and wallet in one shape), the same reason NATIVE-04 leaves the buyer's receiving account out. The funds screen links to the identity card, which is the other gate a payout needs. |
+| Payout request (both) | Amount in pounds, the server's preview, then the request, then the list with cancel | The preview is the server's own arithmetic; the app shows `netPiastres`, the warnings and the violations and never divides anything. `clientKey` is reused until a request lands, so a retry is the same request. |
+| Statement (both) | The totals and the ledger rows the server returns, newest first, with no date filter | Flutter's statement screen has the same rows; the period filter it draws is not in the response, so it is not offered here. |
+| Coupons and flash deals (both) | Not drawn in 07B | They are the promotions surface and they land in 07C, together with the CSV export. The store centre does not show their row yet. |
+| CSV export (both) | Not drawn | The endpoint returns the CSV text itself (`SellerOrdersCsv.csv`), and writing or sharing a file needs the document layer the uploads also wait for. |
+| Answering a question (both) | One answer per question, in the store's own words, with the server's review status after it is sent | The Flutter screen allows the same single answer; a second answer is a second call and the server decides. |
+| Store returns (both) | The steps are exactly `allowedActions`; the note, the refund and the inspection fields are not sent | `runStoreReturnStep` takes an optional note, reason, `restock` and `includeShipping`. The four optional fields change money or stock and need their own form, so this package sends the step alone and the server's default applies. |
+| Store disputes (both) | Text replies only | `replyStoreDispute` is multipart with an attachment; the text body is a complete reply, the same as NATIVE-05 for the buyer's side. |
+| Answer moderation (both) | The answer's status is shown after it is sent | The endpoint answers with `status` and `heldMessage`; a held answer says so instead of pretending it is published. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`

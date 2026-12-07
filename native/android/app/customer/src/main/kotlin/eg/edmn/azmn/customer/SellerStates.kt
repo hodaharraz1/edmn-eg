@@ -88,6 +88,25 @@ fun sellerStepLabel(step: String): Int? = when (step) {
     else -> null
 }
 
+/** A payout request's state, in the words the wallet uses for the same states. */
+@StringRes
+fun payoutStatusLabel(status: String): Int? = when (status.uppercase()) {
+    "PENDING", "UNDER_REVIEW" -> R.string.payout_under_review
+    "PROCESSING" -> R.string.payout_processing
+    "PAID" -> R.string.payout_paid
+    "REJECTED" -> R.string.payout_rejected
+    "UNCERTAIN" -> R.string.payout_uncertain
+    "NOT_TRANSFERRED" -> R.string.payout_not_transferred
+    else -> null
+}
+
+fun payoutStatusTone(status: String): AzmnTone = when (status.uppercase()) {
+    "PAID" -> AzmnTone.Success
+    "REJECTED" -> AzmnTone.Danger
+    "UNCERTAIN", "NOT_TRANSFERRED" -> AzmnTone.Warning
+    else -> AzmnTone.Info
+}
+
 /** The dashboard's period, in the words the Flutter board uses; an unknown key falls back to the 90 day label. */
 @StringRes
 fun dashboardPeriodLabel(period: String): Int = when (period) {

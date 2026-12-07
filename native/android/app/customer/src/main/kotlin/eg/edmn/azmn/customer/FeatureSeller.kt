@@ -24,6 +24,14 @@ object SellerFeature : AzmnFeature {
             "identity" -> IdentityScreen(env.state, env.navigator)
             "store" -> StoreSettingsScreen(env.state, env.navigator)
             "shipping" -> ShippingRatesScreen(env.state, env.navigator)
+            "funds" -> SellerFundsScreen(env.state, env.navigator)
+            "payouts" -> SellerPayoutsScreen(env.state, env.navigator)
+            "statement" -> SellerStatementScreen(env.state, env.navigator)
+            "questions" -> SellerQuestionsScreen(env.state, env.navigator)
+            "returns" -> StoreReturnsScreen(env.state, env.navigator)
+            "return" -> StoreReturnScreen(env.state, env.navigator, route.args["returnId"].orEmpty())
+            "disputes" -> StoreDisputesScreen(env.state, env.navigator)
+            "dispute" -> StoreDisputeScreen(env.state, env.navigator, route.args["disputeId"].orEmpty())
             else -> eg.edmn.azmn.core.design.AzmnMessageState(title = stringResource(R.string.unavailable))
         }
     }

@@ -189,6 +189,20 @@ private fun SellerHome(
         if (permissions.contains("orders.manage")) {
             AzmnChevronRow(stringResource(R.string.seller_orders), { nav.push(Route.Feature("seller", "orders")) })
         }
+        if (permissions.contains("finance.view")) {
+            AzmnChevronRow(stringResource(R.string.earnings_balance), { nav.push(Route.Feature("seller", "funds")) })
+            AzmnChevronRow(stringResource(R.string.payout_requests), { nav.push(Route.Feature("seller", "payouts")) })
+        }
+        if (permissions.contains("finance.view")) {
+            AzmnChevronRow(stringResource(R.string.financial_statement), { nav.push(Route.Feature("seller", "statement")) })
+        }
+        AzmnChevronRow(stringResource(R.string.seller_qa_title), { nav.push(Route.Feature("seller", "questions")) })
+        if (permissions.contains("returns.manage")) {
+            AzmnChevronRow(stringResource(R.string.store_return_requests), { nav.push(Route.Feature("seller", "returns")) })
+        }
+        if (permissions.contains("orders.manage") || permissions.contains("returns.manage")) {
+            AzmnChevronRow(stringResource(R.string.store_disputes), { nav.push(Route.Feature("seller", "disputes")) })
+        }
         if (permissions.contains("store.manage")) {
             AzmnChevronRow(stringResource(R.string.shipping_rates), { nav.push(Route.Feature("seller", "shipping")) })
             AzmnChevronRow(stringResource(R.string.store_settings), { nav.push(Route.Feature("seller", "store")) })
