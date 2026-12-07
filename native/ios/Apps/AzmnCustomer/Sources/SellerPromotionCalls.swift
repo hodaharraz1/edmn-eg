@@ -38,7 +38,7 @@ extension GeneratedGateway {
                     SellerCouponData(
                         id: $0.id,
                         code: $0.code,
-                        type: String(describing: $0.type).uppercased(),
+                        type: String(describing: $0._type).uppercased(),
                         percentBps: $0.percentBps,
                         fixedPiastres: $0.fixedPiastres,
                         minOrderPiastres: $0.minOrderPiastres,

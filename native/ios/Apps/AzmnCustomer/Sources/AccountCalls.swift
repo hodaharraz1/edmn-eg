@@ -129,7 +129,7 @@ extension GeneratedGateway {
                 return try ok.body.json.items.map { block in
                     BlockedTargetData(
                         id: block.id,
-                        kind: String(describing: block.type).uppercased(),
+                        kind: String(describing: block._type).uppercased(),
                         targetId: block.targetId,
                         name: block.name
                     )
@@ -153,7 +153,7 @@ extension GeneratedGateway {
                 return try ok.body.json.items.map { block in
                     BlockedTargetData(
                         id: block.id,
-                        kind: String(describing: block.type).uppercased(),
+                        kind: String(describing: block._type).uppercased(),
                         targetId: block.targetId,
                         name: block.name
                     )

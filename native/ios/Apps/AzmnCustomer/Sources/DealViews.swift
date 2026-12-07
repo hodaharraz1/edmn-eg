@@ -1,4 +1,5 @@
 import AzmnCore
+import AzmnSessionKit
 import SwiftUI
 
 /// The protected-deal hub: the deals the server says this account is part of, split the way it splits them. Nothing is
@@ -124,6 +125,8 @@ struct DealDetailView: View {
     @State private var inviteLink: String?
     @State private var showPrompt = false
     @State private var promptText = ""
+    @State private var showShipPrompt = false
+    @State private var shipNote = ""
 
     var body: some View {
         ScrollView {
@@ -225,9 +228,7 @@ struct DealDetailView: View {
                 }
             }
             if allowed.contains("MARK_SHIPPED") {
-                AzmnSecondaryButton(key: "markShippedDeal") {
-                    run { _ = try await self.model.gateway.markDealShipped(dealId: deal.id) }
-                }
+                AzmnSecondaryButton(key: "markShippedDeal") { showShipPrompt = true }
             }
             if allowed.contains("SHOW_DELIVERY_CODE") {
                 AzmnSecondaryButton(key: "showDeliveryCode") {
@@ -268,6 +269,16 @@ struct DealDetailView: View {
             PromptSheet(key: "problemNotReceived", text: $promptText) { text in
                 showPrompt = false
                 run { _ = try await self.model.gateway.reportDealNotReceived(dealId: deal.id, description: text) }
+            }
+        }
+        // The server wants a note with a shipment, so the button asks for one the way the problem sheet does. The
+        // waybill photo is optional and its picker is not in this package, which leaves a complete shipment.
+        .sheet(isPresented: $showShipPrompt) {
+            PromptSheet(key: "shipNoteHint", text: $shipNote) { text in
+                showShipPrompt = false
+                let note = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard note.count >= 3 else { return }
+                run { _ = try await self.model.gateway.markDealShipped(dealId: deal.id, note: note) }
             }
         }
     }
@@ -469,7 +480,7 @@ func dealStatusTone(_ status: String) -> AzmnStatusChip.Tone {
     return .info
 }
 
-func termsStatusKey(_ status: String) -> LocalizedStringKey {
+func termsStatusKey(_ status: String) -> String.LocalizationValue {
     let word = status.uppercased()
     if word.contains("ACCEPT") { return "termsAccepted" }
     if word.contains("REJECT") { return "termsRejected" }

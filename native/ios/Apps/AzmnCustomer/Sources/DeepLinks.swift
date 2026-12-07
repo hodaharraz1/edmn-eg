@@ -26,7 +26,9 @@ enum DeepLinks {
     /// `/messages/{id}`, `/notifications`.
     static func route(forPath path: String?) -> Route? {
         let parts = (path ?? "").split(separator: "/").map(String.init)
-        guard let first = parts.first else { return .home }
+        // No path is the home tab itself, which is where the app already is: `Route` has no home case and nil is the
+        // "stay where you are" answer every caller already handles.
+        guard let first = parts.first else { return nil }
         func arg(_ index: Int) -> String? { parts.indices.contains(index) ? parts[index] : nil }
         switch first {
         case "product":

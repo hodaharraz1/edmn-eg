@@ -1,4 +1,5 @@
 import AzmnCore
+import AzmnSessionKit
 import SwiftUI
 
 /// The product tile used by every list and rail: photo, title, price, store and stock.

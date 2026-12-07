@@ -108,7 +108,7 @@ extension GeneratedGateway {
                 guard let membership = body.membership else { return nil }
                 return SellerMembershipData(
                     status: membership.status,
-                    type: membership.type,
+                    type: membership._type,
                     role: membership.role,
                     permissions: membership.permissions,
                     storeName: membership.store?.name,

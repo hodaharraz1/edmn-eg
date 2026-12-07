@@ -90,7 +90,9 @@ struct WalletActivityData: Identifiable, Sendable {
     let id: String
     let ref: String
     let status: String
-    let createdAt: Date?
+    /// The ledger's `createdAt` is a plain string in the spec, not a `format: date-time`, so it stays one and the view
+    /// formats it with `AzmnDate.date(_ iso:)`.
+    let createdAt: String?
     let amountPiastres: Int
     let inbound: Bool
 }
@@ -228,11 +230,11 @@ extension GeneratedGateway {
             // The enum is built through the parameter's own type, so the generated name of the payload type is never
             // written here: a spec change renames the type, not this call.
             let response = try await client.placeOrder(.init(body: .json(.init(
-                addressId: addressId,
+                addressId: addressId.uuidString,
                 paymentMethod: .init(rawValue: paymentMethod) ?? .init(rawValue: "COD")!,
                 checkoutKey: checkoutKey,
                 expectedTotalPiastres: expectedTotalPiastres,
-                expectedPricingVersionId: pricingVersionId,
+                expectedPricingVersionId: pricingVersionId?.uuidString,
                 couponCode: couponCode
             ))))
             if case .created(let created) = response { return try created.body.json.orderId }
@@ -300,19 +302,14 @@ extension GeneratedGateway {
             let response = try await client.getWallet(.init())
             if case .ok(let ok) = response {
                 let body = try ok.body.json
+                // The dated ledger is its own operation: `getWallet.items` carries the balances' sources (source, kind,
+                // entityId, bucket), not the rows the screen draws (id, status, direction, createdAt), so it cannot feed
+                // them. The balances stay from getWallet; the activity is the same paged list the activity screen reads.
+                let activity = try await self.walletActivity()
                 return WalletData(
                     availablePiastres: body.balances.availablePiastres,
                     pendingPiastres: body.balances.pendingPiastres,
-                    activity: body.items.map {
-                        WalletActivityData(
-                            id: $0.id,
-                            ref: $0.ref,
-                            status: $0.status,
-                            createdAt: $0.createdAt,
-                            amountPiastres: $0.amountPiastres,
-                            inbound: enumWord($0.direction) == "IN"
-                        )
-                    }
+                    activity: activity
                 )
             }
             throw Problem.failure(response)
@@ -366,7 +363,7 @@ extension GeneratedGateway {
                     isDefault: isDefault
                 ))
             ))
-            if case .created(let created) = response { return try created.body.json.id }
+            if case .created(let created) = response { return try parsedId(created.body.json.id) }
             throw Problem.failure(response)
         }
     }
@@ -403,7 +400,7 @@ extension GeneratedGateway {
             hasIssues: body.hasIssues,
             canCheckout: body.canCheckout,
             couponCode: body.coupon?.code,
-            pricingVersionId: body.pricingVersionId
+            pricingVersionId: body.pricingVersionId.flatMap(UUID.init(uuidString:))
         )
     }
 }

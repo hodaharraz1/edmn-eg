@@ -94,7 +94,7 @@ extension GeneratedGateway {
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 guard let account = body.account else { return nil }
-                return SellerPayoutAccountData(type: account.type, label: account.label)
+                return SellerPayoutAccountData(type: account._type, label: account.label)
             }
             throw Problem.failure(response)
         }

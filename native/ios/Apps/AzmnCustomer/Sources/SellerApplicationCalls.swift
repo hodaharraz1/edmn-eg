@@ -208,7 +208,7 @@ extension GeneratedGateway {
         guard let seller = body.seller else { return nil }
         return SellerApplicationData(
             status: seller.status,
-            type: seller.type,
+            type: seller._type,
             statusReason: seller.statusReason,
             editable: seller.editable,
             legalName: seller.legalName,

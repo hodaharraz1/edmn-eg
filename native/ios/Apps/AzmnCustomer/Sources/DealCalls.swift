@@ -1,6 +1,7 @@
 import AzmnAPIMobile
 import AzmnSessionKit
 import Foundation
+import OpenAPIRuntime
 
 // MARK: - The shapes the protected-deal screens draw
 
@@ -142,7 +143,7 @@ extension GeneratedGateway {
     func claimDealInvitation(token: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.claimDealInvitation(.init(body: .json(.init(token: token))))
-            if case .ok(let ok) = response { return try Self.deal(try ok.body.json.deal) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
         }
     }
@@ -177,12 +178,14 @@ extension GeneratedGateway {
         }
     }
 
-    /// Declining answers with the list, because the deal leaves the seller's screen once it is refused.
-    func declineInvitation(dealId: UUID) async throws -> [DealSummaryData] {
+    /// Declining needs a reason the server records, so the caller passes the sentence the user typed. The answer is the
+    /// list, because the deal leaves the seller's screen once it is refused.
+    func declineInvitation(dealId: UUID, reason: String) async throws -> [DealSummaryData] {
         try await Problem.guarded {
             let response = try await client.declineDealInvitation(.init(
                 path: .init(dealId: dealId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                body: .json(.init(reason: reason))
             ))
             if case .ok = response { return try await self.deals() }
             throw Problem.failure(response)
@@ -234,7 +237,7 @@ extension GeneratedGateway {
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(method: .init(rawValue: method) ?? .init(rawValue: "COD")!))
             ))
-            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json.deal) }
             throw Problem.failure(response)
         }
     }
@@ -280,11 +283,17 @@ extension GeneratedGateway {
         }
     }
 
-    func markDealShipped(dealId: UUID) async throws -> DealData {
+    /// Marking shipped is a multipart write: the note is required, the waybill photo is optional. The picker is not in
+    /// this package, and a shipment without a photo is a complete shipment.
+    func markDealShipped(dealId: UUID, note: String) async throws -> DealData {
         try await Problem.guarded {
+            let parts: [Operations.markDealShipped.Input.Body.multipartFormPayload] = [
+                .note(.init(payload: .init(body: HTTPBody(note)))),
+            ]
             let response = try await client.markDealShipped(.init(
                 path: .init(dealId: dealId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                body: .multipartForm(parts)
             ))
             if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)

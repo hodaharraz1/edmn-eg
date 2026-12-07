@@ -44,7 +44,7 @@ extension GeneratedGateway {
                     SupportTicketRowData(
                         id: $0.id,
                         number: $0.number,
-                        type: $0.type,
+                        type: $0._type,
                         subject: $0.subject,
                         status: $0.status
                     )
@@ -62,7 +62,7 @@ extension GeneratedGateway {
                 return SupportTicketData(
                     id: ticket.id,
                     number: ticket.number,
-                    type: ticket.type,
+                    type: ticket._type,
                     subject: ticket.subject,
                     status: ticket.status,
                     createdAt: ticket.createdAt,
