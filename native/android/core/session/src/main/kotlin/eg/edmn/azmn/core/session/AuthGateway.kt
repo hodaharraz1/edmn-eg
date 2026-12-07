@@ -48,7 +48,11 @@ interface AuthGateway {
 }
 
 /**
- * A refusal the UI can name. `code` is the server's problem code where it has one.
+ * A refusal the UI can name. `code` is the server's problem code; every thrower sends one (a problem code, or
+ * `AzmnApi.codeFor`, which answers `http_<status>` at worst), so a null code is unreachable in practice and the
+ * `?: "unknown"` fallback at each load site is defensive only. The type stays nullable because narrowing it would touch
+ * every throw site and reader for no behaviour change; the fallback reads "unknown" rather than "network", so a missing
+ * code is never mistaken for a network failure.
  *
  * [transient] is the difference between "this device is no longer signed in" and "the server had a bad minute": a 5xx
  * keeps the session, so the caller is told to try again instead of being sent back to the login screen.

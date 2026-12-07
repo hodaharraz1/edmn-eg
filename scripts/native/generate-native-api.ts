@@ -49,8 +49,13 @@ function isNullBranch(branch: unknown): boolean {
  *
  * A `$ref` branch cannot carry `type: [X, "null"]` (a reference replaces the schema), so these are handled on the
  * property instead of the branch: see the property pass in [normalizeNullableAnyOf].
+ *
+ * The rewrite keeps the `$ref` and drops every other key, on the branch and on the property alike, so anything sitting
+ * beside it (a `description`, a `default`) would disappear without a word. Both places are checked here and the stage
+ * stops with the location instead: a new key means the spec changed shape and this function has to learn it. The four
+ * mobile cases are bare `anyOf` wrappers and the admin spec has none, so the check costs nothing today.
  */
-function nullableRefBranch(schema: unknown): string | null {
+function nullableRefBranch(schema: unknown, where: string): string | null {
   if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return null;
   const record = schema as Record<string, unknown>;
   for (const keyword of ['anyOf', 'oneOf']) {
@@ -60,8 +65,22 @@ function nullableRefBranch(schema: unknown): string | null {
     if (branches.length !== nonNull.length + 1 || nonNull.length !== 1) continue;
     const only = nonNull[0];
     if (!only || typeof only !== 'object' || Array.isArray(only)) continue;
-    const ref = (only as Record<string, unknown>).$ref;
-    if (typeof ref === 'string') return ref;
+    const inline = only as Record<string, unknown>;
+    const ref = inline.$ref;
+    if (typeof ref !== 'string') continue;
+    const branchExtras = Object.keys(inline).filter((key) => key !== '$ref');
+    if (branchExtras.length > 0) {
+      throw new Error(
+        `${where}: the $ref branch carries ${branchExtras.join(', ')} beside $ref, and the nullable rewrite would drop it`,
+      );
+    }
+    const propertyExtras = Object.keys(record).filter((key) => key !== keyword);
+    if (propertyExtras.length > 0) {
+      throw new Error(
+        `${where}: the property carries ${propertyExtras.join(', ')} beside ${keyword}, and the nullable rewrite would drop it`,
+      );
+    }
+    return ref;
   }
   return null;
 }
@@ -82,9 +101,9 @@ function nullableRefBranch(schema: unknown): string | null {
  */
 function normalizeNullableAnyOf(node: unknown): number {
   let rewritten = 0;
-  const visit = (value: unknown): void => {
+  const visit = (value: unknown, where: string): void => {
     if (Array.isArray(value)) {
-      for (const item of value) visit(item);
+      value.forEach((item, index) => visit(item, `${where}/${index}`));
       return;
     }
     if (!value || typeof value !== 'object') return;
@@ -114,7 +133,7 @@ function normalizeNullableAnyOf(node: unknown): number {
     if (properties && typeof properties === 'object' && !Array.isArray(properties)) {
       const required = Array.isArray(record.required) ? (record.required as unknown[]) : null;
       for (const [name, schema] of Object.entries(properties as Record<string, unknown>)) {
-        const ref = nullableRefBranch(schema);
+        const ref = nullableRefBranch(schema, `${where}/properties/${name}`);
         if (!ref) continue;
         (properties as Record<string, unknown>)[name] = { $ref: ref };
         if (required) {
@@ -125,9 +144,9 @@ function normalizeNullableAnyOf(node: unknown): number {
         rewritten += 1;
       }
     }
-    for (const item of Object.values(record)) visit(item);
+    for (const [key, item] of Object.entries(record)) visit(item, `${where}/${key}`);
   };
-  visit(node);
+  visit(node, '#');
   return rewritten;
 }
 
@@ -210,7 +229,14 @@ if (process.argv.includes('--stage')) {
     // Both apps get the same treatment: the admin spec writes 59 of its fields as `anyOf: [X, {"type": "null"}]` too,
     // and leaving them alone is why the admin console could not read them either.
     const document = JSON.parse(readFileSync(spec.path, 'utf8')) as Record<string, unknown>;
-    const rewritten = normalizeNullableAnyOf(document);
+    let rewritten = 0;
+    try {
+      rewritten = normalizeNullableAnyOf(document);
+    } catch (error) {
+      // A spec shape the rewrite cannot carry without losing a key: say which property and stop, never stage a lossy copy.
+      console.error(`FAIL ${spec.name}.v1.json: ${(error as Error).message}`);
+      process.exit(1);
+    }
     writeFileSync(resolve(target, 'openapi.json'), JSON.stringify(document, null, 2) + '\n');
     console.log('staged', spec.name, 'into', target, `(nullable anyOf/oneOf rewritten: ${rewritten})`);
   }

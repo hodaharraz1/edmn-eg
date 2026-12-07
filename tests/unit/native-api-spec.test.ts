@@ -59,6 +59,15 @@ describe('staged native API specs', () => {
     expect(countNullBranches(docs.admin)).toBe(0);
   });
 
+  it('stages the admin spec whole, so an empty one cannot pass the null-branch check', () => {
+    const source = JSON.parse(readFileSync(join(process.cwd(), 'openapi/admin.v1.json'), 'utf8')) as Doc;
+    const staged = Object.keys(docs.admin.components.schemas);
+    const original = Object.keys(source.components.schemas);
+    expect(original.length).toBeGreaterThan(0);
+    expect(staged.length).toBe(original.length);
+    expect(staged.sort()).toEqual(original.sort());
+  });
+
   it('keeps the four $ref fields as an optional reference', () => {
     const cases: Array<[string, Array<string | number>]> = [
       ['Order.payment', ['Order', 'properties', 'payment']],
