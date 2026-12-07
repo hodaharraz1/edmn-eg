@@ -170,7 +170,10 @@ androidComponents {
  * generator was not run, which fails the resource merge instead of silently dropping labels.
  */
 val syncAdminStrings by tasks.registering(Copy::class) {
-    from("../customer/src/main/res/values/strings.xml")
+    // The base file has to land in values/, exactly like the English one lands in values-en/. Copied to the root of the
+    // generated directory it is not a resource file, so R.string is never generated and every R.string.* in this app
+    // fails to resolve.
+    from("../customer/src/main/res/values/strings.xml") { into("values") }
     from("../customer/src/main/res/values-en/strings.xml") { into("values-en") }
     into(layout.buildDirectory.dir("generated/adminStrings"))
 }

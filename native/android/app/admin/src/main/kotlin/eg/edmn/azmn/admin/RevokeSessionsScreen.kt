@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnSpacing
@@ -71,7 +72,11 @@ fun RevokeSessionsScreen(model: AdminModel, onBack: () -> Unit) {
                 Spacer(Modifier.height(AzmnSpacing.sm))
                 AdminCard {
                     Column {
-                        Text(stringResource(R.string.signed_out_others), style = AzmnType.body.textStyle(), color = AzmnColors.textPrimary)
+                        Text(
+                            pluralStringResource(R.plurals.signed_out_others, count, count),
+                            style = AzmnType.body.textStyle(),
+                            color = AzmnColors.textPrimary,
+                        )
                         Text("$count", style = AzmnType.price.textStyle(), color = AzmnColors.textPrimary)
                     }
                 }

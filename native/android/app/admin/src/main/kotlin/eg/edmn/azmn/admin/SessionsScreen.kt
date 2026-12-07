@@ -65,7 +65,9 @@ fun SessionsScreen(model: AdminModel, onBack: () -> Unit) {
                 textRes = R.string.sign_out_other_devices,
                 primary = false,
                 onClick = {
-                    perform(R.string.signed_out_others) {
+                    // The plural key needs a real count and this endpoint returns none, so the notice says done
+                    // rather than inventing a number.
+                    perform(R.string.admin_tab_done) {
                         model.gateway.revokeMyOtherSessions(newIdempotencyKey())
                     }
                 },
@@ -112,7 +114,7 @@ fun SessionsScreen(model: AdminModel, onBack: () -> Unit) {
                                             textRes = R.string.sign_out_device,
                                             primary = false,
                                             onClick = {
-                                                perform(R.string.signed_out_others) {
+                                                perform(R.string.admin_tab_done) {
                                                     model.gateway.revokeMySession(session.id, newIdempotencyKey())
                                                 }
                                             },

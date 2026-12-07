@@ -921,7 +921,7 @@ class AdminLiveGateway(baseUrl: String, http: OkHttpClient) : AdminGateway {
                     categoryLabel = x.categoryLabel,
                     title = x.title,
                     description = x.description,
-                    pricePiastres = x.pricePiastres,
+                    pricePiastres = x.pricePiasters,
                     area = x.area,
                     governorateName = x.governorateName,
                     advertiserName = x.advertiserName,
