@@ -18,6 +18,7 @@ struct AccountBookView: View {
         Row(id: "addresses", key: "addressesTitle"),
         Row(id: "blocks", key: "blockedListTitle"),
         Row(id: "sessions", key: "devices"),
+        Row(id: "support", key: "myTickets"),
         Row(id: "deletion", key: "accountDeletion"),
     ]
 

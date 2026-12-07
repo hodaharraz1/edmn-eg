@@ -223,6 +223,17 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | The deletion request (iOS) | The reason is optional, the status is the server's own word, and each blocker is drawn with its count | The server refuses a request with open operations, so the blockers are shown before the button and the button stays for a request already recorded. |
 | The deletion's words (iOS) | The pending line is drawn as a labelled figure | The sentence form carries a placeholder and the iOS catalogue formats placeholders positionally. |
 
+## NATIVE-08D - the support tickets on iOS
+
+| Area | Difference | Why |
+|---|---|---|
+| The types the form offers (iOS) | Nine types, the ones the catalogue has a word for; the rest keep their server codes out of the list | The server accepts more types than the app has words for, and a form of raw codes is worse than a shorter list. |
+| The ticket's kind (iOS) | `SELLER` and `SELLER_FINANCE` read as the same word | Both name the store's money in the catalogue. |
+| Opening a ticket (iOS) | A multipart body with the type, the subject and the text; the attachment field stays empty | The picker is not in this package, and a ticket without a screenshot is still a complete ticket. |
+| The reply (iOS) | Drawn only when the server lists `REPLY` in the ticket's allowed actions, with the note that a reply reopens it | The server decides whether the ticket takes a reply; the screen repeats that instead of assuming it. |
+| The ticket's head (iOS) | The type and the ticket number are drawn as labelled figures | Both sentence forms carry placeholders and the iOS catalogue formats placeholders positionally. |
+| A message's side (iOS) | Staff and the account's own messages are drawn the same way, each with its time | The server sends the side, and the conversation reads in order either way. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`

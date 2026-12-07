@@ -17,6 +17,10 @@ struct AccountFeature: AzmnFeature {
             return AnyView(SessionsView(model: env.model))
         case "deletion":
             return AnyView(AccountDeletionView(model: env.model))
+        case "support":
+            return AnyView(SupportTicketsView(model: env.model, router: env.router))
+        case "ticket":
+            return AnyView(SupportTicketView(model: env.model, ticketId: args["ticketId"] ?? ""))
         default:
             return AnyView(AccountBookView(model: env.model, router: env.router))
         }
