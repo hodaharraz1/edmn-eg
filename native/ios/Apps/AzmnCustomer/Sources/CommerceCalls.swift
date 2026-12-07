@@ -236,7 +236,7 @@ extension GeneratedGateway {
                 expectedPricingVersionId: pricingVersionId?.uuidString,
                 couponCode: couponCode
             ))))
-            if case .created(let created) = response { return try created.body.json.orderId }
+            if case .created(let created) = response { return try parsedId(created.body.json.orderId) }
             throw Problem.failure(response)
         }
     }
