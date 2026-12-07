@@ -1,0 +1,132 @@
+    1  package eg.edmn.azmn.admin
+    2  
+    3  import androidx.compose.foundation.layout.Arrangement
+    4  import androidx.compose.foundation.layout.Column
+    5  import androidx.compose.foundation.layout.PaddingValues
+    6  import androidx.compose.foundation.layout.Row
+    7  import androidx.compose.foundation.layout.Spacer
+    8  import androidx.compose.foundation.layout.fillMaxSize
+    9  import androidx.compose.foundation.layout.fillMaxWidth
+   10  import androidx.compose.foundation.layout.height
+   11  import androidx.compose.foundation.lazy.LazyColumn
+   12  import androidx.compose.foundation.lazy.items
+   13  import androidx.compose.material3.Text
+   14  import androidx.compose.runtime.Composable
+   15  import androidx.compose.runtime.mutableStateOf
+   16  import androidx.compose.runtime.remember
+   17  import androidx.compose.runtime.rememberCoroutineScope
+   18  import androidx.compose.ui.Alignment
+   19  import androidx.compose.ui.Modifier
+   20  import androidx.compose.ui.res.stringResource
+   21  import eg.edmn.azmn.core.design.AzmnColors
+   22  import eg.edmn.azmn.core.design.AzmnSpacing
+   23  import eg.edmn.azmn.core.design.AzmnType
+   24  import kotlinx.coroutines.launch
+   25  
+   26  /**
+   27   * The admin's own sessions: the phone in their hand, plus every other device still holding a token. Signing the others
+   28   * out is the first thing to do after a lost device, so it is one button at the top rather than a per-row decision.
+   29   */
+   30  @Composable
+   31  fun SessionsScreen(model: AdminModel, onBack: () -> Unit) {
+   32      val scope = rememberCoroutineScope()
+   33      val reload = remember { mutableStateOf(0) }
+   34      val failure = remember { mutableStateOf<AdminFailure?>(null) }
+   35      val doneRes = remember { mutableStateOf(0) }
+   36      val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
+   37  
+   38      fun perform(done: Int, action: suspend () -> Unit) {
+   39          failure.value = null
+   40          scope.launch {
+   41              try {
+   42                  action()
+   43                  doneRes.value = done
+   44                  pending.value = null
+   45                  reload.value += 1
+   46              } catch (e: AdminFailure) {
+   47                  if (e.code == "step_up_required") {
+   48                      pending.value = { perform(done, action) }
+   49                  } else {
+   50                      failure.value = e
+   51                      model.onRefusal(e)
+   52                  }
+   53              } catch (e: Exception) {
+   54                  failure.value = AdminFailure(null, e.message)
+   55              }
+   56          }
+   57      }
+   58  
+   59      AdminScreen(title = stringResource(R.string.devices), onBack = onBack) {
+   60          Column(Modifier.fillMaxSize()) {
+   61              if (doneRes.value != 0) AdminNotice(doneRes.value, Tone.success)
+   62              val current = failure.value
+   63              if (current != null) AdminError(current) { failure.value = null }
+   64              AdminButton(
+   65                  textRes = R.string.sign_out_other_devices,
+   66                  primary = false,
+   67                  onClick = {
+   68                      // The plural key needs a real count and this endpoint returns none, so the notice says done
+   69                      // rather than inventing a number.
+   70                      perform(R.string.admin_tab_done) {
+   71                          model.gateway.revokeMyOtherSessions(newIdempotencyKey())
+   72                      }
+   73                  },
+   74              )
+   75              Spacer(Modifier.height(AzmnSpacing.xs))
+   76              LoadOnce("sessions-${reload.value}", { model.gateway.mySessions() }) { rows ->
+   77                  if (rows.isEmpty()) {
+   78                      AdminEmpty()
+   79                  } else {
+   80                      LazyColumn(
+   81                          modifier = Modifier.fillMaxSize(),
+   82                          verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+   83                          contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
+   84                      ) {
+   85                          items(rows, key = { it.id }) { session ->
+   86                              AdminCard {
+   87                                  Column(Modifier.fillMaxWidth()) {
+   88                                      Row(verticalAlignment = Alignment.CenterVertically) {
+   89                                          Text(
+   90                                              text = session.device ?: session.scope,
+   91                                              style = AzmnType.cardTitle.textStyle(),
+   92                                              color = AzmnColors.textPrimary,
+   93                                              modifier = Modifier.weight(1f),
+   94                                          )
+   95                                          if (session.current) {
+   96                                              Text(
+   97                                                  text = stringResource(R.string.this_device),
+   98                                                  style = AzmnType.caption.textStyle(),
+   99                                                  color = AzmnColors.success,
+  100                                              )
+  101                                          }
+  102                                      }
+  103                                      val seen = session.lastSeenAt ?: session.createdAt
+  104                                      if (seen != null) {
+  105                                          Text(
+  106                                              text = formatTime(seen),
+  107                                              style = AzmnType.secondary.textStyle(),
+  108                                              color = AzmnColors.textSecondary,
+  109                                          )
+  110                                      }
+  111                                      if (!session.current) {
+  112                                          Spacer(Modifier.height(AzmnSpacing.xs))
+  113                                          AdminButton(
+  114                                              textRes = R.string.sign_out_device,
+  115                                              primary = false,
+  116                                              onClick = {
+  117                                                  perform(R.string.admin_tab_done) {
+  118                                                      model.gateway.revokeMySession(session.id, newIdempotencyKey())
+  119                                                  }
+  120                                              },
+  121                                          )
+  122                                      }
+  123                                  }
+  124                              }
+  125                          }
+  126                      }
+  127                  }
+  128              }
+  129              StepUpGate(model, pending.value) { pending.value = null }
+  130          }
+  131      }
+  132  }

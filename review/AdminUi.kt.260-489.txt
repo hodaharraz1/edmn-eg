@@ -1,0 +1,230 @@
+  260              Text(text = value, style = AzmnType.body.textStyle(), color = AzmnColors.textPrimary, modifier = valueModifier)
+  261          }
+  262      }
+  263  }
+  264  
+  265  @Composable
+  266  fun AdminSectionView(section: DetailSection) {
+  267      AdminCard(Modifier.padding(bottom = AzmnSpacing.sm)) {
+  268          Column(Modifier.fillMaxWidth()) {
+  269              val title = section.title ?: if (section.titleRes != 0) stringResource(section.titleRes) else null
+  270              if (title != null) {
+  271                  Text(title, style = AzmnType.section.textStyle(), color = AzmnColors.textPrimary)
+  272                  Spacer(Modifier.height(AzmnSpacing.xs))
+  273              }
+  274              for (field in section.fields) AdminField(field)
+  275              for (note in section.notes) {
+  276                  Surface(
+  277                      modifier = Modifier
+  278                          .fillMaxWidth()
+  279                          .padding(bottom = AzmnSpacing.xs),
+  280                      shape = RoundedCornerShape(AzmnRadii.small),
+  281                      color = when {
+  282                          note.internal -> AzmnColors.warningLight
+  283                          note.staff -> AzmnColors.primaryLight
+  284                          else -> AzmnColors.subtle
+  285                      },
+  286                  ) {
+  287                      Column(Modifier.padding(AzmnSpacing.xs)) {
+  288                          Text(note.header, style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
+  289                          Text(note.body, style = AzmnType.body.textStyle(), color = AzmnColors.textPrimary)
+  290                      }
+  291                  }
+  292              }
+  293              if (section.timeline.isNotEmpty()) {
+  294                  AdminTimeline(section.timeline)
+  295              } else if (section.fields.isEmpty() && section.notes.isEmpty() && section.titleRes == R.string.admin_section_timeline) {
+  296                  Text(
+  297                      text = stringResource(R.string.admin_no_timeline),
+  298                      style = AzmnType.secondary.textStyle(),
+  299                      color = AzmnColors.textSecondary,
+  300                  )
+  301              }
+  302          }
+  303      }
+  304  }
+  305  
+  306  /** Newest state last, with the last step marked as current - the Flutter EdmnTrackingTimeline, without the dots. */
+  307  @Composable
+  308  fun AdminTimeline(entries: List<TimelineEntry>) {
+  309      Column {
+  310          for ((index, entry) in entries.withIndex()) {
+  311              val current = index == entries.lastIndex
+  312              Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+  313                  Box(
+  314                      Modifier
+  315                          .padding(top = 6.dp)
+  316                          .size(8.dp)
+  317                          .background(if (current) AzmnColors.primary else AzmnColors.disabled, CircleShape),
+  318                  )
+  319                  Spacer(Modifier.width(AzmnSpacing.xs))
+  320                  Column(Modifier.weight(1f)) {
+  321                      Text(
+  322                          text = if (adminStatus(entry.status).first == UNKNOWN_LABEL) entry.status else stringResource(adminStatus(entry.status).first),
+  323                          style = AzmnType.bodyStrong.textStyle(),
+  324                          color = AzmnColors.textPrimary,
+  325                      )
+  326                      val detail = listOfNotNull(formatTime(entry.at).ifEmpty { null }, entry.detail?.ifEmpty { null })
+  327                          .joinToString(" $SEP ")
+  328                      if (detail.isNotEmpty()) {
+  329                          Text(detail, style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
+  330                      }
+  331                  }
+  332              }
+  333          }
+  334      }
+  335  }
+  336  
+  337  @Composable
+  338  fun AdminLoading() {
+  339      Box(Modifier.fillMaxWidth().padding(AzmnSpacing.xxl), contentAlignment = Alignment.Center) {
+  340          CircularProgressIndicator(color = AzmnColors.primary)
+  341      }
+  342  }
+  343  
+  344  @Composable
+  345  fun AdminEmpty(messageRes: Int = R.string.admin_empty_list) {
+  346      Box(Modifier.fillMaxWidth().padding(AzmnSpacing.xxl), contentAlignment = Alignment.Center) {
+  347          Text(stringResource(messageRes), style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
+  348      }
+  349  }
+  350  
+  351  /** A refusal or a failure, with the retry the Flutter ErrorView offers. */
+  352  @Composable
+  353  fun AdminError(failure: AdminFailure?, onRetry: () -> Unit) {
+  354      Column(Modifier.fillMaxWidth().padding(AzmnSpacing.md)) {
+  355          Text(
+  356              text = stringResource(errorMessageRes(failure?.code)),
+  357              style = AzmnType.body.textStyle(),
+  358              color = AzmnColors.error,
+  359          )
+  360          Spacer(Modifier.height(AzmnSpacing.sm))
+  361          AdminButton(R.string.retry, onRetry, primary = false)
+  362      }
+  363  }
+  364  
+  365  /** Server problem codes -> the sentences the app already ships, exactly like Flutter's apiErrorMessage. */
+  366  fun errorMessageRes(code: String?): Int = when (code) {
+  367      "unauthenticated" -> R.string.error_unauthenticated
+  368      "forbidden" -> R.string.error_forbidden
+  369      "not_found" -> R.string.error_not_found
+  370      "validation", "validation_failed" -> R.string.error_validation
+  371      "rate_limited" -> R.string.error_rate_limited
+  372      "mfa_required" -> R.string.error_mfa_required
+  373      "step_up_required" -> R.string.error_step_up_required
+  374      "conflict" -> R.string.error_conflict
+  375      "invalid_state" -> R.string.error_invalid_state
+  376      "idempotency_in_progress", "idempotency_key_required", "idempotency_key_reused" -> R.string.error_idempotency
+  377      "insufficient_stock" -> R.string.error_insufficient_stock
+  378      "insufficient_balance" -> R.string.error_insufficient_balance
+  379      "feature_disabled" -> R.string.error_feature_disabled
+  380      "identity_required" -> R.string.error_identity_required
+  381      "seller_required" -> R.string.error_seller_required
+  382      "internal_error", "server_error" -> R.string.error_internal
+  383      else -> R.string.error_network
+  384  }
+  385  
+  386  @Composable
+  387  fun AdminTextField(
+  388      value: String,
+  389      onValueChange: (String) -> Unit,
+  390      labelRes: Int,
+  391      enabled: Boolean = true,
+  392      singleLine: Boolean = true,
+  393      numeric: Boolean = false,
+  394      ltr: Boolean = false,
+  395  ) {
+  396      val field = @Composable {
+  397          OutlinedTextField(
+  398              value = value,
+  399              onValueChange = onValueChange,
+  400              label = { Text(stringResource(labelRes), style = AzmnType.secondary.textStyle()) },
+  401              enabled = enabled,
+  402              singleLine = singleLine,
+  403              textStyle = AzmnType.body.textStyle(),
+  404              shape = RoundedCornerShape(AzmnRadii.field),
+  405              modifier = Modifier.fillMaxWidth(),
+  406          )
+  407      }
+  408      if (ltr || numeric) {
+  409          CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { field() }
+  410      } else {
+  411          field()
+  412      }
+  413  }
+  414  
+  415  /** A value that must read left to right whatever the interface direction: an id, an email, a tracking number, a secret. */
+  416  @Composable
+  417  fun LtrText(text: String, style: TextStyle = AzmnType.body.textStyle(), color: Color = AzmnColors.textPrimary) {
+  418      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+  419          Text(text = text, style = style, color = color)
+  420      }
+  421  }
+  422  
+  423  /**
+  424   * Loads once per key, with a retry: the shape every screen that reads one thing shares. The failure is kept, not thrown,
+  425   * so a refused call draws the sentence and the retry instead of taking the screen down.
+  426   */
+  427  @Composable
+  428  fun <T : Any> LoadOnce(key: Any?, load: suspend () -> T, content: @Composable (T) -> Unit) {
+  429      val attempt = remember { mutableStateOf(0) }
+  430      val data = remember { mutableStateOf<T?>(null) }
+  431      val failure = remember { mutableStateOf<AdminFailure?>(null) }
+  432      val loading = remember { mutableStateOf(true) }
+  433      LaunchedEffect(key, attempt.value) {
+  434          loading.value = true
+  435          failure.value = null
+  436          try {
+  437              data.value = load()
+  438          } catch (e: AdminFailure) {
+  439              failure.value = e
+  440          } catch (e: Exception) {
+  441              failure.value = AdminFailure(null, e.message)
+  442          } finally {
+  443              loading.value = false
+  444          }
+  445      }
+  446      val value = data.value
+  447      when {
+  448          loading.value -> AdminLoading()
+  449          failure.value != null -> AdminError(failure.value) { attempt.value += 1 }
+  450          value != null -> content(value)
+  451          else -> AdminEmpty()
+  452      }
+  453  }
+  454  
+  455  /**
+  456   * The second-factor prompt a sensitive action needs. The screen hands it the action to repeat: the server refuses the
+  457   * write with `step_up_required`, the user enters a code, and the same write is sent again once it is accepted - the
+  458   * Flutter screens' `afterStepUp` retry, with the retry kept by the caller.
+  459   */
+  460  @Composable
+  461  fun StepUpGate(model: AdminModel, pending: (() -> Unit)?, onDone: () -> Unit) {
+  462      if (pending == null) return
+  463      val scope = rememberCoroutineScope()
+  464      val code = remember { mutableStateOf("") }
+  465      AdminCard {
+  466          Column(Modifier.fillMaxWidth()) {
+  467              Text(
+  468                  text = stringResource(R.string.error_step_up_required),
+  469                  style = AzmnType.body.textStyle(),
+  470                  color = AzmnColors.warning,
+  471              )
+  472              Spacer(Modifier.height(AzmnSpacing.xs))
+  473              AdminTextField(value = code.value, onValueChange = { code.value = it }, labelRes = R.string.code_hint, numeric = true)
+  474              Spacer(Modifier.height(AzmnSpacing.xs))
+  475              AdminButton(
+  476                  textRes = R.string.verify,
+  477                  enabled = code.value.isNotBlank() && !model.busy,
+  478                  onClick = {
+  479                      scope.launch {
+  480                          if (model.stepUp(code.value)) {
+  481                              onDone()
+  482                              pending()
+  483                          }
+  484                      }
+  485                  },
+  486              )
+  487          }
+  488      }
+  489  }

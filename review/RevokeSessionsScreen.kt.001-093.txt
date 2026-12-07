@@ -1,0 +1,93 @@
+    1  package eg.edmn.azmn.admin
+    2  
+    3  import androidx.compose.foundation.layout.Column
+    4  import androidx.compose.foundation.layout.Spacer
+    5  import androidx.compose.foundation.layout.fillMaxSize
+    6  import androidx.compose.foundation.layout.height
+    7  import androidx.compose.foundation.rememberScrollState
+    8  import androidx.compose.foundation.verticalScroll
+    9  import androidx.compose.material3.Text
+   10  import androidx.compose.runtime.Composable
+   11  import androidx.compose.runtime.mutableStateOf
+   12  import androidx.compose.runtime.remember
+   13  import androidx.compose.runtime.rememberCoroutineScope
+   14  import androidx.compose.ui.Modifier
+   15  import androidx.compose.ui.res.pluralStringResource
+   16  import androidx.compose.ui.res.stringResource
+   17  import eg.edmn.azmn.core.design.AzmnColors
+   18  import eg.edmn.azmn.core.design.AzmnSpacing
+   19  import eg.edmn.azmn.core.design.AzmnType
+   20  import kotlinx.coroutines.launch
+   21  
+   22  /**
+   23   * Sign a customer out of every device: the support action behind "my phone was stolen". The user id and the reason are
+   24   * typed by the admin, and the server asks for a fresh code before it acts (step-up).
+   25   */
+   26  @Composable
+   27  fun RevokeSessionsScreen(model: AdminModel, onBack: () -> Unit) {
+   28      val scope = rememberCoroutineScope()
+   29      val userId = remember { mutableStateOf("") }
+   30      val reason = remember { mutableStateOf("") }
+   31      val failure = remember { mutableStateOf<AdminFailure?>(null) }
+   32      val revoked = remember { mutableStateOf<Int?>(null) }
+   33      val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
+   34  
+   35      fun submit() {
+   36          failure.value = null
+   37          revoked.value = null
+   38          scope.launch {
+   39              try {
+   40                  revoked.value = model.gateway.revokeUserSessions(userId.value.trim(), reason.value.trim(), newIdempotencyKey())
+   41                  pending.value = null
+   42              } catch (e: AdminFailure) {
+   43                  if (e.code == "step_up_required") {
+   44                      pending.value = { submit() }
+   45                  } else {
+   46                      failure.value = e
+   47                      model.onRefusal(e)
+   48                  }
+   49              } catch (e: Exception) {
+   50                  failure.value = AdminFailure(null, e.message)
+   51              }
+   52          }
+   53      }
+   54  
+   55      AdminScreen(title = stringResource(R.string.sign_out_other_devices), onBack = onBack) {
+   56          Column(
+   57              Modifier
+   58                  .fillMaxSize()
+   59                  .verticalScroll(rememberScrollState()),
+   60          ) {
+   61              AdminTextField(value = userId.value, onValueChange = { userId.value = it }, labelRes = R.string.admin_field_customer, ltr = true)
+   62              Spacer(Modifier.height(AzmnSpacing.sm))
+   63              AdminTextField(value = reason.value, onValueChange = { reason.value = it }, labelRes = R.string.admin_field_reason, singleLine = false)
+   64              Spacer(Modifier.height(AzmnSpacing.md))
+   65              AdminButton(
+   66                  textRes = R.string.sign_out_other_devices,
+   67                  enabled = userId.value.isNotBlank() && reason.value.isNotBlank() && !model.busy,
+   68                  onClick = { submit() },
+   69              )
+   70              val count = revoked.value
+   71              if (count != null) {
+   72                  Spacer(Modifier.height(AzmnSpacing.sm))
+   73                  AdminCard {
+   74                      Column {
+   75                          Text(
+   76                              pluralStringResource(R.plurals.signed_out_others, count, count),
+   77                              style = AzmnType.body.textStyle(),
+   78                              color = AzmnColors.textPrimary,
+   79                          )
+   80                          Text("$count", style = AzmnType.price.textStyle(), color = AzmnColors.textPrimary)
+   81                      }
+   82                  }
+   83              }
+   84              val current = failure.value
+   85              if (current != null) {
+   86                  Spacer(Modifier.height(AzmnSpacing.sm))
+   87                  AdminError(current) { failure.value = null }
+   88              }
+   89              Spacer(Modifier.height(AzmnSpacing.md))
+   90              StepUpGate(model, pending.value) { pending.value = null }
+   91          }
+   92      }
+   93  }

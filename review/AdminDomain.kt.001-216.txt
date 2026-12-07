@@ -1,0 +1,216 @@
+    1  package eg.edmn.azmn.admin
+    2  
+    3  import java.time.OffsetDateTime
+    4  
+    5  /**
+    6   * What the admin screens render, independent of the generated client.
+    7   *
+    8   * The generated types stop at [AdminLiveGateway]: screens read these models, and the tests build them by hand. That is
+    9   * the same split the Flutter app has (AdminApi returns typed models, the widget tests fake the API), and it is why the
+   10   * mapping from the wire to a screen is testable without a server.
+   11   *
+   12   * Money is ALWAYS integer piastres, exactly as the API sends it, and is formatted once in the UI (formatEgp).
+   13   */
+   14  data class AdminProfile(
+   15      val id: String,
+   16      val fullName: String,
+   17      val email: String?,
+   18      val permissions: List<String>,
+   19  ) {
+   20      fun allows(permission: String?): Boolean = permission == null || permissions.contains(permission)
+   21  }
+   22  
+   23  data class Kpis(
+   24      val gmv: Int?,
+   25      val revenue: Int?,
+   26      val ordersPaid: Int?,
+   27      val ordersTotal: Int?,
+   28      val deals: Int?,
+   29      val activeBuyers: Int?,
+   30      val activeSellers: Int?,
+   31      val returnRate: Double,
+   32      val disputeRate: Double,
+   33  )
+   34  
+   35  data class Queues(
+   36      val pendingSellers: Int,
+   37      val pendingProducts: Int,
+   38      val pendingPayments: Int,
+   39      val pendingWithdrawals: Int,
+   40      val pendingWithdrawalsAmount: Int?,
+   41      val pendingRefunds: Int,
+   42      val openDisputes: Int,
+   43      val openTickets: Int,
+   44      val unconfirmedDeliveries: Int,
+   45  )
+   46  
+   47  data class RankRow(val name: String, val gmv: Int?)
+   48  
+   49  data class Dashboard(
+   50      val range: String,
+   51      val realMoney: Boolean,
+   52      val kpis: Kpis,
+   53      val queues: Queues,
+   54      val topCategories: List<RankRow>,
+   55      val topSellers: List<RankRow>,
+   56  )
+   57  
+   58  /** One row of any monitoring list. `status` stays the server's code: the label and the tone are decided at render time. */
+   59  data class MonitorRow(
+   60      val id: String,
+   61      /** Opens `<spec.path>/<detailId>` when set (a follow-up row opens its parent order). */
+   62      val detailId: String? = null,
+   63      val title: String,
+   64      val subtitle: String? = null,
+   65      val status: String,
+   66      val amount: Int? = null,
+   67      val badge: String? = null,
+   68      val at: OffsetDateTime? = null,
+   69  )
+   70  
+   71  /**
+   72   * A page of rows plus the page number the next "load more" asks for. Page-numbered lists pass the next number; the audit
+   73   * log pages by keyset, so there the number is the `before` cursor the server returned. Null means the end.
+   74   */
+   75  data class MonitorPage(val rows: List<MonitorRow>, val nextPage: Int? = null)
+   76  
+   77  enum class Tone { neutral, info, success, warning, danger }
+   78  
+   79  /** A label/value pair. Exactly one of [text] and [money] is set; [ltr] keeps ids, emails and tracking numbers readable. */
+   80  data class DetailField(
+   81      val labelRes: Int = 0,
+   82      /** A label the server sent (a checklist item, a document kind); used when [labelRes] is 0. */
+   83      val label: String? = null,
+   84      val text: String? = null,
+   85      /** A value the app ships as a resource (a yes/no, a status label, a next step). */
+   86      val valueRes: Int = 0,
+   87      val money: Int? = null,
+   88      val ltr: Boolean = false,
+   89      /** A checklist tick: true/false renders as the app's yes/no, not as text. */
+   90      val ok: Boolean? = null,
+   91      /** A resource sentence placed before [text]: the "protected deal" badge, then " #123". */
+   92      val prefixRes: Int = 0,
+   93      /** A resource sentence in brackets after [text]: the assignee's name, then "(me)". */
+   94      val suffixRes: Int = 0,
+   95  )
+   96  
+   97  data class TimelineEntry(val status: String, val at: OffsetDateTime?, val detail: String?)
+   98  
+   99  /** A message bubble (dispute messages, support replies): [internal] paints the staff-only background. */
+  100  data class DetailNote(
+  101      val id: String,
+  102      val header: String,
+  103      val body: String,
+  104      val internal: Boolean = false,
+  105      val staff: Boolean = false,
+  106  )
+  107  
+  108  data class DetailSection(
+  109      val titleRes: Int = 0,
+  110      val title: String? = null,
+  111      val fields: List<DetailField> = emptyList(),
+  112      val notes: List<DetailNote> = emptyList(),
+  113      val timeline: List<TimelineEntry> = emptyList(),
+  114  )
+  115  
+  116  /**
+  117   * A whole detail screen, already assembled from the server's answer. The screens are one renderer, so a new entity is a
+  118   * mapping, not a new screen: the same shape the Flutter DetailScaffold + Section + Field produce.
+  119   */
+  120  data class AdminDetail(
+  121      val status: String,
+  122      val sections: List<DetailSection>,
+  123      val noticeRes: Int?,
+  124      /** True when the record is still open, which is what decides whether the two dispute actions are drawn. */
+  125      val open: Boolean = false,
+  126      /** The dispute id for the actions, when the record has them. */
+  127      val actionId: String? = null,
+  128  )
+  129  
+  130  data class Assignee(val id: String, val name: String?, val isMe: Boolean)
+  131  
+  132  data class SafetyReportRow(
+  133      val id: String,
+  134      val targetLabel: String,
+  135      val reason: String,
+  136      val status: String,
+  137      val note: String?,
+  138      val resolutionNote: String?,
+  139  )
+  140  
+  141  data class SafetyPage(val rows: List<SafetyReportRow>, val counts: Map<String, Int>) {
+  142      fun count(status: String): Int = counts[status] ?: 0
+  143  }
+  144  
+  145  data class AdminDeviceSession(
+  146      val id: String,
+  147      val scope: String,
+  148      val current: Boolean,
+  149      val createdAt: OffsetDateTime?,
+  150      val lastSeenAt: OffsetDateTime?,
+  151      val expiresAt: OffsetDateTime?,
+  152      val device: String?,
+  153  )
+  154  
+  155  data class ClassifiedRow(
+  156      val id: String,
+  157      val section: String,
+  158      val categoryLabel: String,
+  159      val title: String,
+  160      val description: String,
+  161      val pricePiastres: Int,
+  162      val area: String,
+  163      val governorateName: String,
+  164      val advertiserName: String,
+  165      val status: String,
+  166      val rejectionReason: String?,
+  167      val createdAt: OffsetDateTime?,
+  168  )
+  169  
+  170  data class ClassifiedPage(val rows: List<ClassifiedRow>, val pending: Int?)
+  171  
+  172  /** A refusal the UI can name, with the server's own code (`step_up_required`, `mfa_required`, `forbidden`, ...). */
+  173  class AdminFailure(val code: String?, message: String? = null, val transient: Boolean = false) : Exception(message)
+  174  
+  175  /**
+  176   * Everything the admin app can do, one method per operation it uses (47 in the spec; the write half is here).
+  177   * [AdminLiveGateway] implements it over the generated client; the tests implement it with a script of answers.
+  178   */
+  179  interface AdminGateway {
+  180      suspend fun me(): AdminProfile
+  181      suspend fun dashboard(range: String): Dashboard
+  182      suspend fun monitor(specId: String, tab: String, query: String, page: Int): MonitorPage
+  183      suspend fun detail(kind: String, id: String): AdminDetail
+  184  
+  185      suspend fun assignees(): List<Assignee>
+  186      suspend fun assignDispute(disputeId: String, assigneeId: String, idempotencyKey: String)
+  187      suspend fun addDisputeNote(disputeId: String, body: String, idempotencyKey: String)
+  188      suspend fun replySupportTicket(ticketId: String, body: String, idempotencyKey: String)
+  189  
+  190      suspend fun safetyReports(status: String?): SafetyPage
+  191      suspend fun startSafetyReview(reportId: String, idempotencyKey: String)
+  192      suspend fun decideSafetyReport(reportId: String, decision: String, note: String, idempotencyKey: String)
+  193  
+  194      suspend fun revokeUserSessions(userId: String, reason: String, idempotencyKey: String): Int
+  195      suspend fun revokeMyOtherSessions(idempotencyKey: String): Int
+  196      suspend fun mySessions(): List<AdminDeviceSession>
+  197      suspend fun revokeMySession(sessionId: String, idempotencyKey: String)
+  198  
+  199      suspend fun classifiedQueue(status: String?): ClassifiedPage
+  200      suspend fun decideClassified(listingId: String, decision: String, reason: String?, idempotencyKey: String)
+  201  
+  202      suspend fun stepUp(code: String)
+  203  }
+  204  
+  205  /** One key per intent: a retry after a dropped response replays instead of acting twice. */
+  206  fun newIdempotencyKey(): String = java.util.UUID.randomUUID().toString()
+  207  
+  208  /**
+  209   * The row separators, the deal arrow, the "times" sign and the "no value" dash. They are built from code points rather
+  210   * than typed, because every file in the patch has to be ASCII, and they must stay the exact characters the Flutter rows
+  211   * print: a middle dot between two names, an arrow between a buyer and a seller.
+  212   */
+  213  internal val SEP: String = String(charArrayOf(Char(0xB7)))
+  214  internal val SWAP: String = String(charArrayOf(Char(0x21C4)))
+  215  internal val TIMES: String = String(charArrayOf(Char(0xD7)))
+  216  internal val NO_VALUE: String = String(charArrayOf(Char(0x2014)))

@@ -1,0 +1,171 @@
+    1  package eg.edmn.azmn.admin
+    2  
+    3  import androidx.compose.foundation.layout.Arrangement
+    4  import androidx.compose.foundation.layout.Column
+    5  import androidx.compose.foundation.layout.PaddingValues
+    6  import androidx.compose.foundation.layout.Row
+    7  import androidx.compose.foundation.layout.Spacer
+    8  import androidx.compose.foundation.layout.fillMaxSize
+    9  import androidx.compose.foundation.layout.fillMaxWidth
+   10  import androidx.compose.foundation.layout.height
+   11  import androidx.compose.foundation.layout.padding
+   12  import androidx.compose.foundation.lazy.LazyColumn
+   13  import androidx.compose.foundation.lazy.items
+   14  import androidx.compose.material3.Text
+   15  import androidx.compose.runtime.Composable
+   16  import androidx.compose.runtime.mutableStateOf
+   17  import androidx.compose.runtime.remember
+   18  import androidx.compose.runtime.rememberCoroutineScope
+   19  import androidx.compose.ui.Modifier
+   20  import androidx.compose.ui.res.stringResource
+   21  import eg.edmn.azmn.core.design.AzmnColors
+   22  import eg.edmn.azmn.core.design.AzmnSpacing
+   23  import eg.edmn.azmn.core.design.AzmnType
+   24  import kotlinx.coroutines.launch
+   25  
+   26  /**
+   27   * The safety queue: reports on listings, stores and people, with the counts the server returns per status. A report is
+   28   * started (review) and then decided (removed or rejected with a note); both writes go through the step-up gate.
+   29   */
+   30  @Composable
+   31  fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
+   32      val scope = rememberCoroutineScope()
+   33      val status = remember { mutableStateOf<String?>(null) }
+   34      val reload = remember { mutableStateOf(0) }
+   35      val failure = remember { mutableStateOf<AdminFailure?>(null) }
+   36      val doneRes = remember { mutableStateOf(0) }
+   37      val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
+   38      val openForNote = remember { mutableStateOf<String?>(null) }
+   39      val note = remember { mutableStateOf("") }
+   40  
+   41      fun perform(done: Int, action: suspend () -> Unit) {
+   42          failure.value = null
+   43          scope.launch {
+   44              try {
+   45                  action()
+   46                  doneRes.value = done
+   47                  pending.value = null
+   48                  openForNote.value = null
+   49                  note.value = ""
+   50                  reload.value += 1
+   51              } catch (e: AdminFailure) {
+   52                  if (e.code == "step_up_required") {
+   53                      pending.value = { perform(done, action) }
+   54                  } else {
+   55                      failure.value = e
+   56                      model.onRefusal(e)
+   57                  }
+   58              } catch (e: Exception) {
+   59                  failure.value = AdminFailure(null, e.message)
+   60              }
+   61          }
+   62      }
+   63  
+   64      AdminScreen(title = stringResource(R.string.admin_safety_reports), onBack = onBack) {
+   65          Column(Modifier.fillMaxSize()) {
+   66              Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+   67                  AdminChip(labelRes = R.string.admin_actor_all, selected = status.value == null, onClick = { status.value = null })
+   68                  AdminChip(labelRes = R.string.admin_safety_status_new, selected = status.value == "NEW", onClick = { status.value = "NEW" })
+   69                  AdminChip(labelRes = R.string.admin_safety_status_review, selected = status.value == "UNDER_REVIEW", onClick = { status.value = "UNDER_REVIEW" })
+   70                  AdminChip(labelRes = R.string.admin_safety_status_removed, selected = status.value == "REMOVED", onClick = { status.value = "REMOVED" })
+   71                  AdminChip(labelRes = R.string.admin_safety_status_rejected, selected = status.value == "REJECTED", onClick = { status.value = "REJECTED" })
+   72              }
+   73              Spacer(Modifier.height(AzmnSpacing.xs))
+   74              if (doneRes.value != 0) AdminNotice(doneRes.value, Tone.success)
+   75              failure.value?.let { AdminError(it) { failure.value = null } }
+   76              LoadOnce(listOf(status.value, reload.value.toString()), { model.gateway.safetyReports(status.value) }) { page ->
+   77                  if (page.rows.isEmpty()) {
+   78                      AdminEmpty(R.string.admin_safety_empty)
+   79                  } else {
+   80                      LazyColumn(
+   81                          modifier = Modifier.fillMaxSize(),
+   82                          verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+   83                          contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
+   84                      ) {
+   85                          items(page.rows, key = { it.id }) { row ->
+   86                              AdminCard {
+   87                                  Column(Modifier.fillMaxWidth()) {
+   88                                      Row(Modifier.fillMaxWidth()) {
+   89                                          Text(
+   90                                              text = row.targetLabel,
+   91                                              style = AzmnType.cardTitle.textStyle(),
+   92                                              color = AzmnColors.textPrimary,
+   93                                              modifier = Modifier.weight(1f),
+   94                                          )
+   95                                          AdminStatusChip(code = row.status, labelRes = safetyStatusLabel(row.status), tone = adminStatus(row.status).second)
+   96                                      }
+   97                                      val reason = safetyReasonLabel(row.reason)
+   98                                      Text(
+   99                                          text = if (reason == UNKNOWN_LABEL) row.reason else stringResource(reason),
+  100                                          style = AzmnType.secondary.textStyle(),
+  101                                          color = AzmnColors.textSecondary,
+  102                                      )
+  103                                      row.note?.takeIf { it.isNotBlank() }?.let {
+  104                                          Text(it, style = AzmnType.body.textStyle(), color = AzmnColors.textPrimary)
+  105                                      }
+  106                                      row.resolutionNote?.takeIf { it.isNotBlank() }?.let {
+  107                                          Text(it, style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
+  108                                      }
+  109                                      if (row.status == "NEW") {
+  110                                          Spacer(Modifier.height(AzmnSpacing.xs))
+  111                                          AdminButton(
+  112                                              textRes = R.string.admin_safety_start_review,
+  113                                              primary = false,
+  114                                              onClick = {
+  115                                                  perform(R.string.admin_safety_review_started) {
+  116                                                      model.gateway.startSafetyReview(row.id, newIdempotencyKey())
+  117                                                  }
+  118                                              },
+  119                                          )
+  120                                      }
+  121                                      if (row.status == "UNDER_REVIEW") {
+  122                                          Spacer(Modifier.height(AzmnSpacing.xs))
+  123                                          if (openForNote.value == row.id) {
+  124                                              AdminTextField(
+  125                                                  value = note.value,
+  126                                                  onValueChange = { note.value = it },
+  127                                                  labelRes = R.string.admin_safety_note_hint,
+  128                                                  singleLine = false,
+  129                                              )
+  130                                              Spacer(Modifier.height(AzmnSpacing.xs))
+  131                                              Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+  132                                                  AdminButton(
+  133                                                      textRes = R.string.admin_safety_remove,
+  134                                                      enabled = note.value.isNotBlank(),
+  135                                                      onClick = {
+  136                                                          val body = note.value.trim()
+  137                                                          perform(R.string.admin_safety_decided) {
+  138                                                              model.gateway.decideSafetyReport(row.id, "REMOVED", body, newIdempotencyKey())
+  139                                                          }
+  140                                                      },
+  141                                                  )
+  142                                                  AdminButton(
+  143                                                      textRes = R.string.admin_safety_reject,
+  144                                                      primary = false,
+  145                                                      enabled = note.value.isNotBlank(),
+  146                                                      onClick = {
+  147                                                          val body = note.value.trim()
+  148                                                          perform(R.string.admin_safety_decided) {
+  149                                                              model.gateway.decideSafetyReport(row.id, "REJECTED", body, newIdempotencyKey())
+  150                                                          }
+  151                                                      },
+  152                                                  )
+  153                                              }
+  154                                          } else {
+  155                                              AdminButton(
+  156                                                  textRes = R.string.admin_safety_remove,
+  157                                                  primary = false,
+  158                                                  onClick = { openForNote.value = row.id },
+  159                                              )
+  160                                          }
+  161                                      }
+  162                                  }
+  163                              }
+  164                          }
+  165                      }
+  166                  }
+  167              }
+  168              StepUpGate(model, pending.value) { pending.value = null }
+  169          }
+  170      }
+  171  }

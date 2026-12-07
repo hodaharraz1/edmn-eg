@@ -1,0 +1,124 @@
+    1  import AzmnAdminKit
+    2  import AzmnAPIAdmin
+    3  import Foundation
+    4  import OpenAPIRuntime
+    5  
+    6  /**
+    7   The live gateway: the app's one door to the admin API.
+    8  
+    9   Every method forwards to AdminCalls or AdminAuthCalls, which own the generated-client conversation. Nothing here builds a
+   10   request, names a generated type or decides a status code - that keeps this file readable as the answer to "what does the
+   11   app call when the operator taps this", and keeps the mapping in one place per platform (AdminLiveGateway.kt on Android).
+   12  
+   13   The gateway is a struct over an immutable Client: the bearer token and the installation header are read per call by the
+   14   middleware, so a refresh or a sign-out takes effect on the next request without rebuilding anything here.
+   15   */
+   16  struct AdminGatewayLive: AdminGateway {
+   17      let calls: AdminCalls
+   18      let auth: AdminAuthCalls
+   19  
+   20      // MARK: - Identity
+   21  
+   22      func me() async throws -> AdminProfile {
+   23          try await auth.me()
+   24      }
+   25  
+   26      func stepUp(code: String) async throws {
+   27          try await auth.stepUp(code: code)
+   28      }
+   29  
+   30      // MARK: - Dashboard and the queues
+   31  
+   32      func dashboard(range: String) async throws -> Dashboard {
+   33          try await calls.dashboard(range: range)
+   34      }
+   35  
+   36      func monitor(specId: String, tab: String, query: String, page: Int) async throws -> MonitorPage {
+   37          try await calls.monitor(specId: specId, tab: tab, query: query, page: page)
+   38      }
+   39  
+   40      func detail(kind: String, id: String) async throws -> AdminDetail {
+   41          try await calls.detail(kind: kind, id: id)
+   42      }
+   43  
+   44      // MARK: - Disputes and support
+   45  
+   46      func assignees() async throws -> [Assignee] {
+   47          try await calls.assignees()
+   48      }
+   49  
+   50      func assignDispute(disputeId: String, assigneeId: String, idempotencyKey: String) async throws {
+   51          try await calls.assignDispute(disputeId: disputeId, assigneeId: assigneeId, idempotencyKey: idempotencyKey)
+   52      }
+   53  
+   54      func addDisputeNote(disputeId: String, body: String, idempotencyKey: String) async throws {
+   55          try await calls.addDisputeNote(disputeId: disputeId, body: body, idempotencyKey: idempotencyKey)
+   56      }
+   57  
+   58      func replySupportTicket(ticketId: String, body: String, idempotencyKey: String) async throws {
+   59          try await calls.replySupportTicket(ticketId: ticketId, body: body, idempotencyKey: idempotencyKey)
+   60      }
+   61  
+   62      // MARK: - Safety
+   63  
+   64      func safetyReports(status: String?) async throws -> SafetyPage {
+   65          try await calls.safetyReports(status: status)
+   66      }
+   67  
+   68      func startSafetyReview(reportId: String, idempotencyKey: String) async throws {
+   69          try await calls.startSafetyReview(reportId: reportId, idempotencyKey: idempotencyKey)
+   70      }
+   71  
+   72      func decideSafetyReport(reportId: String, decision: String, note: String, idempotencyKey: String) async throws {
+   73          try await calls.decideSafetyReport(reportId: reportId, decision: decision, note: note,
+   74                                             idempotencyKey: idempotencyKey)
+   75      }
+   76  
+   77      // MARK: - Sessions
+   78  
+   79      func revokeUserSessions(userId: String, reason: String, idempotencyKey: String) async throws -> Int {
+   80          try await calls.revokeUserSessions(userId: userId, reason: reason, idempotencyKey: idempotencyKey)
+   81      }
+   82  
+   83      func revokeMyOtherSessions(idempotencyKey: String) async throws -> Int {
+   84          try await calls.revokeMyOtherSessions(idempotencyKey: idempotencyKey)
+   85      }
+   86  
+   87      func mySessions() async throws -> [AdminDeviceSession] {
+   88          try await calls.mySessions()
+   89      }
+   90  
+   91      func revokeMySession(sessionId: String, idempotencyKey: String) async throws {
+   92          try await calls.revokeMySession(sessionId: sessionId, idempotencyKey: idempotencyKey)
+   93      }
+   94  
+   95      // MARK: - Classifieds
+   96  
+   97      func classifiedQueue(status: String?) async throws -> ClassifiedPage {
+   98          try await calls.classifiedQueue(status: status)
+   99      }
+  100  
+  101      func decideClassified(listingId: String, decision: String, reason: String?, idempotencyKey: String) async throws {
+  102          try await calls.decideClassified(listingId: listingId, decision: decision, reason: reason,
+  103                                           idempotencyKey: idempotencyKey)
+  104      }
+  105  }
+  106  
+  107  /**
+  108   The TOTP flow the sign-in gate drives. The enrolment secret is shown once, on the enrolment answer, and is never stored
+  109   here: the operator reads it into their authenticator and the app keeps only the fact that enrolment happened.
+  110   */
+  111  struct AdminAuthFlowLive: AdminAuthFlow {
+  112      let auth: AdminAuthCalls
+  113      let enrolled: Bool
+  114  
+  115      var lastMfaEnrolled: Bool { enrolled }
+  116  
+  117      func enrollTotp() async throws -> String {
+  118          try await auth.enrollTotp()
+  119      }
+  120  
+  121      func verifyTotp(code: String) async throws {
+  122          try await auth.verifyTotp(code: code)
+  123      }
+  124  }

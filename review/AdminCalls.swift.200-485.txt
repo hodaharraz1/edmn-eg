@@ -1,0 +1,286 @@
+  200                  switch response {
+  201                  case .ok(let ok): return try decode(DetailWire.self, from: try ok.body.json).toDetail()
+  202                  default: throw AdminProblem.failure(response)
+  203                  }
+  204              case "customers":
+  205                  let response = try await client.adminCustomerDetail(path: .init(userId: id))
+  206                  switch response {
+  207                  case .ok(let ok): return try decode(DetailWire.self, from: try ok.body.json).toDetail()
+  208                  default: throw AdminProblem.failure(response)
+  209                  }
+  210              case "support":
+  211                  let response = try await client.adminSupportTicketDetail(path: .init(ticketId: id))
+  212                  switch response {
+  213                  case .ok(let ok): return try decode(DetailWire.self, from: try ok.body.json).toDetail()
+  214                  default: throw AdminProblem.failure(response)
+  215                  }
+  216              case "coupons":
+  217                  let response = try await client.adminGetCouponUsage(path: .init(couponId: id))
+  218                  switch response {
+  219                  case .ok(let ok): return try decode(DetailWire.self, from: try ok.body.json).toDetail()
+  220                  default: throw AdminProblem.failure(response)
+  221                  }
+  222              default:
+  223                  throw AdminFailure("unknown_screen")
+  224              }
+  225          }
+  226      }
+  227  
+  228      // MARK: - Dispute and support writes
+  229  
+  230      func assignees() async throws -> [Assignee] {
+  231          try await AdminProblem.guardCall {
+  232              let response = try await client.adminListDisputeAssignees()
+  233              switch response {
+  234              case .ok(let ok):
+  235                  let wire = try decode(AssigneePageWire.self, from: try ok.body.json)
+  236                  return wire.items.map { Assignee(id: $0.id, name: $0.name, isMe: $0.isMe) }
+  237              default: throw AdminProblem.failure(response)
+  238              }
+  239          }
+  240      }
+  241  
+  242      func assignDispute(disputeId: String, assigneeId: String, idempotencyKey: String) async throws {
+  243          try await AdminProblem.guardCall {
+  244              let response = try await client.adminAssignDispute(
+  245                  path: .init(disputeId: disputeId),
+  246                  headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+  247                  body: .json(.init(assigneeId: assigneeId))
+  248              )
+  249              switch response {
+  250              case .ok: return
+  251              default: throw AdminProblem.failure(response)
+  252              }
+  253          }
+  254      }
+  255  
+  256      func addDisputeNote(disputeId: String, body: String, idempotencyKey: String) async throws {
+  257          try await AdminProblem.guardCall {
+  258              let response = try await client.adminAddDisputeNote(
+  259                  path: .init(disputeId: disputeId),
+  260                  headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+  261                  body: .json(.init(body: body))
+  262              )
+  263              switch response {
+  264              case .ok: return
+  265              default: throw AdminProblem.failure(response)
+  266              }
+  267          }
+  268      }
+  269  
+  270      func replySupportTicket(ticketId: String, body: String, idempotencyKey: String) async throws {
+  271          try await AdminProblem.guardCall {
+  272              let response = try await client.adminReplySupportTicket(
+  273                  path: .init(ticketId: ticketId),
+  274                  headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+  275                  body: .json(.init(body: body))
+  276              )
+  277              switch response {
+  278              case .ok: return
+  279              default: throw AdminProblem.failure(response)
+  280              }
+  281          }
+  282      }
+  283  
+  284      // MARK: - Safety
+  285  
+  286      func safetyReports(status: String?) async throws -> SafetyPage {
+  287          try await AdminProblem.guardCall {
+  288              let response = try await client.adminListSafetyReports(query: .init(status: status))
+  289              switch response {
+  290              case .ok(let ok):
+  291                  let wire = try decode(SafetyPageWire.self, from: try ok.body.json)
+  292                  return SafetyPage(
+  293                      rows: wire.items.map {
+  294                          SafetyReportRow(id: $0.id, targetLabel: $0.targetLabel, reason: $0.reason, status: $0.status,
+  295                                          note: $0.note, resolutionNote: $0.resolutionNote)
+  296                      },
+  297                      counts: ["NEW": wire.counts.NEW ?? 0, "UNDER_REVIEW": wire.counts.UNDER_REVIEW ?? 0,
+  298                               "REMOVED": wire.counts.REMOVED ?? 0, "REJECTED": wire.counts.REJECTED ?? 0]
+  299                  )
+  300              default: throw AdminProblem.failure(response)
+  301              }
+  302          }
+  303      }
+  304  
+  305      func startSafetyReview(reportId: String, idempotencyKey: String) async throws {
+  306          try await AdminProblem.guardCall {
+  307              let response = try await client.adminStartSafetyReview(
+  308                  path: .init(reportId: reportId),
+  309                  headers: .init(Idempotency_hyphen_Key: idempotencyKey)
+  310              )
+  311              switch response {
+  312              case .ok: return
+  313              default: throw AdminProblem.failure(response)
+  314              }
+  315          }
+  316      }
+  317  
+  318      func decideSafetyReport(reportId: String, decision: String, note: String, idempotencyKey: String) async throws {
+  319          try await AdminProblem.guardCall {
+  320              let response = try await client.adminDecideSafetyReport(
+  321                  path: .init(reportId: reportId),
+  322                  headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+  323                  body: .json(.init(decision: .init(rawValue: decision) ?? .REMOVED, note: note))
+  324              )
+  325              switch response {
+  326              case .ok: return
+  327              default: throw AdminProblem.failure(response)
+  328              }
+  329          }
+  330      }
+  331  
+  332      // MARK: - Sessions
+  333  
+  334      func revokeUserSessions(userId: String, reason: String, idempotencyKey: String) async throws -> Int {
+  335          try await AdminProblem.guardCall {
+  336              let response = try await client.adminRevokeUserSessions(
+  337                  path: .init(userId: userId),
+  338                  headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+  339                  body: .json(.init(reason: reason))
+  340              )
+  341              switch response {
+  342              case .ok(let ok): return try decode(RevokedWire.self, from: try ok.body.json).revoked
+  343              default: throw AdminProblem.failure(response)
+  344              }
+  345          }
+  346      }
+  347  
+  348      func revokeMyOtherSessions(idempotencyKey: String) async throws -> Int {
+  349          try await AdminProblem.guardCall {
+  350              let response = try await client.adminRevokeMyOtherSessions(
+  351                  headers: .init(Idempotency_hyphen_Key: idempotencyKey)
+  352              )
+  353              switch response {
+  354              case .ok(let ok): return try decode(RevokedWire.self, from: try ok.body.json).revoked
+  355              default: throw AdminProblem.failure(response)
+  356              }
+  357          }
+  358      }
+  359  
+  360      func mySessions() async throws -> [AdminDeviceSession] {
+  361          try await AdminProblem.guardCall {
+  362              let response = try await client.adminListMySessions()
+  363              switch response {
+  364              case .ok(let ok):
+  365                  let wire = try decode(SessionPageWire.self, from: try ok.body.json)
+  366                  return wire.items.map {
+  367                      AdminDeviceSession(id: $0.id, scope: $0.scope, current: $0.current, createdAt: $0.createdAt,
+  368                                         lastSeenAt: $0.lastSeenAt, expiresAt: $0.expiresAt, device: $0.device)
+  369                  }
+  370              default: throw AdminProblem.failure(response)
+  371              }
+  372          }
+  373      }
+  374  
+  375      func revokeMySession(sessionId: String, idempotencyKey: String) async throws {
+  376          try await AdminProblem.guardCall {
+  377              let response = try await client.adminRevokeMySession(
+  378                  path: .init(sessionId: sessionId),
+  379                  headers: .init(Idempotency_hyphen_Key: idempotencyKey)
+  380              )
+  381              switch response {
+  382              case .ok: return
+  383              default: throw AdminProblem.failure(response)
+  384              }
+  385          }
+  386      }
+  387  
+  388      // MARK: - Classifieds
+  389  
+  390      func classifiedQueue(status: String?) async throws -> ClassifiedPage {
+  391          try await AdminProblem.guardCall {
+  392              let response = try await client.adminClassifiedQueue(query: .init(status: status))
+  393              switch response {
+  394              case .ok(let ok):
+  395                  let wire = try decode(ClassifiedPageWire.self, from: try ok.body.json)
+  396                  return ClassifiedPage(
+  397                      rows: wire.items.map {
+  398                          ClassifiedRow(id: $0.id, section: $0.section, categoryLabel: $0.categoryLabel, title: $0.title,
+  399                                        description: $0.description, pricePiastres: $0.pricePiastres, area: $0.area,
+  400                                        governorateName: $0.governorateName, advertiserName: $0.advertiserName,
+  401                                        status: $0.status, rejectionReason: $0.rejectionReason, createdAt: $0.createdAt)
+  402                      },
+  403                      pending: wire.pending
+  404                  )
+  405              default: throw AdminProblem.failure(response)
+  406              }
+  407          }
+  408      }
+  409  
+  410      func decideClassified(listingId: String, decision: String, reason: String?, idempotencyKey: String) async throws {
+  411          try await AdminProblem.guardCall {
+  412              let response = try await client.adminDecideClassified(
+  413                  path: .init(listingId: listingId),
+  414                  headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+  415                  body: .json(.init(decision: .init(rawValue: decision) ?? .PUBLISH, reason: reason))
+  416              )
+  417              switch response {
+  418              case .ok: return
+  419              default: throw AdminProblem.failure(response)
+  420              }
+  421          }
+  422      }
+  423  
+  424      // MARK: - Rows
+  425  
+  426      private enum AmountKey { case expected, shortfall }
+  427  
+  428      private func page(_ wire: CouponPageWire) throws -> MonitorPage { page(wire.items.map {
+  429          MonitorRow(id: $0.id, title: $0.code ?? "", subtitle: $0.type, status: $0.status,
+  430                     amount: $0.discountCost, at: $0.createdAt) }, wire.hasMore ? 2 : nil) }
+  431      private func page(_ wire: FlashPageWire) throws -> MonitorPage { page(wire.items.map {
+  432          MonitorRow(id: $0.id, title: $0.title, subtitle: $0.storeName, status: $0.status,
+  433                     amount: $0.dealPrice, at: $0.startsAt) }, wire.hasMore ? 2 : nil) }
+  434      private func page(_ wire: SellerPageWire) throws -> MonitorPage { page(wire.items.map {
+  435          MonitorRow(id: $0.id, title: $0.storeName ?? "-", subtitle: $0.applicant, status: $0.status,
+  436                     badge: nil, at: $0.submittedAt) }, wire.hasMore ? 2 : nil) }
+  437      private func page(_ wire: IdentityPageWire) throws -> MonitorPage { page(wire.items.map {
+  438          MonitorRow(id: $0.id, title: $0.name ?? "-", status: $0.status,
+  439                     badge: $0.documentsComplete ? "docs-ok" : "docs-missing", at: $0.submittedAt) }, nil) }
+  440      private func page(_ wire: OrderPageWire) throws -> MonitorPage { page(wire.items.map {
+  441          MonitorRow(id: $0.id, detailId: $0.orderId, title: "#\($0.number)",
+  442                     subtitle: [$0.customer, $0.store].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+  443                     status: $0.status, amount: $0.total, at: $0.at) }, wire.hasMore ? 2 : nil) }
+  444      private func page(_ wire: DealPageWire) throws -> MonitorPage { page(wire.items.map {
+  445          MonitorRow(id: $0.id, title: "#\($0.number) \(Self.sep) \($0.title)",
+  446                     subtitle: [$0.buyer, $0.seller].compactMap { $0 }.joined(separator: " \(Self.swap) "),
+  447                     status: $0.status, amount: $0.buyerPays,
+  448                     badge: $0.sellerConfirmed ? nil : "seller-unconfirmed", at: $0.updatedAt) }, nil) }
+  449      private func page(_ wire: DisputePageWire) throws -> MonitorPage { page(wire.items.map {
+  450          MonitorRow(id: $0.id, title: "#\($0.number)",
+  451                     subtitle: [$0.kind, $0.claimant, $0.reasonCode].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+  452                     status: $0.status, amount: $0.claimedAmount, badge: $0.assignedToMe ? "mine" : nil,
+  453                     at: $0.createdAt) }, nil) }
+  454      private func page(_ wire: ClosurePageWire) throws -> MonitorPage { page(wire.items.map {
+  455          MonitorRow(id: $0.id, title: $0.customer ?? "-", status: $0.status, at: $0.createdAt) }, nil) }
+  456      private func page(_ wire: AuditPageWire) throws -> MonitorPage { page(wire.items.map {
+  457          MonitorRow(id: $0.id, title: $0.action,
+  458                     subtitle: [$0.actor ?? $0.actorType, $0.entityType, $0.channel].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+  459                     status: $0.actorType, at: $0.at) }, wire.nextBefore) }
+  460      private func page(_ wire: ReturnPageWire) throws -> MonitorPage { page(wire.items.map {
+  461          MonitorRow(id: $0.id, title: "#\($0.number)",
+  462                     subtitle: [$0.store, $0.customer, $0.reason].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+  463                     status: $0.status, amount: $0.refundAmount, at: $0.createdAt) }, wire.hasMore ? 2 : nil) }
+  464      private func page(_ wire: CodPageWire, amountKey: AmountKey) throws -> MonitorPage { page(wire.items.map {
+  465          MonitorRow(id: $0.id, title: $0.orderNumber.map { "#\($0)" } ?? "",
+  466                     subtitle: [$0.customer, $0.statementRef].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+  467                     status: $0.status, amount: amountKey == .shortfall ? $0.shortfallAmount : $0.expectedAmount,
+  468                     at: $0.at) }, wire.hasMore ? 2 : nil) }
+  469      private func page(_ wire: CustomerPageWire) throws -> MonitorPage { page(wire.items.map {
+  470          MonitorRow(id: $0.id, title: $0.fullName ?? $0.email ?? "-",
+  471                     subtitle: [$0.email, $0.phone, $0.orderCount.map { String($0) }].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+  472                     status: $0.status ?? "", at: $0.createdAt) }, wire.hasMore ? 2 : nil) }
+  473      private func page(_ wire: SupportPageWire) throws -> MonitorPage { page(wire.items.map {
+  474          MonitorRow(id: $0.id, title: "#\($0.number) \(Self.sep) \($0.subject)",
+  475                     subtitle: [$0.requester, $0.type, $0.priority].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+  476                     status: $0.status, at: $0.updatedAt) }, wire.hasMore ? 2 : nil) }
+  477      private func page(_ wire: AlertPageWire) throws -> MonitorPage { page(wire.items.map {
+  478          MonitorRow(id: $0.id, title: $0.title, subtitle: [$0.ref, $0.severity].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+  479                     status: $0.stage, at: $0.at) }, nil) }
+  480  
+  481      private func page(_ rows: [MonitorRow], _ next: Int?) -> MonitorPage { MonitorPage(rows, nextPage: next) }
+  482  
+  483      private static let sep = String(UnicodeScalar(0xB7)!)
+  484      private static let swap = String(UnicodeScalar(0x21C4)!)
+  485  }

@@ -1,0 +1,192 @@
+    1  package eg.edmn.azmn.admin
+    2  
+    3  import androidx.compose.foundation.layout.Arrangement
+    4  import androidx.compose.foundation.layout.Column
+    5  import androidx.compose.foundation.layout.PaddingValues
+    6  import androidx.compose.foundation.layout.Row
+    7  import androidx.compose.foundation.layout.Spacer
+    8  import androidx.compose.foundation.layout.fillMaxSize
+    9  import androidx.compose.foundation.layout.fillMaxWidth
+   10  import androidx.compose.foundation.layout.height
+   11  import androidx.compose.foundation.layout.padding
+   12  import androidx.compose.foundation.lazy.LazyColumn
+   13  import androidx.compose.material3.Text
+   14  import androidx.compose.runtime.Composable
+   15  import androidx.compose.runtime.mutableStateOf
+   16  import androidx.compose.runtime.remember
+   17  import androidx.compose.runtime.rememberCoroutineScope
+   18  import androidx.compose.ui.Modifier
+   19  import androidx.compose.ui.res.stringResource
+   20  import eg.edmn.azmn.core.design.AzmnColors
+   21  import eg.edmn.azmn.core.design.AzmnSpacing
+   22  import eg.edmn.azmn.core.design.AzmnType
+   23  import kotlinx.coroutines.launch
+   24  
+   25  /**
+   26   * One detail screen for every entity: the gateway assembles the sections (summary, checklist, documents, trail, messages,
+   27   * shipment), and this draws them in order. The two write actions the mobile console owns live here - assigning a dispute
+   28   * and replying to a ticket - and both retry through the step-up gate when the server asks for a fresh code.
+   29   */
+   30  @Composable
+   31  fun DetailScreen(model: AdminModel, kind: String, id: String, onBack: () -> Unit) {
+   32      val scope = rememberCoroutineScope()
+   33      val reload = remember { mutableStateOf(0) }
+   34      val failure = remember { mutableStateOf<AdminFailure?>(null) }
+   35      val doneRes = remember { mutableStateOf(0) }
+   36      val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
+   37  
+   38      fun perform(done: Int, action: suspend () -> Unit) {
+   39          failure.value = null
+   40          scope.launch {
+   41              try {
+   42                  action()
+   43                  doneRes.value = done
+   44                  pending.value = null
+   45                  reload.value += 1
+   46              } catch (e: AdminFailure) {
+   47                  if (e.code == "step_up_required") {
+   48                      pending.value = { perform(done, action) }
+   49                  } else {
+   50                      failure.value = e
+   51                      model.onRefusal(e)
+   52                  }
+   53              } catch (e: Exception) {
+   54                  failure.value = AdminFailure(null, e.message)
+   55              }
+   56          }
+   57      }
+   58  
+   59      AdminScreen(title = stringResource(titleFor(kind)), onBack = onBack) {
+   60          LazyColumn(
+   61              modifier = Modifier.fillMaxSize(),
+   62              verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+   63              contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
+   64          ) {
+   65              item {
+   66                  LoadOnce(listOf(kind, id, reload.value.toString()), { model.gateway.detail(kind, id) }) { detail ->
+   67                      Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+   68                          AdminCard {
+   69                              Row(Modifier.fillMaxWidth()) {
+   70                                  Spacer(Modifier.weight(1f))
+   71                                  AdminStatusChip(code = detail.status)
+   72                              }
+   73                          }
+   74                          detail.noticeRes?.let { AdminNotice(it, Tone.warning) }
+   75                          for (section in detail.sections) AdminSectionView(section)
+   76                      }
+   77                  }
+   78              }
+   79              if (doneRes.value != 0) {
+   80                  item { AdminNotice(doneRes.value, Tone.success) }
+   81              }
+   82              failure.value?.let { item { AdminError(it) { failure.value = null } } }
+   83              if (kind == "disputes") {
+   84                  item { DisputeActions(model, id) { done, action -> perform(done, action) } }
+   85              }
+   86              if (kind == "support") {
+   87                  item { SupportReply(model, id) { done, action -> perform(done, action) } }
+   88              }
+   89              item { StepUpGate(model, pending.value) { pending.value = null } }
+   90          }
+   91      }
+   92  }
+   93  
+   94  private fun titleFor(kind: String): Int = when (kind) {
+   95      "sellers" -> R.string.admin_seller_applications
+   96      "identity" -> R.string.admin_identity_reviews
+   97      "orders" -> R.string.admin_orders
+   98      "deals" -> R.string.admin_deals
+   99      "disputes" -> R.string.admin_disputes
+  100      "returns" -> R.string.admin_returns
+  101      "customers" -> R.string.admin_customers
+  102      "support" -> R.string.admin_support_inbox
+  103      "coupons" -> R.string.admin_usage_report
+  104      else -> R.string.admin_dashboard
+  105  }
+  106  
+  107  /** Assign a dispute to a colleague, or leave a note on it: the two actions the console allows on a dispute. */
+  108  @Composable
+  109  private fun DisputeActions(model: AdminModel, disputeId: String, perform: (Int, suspend () -> Unit) -> Unit) {
+  110      val assignee = remember { mutableStateOf<String?>(null) }
+  111      val note = remember { mutableStateOf("") }
+  112      LoadOnce("assignees-$disputeId", { model.gateway.assignees() }) { people ->
+  113          AdminCard {
+  114              Column(Modifier.fillMaxWidth()) {
+  115                  Text(stringResource(R.string.admin_assign_to), style = AzmnType.section.textStyle(), color = AzmnColors.textPrimary)
+  116                  Spacer(Modifier.height(AzmnSpacing.xs))
+  117                  Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+  118                      for (person in people) {
+  119                          AdminChip(
+  120                              labelRes = 0,
+  121                              literal = if (person.isMe) stringResource(R.string.admin_me) else (person.name ?: person.id),
+  122                              selected = assignee.value == person.id,
+  123                              onClick = { assignee.value = person.id },
+  124                          )
+  125                      }
+  126                  }
+  127                  Spacer(Modifier.height(AzmnSpacing.xs))
+  128                  AdminButton(
+  129                      textRes = R.string.admin_assign,
+  130                      enabled = assignee.value != null,
+  131                      onClick = {
+  132                          val chosen = assignee.value
+  133                          if (chosen != null) {
+  134                              perform(R.string.admin_assigned) {
+  135                                  model.gateway.assignDispute(disputeId, chosen, newIdempotencyKey())
+  136                              }
+  137                          }
+  138                      },
+  139                  )
+  140                  Spacer(Modifier.height(AzmnSpacing.md))
+  141                  AdminTextField(
+  142                      value = note.value,
+  143                      onValueChange = { note.value = it },
+  144                      labelRes = R.string.admin_note_hint,
+  145                      singleLine = false,
+  146                  )
+  147                  Spacer(Modifier.height(AzmnSpacing.xs))
+  148                  AdminButton(
+  149                      textRes = R.string.admin_add_note,
+  150                      primary = false,
+  151                      enabled = note.value.isNotBlank(),
+  152                      onClick = {
+  153                          val body = note.value.trim()
+  154                          perform(R.string.admin_note_added) {
+  155                              model.gateway.addDisputeNote(disputeId, body, newIdempotencyKey())
+  156                          }
+  157                      },
+  158                  )
+  159              }
+  160          }
+  161      }
+  162  }
+  163  
+  164  /** Reply to a support ticket from the phone; the reply reopens a closed ticket, as the Flutter screen says it does. */
+  165  @Composable
+  166  private fun SupportReply(model: AdminModel, ticketId: String, perform: (Int, suspend () -> Unit) -> Unit) {
+  167      val body = remember { mutableStateOf("") }
+  168      AdminCard {
+  169          Column(Modifier.fillMaxWidth()) {
+  170              Text(stringResource(R.string.admin_reply), style = AzmnType.section.textStyle(), color = AzmnColors.textPrimary)
+  171              Text(stringResource(R.string.reply_reopens_ticket), style = AzmnType.caption.textStyle(), color = AzmnColors.textSecondary)
+  172              Spacer(Modifier.height(AzmnSpacing.xs))
+  173              AdminTextField(
+  174                  value = body.value,
+  175                  onValueChange = { body.value = it },
+  176                  labelRes = R.string.admin_reply_hint,
+  177                  singleLine = false,
+  178              )
+  179              Spacer(Modifier.height(AzmnSpacing.xs))
+  180              AdminButton(
+  181                  textRes = R.string.admin_reply_send,
+  182                  enabled = body.value.isNotBlank(),
+  183                  onClick = {
+  184                      val text = body.value.trim()
+  185                      perform(R.string.admin_reply_sent) {
+  186                          model.gateway.replySupportTicket(ticketId, text, newIdempotencyKey())
+  187                      }
+  188                  },
+  189              )
+  190          }
+  191      }
+  192  }

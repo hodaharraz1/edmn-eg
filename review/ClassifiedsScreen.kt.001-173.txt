@@ -1,0 +1,173 @@
+    1  package eg.edmn.azmn.admin
+    2  
+    3  import androidx.compose.foundation.layout.Arrangement
+    4  import androidx.compose.foundation.layout.Column
+    5  import androidx.compose.foundation.layout.PaddingValues
+    6  import androidx.compose.foundation.layout.Row
+    7  import androidx.compose.foundation.layout.Spacer
+    8  import androidx.compose.foundation.layout.fillMaxSize
+    9  import androidx.compose.foundation.layout.fillMaxWidth
+   10  import androidx.compose.foundation.layout.height
+   11  import androidx.compose.foundation.lazy.LazyColumn
+   12  import androidx.compose.foundation.lazy.items
+   13  import androidx.compose.material3.Text
+   14  import androidx.compose.runtime.Composable
+   15  import androidx.compose.runtime.mutableStateOf
+   16  import androidx.compose.runtime.remember
+   17  import androidx.compose.runtime.rememberCoroutineScope
+   18  import androidx.compose.ui.Alignment
+   19  import androidx.compose.ui.Modifier
+   20  import androidx.compose.ui.res.stringResource
+   21  import eg.edmn.azmn.core.design.AzmnColors
+   22  import eg.edmn.azmn.core.design.AzmnSpacing
+   23  import eg.edmn.azmn.core.design.AzmnType
+   24  import kotlinx.coroutines.launch
+   25  
+   26  /**
+   27   * The classifieds queue (maqbara): listings waiting for a decision, then the ones already decided. A rejection has to say
+   28   * why - the customer sees that reason in the app - so the reason field is what enables the reject button.
+   29   */
+   30  @Composable
+   31  fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
+   32      val scope = rememberCoroutineScope()
+   33      val status = remember { mutableStateOf<String?>("PENDING") }
+   34      val reload = remember { mutableStateOf(0) }
+   35      val failure = remember { mutableStateOf<AdminFailure?>(null) }
+   36      val doneRes = remember { mutableStateOf(0) }
+   37      val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
+   38      val openForReason = remember { mutableStateOf<String?>(null) }
+   39      val reason = remember { mutableStateOf("") }
+   40  
+   41      fun perform(done: Int, action: suspend () -> Unit) {
+   42          failure.value = null
+   43          scope.launch {
+   44              try {
+   45                  action()
+   46                  doneRes.value = done
+   47                  pending.value = null
+   48                  openForReason.value = null
+   49                  reason.value = ""
+   50                  reload.value += 1
+   51              } catch (e: AdminFailure) {
+   52                  if (e.code == "step_up_required") {
+   53                      pending.value = { perform(done, action) }
+   54                  } else {
+   55                      failure.value = e
+   56                      model.onRefusal(e)
+   57                  }
+   58              } catch (e: Exception) {
+   59                  failure.value = AdminFailure(null, e.message)
+   60              }
+   61          }
+   62      }
+   63  
+   64      AdminScreen(title = stringResource(R.string.classifieds), onBack = onBack) {
+   65          Column(Modifier.fillMaxSize()) {
+   66              Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+   67                  AdminChip(labelRes = R.string.admin_actor_all, selected = status.value == null, onClick = { status.value = null })
+   68                  AdminChip(labelRes = R.string.classifieds_status_pending, selected = status.value == "PENDING", onClick = { status.value = "PENDING" })
+   69                  AdminChip(labelRes = R.string.classifieds_status_active, selected = status.value == "ACTIVE", onClick = { status.value = "ACTIVE" })
+   70                  AdminChip(labelRes = R.string.classifieds_status_rejected, selected = status.value == "REJECTED", onClick = { status.value = "REJECTED" })
+   71              }
+   72              Spacer(Modifier.height(AzmnSpacing.xs))
+   73              if (doneRes.value != 0) AdminNotice(doneRes.value, Tone.success)
+   74              val current = failure.value
+   75              if (current != null) AdminError(current) { failure.value = null }
+   76              LoadOnce(listOf(status.value, reload.value.toString()), { model.gateway.classifiedQueue(status.value) }) { page ->
+   77                  if (page.rows.isEmpty()) {
+   78                      AdminEmpty(R.string.classifieds_empty_title)
+   79                  } else {
+   80                      LazyColumn(
+   81                          modifier = Modifier.fillMaxSize(),
+   82                          verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+   83                          contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
+   84                      ) {
+   85                          items(page.rows, key = { it.id }) { row ->
+   86                              AdminCard {
+   87                                  Column(Modifier.fillMaxWidth()) {
+   88                                      Row(verticalAlignment = Alignment.CenterVertically) {
+   89                                          Text(
+   90                                              text = row.title,
+   91                                              style = AzmnType.cardTitle.textStyle(),
+   92                                              color = AzmnColors.textPrimary,
+   93                                              modifier = Modifier.weight(1f),
+   94                                          )
+   95                                          AdminStatusChip(
+   96                                              code = row.status,
+   97                                              labelRes = classifiedStatusLabel(row.status),
+   98                                              tone = adminStatus(row.status).second,
+   99                                          )
+  100                                      }
+  101                                      Text(
+  102                                          text = "${row.categoryLabel} $SEP ${row.governorateName} $SEP ${row.area}",
+  103                                          style = AzmnType.secondary.textStyle(),
+  104                                          color = AzmnColors.textSecondary,
+  105                                      )
+  106                                      Text(
+  107                                          text = row.advertiserName,
+  108                                          style = AzmnType.secondary.textStyle(),
+  109                                          color = AzmnColors.textSecondary,
+  110                                      )
+  111                                      AdminEgp(row.pricePiastres, style = AzmnType.bodyStrong.textStyle())
+  112                                      row.rejectionReason?.takeIf { it.isNotBlank() }?.let {
+  113                                          Text(it, style = AzmnType.secondary.textStyle(), color = AzmnColors.error)
+  114                                      }
+  115                                      if (row.status == "PENDING") {
+  116                                          Spacer(Modifier.height(AzmnSpacing.xs))
+  117                                          if (openForReason.value == row.id) {
+  118                                              AdminTextField(
+  119                                                  value = reason.value,
+  120                                                  onValueChange = { reason.value = it },
+  121                                                  labelRes = R.string.classifieds_review_note,
+  122                                                  singleLine = false,
+  123                                              )
+  124                                              Spacer(Modifier.height(AzmnSpacing.xs))
+  125                                              Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+  126                                                  AdminButton(
+  127                                                      textRes = R.string.classifieds_approve,
+  128                                                      onClick = {
+  129                                                          perform(R.string.classifieds_decision_done) {
+  130                                                              model.gateway.decideClassified(row.id, "PUBLISH", null, newIdempotencyKey())
+  131                                                          }
+  132                                                      },
+  133                                                  )
+  134                                                  AdminButton(
+  135                                                      textRes = R.string.classifieds_decline,
+  136                                                      primary = false,
+  137                                                      enabled = reason.value.isNotBlank(),
+  138                                                      onClick = {
+  139                                                          val text = reason.value.trim()
+  140                                                          perform(R.string.classifieds_decision_done) {
+  141                                                              model.gateway.decideClassified(row.id, "REJECT", text, newIdempotencyKey())
+  142                                                          }
+  143                                                      },
+  144                                                  )
+  145                                              }
+  146                                          } else {
+  147                                              Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+  148                                                  AdminButton(
+  149                                                      textRes = R.string.classifieds_approve,
+  150                                                      onClick = {
+  151                                                          perform(R.string.classifieds_decision_done) {
+  152                                                              model.gateway.decideClassified(row.id, "PUBLISH", null, newIdempotencyKey())
+  153                                                          }
+  154                                                      },
+  155                                                  )
+  156                                                  AdminButton(
+  157                                                      textRes = R.string.classifieds_decline,
+  158                                                      primary = false,
+  159                                                      onClick = { openForReason.value = row.id },
+  160                                                  )
+  161                                              }
+  162                                          }
+  163                                      }
+  164                                  }
+  165                              }
+  166                          }
+  167                      }
+  168                  }
+  169              }
+  170              StepUpGate(model, pending.value) { pending.value = null }
+  171          }
+  172      }
+  173  }

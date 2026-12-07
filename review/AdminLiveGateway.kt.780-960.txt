@@ -1,0 +1,181 @@
+  780          val coupon = u.coupon
+  781          val applied = u.applied.discountPiastres
+  782          val reserved = u.reserved.discountPiastres
+  783          return AdminDetail(
+  784              status = coupon.str("status") ?: "",
+  785              sections = listOfNotNull(
+  786                  section(
+  787                      titleRes = R.string.admin_usage_report,
+  788                      fields = listOfNotNull(
+  789                          text(R.string.coupon_code, coupon.str("code")),
+  790                          text(R.string.admin_field_status, coupon.str("status")),
+  791                          DetailField(labelRes = R.string.admin_applied_count, text = u.applied.count.toString(), money = applied),
+  792                          DetailField(labelRes = R.string.admin_reserved_count, text = u.reserved.count.toString(), money = reserved),
+  793                          DetailField(labelRes = R.string.admin_released_count, text = u.released.count.toString()),
+  794                          money(R.string.admin_discount_cost, applied + reserved),
+  795                          if (u.budgetCapPiastres == null) {
+  796                              DetailField(labelRes = R.string.admin_budget_cap, valueRes = R.string.admin_no_budget_cap)
+  797                          } else {
+  798                              money(R.string.admin_budget_remaining, u.remainingBudgetPiastres)
+  799                          },
+  800                      ),
+  801                  ),
+  802              ),
+  803              noticeRes = R.string.admin_promotions_readonly_note,
+  804          )
+  805      }
+  806  
+  807      // == Writes (the only staff actions on mobile)=
+  808  
+  809      override suspend fun assignDispute(disputeId: String, assigneeId: String, idempotencyKey: String) {
+  810          call {
+  811              actions.adminAssignDisputeWithHttpInfo(
+  812                  uuid(disputeId),
+  813                  idempotencyKey,
+  814                  AdminAssignDisputeRequest(assigneeId = uuid(assigneeId)),
+  815              )
+  816          }
+  817      }
+  818  
+  819      override suspend fun addDisputeNote(disputeId: String, body: String, idempotencyKey: String) {
+  820          call {
+  821              actions.adminAddDisputeNoteWithHttpInfo(
+  822                  uuid(disputeId),
+  823                  idempotencyKey,
+  824                  AdminAddDisputeNoteRequest(body = body),
+  825              )
+  826          }
+  827      }
+  828  
+  829      override suspend fun replySupportTicket(ticketId: String, body: String, idempotencyKey: String) {
+  830          // The reply body is the same shape as a dispute note ({body}), so the generator shares one model.
+  831          call {
+  832              actions.adminReplySupportTicketWithHttpInfo(
+  833                  uuid(ticketId),
+  834                  idempotencyKey,
+  835                  AdminAddDisputeNoteRequest(body = body),
+  836              )
+  837          }
+  838      }
+  839  
+  840      override suspend fun safetyReports(status: String?): SafetyPage {
+  841          val r = call { safety.adminListSafetyReportsWithHttpInfo(status = safetyStatusOf(status)) }
+  842          return SafetyPage(
+  843              rows = r.items.map { x ->
+  844                  SafetyReportRow(
+  845                      id = x.id?.toString() ?: "",
+  846                      targetLabel = x.targetLabel,
+  847                      reason = x.reason.value,
+  848                      status = x.status.value,
+  849                      note = x.note,
+  850                      resolutionNote = x.resolutionNote,
+  851                  )
+  852              },
+  853              counts = mapOf(
+  854                  "NEW" to (r.counts.NEW ?: 0),
+  855                  "UNDER_REVIEW" to (r.counts.UNDER_REVIEW ?: 0),
+  856                  "REMOVED" to (r.counts.REMOVED ?: 0),
+  857                  "REJECTED" to (r.counts.REJECTED ?: 0),
+  858              ),
+  859          )
+  860      }
+  861  
+  862      override suspend fun startSafetyReview(reportId: String, idempotencyKey: String) {
+  863          call { safety.adminStartSafetyReviewWithHttpInfo(uuid(reportId), idempotencyKey) }
+  864      }
+  865  
+  866      override suspend fun decideSafetyReport(reportId: String, decision: String, note: String, idempotencyKey: String) {
+  867          call {
+  868              safety.adminDecideSafetyReportWithHttpInfo(
+  869                  uuid(reportId),
+  870                  idempotencyKey,
+  871                  AdminDecideSafetyReportRequest(
+  872                      decision = if (decision == "REMOVED") {
+  873                          AdminDecideSafetyReportRequest.Decision.REMOVED
+  874                      } else {
+  875                          AdminDecideSafetyReportRequest.Decision.REJECTED
+  876                      },
+  877                      note = note,
+  878                  ),
+  879              )
+  880          }
+  881      }
+  882  
+  883      override suspend fun revokeUserSessions(userId: String, reason: String, idempotencyKey: String): Int =
+  884          call {
+  885              security.adminRevokeUserSessionsWithHttpInfo(
+  886                  uuid(userId),
+  887                  idempotencyKey,
+  888                  AdminRevokeUserSessionsRequest(reason = reason),
+  889              )
+  890          }.revoked ?: 0
+  891  
+  892      override suspend fun revokeMyOtherSessions(idempotencyKey: String): Int =
+  893          call { account.adminRevokeMyOtherSessionsWithHttpInfo(idempotencyKey) }.revoked ?: 0
+  894  
+  895      override suspend fun mySessions(): List<AdminDeviceSession> {
+  896          val r = call { account.adminListMySessionsWithHttpInfo() }
+  897          return r.items.map { s ->
+  898              AdminDeviceSession(
+  899                  id = s.id,
+  900                  scope = s.scope.value,
+  901                  current = s.current,
+  902                  createdAt = s.createdAt,
+  903                  lastSeenAt = s.lastSeenAt,
+  904                  expiresAt = s.expiresAt,
+  905                  device = s.device?.let { d -> listOfNotNull(d.app, d.platform, d.name).joinToString(" $SEP ") },
+  906              )
+  907          }
+  908      }
+  909  
+  910      override suspend fun revokeMySession(sessionId: String, idempotencyKey: String) {
+  911          call { account.adminRevokeMySessionWithHttpInfo(sessionId, idempotencyKey) }
+  912      }
+  913  
+  914      override suspend fun classifiedQueue(status: String?): ClassifiedPage {
+  915          val r = call { classifieds.adminClassifiedQueueWithHttpInfo(status = classifiedStatusOf(status)) }
+  916          return ClassifiedPage(
+  917              rows = r.items.map { x ->
+  918                  ClassifiedRow(
+  919                      id = x.id?.toString() ?: "",
+  920                      section = x.section.value,
+  921                      categoryLabel = x.categoryLabel,
+  922                      title = x.title,
+  923                      description = x.description,
+  924                      pricePiastres = x.pricePiasters,
+  925                      area = x.area,
+  926                      governorateName = x.governorateName,
+  927                      advertiserName = x.advertiserName,
+  928                      status = x.status,
+  929                      rejectionReason = x.rejectionReason,
+  930                      createdAt = x.createdAt,
+  931                  )
+  932              },
+  933              pending = r.pending,
+  934          )
+  935      }
+  936  
+  937      override suspend fun decideClassified(listingId: String, decision: String, reason: String?, idempotencyKey: String) {
+  938          call {
+  939              classifieds.adminDecideClassifiedWithHttpInfo(
+  940                  uuid(listingId),
+  941                  idempotencyKey,
+  942                  AdminDecideClassifiedRequest(
+  943                      decision = if (decision == "PUBLISH") {
+  944                          AdminDecideClassifiedRequest.Decision.PUBLISH
+  945                      } else {
+  946                          AdminDecideClassifiedRequest.Decision.REJECT
+  947                      },
+  948                      reason = reason,
+  949                  ),
+  950              )
+  951          }
+  952      }
+  953  
+  954      // == Plumbing=
+  955  
+  956      private fun section(
+  957          titleRes: Int = 0,
+  958          title: String? = null,
+  959          fields: List<DetailField> = emptyList(),
+  960          notes: List<DetailNote> = emptyList(),
