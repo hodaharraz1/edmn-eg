@@ -144,8 +144,8 @@ extension GeneratedGateway {
     /// `created` is the server's answer to a repeated client key: the same key twice is the same request, not a second one.
     func createSellerPayoutRequest(amountPiastres: Int, clientKey: String) async throws -> Bool {
         try await Problem.guarded {
+            // No Idempotency-Key header on this endpoint: the intent key is clientKey and nothing else.
             let response = try await client.createSellerPayoutRequest(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
                 body: .json(.init(amountPiastres: amountPiastres, clientKey: clientKey))
             ))
             if case .created(let created) = response {

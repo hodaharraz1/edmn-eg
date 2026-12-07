@@ -241,9 +241,9 @@ extension GeneratedGateway {
 
     func requestPayout(amountPiastres: Int, destination: String, key: String) async throws -> [PayoutRequestData] {
         try await Problem.guarded {
-            // One key for both: the server replays on the header, and the domain keys the payout on the body.
+            // The endpoint declares no Idempotency-Key header: the key travels in clientKey, the same value on every
+            // retry of the same intent.
             let response = try await client.createAccountPayoutRequest(.init(
-                headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(
                     amountPiastres: amountPiastres,
                     destination: destination,

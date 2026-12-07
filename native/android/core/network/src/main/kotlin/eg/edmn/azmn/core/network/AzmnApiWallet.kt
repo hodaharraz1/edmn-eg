@@ -75,12 +75,12 @@ suspend fun AzmnApi.requestPayout(
 ): CreateAccountPayoutRequest200Response =
     withContext(Dispatchers.IO) {
         unwrapCatalog(
+            // POST /wallet/payout-requests takes no Idempotency-Key header: the key travels in clientKey only, the
+            // same value on every retry of the same intent.
             wallet.createAccountPayoutRequestWithHttpInfo(
-                idempotencyKey,
                 CreateAccountPayoutRequestRequest(
                     amountPiastres = amountPiastres,
                     destination = destination,
-                    // The same value as the header: the server replays on the header and the domain keys on this one.
                     clientKey = idempotencyKey,
                 ),
             ),

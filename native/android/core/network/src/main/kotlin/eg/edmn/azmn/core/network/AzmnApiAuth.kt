@@ -52,7 +52,12 @@ suspend fun AzmnApi.forgotPassword(identifier: String): Ok = withContext(Dispatc
 }
 
 suspend fun AzmnApi.resetPassword(token: String, newPassword: String): Ok = withContext(Dispatchers.IO) {
-    unwrapAuth(auth.resetPasswordWithHttpInfo(ResetPasswordRequest(token = token, newPassword = newPassword)))
+    unwrapAuth(
+        auth.resetPasswordWithHttpInfo(
+            ResetPasswordRequest(token = token, newPassword = newPassword),
+            xEDMNInstallation = null,
+        ),
+    )
 }
 
 suspend fun AzmnApi.setMyPhone(phone: String): SetMyPhone200Response = withContext(Dispatchers.IO) {
