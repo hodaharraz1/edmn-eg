@@ -132,6 +132,21 @@ class AdminModelTest {
     }
 
     @Test
+    fun `the session list and the classifieds queue are reachable and go back home`() = runTest {
+        val (model, _, _) = model()
+        model.signIn("mona@edmn.local", "pw")
+        model.verify("123456")
+
+        model.push(AdminRoute.Sessions)
+        assertEquals(AdminRoute.Sessions, model.route)
+        model.push(AdminRoute.Classifieds)
+        assertEquals(AdminRoute.Classifieds, model.route)
+        assertTrue(model.pop())
+        assertTrue(model.pop())
+        assertEquals(AdminRoute.Home, model.route)
+    }
+
+    @Test
     fun `signing out clears the session and the screen`() = runTest {
         val (model, _, _) = model()
         model.signIn("mona@edmn.local", "pw")

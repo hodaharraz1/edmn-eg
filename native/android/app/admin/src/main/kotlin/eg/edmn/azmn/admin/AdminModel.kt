@@ -30,6 +30,8 @@ sealed interface AdminRoute {
     data class Detail(val kind: String, val id: String) : AdminRoute
     data object Safety : AdminRoute
     data object RevokeSessions : AdminRoute
+    data object Sessions : AdminRoute
+    data object Classifieds : AdminRoute
 }
 
 /**

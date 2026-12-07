@@ -54,5 +54,7 @@ private fun AdminShell(model: AdminModel) {
         is AdminRoute.Detail -> DetailScreen(model, kind = route.kind, id = route.id, onBack = { model.pop() })
         AdminRoute.Safety -> SafetyScreen(model, onBack = { model.pop() })
         AdminRoute.RevokeSessions -> RevokeSessionsScreen(model, onBack = { model.pop() })
+        AdminRoute.Sessions -> SessionsScreen(model, onBack = { model.pop() })
+        AdminRoute.Classifieds -> ClassifiedsScreen(model, onBack = { model.pop() })
     }
 }

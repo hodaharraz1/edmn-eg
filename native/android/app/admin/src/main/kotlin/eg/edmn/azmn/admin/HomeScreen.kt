@@ -84,6 +84,12 @@ fun HomeScreen(model: AdminModel) {
             item {
                 HomeEntry(R.string.sign_out_other_devices) { model.push(AdminRoute.RevokeSessions) }
             }
+            item {
+                HomeEntry(R.string.devices) { model.push(AdminRoute.Sessions) }
+            }
+            item {
+                HomeEntry(R.string.classifieds) { model.push(AdminRoute.Classifieds) }
+            }
             item { Spacer(Modifier.height(AzmnSpacing.sm)) }
         }
     }
