@@ -154,6 +154,17 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | The variants (iOS) | The sku and the price as the server gave them, and the stock as a number field; the whole list is sent back | The endpoint replaces the list, so every row carries the values the server gave and only the stock is new. Prices are never edited here, which is why no price can drift. |
 | The lifecycle actions (iOS) | Submit, list or unlist, out of stock, archive - each drawn as its own button, and submit is enabled only while the product is a draft | The server's status decides; the buttons do not invent a fifth state. The submission problems the server lists are printed above them. |
 
+## NATIVE-07F - opening a store on iOS: the application and the identity card
+
+| Area | Difference | Why |
+|---|---|---|
+| The application's uploads (iOS) | The national id photos, the commercial registration document and the payout account are not drawn; the server's checklist says which step is still missing | Each of them is a file upload with its own endpoint, and the picker is not in this package. The checklist is the server's own answer, so a missing step is visible instead of hidden behind a form that would fail. |
+| The store's logo (iOS) | Not drawn | `saveSellerApplicationStore` takes it as one multipart part and it is optional; a store step without a logo is a complete step. |
+| The governorates (iOS) | A horizontal row of names, the picked one in the brand colour, from the same endpoint the checkout address uses | Same list and same endpoint as Android; the id is what the server prices shipping by, so the name is never sent as text. |
+| The terms tick (iOS) | The agreement row is drawn by this screen and its value is what enables submit | The shared checkbox is not in the iOS design layer, so the row lives with the screen that needs it; the submit button reads the same binding, so a tick cannot be cosmetic. |
+| The national id (iOS) | Typed once in the identity form and never shown back; only the last four digits come back from the server | The server stores it encrypted and returns the tail, which is the same thing the Flutter screen shows. |
+| The identity card screen (iOS) | Read only: the state, the name, the last four digits and the reason when the server asked for more | The photos are uploads. The screen is where a store reads what the server decided, and the notice says why the document is needed. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`

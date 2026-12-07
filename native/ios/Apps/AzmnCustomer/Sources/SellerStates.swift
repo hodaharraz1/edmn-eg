@@ -93,6 +93,25 @@ func productStatusTone(_ status: String) -> AzmnStatusChip.Tone {
     status.uppercased() == "LIVE" ? .success : .info
 }
 
+func identityStatusKey(_ status: String) -> LocalizedStringKey {
+    switch status.uppercased() {
+    case "APPROVED": return "idApproved"
+    case "PENDING_REVIEW": return "idPending"
+    case "MORE_INFO_REQUIRED", "REVERIFICATION_REQUIRED": return "idMoreInfo"
+    case "REJECTED": return "idRejected"
+    default: return "idIncomplete"
+    }
+}
+
+func identityTone(_ status: String) -> AzmnStatusChip.Tone {
+    switch status.uppercased() {
+    case "APPROVED": return .success
+    case "PENDING_REVIEW": return .warning
+    case "REJECTED": return .danger
+    default: return .info
+    }
+}
+
 /// A rating is shown to one decimal, and a store nobody rated shows the same dash as a missing figure.
 func sellerRating(_ average: Double, count: Int) -> String {
     guard count > 0 else { return AzmnMoney.egp(nil) }
