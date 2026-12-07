@@ -1,0 +1,192 @@
+import XCTest
+@testable import AzmnAdminKit
+
+/// Parity: the same cases the Android admin module asserts (AdminFormatTest, AdminStatusTest, MonitorSpecsTest,
+/// AdminModelTest). The Flutter source of truth is apps/admin_mobile/test/admin_app_test.dart.
+final class AdminFormatTests: XCTestCase {
+    private let suffix = String(String.UnicodeScalarView([0x62C, 0x2E, 0x645].map { UnicodeScalar($0)! }))
+
+    func testWholePoundHasNoDecimals() {
+        XCTAssertEqual("1,000 \(suffix)", AdminFormat.egp(100_000))
+    }
+
+    func testTenthOfAPoundHasOneDecimal() {
+        XCTAssertEqual("12.5 \(suffix)", AdminFormat.egp(1_250))
+    }
+
+    func testPiastresHaveTwoDecimals() {
+        XCTAssertEqual("123.45 \(suffix)", AdminFormat.egp(12_345))
+    }
+
+    func testNegativeKeepsItsSign() {
+        XCTAssertEqual("-1.5 \(suffix)", AdminFormat.egp(-150))
+    }
+
+    func testNoAmountIsTheDash() {
+        XCTAssertEqual(String(UnicodeScalar(0x2014)!), AdminFormat.egp(nil))
+    }
+
+    func testEnglishPutsTheCodeFirst() {
+        XCTAssertEqual("EGP 1,000", AdminFormat.egp(100_000, languageCode: "en"))
+    }
+}
+
+final class AdminStatusTests: XCTestCase {
+    func testKnownStatusesKeepTheirLabelAndTone() {
+        XCTAssertEqual(AdminLabel("adminStatusApproved"), adminStatus("APPROVED").label)
+        XCTAssertEqual(.success, adminStatus("APPROVED").tone)
+        XCTAssertEqual(.danger, adminStatus("OPEN").tone)
+        XCTAssertEqual(.neutral, adminStatus("CLOSED").tone)
+    }
+
+    func testUnknownCodeIsNeutralAndHasNoLabel() {
+        XCTAssertNil(adminStatus("SOMETHING_NEW").label)
+        XCTAssertEqual(.neutral, adminStatus("SOMETHING_NEW").tone)
+    }
+
+    func testSafetyReasonsHaveTheirOwnKeys() {
+        XCTAssertEqual(AdminLabel("adminSafetyReasonSCAM"), safetyReasonLabel("SCAM"))
+        XCTAssertEqual(AdminLabel("adminSafetyReasonPROHIBITED"), safetyReasonLabel("PROHIBITED_ITEM"))
+        XCTAssertNil(safetyReasonLabel("OTHER_REASON"))
+    }
+}
+
+final class MonitorSpecsTests: XCTestCase {
+    func testTableCarriesEveryQueue() {
+        XCTAssertEqual(
+            ["coupons", "flash-deals", "sellers", "identity", "orders", "deals", "disputes",
+             "closures", "audit", "returns", "cod", "customers", "support", "alerts"],
+            monitorSpecs.map(\.id)
+        )
+    }
+
+    func testPermissionOrSecondPermissionOpensAScreen() {
+        let closures = monitorSpec("closures")
+        XCTAssertEqual(true, closures?.allowedFor(["customers.view"]))
+        XCTAssertEqual(true, closures?.allowedFor(["customers.manage"]))
+        XCTAssertEqual(false, closures?.allowedFor(["orders.view"]))
+    }
+
+    func testAuditActorTabsKeepTheServerWords() {
+        XCTAssertEqual(["ADMIN", "SELLER", "CUSTOMER", "SYSTEM"],
+                       monitorSpec("audit")?.tabs.compactMap(\.literal) ?? [])
+    }
+
+    func testUnknownIdIsNotAScreen() {
+        XCTAssertNil(monitorSpec("nope"))
+    }
+}
+
+private final class FakeSession: AdminSessionPort, @unchecked Sendable {
+    var installationId: String { "installation-0000000001" }
+    var signedIn = 0
+    var signedOut = 0
+    func signIn(identifier: String, password: String, appVersion: String) async throws { signedIn += 1 }
+    func signOut() async { signedOut += 1 }
+}
+
+private struct FakeAuth: AdminAuthFlow {
+    let lastMfaEnrolled: Bool
+    let secret: String
+    let codeAccepted: Bool
+
+    func enrollTotp() async throws -> String { secret }
+    func verifyTotp(code: String) async throws {
+        if !codeAccepted { throw AdminFailure("validation") }
+    }
+}
+
+private final class FakeGateway: AdminGateway, @unchecked Sendable {
+    var calls: [String] = []
+    let profile: AdminProfile
+
+    init(profile: AdminProfile) { self.profile = profile }
+
+    func me() async throws -> AdminProfile { calls.append("me"); return profile }
+    func dashboard(range: String) async throws -> Dashboard { throw AdminFailure("unused") }
+    func monitor(specId: String, tab: String, query: String, page: Int) async throws -> MonitorPage { throw AdminFailure("unused") }
+    func detail(kind: String, id: String) async throws -> AdminDetail { throw AdminFailure("unused") }
+    func assignees() async throws -> [Assignee] { [] }
+    func assignDispute(disputeId: String, assigneeId: String, idempotencyKey: String) async throws {}
+    func addDisputeNote(disputeId: String, body: String, idempotencyKey: String) async throws {}
+    func replySupportTicket(ticketId: String, body: String, idempotencyKey: String) async throws {}
+    func safetyReports(status: String?) async throws -> SafetyPage { SafetyPage(rows: [], counts: [:]) }
+    func startSafetyReview(reportId: String, idempotencyKey: String) async throws {}
+    func decideSafetyReport(reportId: String, decision: String, note: String, idempotencyKey: String) async throws {}
+    func revokeUserSessions(userId: String, reason: String, idempotencyKey: String) async throws -> Int { 0 }
+    func revokeMyOtherSessions(idempotencyKey: String) async throws -> Int { 0 }
+    func mySessions() async throws -> [AdminDeviceSession] { [] }
+    func revokeMySession(sessionId: String, idempotencyKey: String) async throws {}
+    func classifiedQueue(status: String?) async throws -> ClassifiedPage { ClassifiedPage(rows: [], pending: nil) }
+    func decideClassified(listingId: String, decision: String, reason: String?, idempotencyKey: String) async throws {}
+    func stepUp(code: String) async throws {}
+}
+
+final class AdminModelTests: XCTestCase {
+    private func model(enrolled: Bool = true, codeAccepted: Bool = true,
+                       permissions: [String] = ["orders.view"]) -> (AdminModel, FakeGateway, FakeSession) {
+        let gateway = FakeGateway(profile: AdminProfile(id: "user-1", fullName: "Mona Admin",
+                                                        email: "mona@edmn.local", permissions: permissions))
+        let session = FakeSession()
+        let auth = FakeAuth(lastMfaEnrolled: enrolled, secret: "JBSWY3DPEHPK3PXP", codeAccepted: codeAccepted)
+        return (AdminModel(session: session, gateway: gateway, auth: auth, appVersion: "1.0.0"), gateway, session)
+    }
+
+    func testSigningInAsksForTheCodeBeforeAnyScreen() async {
+        let (model, gateway, session) = model()
+        await model.signIn(identifier: "mona@edmn.local", password: "pw")
+        XCTAssertEqual(.needsMfa, model.phase)
+        XCTAssertEqual(1, session.signedIn)
+        XCTAssertNil(model.profile)
+        XCTAssertTrue(gateway.calls.isEmpty)
+    }
+
+    func testVerifiedCodeOpensTheApp() async {
+        let (model, gateway, _) = model()
+        await model.signIn(identifier: "mona@edmn.local", password: "pw")
+        await model.verify(code: "123456")
+        XCTAssertEqual(.ready, model.phase)
+        XCTAssertEqual("Mona Admin", model.profile?.fullName)
+        XCTAssertEqual(["me"], gateway.calls)
+    }
+
+    func testAccountWithoutAuthenticatorSeesTheSecret() async {
+        let (model, _, _) = model(enrolled: false)
+        await model.signIn(identifier: "mona@edmn.local", password: "pw")
+        XCTAssertEqual(.needsMfa, model.phase)
+        XCTAssertEqual("JBSWY3DPEHPK3PXP", model.totpSecret)
+    }
+
+    func testWrongCodeStaysOnTheGate() async {
+        let (model, _, _) = model(codeAccepted: false)
+        await model.signIn(identifier: "mona@edmn.local", password: "pw")
+        await model.verify(code: "000000")
+        XCTAssertEqual(.needsMfa, model.phase)
+        XCTAssertEqual("validation", model.failure?.code)
+    }
+
+    func testUnauthenticatedEndsTheSessionAndGoesHome() async {
+        let (model, _, _) = model()
+        await model.signIn(identifier: "mona@edmn.local", password: "pw")
+        await model.verify(code: "123456")
+        model.push(.dashboard)
+        model.onRefusal(AdminFailure("unauthenticated"))
+        XCTAssertEqual(.signedOut, model.phase)
+        XCTAssertEqual(.home, model.route)
+        XCTAssertFalse(model.pop())
+    }
+
+    func testBackWalksTheStack() async {
+        let (model, _, _) = model()
+        await model.signIn(identifier: "mona@edmn.local", password: "pw")
+        await model.verify(code: "123456")
+        model.push(.monitor("orders"))
+        model.push(.detail(kind: "orders", id: "row-1"))
+        XCTAssertEqual(.detail(kind: "orders", id: "row-1"), model.route)
+        XCTAssertTrue(model.pop())
+        XCTAssertEqual(.monitor("orders"), model.route)
+        XCTAssertTrue(model.pop())
+        XCTAssertEqual(.home, model.route)
+        XCTAssertFalse(model.pop())
+    }
+}

@@ -1,0 +1,45 @@
+import Foundation
+
+/// Everything the admin app can do, one method per operation it uses. The live implementation over AzmnAPIAdmin lives in
+/// Apps/AzmnAdmin (the generated client is an app concern, as it is on Android); the tests implement this with a script.
+public protocol AdminGateway: Sendable {
+    func me() async throws -> AdminProfile
+    func dashboard(range: String) async throws -> Dashboard
+    func monitor(specId: String, tab: String, query: String, page: Int) async throws -> MonitorPage
+    func detail(kind: String, id: String) async throws -> AdminDetail
+
+    func assignees() async throws -> [Assignee]
+    func assignDispute(disputeId: String, assigneeId: String, idempotencyKey: String) async throws
+    func addDisputeNote(disputeId: String, body: String, idempotencyKey: String) async throws
+    func replySupportTicket(ticketId: String, body: String, idempotencyKey: String) async throws
+
+    func safetyReports(status: String?) async throws -> SafetyPage
+    func startSafetyReview(reportId: String, idempotencyKey: String) async throws
+    func decideSafetyReport(reportId: String, decision: String, note: String, idempotencyKey: String) async throws
+
+    func revokeUserSessions(userId: String, reason: String, idempotencyKey: String) async throws -> Int
+    func revokeMyOtherSessions(idempotencyKey: String) async throws -> Int
+    func mySessions() async throws -> [AdminDeviceSession]
+    func revokeMySession(sessionId: String, idempotencyKey: String) async throws
+
+    func classifiedQueue(status: String?) async throws -> ClassifiedPage
+    func decideClassified(listingId: String, decision: String, reason: String?, idempotencyKey: String) async throws
+
+    func stepUp(code: String) async throws
+}
+
+/// The session operations the gate needs, as the kit sees them. The app implements it over AzmnSessionKit's SessionManager
+/// so this package keeps no dependency on the session storage or the generated client.
+public protocol AdminSessionPort: AnyObject, Sendable {
+    var installationId: String { get }
+    func signIn(identifier: String, password: String, appVersion: String) async throws
+    func signOut() async
+}
+
+/// The auth calls beyond the session port: whether the account already has an authenticator, the enrolment secret, and the
+/// TOTP check. The app implements it over the generated admin client.
+public protocol AdminAuthFlow: Sendable {
+    var lastMfaEnrolled: Bool { get }
+    func enrollTotp() async throws -> String
+    func verifyTotp(code: String) async throws
+}

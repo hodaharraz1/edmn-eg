@@ -1,0 +1,154 @@
+import Foundation
+import Observation
+
+/// signedOut -> (password) -> needsMfa -> (TOTP) -> ready. Every admin call is refused by the server before `ready`.
+public enum AdminPhase: Sendable, Equatable { case signedOut, needsMfa, ready }
+
+/// The screens the app can show. A stack, not a graph: every screen has one back destination.
+public enum AdminRoute: Equatable, Sendable, Hashable {
+    case home
+    case dashboard
+    case monitor(String)
+    case detail(kind: String, id: String)
+    case safety
+    case revokeSessions
+    case sessions
+    case classifieds
+}
+
+/**
+ The app's state: who is signed in, how far the MFA gate got, and where the user is.
+
+ The twin of the Android `AdminModel`, with the same rules: credentials at every launch (the Flutter app starts at
+ signedOut and so does this one), a refusal from the server sends the user back through the gate, and a step-up code is
+ asked for once per sensitive action and the action is retried after it is accepted.
+ */
+@Observable
+public final class AdminModel {
+    public private(set) var phase: AdminPhase = .signedOut
+    public private(set) var profile: AdminProfile?
+    public private(set) var busy = false
+    public private(set) var failure: AdminFailure?
+    public private(set) var totpSecret: String?
+    public private(set) var mfaEnrolled = true
+    public private(set) var route: AdminRoute = .home
+
+    private let session: AdminSessionPort
+    /// The data half, exposed because every screen loads its own content: the model owns who is signed in and where
+    /// they are, and never holds a screen's rows.
+    public let gateway: AdminGateway
+    private let auth: AdminAuthFlow
+    private let appVersion: String
+    private var back: [AdminRoute] = []
+
+    public init(session: AdminSessionPort, gateway: AdminGateway, auth: AdminAuthFlow, appVersion: String) {
+        self.session = session
+        self.gateway = gateway
+        self.auth = auth
+        self.appVersion = appVersion
+    }
+
+    public func push(_ next: AdminRoute) {
+        back.append(route)
+        route = next
+    }
+
+    /// Returns false when there is nothing to go back to (the caller then lets the system handle Back).
+    @discardableResult
+    public func pop() -> Bool {
+        guard let previous = back.popLast() else { return false }
+        route = previous
+        return true
+    }
+
+    public var canRevokeOtherAccounts: Bool {
+        let permissions = profile?.permissions ?? []
+        return permissions.contains("customers.manage") || permissions.contains("roles.manage")
+    }
+
+    public func clearFailure() { failure = nil }
+
+    public func signIn(identifier: String, password: String) async {
+        busy = true
+        failure = nil
+        defer { busy = false }
+        do {
+            try await session.signIn(identifier: identifier.trimmingCharacters(in: .whitespacesAndNewlines),
+                                     password: password,
+                                     appVersion: appVersion)
+            mfaEnrolled = auth.lastMfaEnrolled
+            totpSecret = nil
+            phase = .needsMfa
+            if !mfaEnrolled { await enroll() }
+        } catch let refusal as AdminFailure {
+            failure = refusal
+        } catch {
+            failure = AdminFailure(nil, message: String(describing: error))
+        }
+    }
+
+    private func enroll() async {
+        do {
+            totpSecret = try await auth.enrollTotp()
+        } catch let refusal as AdminFailure {
+            failure = refusal
+        } catch {
+            failure = AdminFailure(nil, message: String(describing: error))
+        }
+    }
+
+    public func verify(code: String) async {
+        busy = true
+        failure = nil
+        defer { busy = false }
+        do {
+            try await auth.verifyTotp(code: code.trimmingCharacters(in: .whitespacesAndNewlines))
+            profile = try await gateway.me()
+            phase = .ready
+        } catch let refusal as AdminFailure {
+            failure = refusal
+        } catch {
+            failure = AdminFailure(nil, message: String(describing: error))
+        }
+    }
+
+    public func signOut() async {
+        await session.signOut()
+        phase = .signedOut
+        profile = nil
+        totpSecret = nil
+        failure = nil
+        back = []
+        route = .home
+    }
+
+    /// A fresh 2FA prompt for a sensitive action. True when the server accepted the code.
+    public func stepUp(code: String) async -> Bool {
+        do {
+            try await gateway.stepUp(code: code.trimmingCharacters(in: .whitespacesAndNewlines))
+            return true
+        } catch let refusal as AdminFailure {
+            failure = refusal
+            return false
+        } catch {
+            failure = AdminFailure(nil, message: String(describing: error))
+            return false
+        }
+    }
+
+    /// A refusal seen by a screen: `mfa_required` sends the user back through the gate, `unauthenticated` ends the session.
+    public func onRefusal(_ refusal: AdminFailure) {
+        switch refusal.code {
+        case "mfa_required":
+            phase = .needsMfa
+        case "unauthenticated":
+            phase = .signedOut
+            profile = nil
+            back = []
+            route = .home
+        default:
+            break
+        }
+        failure = refusal
+    }
+}

@@ -171,3 +171,17 @@ login screen that belong to NATIVE-02, and certificate pinning being production-
 
 **Not run in the packaging environment:** no Android SDK, no macOS, no Swift toolchain, so no build, no `gradle`, no
 `swift test`, no `xcodebuild`. Every number in the meta is from CI.
+
+## Admin app (NATIVE-09 / NATIVE-09-ios / NATIVE-10)
+
+The admin console is one screen set per platform over the same generated admin client (`openapi/admin.v1.json`, 47
+operations) and the same l10n keys.
+
+- Android (`native/android/app/admin`): the generated client is built inside `:app:admin` from the staged spec with the
+  generator settings `:core:network` uses; `AdminLiveGateway` is the only file naming generated types; one list screen
+  renders all 14 monitoring queues and one detail screen renders all 9 entities.
+- iOS (`native/ios/Packages/AzmnAdminKit`, `native/ios/Apps/AzmnAdmin`): the kit holds the models, the money and status
+  formatting, the queue table and the sign-in gate, with no generated type in it; the screens are SwiftUI and read the
+  same keys. The live gateway over `AzmnAPIAdmin` is the one declared gap (see the NATIVE-09-ios meta).
+- Strings: the l10n generator emits the customer catalog only. Android copies it at build time (a Gradle `Copy` task) and
+  iOS copies it in a build phase, so neither app needs a second generator and no shared script changes.

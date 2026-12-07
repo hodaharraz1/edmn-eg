@@ -254,3 +254,12 @@ rasterisation.
 | The clear-cart icon (both) | Material `Delete` on Android, the SF Symbol `trash` on iOS, both in the error colour before the label | Flutter draws `delete_sweep_outlined`. The icon is decorative: the label is the control's name and it is the same ARB string on all three, so no meaning is lost and no icon asset is needed. |
 | Where the button sits (both) | One row above the price-change notice, aligned to the end, drawn only when the cart has lines | Flutter's list has the same button in the same place, gated on the same condition (a non-empty cart). |
 | The confirmation (both) | The platform's own dialog: Material 3 `AlertDialog` on Android, `alert` with a destructive role on iOS | Flutter draws `EdmnConfirmationDialog` with a destructive primary button. Title, body, confirm word and cancel word are the same four ARB strings on all three apps. |
+
+## Admin app
+
+- Android and iOS both render status chips from the same server code -> sentence map and the same tones; an unknown code
+  prints as it is, neutrally, in both. No visual difference intended.
+- Money is integer piastres formatted once at render time in both apps (grouping, dropped trailing zeros, single decimal,
+  the Arabic pound suffix). No amount is computed on the device in either app.
+- The admin iOS app reads the same endpoints as the Android admin app through `AdminGatewayLive` (PKG-NATIVE-09-ios-fix-1);
+  before that package its screens showed the shipped "not available yet" sentence instead of data.

@@ -1,44 +1,143 @@
+import AzmnAPIAdmin
+import AzmnAdminKit
 import AzmnCore
 import AzmnSessionKit
+import Foundation
+import OpenAPIURLSession
 import SwiftUI
 
+/**
+ The admin app's object graph, built once.
+
+ The live gateway is over the generated admin client (`AzmnAPIAdmin`, built from `openapi/admin.v1.json` at build time -
+ nothing generated is committed). The session, its Keychain store and the pinned URL transport live here and nowhere else,
+ the same rule the customer app follows.
+
+ Three pieces join the kit to the network, and each one is small on purpose:
+ - `AdminAuthAdapter` gives `SessionManager` its `AuthGateway`: the admin login answers, reduced to the `TokenSet` the
+   session kit persists. It also remembers the MFA answer so the gate can tell "code" from "enrol".
+ - `AdminSessionPortLive` is the kit's `AdminSessionPort` over that manager, so the screens never see a `SessionManager`.
+ - `AdminGatewayLive` forwards the 18 screen operations to `AdminCalls` / `AdminAuthCalls`.
+ */
 @main
 struct AzmnAdminApp: App {
-    // The pinned session is built once and kept: NATIVE-09's login screen gives it the generated admin client, and the
-    // pins must be impossible to forget at that point.
-    private let session: URLSession
-    private let sessions: SessionManager
+    private let model: AdminModel
 
     init() {
-        session = CertificatePinning.session(pins: CertificatePinning.configuredPins)
+        let session = CertificatePinning.session(pins: CertificatePinning.configuredPins)
         let store = KeychainSessionStore(service: "com.edmneg.azmn.admin.session")
-        // No gateway yet: the admin login (password + TOTP) arrives with NATIVE-09, and a gateway with no server call
-        // would be a stub pretending to work.
-        sessions = SessionManager(store: store, gateway: UnavailableAdminGateway())
+        let client = Client(
+            serverURL: URL(string: "https://edmn-staging.vercel.app")!,
+            transport: URLSessionTransport(configuration: .init(session: session)),
+            middlewares: [
+                SessionHeaders(
+                    token: { store.read()?.accessToken },
+                    installationId: { store.installationId() }
+                )
+            ]
+        )
+        let authCalls = AdminAuthCalls(client: client)
+        let adapter = AdminAuthAdapter(calls: authCalls)
+        let sessions = SessionManager(store: store, gateway: adapter)
+        model = AdminModel(
+            session: AdminSessionPortLive(sessions: sessions, store: store),
+            gateway: AdminGatewayLive(calls: AdminCalls(client: client), auth: authCalls),
+            auth: AdminAuthFlowLive(calls: authCalls, answer: adapter),
+            appVersion: AzmnAdminApp.version
+        )
     }
 
     var body: some Scene {
-        WindowGroup { AzmnRootView() }
+        WindowGroup { AdminRootView(model: model) }
+    }
+
+    private static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
     }
 }
 
-/// Phase 0.1/0.2 has no admin screen: the app launches into the brand background. The pinned session and the session
-/// store exist already so the first admin screen cannot be written without them.
-struct AzmnRootView: View {
-    var body: some View {
-        AzmnColors.background.ignoresSafeArea()
-    }
-}
+/// The session kit's `AuthGateway` over the admin login answers. The MFA flags ride along on the same object because the
+/// gate needs them immediately after a sign-in and nothing else knows them.
+final class AdminAuthAdapter: AuthGateway, @unchecked Sendable {
+    private let calls: AdminAuthCalls
+    private let lock = NSLock()
+    private var answer: AdminAuthCalls.SignedIn?
 
-/// Every admin call fails closed until the login screen is wired: no token, no request.
-struct UnavailableAdminGateway: AuthGateway {
+    init(calls: AdminAuthCalls) { self.calls = calls }
+
+    var lastMfaEnrolled: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return answer?.mfaEnrolled ?? true
+    }
+
     func signIn(identifier: String, password: String, device: Device) async throws -> TokenSet {
-        throw AuthFailure.transient(reason: "admin login lands in NATIVE-09")
+        let signedIn = try await calls.login(identifier: identifier, password: password,
+                                             installationId: device.installationId, appVersion: device.appVersion)
+        lock.lock(); answer = signedIn; lock.unlock()
+        return TokenSet(userId: signedIn.userId, fullName: signedIn.fullName,
+                        accessToken: signedIn.accessToken, accessTokenExpiresAt: signedIn.accessTokenExpiresAt,
+                        refreshToken: signedIn.refreshToken, sessionExpiresAt: signedIn.sessionExpiresAt)
     }
 
     func refresh(refreshToken: String, installationId: String) async throws -> TokenSet {
-        throw AuthFailure.transient(reason: "admin login lands in NATIVE-09")
+        let pair = try await calls.refresh(refreshToken: refreshToken, installationId: installationId)
+        lock.lock()
+        let identity = answer
+        lock.unlock()
+        return TokenSet(userId: identity?.userId ?? "", fullName: identity?.fullName ?? "",
+                        accessToken: pair.accessToken, accessTokenExpiresAt: pair.accessTokenExpiresAt,
+                        refreshToken: pair.refreshToken, sessionExpiresAt: pair.sessionExpiresAt)
     }
 
-    func signOut(accessToken: String) async throws {}
+    func signOut(accessToken: String) async throws {
+        try await calls.logout()
+    }
+}
+
+/// The kit's session port over the manager that owns the Keychain. Credentials are required every launch: the port has no
+/// "resume" call, so a stored session alone never opens a screen.
+final class AdminSessionPortLive: AdminSessionPort, @unchecked Sendable {
+    private let sessions: SessionManager
+    private let store: KeychainSessionStore
+
+    init(sessions: SessionManager, store: KeychainSessionStore) {
+        self.sessions = sessions
+        self.store = store
+    }
+
+    var installationId: String { store.installationId() }
+
+    func signIn(identifier: String, password: String, appVersion: String) async throws {
+        _ = try await sessions.signIn(
+            identifier: identifier,
+            password: password,
+            device: Device(installationId: store.installationId(), platform: "IOS",
+                           deviceName: nil, appVersion: appVersion)
+        )
+    }
+
+    func signOut() async {
+        await sessions.signOut()
+    }
+}
+
+/// The TOTP flow. Enrolment hands the secret back once, and the fact that enrolment happened comes from the login answer.
+final class AdminAuthFlowLive: AdminAuthFlow, @unchecked Sendable {
+    private let calls: AdminAuthCalls
+    private let answer: AdminAuthAdapter
+
+    init(calls: AdminAuthCalls, answer: AdminAuthAdapter) {
+        self.calls = calls
+        self.answer = answer
+    }
+
+    var lastMfaEnrolled: Bool { answer.lastMfaEnrolled }
+
+    func enrollTotp() async throws -> String {
+        try await calls.enrollTotp()
+    }
+
+    func verifyTotp(code: String) async throws {
+        try await calls.verifyTotp(code: code)
+    }
 }

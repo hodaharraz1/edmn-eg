@@ -1,0 +1,787 @@
+import SwiftUI
+import AzmnAdminKit
+import AzmnCore
+
+/// The app's root: the gate, then the route stack. The model owns the state; the views only draw it.
+struct AdminRootView: View {
+    @State private var model: AdminModel
+
+    init(model: AdminModel) {
+        _model = State(initialValue: model)
+    }
+
+    var body: some View {
+        Group {
+            switch model.phase {
+            case .signedOut: LoginView(model: model)
+            case .needsMfa: MfaView(model: model)
+            case .ready: AdminShellView(model: model)
+            }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .background(AzmnColors.background)
+    }
+}
+
+private struct AdminShellView: View {
+    let model: AdminModel
+
+    var body: some View {
+        NavigationStack {
+            switch model.route {
+            case .home: HomeView(model: model)
+            case .dashboard: DashboardView(model: model)
+            case .monitor(let specId): MonitorListView(model: model, spec: monitorSpec(specId))
+            case .detail(let kind, let id): DetailView(model: model, kind: kind, id: id)
+            case .safety: SafetyView(model: model)
+            case .revokeSessions: RevokeSessionsView(model: model)
+            case .sessions: SessionsView(model: model)
+            case .classifieds: ClassifiedsView(model: model)
+            }
+        }
+    }
+}
+
+/// A label from the shipped string catalog. Every visible word comes from the ARB resources, never from the code.
+struct AdminText: View {
+    let key: String
+    var body: some View { Text(LocalizedStringKey(key)) }
+}
+
+private struct LoginView: View {
+    let model: AdminModel
+    @State private var identifier = ""
+    @State private var password = ""
+    @State private var busy = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+            AdminText(key: "appNameAdmin").font(AzmnType.pageTitle.font)
+            TextField("", text: $identifier, prompt: AdminText(key: "identifierLabel"))
+                .textFieldStyle(.roundedBorder)
+                .textInputAutocapitalization(.never)
+                .environment(\.layoutDirection, .leftToRight)
+            SecureField("", text: $password, prompt: AdminText(key: "passwordLabel"))
+                .textFieldStyle(.roundedBorder)
+                .environment(\.layoutDirection, .leftToRight)
+            if let failure = model.failure {
+                Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+            }
+            Button {
+                busy = true
+                Task {
+                    await model.signIn(identifier: identifier, password: password)
+                    busy = false
+                }
+            } label: {
+                AdminText(key: "signIn").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(busy || identifier.isEmpty || password.isEmpty)
+            Spacer()
+        }
+        .padding(AzmnSpacing.screen)
+    }
+}
+
+private struct MfaView: View {
+    let model: AdminModel
+    @State private var code = ""
+    @State private var busy = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+            AdminText(key: "mfaTitle").font(AzmnType.pageTitle.font)
+            AdminText(key: "mfaEnterCode").foregroundStyle(AzmnColors.textSecondary)
+            if let secret = model.totpSecret {
+                VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+                    AdminText(key: "mfaEnrollHint").font(AzmnType.secondary.font)
+                    Text(secret).environment(\.layoutDirection, .leftToRight).font(AzmnType.bodyStrong.font)
+                }
+                .padding(AzmnSpacing.md)
+                .background(AzmnColors.surface, in: RoundedRectangle(cornerRadius: AzmnRadii.card))
+            }
+            TextField("", text: $code, prompt: AdminText(key: "codeHint"))
+                .keyboardType(.numberPad)
+                .textFieldStyle(.roundedBorder)
+                .environment(\.layoutDirection, .leftToRight)
+            if let failure = model.failure {
+                Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+            }
+            Button {
+                busy = true
+                Task {
+                    await model.verify(code: code)
+                    busy = false
+                }
+            } label: {
+                AdminText(key: "verify").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(busy || code.isEmpty)
+            Button {
+                Task { await model.signOut() }
+            } label: {
+                AdminText(key: "signOut")
+            }
+            Spacer()
+        }
+        .padding(AzmnSpacing.screen)
+    }
+}
+
+private struct HomeView: View {
+    let model: AdminModel
+
+    var body: some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                    Text(model.profile?.fullName ?? "").font(AzmnType.cardTitle.font)
+                    if let email = model.profile?.email { Text(email).font(AzmnType.secondary.font) }
+                }
+            }
+            Section {
+                entry("adminDashboard") { model.push(.dashboard) }
+                ForEach(monitorSpecs.filter { $0.allowedFor(model.profile?.permissions ?? []) }) { spec in
+                    entry(spec.titleKey) { model.push(.monitor(spec.id)) }
+                }
+            }
+            Section {
+                entry("adminSafetyReports") { model.push(.safety) }
+                entry("signOutOtherDevices") { model.push(.revokeSessions) }
+                entry("devices") { model.push(.sessions) }
+                entry("classifieds") { model.push(.classifieds) }
+            }
+            Section {
+                Button { Task { await model.signOut() } } label: { AdminText(key: "signOut") }
+            }
+        }
+        .navigationTitle(Text(LocalizedStringKey("appNameAdmin")))
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    private func entry(_ key: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                AdminText(key: key).foregroundStyle(AzmnColors.textPrimary)
+                Spacer()
+                Image(systemName: "chevron.backward").foregroundStyle(AzmnColors.disabled)
+            }
+        }
+    }
+}
+
+private struct DashboardView: View {
+    let model: AdminModel
+    @State private var range = "30d"
+    @State private var data: Dashboard?
+    @State private var failure: AdminFailure?
+    @State private var loading = true
+
+    private static let ranges = [("today", "adminRangeToday"), ("7d", "adminRange7d"), ("30d", "adminRange30d"),
+                                 ("90d", "adminRange90d"), ("365d", "adminRange365d")]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+                Picker("", selection: $range) {
+                    ForEach(Self.ranges, id: \.0) { AdminText(key: $0.1).tag($0.0) }
+                }
+                .pickerStyle(.segmented)
+                if loading {
+                    ProgressView().frame(maxWidth: .infinity)
+                } else if let failure {
+                    Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                    Button { Task { await load() } } label: { AdminText(key: "retry") }
+                } else if let data {
+                    if !data.realMoney { notice("adminTestMoneyNotice") }
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: AzmnSpacing.sm) {
+                        tile("adminKpiGmv", AdminFormat.egp(data.kpis.gmv))
+                        tile("adminKpiRevenue", AdminFormat.egp(data.kpis.revenue))
+                        tile("adminKpiOrders", "\(data.kpis.ordersPaid ?? 0)/\(data.kpis.ordersTotal ?? 0)")
+                        tile("adminKpiDeals", "\(data.kpis.deals ?? 0)")
+                        tile("adminKpiBuyers", "\(data.kpis.activeBuyers ?? 0)")
+                        tile("adminKpiSellers", "\(data.kpis.activeSellers ?? 0)")
+                        tile("adminKpiReturnRate", rate(data.kpis.returnRate))
+                        tile("adminKpiDisputeRate", rate(data.kpis.disputeRate))
+                    }
+                    card {
+                        AdminText(key: "adminQueues").font(AzmnType.section.font)
+                        queue("adminQueueSellers", data.queues.pendingSellers)
+                        queue("adminQueueProducts", data.queues.pendingProducts)
+                        queue("adminQueuePayments", data.queues.pendingPayments)
+                        queue("adminQueueWithdrawals", data.queues.pendingWithdrawals)
+                        queue("adminQueueRefunds", data.queues.pendingRefunds)
+                        queue("adminQueueDisputes", data.queues.openDisputes)
+                        queue("adminQueueTickets", data.queues.openTickets)
+                        queue("adminQueueDeliveries", data.queues.unconfirmedDeliveries)
+                    }
+                    ranks("adminTopCategories", data.topCategories)
+                    ranks("adminTopSellers", data.topSellers)
+                }
+            }
+            .padding(AzmnSpacing.screen)
+        }
+        .navigationTitle(Text(LocalizedStringKey("adminDashboard")))
+        .task(id: range) { await load() }
+    }
+
+    private func load() async {
+        loading = true
+        failure = nil
+        do { data = try await model.gateway.dashboard(range: range) } catch let refusal as AdminFailure { failure = refusal } catch { failure = AdminFailure(nil) }
+        loading = false
+    }
+
+    private func rate(_ value: Double) -> String { String(format: "%.1f%%", value * 100) }
+
+    private func tile(_ key: String, _ value: String) -> some View {
+        card {
+            AdminText(key: key).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.textSecondary)
+            Text(value).font(AzmnType.price.font)
+        }
+    }
+
+    private func queue(_ key: String, _ count: Int) -> some View {
+        HStack {
+            AdminText(key: key).font(AzmnType.body.font).foregroundStyle(AzmnColors.textSecondary)
+            Spacer()
+            Text("\(count)").font(AzmnType.bodyStrong.font)
+        }
+    }
+
+    private func ranks(_ key: String, _ rows: [RankRow]) -> some View {
+        card {
+            AdminText(key: key).font(AzmnType.section.font)
+            if rows.isEmpty { AdminText(key: "adminNoData").font(AzmnType.secondary.font) }
+            ForEach(rows, id: \.name) { row in
+                HStack {
+                    Text(row.name).font(AzmnType.body.font)
+                    Spacer()
+                    Text(AdminFormat.egp(row.gmv)).font(AzmnType.bodyStrong.font)
+                }
+            }
+        }
+    }
+}
+
+private struct MonitorListView: View {
+    let model: AdminModel
+    let spec: MonitorSpec?
+    @State private var tab: String = ""
+    @State private var query = ""
+    @State private var rows: [MonitorRow] = []
+    @State private var nextPage: Int?
+    @State private var failure: AdminFailure?
+    @State private var loading = true
+
+    var body: some View {
+        VStack(spacing: AzmnSpacing.xs) {
+            if let spec, spec.tabs.count > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: AzmnSpacing.xs) {
+                        ForEach(spec.tabs, id: \.key) { choice in
+                            Button {
+                                tab = choice.key
+                            } label: {
+                                Group {
+                                    if let literal = choice.literal { Text(literal) }
+                                    else { AdminText(key: choice.labelKey ?? "") }
+                                }
+                                .font(AzmnType.secondary.font)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(tab == choice.key ? AzmnColors.primary : AzmnColors.border)
+                        }
+                    }
+                }
+            }
+            if let spec, let hint = spec.searchHintKey {
+                HStack {
+                    TextField("", text: $query, prompt: AdminText(key: hint))
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit { Task { await load() } }
+                    Button { Task { await load() } } label: { AdminText(key: "adminSearch") }
+                }
+            }
+            if loading {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let failure {
+                VStack(spacing: AzmnSpacing.sm) {
+                    Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                    Button { Task { await load() } } label: { AdminText(key: "retry") }
+                }
+            } else if rows.isEmpty {
+                AdminText(key: "adminEmptyList").foregroundStyle(AzmnColors.textSecondary)
+            } else {
+                List {
+                    ForEach(rows) { row in
+                        rowView(row)
+                    }
+                    if nextPage != nil {
+                        Button { Task { await more() } } label: { AdminText(key: "adminLoadMore") }
+                    }
+                }
+                .listStyle(.plain)
+            }
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+        .navigationTitle(spec.map { Text(LocalizedStringKey($0.titleKey)) } ?? Text(""))
+        .task(id: spec?.id) {
+            tab = spec?.tabs.first?.key ?? ""
+            await load()
+        }
+        .task(id: tab) { await load() }
+    }
+
+    @ViewBuilder
+    private func rowView(_ row: MonitorRow) -> some View {
+        let body = VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+            HStack {
+                Text(row.title).font(AzmnType.cardTitle.font)
+                Spacer()
+                AdminStatusChip(code: row.status)
+            }
+            if let subtitle = row.subtitle { Text(subtitle).font(AzmnType.secondary.font) }
+            HStack {
+                if let amount = row.amount { Text(AdminFormat.egp(amount)).font(AzmnType.bodyStrong.font) }
+                if let badge = row.badge { Text(badgeKey(badge)).font(AzmnType.caption.font) }
+                Spacer()
+                if let at = row.at { Text(AdminFormat.date(at)).font(AzmnType.caption.font) }
+            }
+        }
+        if let spec, spec.hasDetail {
+            Button { model.push(.detail(kind: spec.id, id: row.detailId ?? row.id)) } label: { body }
+        } else {
+            body
+        }
+    }
+
+    private func load() async {
+        guard let spec else { return }
+        loading = true
+        failure = nil
+        rows = []
+        nextPage = nil
+        do {
+            let page = try await model.gateway.monitor(specId: spec.id, tab: tab, query: query, page: 1)
+            rows = page.rows
+            nextPage = page.nextPage
+        } catch let refusal as AdminFailure {
+            failure = refusal
+            model.onRefusal(refusal)
+        } catch {
+            failure = AdminFailure(nil)
+        }
+        loading = false
+    }
+
+    private func more() async {
+        guard let spec, let page = nextPage else { return }
+        do {
+            let next = try await model.gateway.monitor(specId: spec.id, tab: tab, query: query, page: page)
+            rows += next.rows
+            nextPage = next.nextPage
+        } catch let refusal as AdminFailure {
+            failure = refusal
+        } catch {
+            failure = AdminFailure(nil)
+        }
+    }
+}
+
+private struct DetailView: View {
+    let model: AdminModel
+    let kind: String
+    let id: String
+    @State private var detail: AdminDetail?
+    @State private var failure: AdminFailure?
+    @State private var loading = true
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+                if loading {
+                    ProgressView().frame(maxWidth: .infinity)
+                } else if let failure {
+                    Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                } else if let detail {
+                    HStack { Spacer(); AdminStatusChip(code: detail.status) }
+                    if let notice = detail.noticeKey { noticeRow(notice) }
+                    ForEach(detail.sections) { section in
+                        card {
+                            if let title = section.title { Text(title).font(AzmnType.section.font) }
+                            else if let key = section.titleKey { AdminText(key: key).font(AzmnType.section.font) }
+                            ForEach(section.fields) { field in fieldView(field) }
+                            ForEach(section.notes) { note in
+                                VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                    Text(note.header).font(AzmnType.secondary.font)
+                                    Text(note.body).font(AzmnType.body.font)
+                                }
+                                .padding(AzmnSpacing.xs)
+                                .background(note.internal ? AzmnColors.warningLight : AzmnColors.subtle,
+                                            in: RoundedRectangle(cornerRadius: AzmnRadii.small))
+                            }
+                            if !section.timeline.isEmpty {
+                                ForEach(section.timeline) { entry in
+                                    HStack(alignment: .top, spacing: AzmnSpacing.xs) {
+                                        Circle().fill(AzmnColors.primary).frame(width: 8, height: 8).padding(.top, 6)
+                                        VStack(alignment: .leading) {
+                                            Text(adminStatus(entry.status).label?.key ?? entry.status)
+                                                .font(AzmnType.bodyStrong.font)
+                                            Text([AdminFormat.time(entry.at), entry.detail ?? ""].filter { !$0.isEmpty }
+                                                .joined(separator: " ")).font(AzmnType.secondary.font)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(AzmnSpacing.screen)
+        }
+        .navigationTitle("")
+        .task(id: id) { await load() }
+    }
+
+    private func load() async {
+        loading = true
+        failure = nil
+        do { detail = try await model.gateway.detail(kind: kind, id: id) } catch let refusal as AdminFailure { failure = refusal } catch { failure = AdminFailure(nil) }
+        loading = false
+    }
+
+    private func fieldView(_ field: DetailField) -> some View {
+        HStack(alignment: .top) {
+            if let label = field.label { Text(label).font(AzmnType.secondary.font).frame(width: 120, alignment: .leading) }
+            else if let key = field.labelKey { AdminText(key: key).font(AzmnType.secondary.font).frame(width: 120, alignment: .leading) }
+            Group {
+                if let money = field.money { Text(AdminFormat.egp(money)) }
+                else if let ok = field.ok { AdminText(key: ok ? "adminYes" : "adminNo") }
+                else if let text = field.text { Text(text) }
+                else if let key = field.valueKey { AdminText(key: key) }
+            }
+            .font(AzmnType.body.font)
+            .environment(\.layoutDirection, field.ltr ? .leftToRight : .rightToLeft)
+            Spacer()
+        }
+    }
+
+    private func noticeRow(_ key: String) -> some View {
+        AdminText(key: key)
+            .font(AzmnType.secondary.font)
+            .padding(AzmnSpacing.sm)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(AzmnColors.warningLight, in: RoundedRectangle(cornerRadius: AzmnRadii.small))
+    }
+}
+
+private struct SafetyView: View {
+    let model: AdminModel
+    @State private var status: String?
+    @State private var page: SafetyPage?
+    @State private var failure: AdminFailure?
+    @State private var loading = true
+    @State private var done: String?
+
+    private static let filters: [(String?, String)] = [(nil, "adminActorAll"), ("NEW", "adminSafetyStatusNew"),
+                                                       ("UNDER_REVIEW", "adminSafetyStatusReview"),
+                                                       ("REMOVED", "adminSafetyStatusRemoved"),
+                                                       ("REJECTED", "adminSafetyStatusRejected")]
+
+    var body: some View {
+        VStack(spacing: AzmnSpacing.xs) {
+            Picker("", selection: $status) {
+                ForEach(0..<Self.filters.count, id: \.self) { index in
+                    AdminText(key: Self.filters[index].1).tag(Self.filters[index].0)
+                }
+            }
+            .pickerStyle(.segmented)
+            if let done { AdminText(key: done).foregroundStyle(AzmnColors.success) }
+            if loading { ProgressView().frame(maxHeight: .infinity) }
+            else if let failure { Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
+            else if let page {
+                if page.rows.isEmpty { AdminText(key: "adminSafetyEmpty").foregroundStyle(AzmnColors.textSecondary) }
+                List {
+                    ForEach(page.rows) { row in
+                        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                            HStack {
+                                Text(row.targetLabel).font(AzmnType.cardTitle.font)
+                                Spacer()
+                                AdminStatusChip(code: row.status)
+                            }
+                            if let label = safetyReasonLabel(row.reason) { AdminText(key: label.key).font(AzmnType.secondary.font) }
+                            else { Text(row.reason).font(AzmnType.secondary.font) }
+                            if let note = row.note { Text(note).font(AzmnType.body.font) }
+                            if row.status == "NEW" {
+                                Button { Task { await run("adminSafetyReviewStarted") { try await model.gateway.startSafetyReview(reportId: row.id, idempotencyKey: newIdempotencyKey()) } } } label: { AdminText(key: "adminSafetyStartReview") }
+                            }
+                        }
+                    }
+                }
+                .listStyle(.plain)
+            }
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+        .navigationTitle(Text(LocalizedStringKey("adminSafetyReports")))
+        .task(id: status) { await load() }
+    }
+
+    private func load() async {
+        loading = true
+        failure = nil
+        do { page = try await model.gateway.safetyReports(status: status) } catch let refusal as AdminFailure { failure = refusal } catch { failure = AdminFailure(nil) }
+        loading = false
+    }
+
+    private func run(_ doneKey: String, _ action: @escaping () async throws -> Void) async {
+        do {
+            try await action()
+            done = doneKey
+            await load()
+        } catch let refusal as AdminFailure {
+            failure = refusal
+            model.onRefusal(refusal)
+        } catch {
+            failure = AdminFailure(nil)
+        }
+    }
+}
+
+private struct RevokeSessionsView: View {
+    let model: AdminModel
+    @State private var userId = ""
+    @State private var reason = ""
+    @State private var revoked: Int?
+    @State private var failure: AdminFailure?
+
+    var body: some View {
+        Form {
+            TextField("", text: $userId, prompt: AdminText(key: "adminFieldCustomer"))
+                .environment(\.layoutDirection, .leftToRight)
+            TextField("", text: $reason, prompt: AdminText(key: "adminFieldReason"), axis: .vertical)
+            Button {
+                Task {
+                    do {
+                        revoked = try await model.gateway.revokeUserSessions(userId: userId, reason: reason,
+                                                                             idempotencyKey: newIdempotencyKey())
+                    } catch let refusal as AdminFailure { failure = refusal; model.onRefusal(refusal) }
+                    catch { failure = AdminFailure(nil) }
+                }
+            } label: { AdminText(key: "signOutOtherDevices") }
+            .disabled(userId.isEmpty || reason.isEmpty)
+            if let revoked {
+                HStack { AdminText(key: "signedOutOthers"); Spacer(); Text("\(revoked)") }
+            }
+            if let failure { Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
+        }
+        .navigationTitle(Text(LocalizedStringKey("signOutOtherDevices")))
+    }
+}
+
+private struct SessionsView: View {
+    let model: AdminModel
+    @State private var rows: [AdminDeviceSession] = []
+    @State private var failure: AdminFailure?
+    @State private var loading = true
+
+    var body: some View {
+        List {
+            Button { Task { await revokeOthers() } } label: { AdminText(key: "signOutOtherDevices") }
+            if loading { ProgressView() }
+            else if let failure { Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
+            else {
+                ForEach(rows) { session in
+                    VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                        HStack {
+                            Text(session.device ?? session.scope).font(AzmnType.cardTitle.font)
+                            Spacer()
+                            if session.current { AdminText(key: "thisDevice").font(AzmnType.caption.font).foregroundStyle(AzmnColors.success) }
+                        }
+                        if let seen = session.lastSeenAt ?? session.createdAt {
+                            Text(AdminFormat.time(seen)).font(AzmnType.secondary.font)
+                        }
+                        if !session.current {
+                            Button { Task { await revoke(session.id) } } label: { AdminText(key: "signOutDevice") }
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle(Text(LocalizedStringKey("devices")))
+        .task { await load() }
+    }
+
+    private func load() async {
+        loading = true
+        do { rows = try await model.gateway.mySessions() } catch let refusal as AdminFailure { failure = refusal } catch { failure = AdminFailure(nil) }
+        loading = false
+    }
+
+    private func revokeOthers() async {
+        do {
+            _ = try await model.gateway.revokeMyOtherSessions(idempotencyKey: newIdempotencyKey())
+            await load()
+        } catch let refusal as AdminFailure { failure = refusal; model.onRefusal(refusal) } catch { failure = AdminFailure(nil) }
+    }
+
+    private func revoke(_ id: String) async {
+        do {
+            try await model.gateway.revokeMySession(sessionId: id, idempotencyKey: newIdempotencyKey())
+            await load()
+        } catch let refusal as AdminFailure { failure = refusal; model.onRefusal(refusal) } catch { failure = AdminFailure(nil) }
+    }
+}
+
+private struct ClassifiedsView: View {
+    let model: AdminModel
+    @State private var status: String? = "PENDING"
+    @State private var page: ClassifiedPage?
+    @State private var failure: AdminFailure?
+    @State private var loading = true
+    @State private var done: String?
+
+    private static let filters: [(String?, String)] = [(nil, "adminActorAll"), ("PENDING", "classifiedsStatusPENDING"),
+                                                       ("ACTIVE", "classifiedsStatusACTIVE"), ("REJECTED", "classifiedsStatusREJECTED")]
+
+    var body: some View {
+        VStack(spacing: AzmnSpacing.xs) {
+            Picker("", selection: $status) {
+                ForEach(0..<Self.filters.count, id: \.self) { index in
+                    AdminText(key: Self.filters[index].1).tag(Self.filters[index].0)
+                }
+            }
+            .pickerStyle(.segmented)
+            if let done { AdminText(key: done).foregroundStyle(AzmnColors.success) }
+            if loading { ProgressView().frame(maxHeight: .infinity) }
+            else if let failure { Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
+            else if let page {
+                if page.rows.isEmpty { AdminText(key: "classifiedsEmptyTitle").foregroundStyle(AzmnColors.textSecondary) }
+                List {
+                    ForEach(page.rows) { row in
+                        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                            HStack {
+                                Text(row.title).font(AzmnType.cardTitle.font)
+                                Spacer()
+                                AdminStatusChip(code: row.status)
+                            }
+                            Text("\(row.categoryLabel) \(row.governorateName) \(row.area)").font(AzmnType.secondary.font)
+                            Text(row.advertiserName).font(AzmnType.secondary.font)
+                            Text(AdminFormat.egp(row.pricePiastres)).font(AzmnType.bodyStrong.font)
+                            if let reason = row.rejectionReason { Text(reason).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.error) }
+                            if row.status == "PENDING" {
+                                HStack {
+                                    Button { Task { await decide(row.id, "PUBLISH", nil) } } label: { AdminText(key: "classifiedsApprove") }
+                                    Button { Task { await decide(row.id, "REJECT", "") } } label: { AdminText(key: "classifiedsDecline") }
+                                }
+                            }
+                        }
+                    }
+                }
+                .listStyle(.plain)
+            }
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+        .navigationTitle(Text(LocalizedStringKey("classifieds")))
+        .task(id: status) { await load() }
+    }
+
+    private func load() async {
+        loading = true
+        failure = nil
+        do { page = try await model.gateway.classifiedQueue(status: status) } catch let refusal as AdminFailure { failure = refusal } catch { failure = AdminFailure(nil) }
+        loading = false
+    }
+
+    private func decide(_ id: String, _ decision: String, _ reason: String?) async {
+        do {
+            try await model.gateway.decideClassified(listingId: id, decision: decision, reason: reason,
+                                                     idempotencyKey: newIdempotencyKey())
+            done = "classifiedsDecisionDone"
+            await load()
+        } catch let refusal as AdminFailure { failure = refusal; model.onRefusal(refusal) } catch { failure = AdminFailure(nil) }
+    }
+}
+
+// MARK: - Small shared pieces
+
+private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    VStack(alignment: .leading, spacing: AzmnSpacing.xs, content: content)
+        .padding(AzmnSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AzmnColors.surface, in: RoundedRectangle(cornerRadius: AzmnRadii.card))
+        .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).stroke(AzmnColors.border))
+}
+
+private func notice(_ key: String) -> some View {
+    AdminText(key: key)
+        .font(AzmnType.secondary.font)
+        .padding(AzmnSpacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AzmnColors.warningLight, in: RoundedRectangle(cornerRadius: AzmnRadii.small))
+}
+
+private struct AdminStatusChip: View {
+    let code: String
+
+    var body: some View {
+        let status = adminStatus(code)
+        let colors = toneColors(status.tone)
+        Group {
+            if let label = status.label { AdminText(key: label.key) } else { Text(code) }
+        }
+        .font(AzmnType.secondary.font)
+        .padding(.horizontal, AzmnSpacing.sm)
+        .padding(.vertical, AzmnSpacing.xxs)
+        .background(colors.background, in: Capsule())
+        .foregroundStyle(colors.foreground)
+    }
+}
+
+private func toneColors(_ tone: AdminTone) -> (background: Color, foreground: Color) {
+    switch tone {
+    case .neutral: return (AzmnColors.subtle, AzmnColors.textSecondary)
+    case .info: return (AzmnColors.infoLight, AzmnColors.primary)
+    case .success: return (AzmnColors.successLight, AzmnColors.success)
+    case .warning: return (AzmnColors.warningLight, AzmnColors.warning)
+    case .danger: return (AzmnColors.errorLight, AzmnColors.error)
+    }
+}
+
+private func badgeKey(_ badge: String) -> String {
+    switch badge {
+    case "docs-ok": return "adminDocsComplete"
+    case "docs-missing": return "adminDocsMissing"
+    case "seller-unconfirmed": return "adminSellerUnconfirmed"
+    case "mine": return "adminAssignedToMe"
+    default: return badge
+    }
+}
+
+/// Server problem code -> the sentence the app already ships, exactly like the Flutter `apiErrorMessage`.
+private func adminErrorKey(_ code: String?) -> String {
+    switch code {
+    case "unauthenticated": return "errorUnauthenticated"
+    case "forbidden": return "errorForbidden"
+    case "not_found": return "errorNotFound"
+    case "validation", "validation_failed": return "errorValidation"
+    case "rate_limited": return "errorRateLimited"
+    case "mfa_required": return "errorMfaRequired"
+    case "step_up_required": return "errorStepUpRequired"
+    case "conflict": return "errorConflict"
+    case "invalid_state": return "errorInvalidState"
+    case "idempotency_in_progress", "idempotency_key_required", "idempotency_key_reused": return "errorIdempotency"
+    case "insufficient_stock": return "errorInsufficientStock"
+    case "insufficient_balance": return "errorInsufficientBalance"
+    case "feature_disabled": return "errorFeatureDisabled"
+    case "identity_required": return "errorIdentityRequired"
+    case "seller_required": return "errorSellerRequired"
+    case "internal_error", "server_error": return "errorInternal"
+    // The declared gap of NATIVE-09-ios: the screens say the feature is not available yet instead of showing a network
+    // error that would suggest a retry could work.
+    case "not_implemented": return "notAvailableYetBody"
+    default: return "errorNetwork"
+    }
+}
