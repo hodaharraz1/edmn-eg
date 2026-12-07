@@ -30,6 +30,7 @@ object FeatureRegistry {
         DisputesFeature,
         SellerFeature,
         AccountFeature,
+        SupportFeature,
     )
 
     fun find(id: String): AzmnFeature? = features.firstOrNull { it.id == id }

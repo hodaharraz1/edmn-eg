@@ -59,6 +59,16 @@ fun MeScreen(state: AppState, navigator: AzmnNavigator) {
             }
             Spacer(Modifier.height(AzmnSpacing.sm))
             OutlinedButton(
+                onClick = { navigator.push(Route.Feature("support", "tickets")) },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(stringResource(R.string.support_contact), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(AzmnSpacing.sm))
+            OutlinedButton(
                 onClick = { navigator.push(Route.Feature("account", "wishlist")) },
                 shape = RoundedCornerShape(AzmnRadii.button),
                 modifier = Modifier

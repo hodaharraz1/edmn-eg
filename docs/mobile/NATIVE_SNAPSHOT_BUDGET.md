@@ -120,6 +120,17 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | Devices (both) | Every session with its device, its last seen time and a sign-out, plus one sign-out for the others | The current session is marked and never offers a sign-out of itself. |
 | Deletion request (both) | The request, its state, the server's blockers, and the two actions | Nothing is deleted from the app: the request is recorded and a person finishes it, so the screen shows the state the server returns after each call. |
 
+## NATIVE-08B - support and reports
+
+| Area | Difference | Why |
+|---|---|---|
+| Opening a ticket (both) | The type, the subject and the body; the attachment is not drawn | `openSupportTicket` takes one file. The picker is not in this package and a text ticket is complete; the type list is the server's own enum. |
+| Replying to a ticket (both) | Text replies, shown only when the server lists `REPLY` in `allowedActions` | Same multipart attachment. The screen also prints the server's own note that a reply reopens the ticket. |
+| Rating a ticket (both) | Not drawn | `RATE` appears in `allowedActions` only after the ticket is resolved; the star row is one screen and it is not in this package, so the action is left to the server's list rather than drawn as a dead button. |
+| Reopening a ticket (both) | Not drawn | `reopenSupportTicket` takes a deal-cancellation body type whose fields belong to the deals package; a reopen reason typed here would be a second shape of the same request. |
+| Reporting a product, a store or a person (both) | The reasons endpoint is wrapped; the form is not drawn | A report always names its target, and the target comes from the product page, the store page or the conversation, which are other packages. Drawing a form here would ask the buyer to paste an id. |
+| My questions (both) | Not drawn | The questions this account asked are listed by `listMyQuestions`; Flutter reaches them from the product page, and the seller's inbox (NATIVE-07B) is where they are answered. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`
