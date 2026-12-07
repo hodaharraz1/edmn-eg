@@ -1046,6 +1046,12 @@ abstract class EdmnLocalizations {
   /// **'رسوم الخدمة'**
   String get buyerFee;
 
+  /// No description provided for @codFee.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسوم الدفع عند الاستلام'**
+  String get codFee;
+
   /// No description provided for @discount.
   ///
   /// In ar, this message translates to:

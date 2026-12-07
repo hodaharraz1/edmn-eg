@@ -516,6 +516,9 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get buyerFee => 'رسوم الخدمة';
 
   @override
+  String get codFee => 'رسوم الدفع عند الاستلام';
+
+  @override
   String get discount => 'الخصم';
 
   @override

@@ -522,6 +522,9 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get buyerFee => 'Service fee';
 
   @override
+  String get codFee => 'Cash on delivery fee';
+
+  @override
   String get discount => 'Discount';
 
   @override
