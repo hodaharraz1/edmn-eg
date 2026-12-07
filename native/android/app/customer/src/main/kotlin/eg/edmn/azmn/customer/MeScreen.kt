@@ -59,6 +59,56 @@ fun MeScreen(state: AppState, navigator: AzmnNavigator) {
             }
             Spacer(Modifier.height(AzmnSpacing.sm))
             OutlinedButton(
+                onClick = { navigator.push(Route.Feature("account", "wishlist")) },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(stringResource(R.string.wishlist_title), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(AzmnSpacing.sm))
+            OutlinedButton(
+                onClick = { navigator.push(Route.Feature("account", "addresses")) },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(stringResource(R.string.addresses_title), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(AzmnSpacing.sm))
+            OutlinedButton(
+                onClick = { navigator.push(Route.Feature("account", "sessions")) },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(stringResource(R.string.devices), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(AzmnSpacing.sm))
+            OutlinedButton(
+                onClick = { navigator.push(Route.Feature("account", "blocks")) },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(stringResource(R.string.blocked_list_title), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(AzmnSpacing.sm))
+            OutlinedButton(
+                onClick = { navigator.push(Route.Feature("account", "deletion")) },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(stringResource(R.string.account_deletion), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(AzmnSpacing.sm))
+            OutlinedButton(
                 onClick = { navigator.push(Route.Feature("seller", "root")) },
                 shape = RoundedCornerShape(AzmnRadii.button),
                 modifier = Modifier

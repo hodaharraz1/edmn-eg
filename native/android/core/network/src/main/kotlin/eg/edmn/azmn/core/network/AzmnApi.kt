@@ -14,6 +14,9 @@ import eg.edmn.azmn.core.network.api.apis.ReturnsApi
 import eg.edmn.azmn.core.network.api.apis.DisputesApi
 import eg.edmn.azmn.core.network.api.apis.ReviewsApi
 import eg.edmn.azmn.core.network.api.apis.RecentlyViewedApi
+import eg.edmn.azmn.core.network.api.apis.PriceAlertsApi
+import eg.edmn.azmn.core.network.api.apis.SafetyApi
+import eg.edmn.azmn.core.network.api.apis.WishlistApi
 import eg.edmn.azmn.core.network.api.apis.SellerApi
 import eg.edmn.azmn.core.network.api.apis.SellerDashboardApi
 import eg.edmn.azmn.core.network.api.apis.SellerQAApi
@@ -70,6 +73,9 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
     val sellerSetup: SellerSetupApi = SellerSetupApi(baseUrl, http)
     val sellerDashboard: SellerDashboardApi = SellerDashboardApi(baseUrl, http)
     val sellerQa: SellerQAApi = SellerQAApi(baseUrl, http)
+    val wishlist: WishlistApi = WishlistApi(baseUrl, http)
+    val priceAlerts: PriceAlertsApi = PriceAlertsApi(baseUrl, http)
+    val safety: SafetyApi = SafetyApi(baseUrl, http)
 
     suspend fun me(): Profile = withContext(Dispatchers.IO) {
         when (val response = account.getMeWithHttpInfo()) {

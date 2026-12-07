@@ -108,6 +108,18 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | Coupon pause (both) | Pause and resume only, and only on a coupon that is active or paused | The endpoint flips one boolean; the server still decides whether that coupon may change state, and the answer replaces the row. |
 | Orders CSV (both) | The CSV is fetched and shown as selectable text, not saved or shared | The endpoint returns the document's text (`SellerOrdersCsv.csv`). Writing or sharing a file is the document layer, which this package does not have; the text is complete and can be selected. |
 
+## NATIVE-08A - the account book
+
+| Area | Difference | Why |
+|---|---|---|
+| Profile edit (both) | The profile is shown by the me screen; the name and the marketing opt-in are not editable | `updateMe` takes the whole name and the opt-in flag, and the me screen is not a form. The endpoint is wrapped, so the form is one screen away. |
+| Address editing (both) | The list and the delete are drawn; a new address comes from the checkout form (NATIVE-04) and editing one is not drawn | `updateAddress` takes the same full body as create. Reusing the create form means moving it out of checkout first; the delete is what the account book needs today. |
+| Price alerts (both) | Not drawn | There is no list screen in Flutter either: an alert is set from the product page with the bell. The endpoints are wrapped, and the product page that shows the bell belongs to the catalogue package. |
+| Wishlist (both) | The saved products with the remove action; a tap opens the product | Flutter draws the same list. `productIds` in the response is ignored because `items` already carries the cards. |
+| Blocked stores and people (both) | The list with an unblock per row | Adding a block is on the store page and the conversation, which are other packages; the account book is where they are undone. |
+| Devices (both) | Every session with its device, its last seen time and a sign-out, plus one sign-out for the others | The current session is marked and never offers a sign-out of itself. |
+| Deletion request (both) | The request, its state, the server's blockers, and the two actions | Nothing is deleted from the app: the request is recorded and a person finishes it, so the screen shows the state the server returns after each call. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`
