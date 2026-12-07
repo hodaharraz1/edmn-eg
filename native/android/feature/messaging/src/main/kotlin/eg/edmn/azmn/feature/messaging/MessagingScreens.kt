@@ -277,7 +277,7 @@ fun MessagingThread(env: MessagingEnv, conversationId: String) {
 }
 
 /** The failure code as a string resource id, so a callback can read copy without a composable context. */
-fun errorStringIdFor(code: String): Int = when (code) {
+fun errorStringIdFor(code: String?): Int = when (code) {
     "unauthenticated" -> R.string.error_unauthenticated
     "forbidden" -> R.string.error_forbidden
     "not_found" -> R.string.error_not_found

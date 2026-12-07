@@ -17,7 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -97,7 +97,7 @@ fun LoadFailure(code: String, onRetry: () -> Unit) {
 
 /** A problem code to a sentence. Unknown codes keep the generic one: a wrong guess would mislead. */
 /** The string resource a failure code shows. Kept apart from [errorText] so a callback can read copy by id. */
-fun errorStringId(code: String): Int = when (code) {
+fun errorStringId(code: String?): Int = when (code) {
     "unauthenticated" -> R.string.error_unauthenticated
     "forbidden" -> R.string.error_forbidden
     "not_found" -> R.string.error_not_found
@@ -256,7 +256,7 @@ fun ChoiceField(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = AzmnColors.textSecondary)
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = AzmnColors.textSecondary)
         }
         Spacer(Modifier.height(AzmnSpacing.sm))
     }

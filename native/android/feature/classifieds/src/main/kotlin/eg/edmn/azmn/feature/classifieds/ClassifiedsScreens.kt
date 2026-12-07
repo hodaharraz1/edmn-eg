@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -186,7 +186,8 @@ fun ClassifiedsBrowse(env: ClassifiedsEnv, sectionSlug: String) {
         ClassifiedsHeader(
             title = title,
             onBack = env.nav::back,
-            actions = listOf(Icons.Filled.Tune to { showFilters = true }),
+            // material-icons-core has no Tune glyph; Settings is the closest core icon for the filter sheet.
+            actions = listOf(Icons.Filled.Settings to { showFilters = true }),
         )
         if (categories.isNotEmpty()) {
             LazyRow(
