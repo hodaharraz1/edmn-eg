@@ -60,7 +60,7 @@ class CartCheckoutRulesTest {
     }
 
     @Test
-    fun `a network failure keeps the key and a moved quote renews it`() {
+    fun `only a moved quote renews the key`() {
         val intent = CheckoutIntent("key-1")
         intent.onFailure("network")
         assertEquals("key-1", intent.key)
@@ -68,11 +68,33 @@ class CartCheckoutRulesTest {
         assertEquals("key-1", intent.key)
         intent.onFailure("rate_limited")
         assertEquals("key-1", intent.key)
-        intent.onFailure("http_409")
+        intent.onFailure("conflict")
         assertNotEquals("key-1", intent.key)
         val afterConflict = intent.key
-        intent.onFailure("validation")
+        intent.onFailure("invalid_state")
         assertNotEquals(afterConflict, intent.key)
+    }
+
+    @Test
+    fun `an order still running on the server keeps the key`() {
+        val intent = CheckoutIntent("key-1")
+        // 409 idempotency_in_progress: the first attempt may still place the order, so a new key would place a second one.
+        intent.onFailure("idempotency_in_progress")
+        assertEquals("key-1", intent.key)
+    }
+
+    @Test
+    fun `a validation failure keeps the key`() {
+        val intent = CheckoutIntent("key-1")
+        // 422 validation_failed: nothing was placed, and the Flutter client keeps the key here too.
+        intent.onFailure("validation_failed")
+        assertEquals("key-1", intent.key)
+    }
+
+    @Test
+    fun `the test-money notice follows the server flag`() {
+        assertTrue(CheckoutRules.showsTestMoneyNotice(false))
+        assertFalse(CheckoutRules.showsTestMoneyNotice(true))
     }
 
     @Test

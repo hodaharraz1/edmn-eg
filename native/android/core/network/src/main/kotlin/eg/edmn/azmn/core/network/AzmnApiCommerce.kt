@@ -1,5 +1,8 @@
 package eg.edmn.azmn.core.network
 
+import eg.edmn.azmn.core.network.api.infrastructure.ClientError
+import eg.edmn.azmn.core.network.api.infrastructure.ServerError
+import eg.edmn.azmn.core.network.api.infrastructure.Success
 import eg.edmn.azmn.core.network.api.models.AddCartItemRequest
 import eg.edmn.azmn.core.network.api.models.Cart
 import eg.edmn.azmn.core.network.api.models.Checkout
@@ -9,13 +12,14 @@ import eg.edmn.azmn.core.network.api.models.ListAddresses200Response
 import eg.edmn.azmn.core.network.api.models.ListOrders200Response
 import eg.edmn.azmn.core.network.api.models.ListWalletActivity200Response
 import eg.edmn.azmn.core.network.api.models.Order
-import eg.edmn.azmn.core.network.api.models.PlaceOrderRequest
 import eg.edmn.azmn.core.network.api.models.PlaceOrder201Response
+import eg.edmn.azmn.core.network.api.models.PlaceOrderRequest
 import eg.edmn.azmn.core.network.api.models.SetCartCouponRequest
 import eg.edmn.azmn.core.network.api.models.SetCartItemQuantityRequest
+import eg.edmn.azmn.core.session.AuthFailure
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.UUID
 
 /**
  * Cart, checkout, orders, addresses and wallet. Every one of these needs a session, so a refusal comes back as an
@@ -66,8 +70,27 @@ suspend fun AzmnApi.checkout(addressId: UUID? = null, governorateId: Int? = null
     unwrapCatalog(checkout.getCheckoutWithHttpInfo(addressId, governorateId))
 }
 
+/**
+ * Place order. The failure carries the server's own problem code when the body has one, because the retry key turns on
+ * that code and not on the status: a 409 is `conflict` (the quote moved, a new key) or `idempotency_in_progress` (the
+ * first attempt is still running, the same key), and renewing on the status would place a second order.
+ */
 suspend fun AzmnApi.placeOrder(request: PlaceOrderRequest): PlaceOrder201Response = withContext(Dispatchers.IO) {
-    unwrapCatalog(checkout.placeOrderWithHttpInfo(request))
+    when (val response = checkout.placeOrderWithHttpInfo(request)) {
+        is ClientError<*> -> throw AuthFailure(problemCode(response.body) ?: AzmnApi.codeFor(response.statusCode), response.message)
+        is ServerError<*> -> throw AuthFailure("server_error", response.message, transient = true)
+        is Success<*> -> response.data as? PlaceOrder201Response ?: throw AuthFailure("invalid_response", "empty body")
+        else -> throw AuthFailure("unexpected_response")
+    }
+}
+
+/**
+ * The server's problem code out of the error body (`{"code":"idempotency_in_progress",...}`). The generated client hands
+ * the body over as the raw JSON string, so it is read as text and no generated error type is named here.
+ */
+internal fun problemCode(body: Any?): String? {
+    val text = body as? String ?: return null
+    return Regex("\"code\"\\s*:\\s*\"([A-Za-z0-9_]+)\"").find(text)?.groupValues?.get(1)
 }
 
 suspend fun AzmnApi.orders(page: Int? = null): ListOrders200Response = withContext(Dispatchers.IO) {

@@ -29,6 +29,9 @@ object CheckoutRules {
         available: List<CheckoutPaymentMethodsInner.Code>,
     ): CheckoutPaymentMethodsInner.Code? = current ?: available.firstOrNull()
 
+    /** Real money is off on this environment, so the checkout says so before the buyer pays, as Flutter does. */
+    fun showsTestMoneyNotice(realMoneyEnabled: Boolean): Boolean = !realMoneyEnabled
+
     /** Cash on delivery carries a collection fee the buyer pays the courier, so it is drawn as its own line. */
     fun showsCodFee(method: CheckoutPaymentMethodsInner.Code?, codFeePiastres: Int): Boolean =
         method == CheckoutPaymentMethodsInner.Code.COD && codFeePiastres > 0
@@ -53,11 +56,13 @@ class CheckoutIntent(key: String = UUID.randomUUID().toString()) {
     }
 
     /**
-     * The Flutter client renews the key on `conflict` and `invalidState` only. This client names those two `http_409`
-     * and `validation` (see `AzmnApi.codeFor`), and everything else, network failures included, keeps the key.
+     * Only a moved quote renews the key, exactly as Flutter does: the server's own `conflict` and `invalid_state`.
+     * Every other code keeps it, and so does a network failure. The status is not enough to decide: one 409 carries
+     * both `conflict` and `idempotency_in_progress`, and renewing on the second one lets a still-running first attempt
+     * become a second order.
      */
     fun onFailure(code: String?) {
-        if (code == "http_409" || code == "validation") renew()
+        if (code == "conflict" || code == "invalid_state") renew()
     }
 
     fun request(

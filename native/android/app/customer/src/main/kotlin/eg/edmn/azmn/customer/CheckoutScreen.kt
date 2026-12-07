@@ -38,6 +38,7 @@ import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnTestMoneyNotice
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.api.models.Address
@@ -121,6 +122,9 @@ fun CheckoutScreen(state: AppState, nav: AzmnNavigator) {
                 contentPadding = PaddingValues(AzmnSpacing.screen),
                 verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md),
             ) {
+                if (CheckoutRules.showsTestMoneyNotice(current.realMoneyEnabled)) {
+                    item { AzmnTestMoneyNotice(stringResource(R.string.test_payment_notice)) }
+                }
                 item {
                     AzmnSectionHeader(title = stringResource(R.string.shipping_address))
                     if (current.addresses.isEmpty()) {

@@ -25,7 +25,7 @@ import Testing
     #expect(intent.key == "key-1")
 }
 
-@Test func aNetworkFailureKeepsTheKeyAndAMovedQuoteRenewsIt() {
+@Test func onlyAMovedQuoteRenewsTheKey() {
     var intent = CheckoutIntent(key: "key-1")
     intent.onFailure(code: "network")
     #expect(intent.key == "key-1")
@@ -33,11 +33,30 @@ import Testing
     #expect(intent.key == "key-1")
     intent.onFailure(code: "rate_limited")
     #expect(intent.key == "key-1")
-    intent.onFailure(code: "http_409")
+    intent.onFailure(code: "conflict")
     #expect(intent.key != "key-1")
     let afterConflict = intent.key
-    intent.onFailure(code: "validation")
+    intent.onFailure(code: "invalid_state")
     #expect(intent.key != afterConflict)
+}
+
+@Test func anOrderStillRunningOnTheServerKeepsTheKey() {
+    // 409 idempotency_in_progress: the first attempt may still place the order, so a new key would place a second one.
+    var intent = CheckoutIntent(key: "key-1")
+    intent.onFailure(code: "idempotency_in_progress")
+    #expect(intent.key == "key-1")
+}
+
+@Test func aValidationFailureKeepsTheKey() {
+    // 422 validation_failed: nothing was placed, and the Flutter client keeps the key here too.
+    var intent = CheckoutIntent(key: "key-1")
+    intent.onFailure(code: "validation_failed")
+    #expect(intent.key == "key-1")
+}
+
+@Test func theTestMoneyNoticeFollowsTheServerFlag() {
+    #expect(CheckoutMoney.showsTestMoneyNotice(realMoneyEnabled: false))
+    #expect(!CheckoutMoney.showsTestMoneyNotice(realMoneyEnabled: true))
 }
 
 @Test func twoIntentsNeverShareAKey() {

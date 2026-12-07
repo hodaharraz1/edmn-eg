@@ -11,6 +11,11 @@ public enum CheckoutMoney {
         grandTotalPiastres + (method == "COD" ? codFeePiastres : 0)
     }
 
+    /// Real money is off on this environment, so the checkout says so before the buyer pays, as Flutter does.
+    public static func showsTestMoneyNotice(realMoneyEnabled: Bool) -> Bool {
+        !realMoneyEnabled
+    }
+
     /// Cash on delivery carries a collection fee the buyer pays the courier, so it is drawn as its own line above the
     /// total, exactly as the Flutter checkout draws it.
     public static func showsCodFee(method: String?, codFeePiastres: Int) -> Bool {
@@ -31,10 +36,12 @@ public struct CheckoutIntent: Sendable {
         key = UUID().uuidString
     }
 
-    /// The Flutter client renews the key on `conflict` and `invalidState` only, because only those mean the quote moved
-    /// and the attempt placed nothing. A network failure keeps the key so the retry replays the same attempt.
+    /// Only a moved quote renews the key, exactly as Flutter does: the server's own `conflict` and `invalid_state`.
+    /// Every other code keeps it, and so does a network failure. The status alone cannot decide: one 409 carries both
+    /// `conflict` and `idempotency_in_progress`, and renewing on the second lets a still-running attempt become a second
+    /// order.
     public mutating func onFailure(code: String?) {
-        if code == "http_409" || code == "validation" {
+        if code == "conflict" || code == "invalid_state" {
             renew()
         }
     }

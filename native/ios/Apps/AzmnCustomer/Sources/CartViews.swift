@@ -237,6 +237,9 @@ struct CheckoutView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                 if let checkout {
+                    if CheckoutMoney.showsTestMoneyNotice(realMoneyEnabled: checkout.realMoneyEnabled) {
+                        AzmnNotice(key: "testPaymentNotice", tone: .danger)
+                    }
                     addresses(checkout)
                     methods(checkout)
                     totals(checkout)

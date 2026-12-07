@@ -61,6 +61,8 @@ struct CheckoutData: Sendable {
     let methods: [PaymentMethodData]
     let codFeePiastres: Int
     let paymentWindowHours: Int
+    /// False on a test-money environment: the checkout says so before the buyer pays, as Flutter does.
+    let realMoneyEnabled: Bool
 }
 
 struct OrderSummaryData: Identifiable, Sendable {
@@ -204,7 +206,8 @@ extension GeneratedGateway {
                         PaymentMethodData(code: enumWord($0.code), nameAr: $0.nameAr, instructionsAr: $0.instructionsAr)
                     },
                     codFeePiastres: body.codFeePiastres,
-                    paymentWindowHours: body.paymentWindowHours
+                    paymentWindowHours: body.paymentWindowHours,
+                    realMoneyEnabled: body.realMoneyEnabled
                 )
             }
             throw Problem.failure(response)
