@@ -122,6 +122,8 @@ private final class FakeGateway: AdminGateway, @unchecked Sendable {
     func stepUp(code: String) async throws {}
 }
 
+/// Main actor, because `AdminModel` is: the model's state belongs to the screens, and the tests read it the same way.
+@MainActor
 final class AdminModelTests: XCTestCase {
     private func model(enrolled: Bool = true, codeAccepted: Bool = true,
                        permissions: [String] = ["orders.view"]) -> (AdminModel, FakeGateway, FakeSession) {

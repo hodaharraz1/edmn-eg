@@ -22,8 +22,13 @@ public enum AdminRoute: Equatable, Sendable, Hashable {
  The twin of the Android `AdminModel`, with the same rules: credentials at every launch (the Flutter app starts at
  signedOut and so does this one), a refusal from the server sends the user back through the gate, and a step-up code is
  asked for once per sensitive action and the action is retried after it is accepted.
+
+ Main actor isolated, like the customer app's `AppModel`: the screens read and write this state from their bodies, and
+ SwiftUI's `View` is main-actor, so the isolation is the same one the views already have. Without it the model is a
+ non-Sendable class handed to nonisolated `async` methods from every `Task { await model... }`, which Swift 6 refuses.
  */
 @Observable
+@MainActor
 public final class AdminModel {
     public private(set) var phase: AdminPhase = .signedOut
     public private(set) var profile: AdminProfile?
