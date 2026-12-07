@@ -1,3 +1,4 @@
+import AzmnCore
 import AzmnSessionKit
 import Foundation
 
@@ -15,8 +16,8 @@ enum Problem {
         case "unauthorized": return .refused(code: "unauthenticated")
         case "forbidden": return .refused(code: "forbidden")
         case "notFound": return .refused(code: "not_found")
-        case "conflict": return .refused(code: Self.bodyCode(in: text) ?? "conflict")
-        case "unprocessableContent": return .refused(code: Self.bodyCode(in: text) ?? "validation")
+        case "conflict": return .refused(code: ProblemCodes.code(inResponse: response) ?? "http_409")
+        case "unprocessableContent": return .refused(code: ProblemCodes.code(inResponse: response) ?? "http_422")
         case "tooManyRequests": return .refused(code: "rate_limited")
         case "internalServerError": return .transient(reason: "server_error")
         case "undocumented":
@@ -24,14 +25,6 @@ enum Problem {
             return status >= 500 ? .transient(reason: "http_\(status)") : .refused(code: "http_\(status)")
         default: return .refused(code: "http_error")
         }
-    }
-
-    /// The server's own problem code from the decoded body, when the case carries one. One status carries several
-    /// codes (a 409 is `conflict` or `idempotency_in_progress`), and the checkout key turns on the code, not the status.
-    private static func bodyCode(in text: String) -> String? {
-        guard let range = text.range(of: "code: ") else { return nil }
-        let token = text[range.upperBound...].prefix { $0.isLetter || $0.isNumber || $0 == "_" }
-        return token.isEmpty ? nil : String(token)
     }
 
     private static func status(in text: String) -> Int {
