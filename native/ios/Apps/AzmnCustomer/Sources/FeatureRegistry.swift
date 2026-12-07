@@ -26,6 +26,7 @@ enum FeatureRegistry {
         DealsFeature(),
         ReturnsFeature(),
         DisputesFeature(),
+        SellerFeature(),
     ]
 
     static func find(_ id: String) -> (any AzmnFeature)? { features.first { $0.id == id } }

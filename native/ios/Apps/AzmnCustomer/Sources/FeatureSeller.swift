@@ -1,0 +1,23 @@
+import SwiftUI
+
+/// The store side of the account. The screens live in SellerViews.swift; this file only routes to them.
+struct SellerFeature: AzmnFeature {
+    let id = "seller"
+
+    func screen(_ screen: String, args: [String: String], env: FeatureEnv) -> AnyView {
+        switch screen {
+        case "root":
+            return AnyView(SellerCenterView(model: env.model, router: env.router))
+        case "orders":
+            return AnyView(SellerOrdersView(model: env.model, router: env.router))
+        case "order":
+            return AnyView(SellerOrderView(
+                model: env.model,
+                router: env.router,
+                sellerOrderId: args["sellerOrderId"] ?? ""
+            ))
+        default:
+            return AnyView(AzmnMessageState(titleKey: "unavailable"))
+        }
+    }
+}

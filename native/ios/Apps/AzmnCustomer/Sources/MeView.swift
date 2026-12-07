@@ -33,6 +33,17 @@ struct MeView: View {
             .overlay(RoundedRectangle(cornerRadius: AzmnRadii.button).stroke(AzmnColors.border))
             .padding(.top, AzmnSpacing.xl)
             Button {
+                router.push(.feature(feature: "seller", screen: "root", args: [:]))
+            } label: {
+                Text("sellerCenter")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: AzmnSizes.secondaryButtonHeight)
+            }
+            .foregroundStyle(AzmnColors.textPrimary)
+            .overlay(RoundedRectangle(cornerRadius: AzmnRadii.button).stroke(AzmnColors.border))
+            .padding(.top, AzmnSpacing.sm)
+            Button {
                 Task { await model.signOut() }
             } label: {
                 Text("signOut")

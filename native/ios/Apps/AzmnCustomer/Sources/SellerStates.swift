@@ -1,0 +1,80 @@
+import AzmnCore
+import SwiftUI
+
+/// The words the store surface uses. Every one of them is the server's code turned into a generated key, and a code this
+/// build does not know keeps the code itself on screen instead of a label nobody wrote (the Flutter screens do the same).
+///
+/// The steps an order offers come from the server's `allowedActions`; this list is only the order they are drawn in.
+enum SellerSteps {
+    static let order: [String] = [
+        "CONFIRM_ORDER",
+        "START_PROCESSING",
+        "MARK_READY_TO_SHIP",
+        "MARK_SHIPPED",
+        "ACCEPT_CANCELLATION",
+    ]
+
+    /// The steps of `order` the server currently offers, in drawing order.
+    static func offered(_ allowedActions: [String]) -> [String] {
+        order.filter { allowedActions.contains($0) }
+    }
+}
+
+func sellerStatusKey(_ status: String) -> LocalizedStringKey? {
+    switch status.uppercased() {
+    case "APPROVED": return "sellerActive"
+    case "RESTRICTED": return "sellerRestricted"
+    case "DRAFT": return "sellerDraft"
+    case "PENDING_REVIEW": return "sellerPendingReview"
+    case "MORE_INFO_REQUIRED": return "sellerMoreInfo"
+    case "SUSPENDED": return "sellerSuspended"
+    case "REJECTED": return "sellerRejected"
+    default: return nil
+    }
+}
+
+func sellerStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+    status.uppercased() == "APPROVED" ? .success : .warning
+}
+
+/// The key when the build knows the code, the code itself when it does not.
+func sellerStatusText(_ status: String) -> LocalizedStringKey {
+    sellerStatusKey(status) ?? LocalizedStringKey(status)
+}
+
+func sellerRoleKey(_ role: String) -> LocalizedStringKey? {
+    switch role.uppercased() {
+    case "STORE_OWNER": return "roleOwner"
+    case "STORE_MANAGER": return "roleManager"
+    case "CATALOG_MANAGER": return "roleCatalog"
+    case "ORDER_MANAGER": return "roleOrders"
+    case "FINANCE": return "roleFinance"
+    case "SUPPORT": return "roleSupport"
+    default: return nil
+    }
+}
+
+func sellerRoleText(_ role: String) -> LocalizedStringKey {
+    sellerRoleKey(role) ?? LocalizedStringKey(role)
+}
+
+func sellerStepKey(_ step: String) -> LocalizedStringKey? {
+    switch step {
+    case "CONFIRM_ORDER": return "stepConfirmOrder"
+    case "START_PROCESSING": return "stepStartProcessing"
+    case "MARK_READY_TO_SHIP": return "stepMarkReady"
+    case "MARK_SHIPPED": return "stepMarkShipped"
+    case "ACCEPT_CANCELLATION": return "stepAcceptCancellation"
+    default: return nil
+    }
+}
+
+func sellerStepText(_ step: String) -> LocalizedStringKey {
+    sellerStepKey(step) ?? LocalizedStringKey(step)
+}
+
+/// A rating is shown to one decimal, and a store nobody rated shows the same dash as a missing figure.
+func sellerRating(_ average: Double, count: Int) -> String {
+    guard count > 0 else { return AzmnMoney.egp(nil) }
+    return String(format: "%.1f", average)
+}

@@ -131,6 +131,18 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | Reporting a product, a store or a person (both) | The reasons endpoint is wrapped; the form is not drawn | A report always names its target, and the target comes from the product page, the store page or the conversation, which are other packages. Drawing a form here would ask the buyer to paste an id. |
 | My questions (both) | Not drawn | The questions this account asked are listed by `listMyQuestions`; Flutter reaches them from the product page, and the seller's inbox (NATIVE-07B) is where they are answered. |
 
+## NATIVE-07D - the store on iOS: the centre and the orders
+
+| Area | Difference | Why |
+|---|---|---|
+| The centre's menu (iOS) | The rows the membership's permissions allow are all drawn; the screens behind the ones that land in 07E-07G answer the registry's "unavailable" message until their package replaces it | The Android centre drew the same rows from 07A. Hiding a row here would make the two builds disagree about what the store can do, and the permission gate is the server's own list. |
+| The store application (iOS) | The centre's action for "no store" and for "cannot operate" pushes `seller/apply`, which answers "unavailable" until 07E | Same reason: the route exists in the registry from this package so the button is never a dead end, and the form itself is the next package's. |
+| The orders list (iOS) | The server's pages, newest first, with the paid amount per order and a load-more button; no status filter chips | The endpoint takes a status, and the Flutter list has no chips either: a store reads its orders in the order they came in. |
+| The order's step buttons (iOS) | Only the steps the server put in `allowedActions`, in the same drawing order as Android, each with the server's own confirmation notice | The steps are the server's; the list here is only the order they are drawn in, and an unknown step keeps its code on the button rather than a label nobody wrote. |
+| The shipment (iOS) | The carrier and the tracking number; the waybill file is not drawn | `saveSellerShipment` takes the file as one multipart part. The picker is not in this package and a shipment without a waybill is a complete shipment. |
+| The rating (iOS) | Shown to one decimal, and a store nobody rated shows the same dash as a missing amount | The server sends a number and a count; the count is what decides whether there is a rating to show. |
+| The buyer's address (iOS) | The governorate, city, district, street and building joined in that order; the rest of the address is not printed | Same five fields the Android order page joins; floor, apartment and landmark are in the response and are read by nobody in either build. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`
