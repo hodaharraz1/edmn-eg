@@ -7,6 +7,7 @@
  * Writes (build inputs, not committed — see docs/mobile/NATIVE_MIGRATION.md §4):
  *   native/android/app/customer/src/main/res/values/strings.xml        (Arabic, default)
  *   native/android/app/customer/src/main/res/values-en/strings.xml     (English)
+ *   native/android/core/strings/src/main/res/values{,-en}/strings.xml  (the same set, for feature modules)
  *   native/ios/Apps/AzmnCustomer/Resources/Localizable.xcstrings
  *
  * --check writes nothing. It asserts what the native side depends on:
@@ -25,6 +26,9 @@ const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '../..');
 const AR = resolve(ROOT, 'packages/edmn_design/lib/l10n/app_ar.arb');
 const EN = resolve(ROOT, 'packages/edmn_design/lib/l10n/app_en.arb');
 const ANDROID_RES = resolve(ROOT, 'native/android/app/customer/src/main/res');
+// The same resources for feature modules. A library module cannot read the app's R, and the house rule forbids literals
+// in a patch, so the classifieds, messaging and notifications modules depend on :core:strings and read R.string there.
+const ANDROID_STRINGS_RES = resolve(ROOT, 'native/android/core/strings/src/main/res');
 const IOS_CATALOG = resolve(ROOT, 'native/ios/Apps/AzmnCustomer/Resources/Localizable.xcstrings');
 const check = process.argv.includes('--check');
 
@@ -241,11 +245,11 @@ if (check) {
   }
   console.log('l10n sources are consistent and fully convertible');
 } else {
-  for (const [path, body] of [
-    [resolve(ANDROID_RES, 'values/strings.xml'), androidAr],
-    [resolve(ANDROID_RES, 'values-en/strings.xml'), androidEn],
-    [IOS_CATALOG, ios],
-  ] as Array<[string, string]>) {
+  const androidOut: Array<[string, string]> = [];
+  for (const res of [ANDROID_RES, ANDROID_STRINGS_RES]) {
+    androidOut.push([resolve(res, 'values/strings.xml'), androidAr], [resolve(res, 'values-en/strings.xml'), androidEn]);
+  }
+  for (const [path, body] of [...androidOut, [IOS_CATALOG, ios]] as Array<[string, string]>) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, body);
     console.log('wrote', path, body.length, 'bytes');

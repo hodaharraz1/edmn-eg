@@ -30,6 +30,22 @@ class SessionManager(
     }
 
     /**
+     * Create the account and keep the session the server returns. No second sign-in call: the registration answer is a
+     * full session (the Flutter app uses it the same way).
+     */
+    suspend fun register(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        marketingConsent: Boolean,
+        device: Device,
+    ): AzmnSession {
+        val tokens = gateway.register(fullName, email, phone, password, marketingConsent, device)
+        return persist(tokens, device.installationId)
+    }
+
+    /**
      * The session to make a request with: the stored one while its access token is fresh, a refreshed one when it is
      * not, and null when the user has to sign in again. Throws only when the failure was transient (no network).
      */

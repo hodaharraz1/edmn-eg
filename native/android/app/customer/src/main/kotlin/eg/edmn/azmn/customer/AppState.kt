@@ -4,6 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import eg.edmn.azmn.core.network.AzmnApi
+import eg.edmn.azmn.core.network.confirmVerificationCode
+import eg.edmn.azmn.core.network.forgotPassword
+import eg.edmn.azmn.core.network.resetPassword
+import eg.edmn.azmn.core.network.sendVerificationCode
+import eg.edmn.azmn.core.network.api.models.ConfirmVerificationCodeRequest
+import eg.edmn.azmn.core.network.api.models.SendVerificationCodeRequest
 import eg.edmn.azmn.core.network.api.models.Profile
 import eg.edmn.azmn.core.session.AuthFailure
 import eg.edmn.azmn.core.session.AzmnSession
@@ -19,9 +25,12 @@ import eg.edmn.azmn.core.session.SessionManager
  */
 class AppState(
     private val sessions: SessionManager,
-    private val api: AzmnApi,
+    val api: AzmnApi,
     private val appVersion: String,
 ) {
+    /** The id the API wants on every request, the same one the session module keeps. */
+    fun installationId(): String = sessions.installationId()
+
     var session: AzmnSession? by mutableStateOf(null)
         private set
     var profile: Profile? by mutableStateOf(null)
@@ -47,12 +56,7 @@ class AppState(
             session = sessions.signIn(
                 identifier = identifier.trim(),
                 password = password,
-                device = Device(
-                    installationId = sessions.installationId(),
-                    platform = "ANDROID",
-                    deviceName = null,
-                    appVersion = appVersion,
-                ),
+                device = device(),
             )
             loadProfile()
         } catch (refused: AuthFailure) {
@@ -63,6 +67,84 @@ class AppState(
             busy = false
         }
     }
+
+    /**
+     * Create the account. The server answers with a session, so the app is signed in on the same frame the registration
+     * succeeds, exactly as in the Flutter app; the profile is then fetched so the screen shows the server's name.
+     */
+    suspend fun register(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        marketingConsent: Boolean,
+    ) {
+        busy = true
+        error = null
+        try {
+            session = sessions.register(
+                fullName = fullName.trim(),
+                email = email.trim(),
+                phone = phone.trim(),
+                password = password,
+                marketingConsent = marketingConsent,
+                device = device(),
+            )
+            loadProfile()
+        } catch (refused: AuthFailure) {
+            error = refused.code
+        } catch (_: Exception) {
+            error = "network"
+        } finally {
+            busy = false
+        }
+    }
+
+    /** A recovery link is mailed; the screen says so and never claims the message arrived. */
+    suspend fun requestPasswordReset(identifier: String): String? = call { api.forgotPassword(identifier.trim()) }
+
+    suspend fun resetPassword(token: String, newPassword: String): String? =
+        call { api.resetPassword(token.trim(), newPassword) }
+
+    suspend fun sendVerification(channel: String): String? = call {
+        api.sendVerificationCode(
+            if (channel == "PHONE") SendVerificationCodeRequest.Channel.PHONE else SendVerificationCodeRequest.Channel.EMAIL,
+        )
+    }
+
+    suspend fun confirmVerification(channel: String, code: String): String? = call {
+        profile = api.confirmVerificationCode(
+            if (channel == "PHONE") ConfirmVerificationCodeRequest.Channel.PHONE else ConfirmVerificationCodeRequest.Channel.EMAIL,
+            code.trim(),
+        )
+        null
+    }
+
+    /**
+     * One shape for the small auth calls: the screens get back the problem code, or null when it worked. They never see
+     * an exception, and a code (not a sentence) is what they hold, so the sentence stays a string resource.
+     */
+    private suspend fun call(block: suspend () -> Any?): String? {
+        busy = true
+        error = null
+        return try {
+            block()
+            null
+        } catch (refused: AuthFailure) {
+            refused.code.also { error = it }
+        } catch (_: Exception) {
+            "network".also { error = it }
+        } finally {
+            busy = false
+        }
+    }
+
+    private fun device(): Device = Device(
+        installationId = sessions.installationId(),
+        platform = "ANDROID",
+        deviceName = null,
+        appVersion = appVersion,
+    )
 
     suspend fun signOut() {
         sessions.signOut()

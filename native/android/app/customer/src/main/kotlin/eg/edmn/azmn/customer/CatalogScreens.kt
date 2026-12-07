@@ -1,0 +1,424 @@
+package eg.edmn.azmn.customer
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import eg.edmn.azmn.core.design.AzmnBackButton
+import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnField
+import eg.edmn.azmn.core.design.AzmnLoading
+import eg.edmn.azmn.core.design.AzmnMessageState
+import eg.edmn.azmn.core.design.AzmnRadii
+import eg.edmn.azmn.core.design.AzmnSecondaryButton
+import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnType
+import eg.edmn.azmn.core.design.toTextStyle
+import eg.edmn.azmn.core.network.ProductQuery
+import eg.edmn.azmn.core.network.api.apis.CatalogApi
+import eg.edmn.azmn.core.network.api.models.Category
+import eg.edmn.azmn.core.network.api.models.ProductCard
+import eg.edmn.azmn.core.network.categories
+import eg.edmn.azmn.core.network.recentlyViewedItems
+import eg.edmn.azmn.core.network.searchProducts
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+/** The query box. Submitting opens the search results; it never filters in place, as in the Flutter home. */
+@Composable
+fun SearchBar(initial: String, hint: String, onSubmit: (String) -> Unit, modifier: Modifier = Modifier) {
+    var text by remember(initial) { mutableStateOf(initial) }
+    Row(modifier.fillMaxWidth().padding(horizontal = AzmnSpacing.screen), verticalAlignment = Alignment.CenterVertically) {
+        AzmnField(
+            value = text,
+            onValueChange = { text = it },
+            label = hint,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.padding(AzmnSpacing.xxs))
+        AzmnSecondaryButton(
+            label = stringResource(R.string.search_title),
+            onClick = { if (text.isNotBlank()) onSubmit(text.trim()) },
+        )
+    }
+}
+
+/** Home: search, categories, then the featured and latest rails and recently viewed, all from the server order. */
+@Composable
+fun HomeScreen(state: AppState, nav: AzmnNavigator) {
+    val installation = state.installationId()
+    val (cats, catsRetry) = rememberLoad("cats") { state.api.categories(installation).items }
+    val (featured, featuredRetry) = rememberLoad("featured") {
+        state.api.searchProducts(
+            ProductQuery(sort = CatalogApi.SortSearchProducts.recommended, pageSize = 10),
+            installation,
+        ).items
+    }
+    val (latest, latestRetry) = rememberLoad("latest") {
+        state.api.searchProducts(
+            ProductQuery(sort = CatalogApi.SortSearchProducts.newest, pageSize = 12),
+            installation,
+        ).items
+    }
+    val (viewed, _) = rememberLoad(state.session?.accessToken) {
+        if (state.session == null) emptyList() else state.api.recentlyViewedItems().items
+    }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = AzmnSpacing.md), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md)) {
+        item {
+            AccountEntry(state, nav)
+        }
+        item {
+            SearchBar(initial = "", hint = stringResource(R.string.search_products_hint), onSubmit = { nav.push(Route.Search(it)) })
+        }
+        item {
+            when (val c = cats.value) {
+                is Load.Ready -> LazyRow(
+                    contentPadding = PaddingValues(horizontal = AzmnSpacing.screen),
+                    horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+                ) {
+                    items(c.value, key = { it.id.toString() }) { category ->
+                        CategoryChip(category, onClick = { nav.push(Route.Category(category.id.toString(), category.slug, category.nameAr)) })
+                    }
+                }
+                is Load.Failed -> AzmnMessageState(
+                    title = stringResource(R.string.state_error_title),
+                    body = stringResource(errorText(c.code)),
+                    actionLabel = stringResource(R.string.retry),
+                    onAction = catsRetry.again,
+                )
+                Load.Loading -> Box(Modifier.fillMaxWidth().padding(AzmnSpacing.md), contentAlignment = Alignment.Center) { AzmnLoading() }
+            }
+        }
+        item {
+            when (val f = featured.value) {
+                is Load.Ready -> ProductRail(
+                    title = stringResource(R.string.featured_products),
+                    items = f.value,
+                    onOpen = { nav.push(Route.Product(it.slug)) },
+                )
+                is Load.Failed -> AzmnMessageState(
+                    title = stringResource(R.string.state_error_title),
+                    actionLabel = stringResource(R.string.retry),
+                    onAction = featuredRetry.again,
+                )
+                Load.Loading -> Unit
+            }
+        }
+        item {
+            when (val l = latest.value) {
+                is Load.Ready -> ProductRail(
+                    title = stringResource(R.string.latest_products),
+                    items = l.value,
+                    onOpen = { nav.push(Route.Product(it.slug)) },
+                )
+                is Load.Failed -> AzmnMessageState(
+                    title = stringResource(R.string.state_error_title),
+                    actionLabel = stringResource(R.string.retry),
+                    onAction = latestRetry.again,
+                )
+                Load.Loading -> Unit
+            }
+        }
+        item {
+            val v = viewed.value
+            if (v is Load.Ready) {
+                ProductRail(
+                    title = stringResource(R.string.recently_viewed_title),
+                    items = v.value,
+                    onOpen = { nav.push(Route.Product(it.slug)) },
+                    onSeeAll = { nav.push(Route.RecentlyViewed) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun CategoryChip(category: Category, onClick: () -> Unit) {
+    Text(
+        text = category.nameAr,
+        style = AzmnType.bodyStrong.toTextStyle(),
+        color = AzmnColors.textPrimary,
+        modifier = Modifier
+            .clip(RoundedCornerShape(AzmnRadii.chip))
+            .background(AzmnColors.primaryLight)
+            .clickable(onClick = onClick)
+            .padding(horizontal = AzmnSpacing.md, vertical = AzmnSpacing.xs),
+    )
+}
+
+/** The category tab: every top-level category as a tile, three to a row like the Flutter grid. */
+@Composable
+fun CategoriesScreen(state: AppState, nav: AzmnNavigator) {
+    val (cats, retry) = rememberLoad("cats") { state.api.categories(state.installationId()).items }
+    Column(Modifier.fillMaxSize()) {
+        ScreenTitle(stringResource(R.string.categories))
+        LoadView(cats.value, retry) { list ->
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                contentPadding = PaddingValues(AzmnSpacing.screen),
+                horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+            ) {
+                items(list, key = { it.id.toString() }) { category ->
+                    Box(
+                        Modifier
+                            .aspectRatio(1f / 0.82f)
+                            .clip(RoundedCornerShape(AzmnRadii.tile))
+                            .background(AzmnColors.primaryLight)
+                            .clickable { nav.push(Route.Category(category.id.toString(), category.slug, category.nameAr)) }
+                            .padding(AzmnSpacing.xs),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = category.nameAr,
+                            style = AzmnType.bodyStrong.toTextStyle(),
+                            color = AzmnColors.textPrimary,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Product list for a category, a search or a store. Pages are appended; a failed page keeps the ones already loaded and
+ * offers a retry for the next one, which is what the Flutter list does.
+ */
+@Composable
+fun ProductListScreen(
+    state: AppState,
+    nav: AzmnNavigator,
+    title: String,
+    base: ProductQuery,
+    searchable: Boolean = false,
+) {
+    val installation = state.installationId()
+    val items = remember(base) { mutableStateListOf<ProductCard>() }
+    var page by remember(base) { mutableStateOf(0) }
+    var pages by remember(base) { mutableStateOf(1) }
+    var failure by remember(base) { mutableStateOf<String?>(null) }
+    var loading by remember(base) { mutableStateOf(false) }
+    var sort by remember(base) { mutableStateOf<CatalogApi.SortSearchProducts?>(null) }
+    var condition by remember(base) { mutableStateOf<CatalogApi.ConditionSearchProducts?>(null) }
+    var suggestion by remember(base) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    fun loadNext(reset: Boolean) {
+        if (loading) return
+        if (reset) {
+            items.clear()
+            page = 0
+            pages = 1
+        }
+        if (page >= pages) return
+        loading = true
+        failure = null
+        scope.launch {
+            try {
+                val response = state.api.searchProducts(
+                    base.copy(page = page + 1, pageSize = 20, sort = sort, condition = condition),
+                    installation,
+                )
+                items.addAll(response.items)
+                page = response.page
+                pages = response.pages
+                suggestion = response.suggestion?.toString()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (refused: eg.edmn.azmn.core.session.AuthFailure) {
+                failure = refused.code
+            } catch (_: Exception) {
+                failure = "network"
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(base, sort, condition) { loadNext(reset = true) }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AzmnBackButton(onBack = { nav.pop() })
+            ScreenTitle(title)
+        }
+        if (searchable) {
+            SearchBar(initial = base.q.orEmpty(), hint = stringResource(R.string.search_products_hint), onSubmit = { nav.push(Route.Search(it)) })
+        }
+        SortRow(
+            sort = sort,
+            onSort = { sort = it },
+            condition = condition,
+            onCondition = { condition = it },
+        )
+        if (items.isEmpty() && !loading && failure == null) {
+            AzmnMessageState(
+                title = stringResource(R.string.no_products_title),
+                body = stringResource(R.string.no_products_body),
+            )
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                contentPadding = PaddingValues(AzmnSpacing.screen),
+                horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(items, key = { it.id.toString() }) { card ->
+                    ProductTile(card, onClick = { nav.push(Route.Product(card.slug)) })
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    when {
+                        loading -> Box(Modifier.fillMaxWidth().padding(AzmnSpacing.md), contentAlignment = Alignment.Center) { AzmnLoading() }
+                        failure != null -> AzmnMessageState(
+                            title = stringResource(R.string.state_error_title),
+                            body = stringResource(errorText(failure)),
+                            actionLabel = stringResource(R.string.retry),
+                            onAction = { loadNext(reset = false) },
+                        )
+                        page < pages -> AzmnSecondaryButton(
+                            label = stringResource(R.string.load_more),
+                            onClick = { loadNext(reset = false) },
+                        )
+                        else -> Spacer(Modifier.height(AzmnSpacing.xl))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Sort and condition chips: the same options the Flutter list offers, sent to the server as they are. */
+@Composable
+private fun SortRow(
+    sort: CatalogApi.SortSearchProducts?,
+    onSort: (CatalogApi.SortSearchProducts?) -> Unit,
+    condition: CatalogApi.ConditionSearchProducts?,
+    onCondition: (CatalogApi.ConditionSearchProducts?) -> Unit,
+) {
+    val sorts = listOf(
+        CatalogApi.SortSearchProducts.newest to R.string.sort_newest,
+        CatalogApi.SortSearchProducts.price_asc to R.string.sort_price_asc,
+        CatalogApi.SortSearchProducts.price_desc to R.string.sort_price_desc,
+        CatalogApi.SortSearchProducts.top_rated to R.string.sort_rating,
+    )
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+    ) {
+        items(sorts) { (value, label) ->
+            FilterPill(text = stringResource(label), selected = sort == value) { onSort(if (sort == value) null else value) }
+        }
+        item {
+            FilterPill(text = stringResource(R.string.condition_new), selected = condition == CatalogApi.ConditionSearchProducts.NEW) {
+                onCondition(if (condition == CatalogApi.ConditionSearchProducts.NEW) null else CatalogApi.ConditionSearchProducts.NEW)
+            }
+        }
+        item {
+            FilterPill(text = stringResource(R.string.condition_used), selected = condition == CatalogApi.ConditionSearchProducts.USED) {
+                onCondition(if (condition == CatalogApi.ConditionSearchProducts.USED) null else CatalogApi.ConditionSearchProducts.USED)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        text = text,
+        style = AzmnType.secondary.toTextStyle(),
+        color = if (selected) AzmnColors.onPrimary else AzmnColors.textPrimary,
+        modifier = Modifier
+            .clip(RoundedCornerShape(AzmnRadii.chip))
+            .background(if (selected) AzmnColors.primary else AzmnColors.subtle)
+            .clickable(onClick = onClick)
+            .padding(horizontal = AzmnSpacing.sm, vertical = AzmnSpacing.xxs),
+    )
+}
+
+/** Category tab entry: a list scoped to one category. The id is the server's UUID, parsed once here. */
+@Composable
+fun CategoryScreen(state: AppState, nav: AzmnNavigator, route: Route.Category) {
+    val id = remember(route.id) { runCatching { UUID.fromString(route.id) }.getOrNull() }
+    ProductListScreen(state, nav, title = route.name, base = ProductQuery(categoryId = id))
+}
+
+@Composable
+fun RecentlyViewedScreen(state: AppState, nav: AzmnNavigator) {
+    val (viewed, retry) = rememberLoad("viewed") { state.api.recentlyViewedItems().items }
+    Column(Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AzmnBackButton(onBack = { nav.pop() })
+            ScreenTitle(stringResource(R.string.recently_viewed_title))
+        }
+        LoadView(viewed.value, retry) { list ->
+            if (list.isEmpty()) {
+                AzmnMessageState(title = stringResource(R.string.empty_recently_viewed))
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    contentPadding = PaddingValues(AzmnSpacing.screen),
+                    horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+                ) {
+                    items(list, key = { it.id.toString() }) { card ->
+                        ProductTile(card, onClick = { nav.push(Route.Product(card.slug)) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Signed out: a sign-in button. Signed in: the name, which opens the account page (sign-out lives there). */
+@Composable
+private fun AccountEntry(state: AppState, nav: AzmnNavigator) {
+    val name = state.profile?.fullName ?: state.session?.fullName
+    Row(Modifier.fillMaxWidth().padding(horizontal = AzmnSpacing.screen), verticalAlignment = Alignment.CenterVertically) {
+        if (state.session == null) {
+            AzmnSecondaryButton(label = stringResource(R.string.sign_in), onClick = { nav.push(Route.Login) })
+        } else {
+            Text(
+                text = name.orEmpty(),
+                style = AzmnType.bodyStrong.toTextStyle(),
+                color = AzmnColors.textPrimary,
+                modifier = Modifier.clickable { nav.push(Route.Account) }.padding(vertical = AzmnSpacing.xs),
+            )
+        }
+    }
+}

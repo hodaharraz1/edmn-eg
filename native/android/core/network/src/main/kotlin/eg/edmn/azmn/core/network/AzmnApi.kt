@@ -1,6 +1,9 @@
 package eg.edmn.azmn.core.network
 
 import eg.edmn.azmn.core.network.api.apis.AccountApi
+import eg.edmn.azmn.core.network.api.apis.CatalogApi
+import eg.edmn.azmn.core.network.api.apis.QAApi
+import eg.edmn.azmn.core.network.api.apis.RecentlyViewedApi
 import eg.edmn.azmn.core.network.api.apis.AuthApi
 import eg.edmn.azmn.core.network.api.infrastructure.ClientError
 import eg.edmn.azmn.core.network.api.infrastructure.ServerError
@@ -9,6 +12,7 @@ import eg.edmn.azmn.core.network.api.models.DeviceInfo
 import eg.edmn.azmn.core.network.api.models.LoginRequest
 import eg.edmn.azmn.core.network.api.models.Profile
 import eg.edmn.azmn.core.network.api.models.RefreshTokenRequest
+import eg.edmn.azmn.core.network.api.models.RegisterRequest
 import eg.edmn.azmn.core.network.api.models.SessionResult
 import eg.edmn.azmn.core.network.api.models.TokenPair
 import eg.edmn.azmn.core.session.AuthFailure
@@ -30,6 +34,9 @@ import java.time.OffsetDateTime
 class AzmnApi(baseUrl: String, http: OkHttpClient) {
     val auth: AuthApi = AuthApi(baseUrl, http)
     val account: AccountApi = AccountApi(baseUrl, http)
+    val catalog: CatalogApi = CatalogApi(baseUrl, http)
+    val recentlyViewed: RecentlyViewedApi = RecentlyViewedApi(baseUrl, http)
+    val qa: QAApi = QAApi(baseUrl, http)
 
     suspend fun me(): Profile = withContext(Dispatchers.IO) {
         when (val response = account.getMeWithHttpInfo()) {
@@ -120,6 +127,38 @@ class GeneratedAuthGateway(private val api: AzmnApi) : AuthGateway {
                 }
             }
         }
+
+    override suspend fun register(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        marketingConsent: Boolean,
+        device: Device,
+    ): TokenSet = withContext(Dispatchers.IO) {
+        val request = RegisterRequest(
+            fullName = fullName,
+            email = email,
+            phone = phone,
+            password = password,
+            marketingConsent = marketingConsent,
+            device = DeviceInfo(
+                installationId = device.installationId,
+                platform = platformOf(device.platform),
+                deviceName = device.deviceName,
+                appVersion = device.appVersion,
+            ),
+        )
+        when (val response = api.auth.registerWithHttpInfo(request, device.installationId)) {
+            is ClientError<*> -> throw AuthFailure(AzmnApi.codeFor(response.statusCode), response.message)
+            is ServerError<*> -> throw AuthFailure("server_error", response.message, transient = true)
+            else -> {
+                val body = (response as? Success<SessionResult?>)?.data
+                    ?: throw AuthFailure("invalid_response", "empty session")
+                body.toTokenSet()
+            }
+        }
+    }
 
     override suspend fun refresh(refreshToken: String, installationId: String): TokenSet =
         withContext(Dispatchers.IO) {

@@ -21,6 +21,19 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | Certificate pinning (admin) | **Production only**; staging and debug are unpinned | Staging's host rotates its certificate on the platform's schedule. A pin there breaks installs and builds for no security gain (no real money, no real customer data on staging). Production pins are compile-time constants, so a rotation breaks *running* apps, not builds — hence the second pin rule below. |
 | Certificate pinning (admin) | **One pin today, not two** | `CERT_PINNING.md` asks for the current certificate plus the next one. No backup certificate has been issued yet, so there is nothing truthful to put in the second slot. **Owner action:** issue the next certificate and append its `sha256/…` to `CertificatePinning.defaultProductionPins` (iOS) and `azmnAdminCertPins` (Android) before the admin app ships. |
 
+
+## NATIVE-02 - catalogue, categories, product, store, search, Q&A, full auth
+
+| Area | Difference | Why |
+|---|---|---|
+| Category tiles (both) | Text on the brand tile colour, no photo | The Flutter app ships about 120 bundled CC0 photos under `assets/categories/`. A binary asset cannot travel through the patch channel (ASCII, line-based), so the photos need their own asset package. Every other part of the tile matches: three to a row, the same 0.82 aspect, the same corner radius. |
+| Icons (both) | Material icons: house, grid, card, cart, list, arrow-back, chevron | The Flutter app draws its own icon set. Redrawing it as vector assets is an asset step, not a layout one; the sizes come from `AzmnSizes`. |
+| Home header (both) | No sunburst header, hero carousel, Protected Deal banner, flash-deal countdown or coupons row | The Flutter home's own source records that the reference elements with no real data source (flash-sale countdown, coupons row, sponsored card, installments banner, recently-viewed rail) were removed by the owner's decision; the rest are that same class. What is drawn is what has a real source: search, category chips, featured rail, latest rail, recently viewed. |
+| Product page (both) | No add-to-cart or buy-now button yet | The cart is NATIVE-03/04. Drawing the buttons now would be dead controls, which NATIVE-01 already ruled out. |
+| Search (both) | No recent-searches list under the empty search screen | It is device-local state in Flutter with no API behind it; it lands with the search polish inside NATIVE-03. |
+| Product page photos (both) | A horizontal strip of full-width images, not a paged carousel with dots | Same photos, same order; the page indicator belongs with the gallery polish, and the strip never hides an image. |
+| Wishlist and publish affordances (both) | Not drawn | Neither is in this package. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`

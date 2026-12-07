@@ -1,0 +1,304 @@
+package eg.edmn.azmn.customer
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import eg.edmn.azmn.core.design.AzmnBackButton
+import eg.edmn.azmn.core.design.AzmnBody
+import eg.edmn.azmn.core.design.AzmnCard
+import eg.edmn.azmn.core.design.AzmnChevronRow
+import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnKeyValue
+import eg.edmn.azmn.core.design.AzmnMessageState
+import eg.edmn.azmn.core.design.AzmnPrice
+import eg.edmn.azmn.core.design.AzmnRadii
+import eg.edmn.azmn.core.design.AzmnSectionHeader
+import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnStatusChip
+import eg.edmn.azmn.core.design.AzmnTone
+import eg.edmn.azmn.core.design.AzmnType
+import eg.edmn.azmn.core.design.toTextStyle
+import eg.edmn.azmn.core.network.ProductQuery
+import eg.edmn.azmn.core.network.api.models.ProductDetail
+import eg.edmn.azmn.core.network.pingProductView
+import eg.edmn.azmn.core.network.product
+import eg.edmn.azmn.core.network.productQuestions
+import eg.edmn.azmn.core.network.productReviews
+import eg.edmn.azmn.core.network.recordRecentlyViewed
+import eg.edmn.azmn.core.network.store
+
+/**
+ * The product page: photos, title, the chosen variant's price, the variants, the facts the seller gave, the specs, the
+ * reviews and the questions. Buying belongs to the cart package; nothing here draws a dead button for it.
+ */
+@Composable
+fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String) {
+    val installation = state.installationId()
+    val (detail, retry) = rememberLoad(slug) { state.api.product(slug, installation) }
+    val (reviews, _) = rememberLoad("reviews:$slug") { state.api.productReviews(slug, 5, installation).items }
+
+    val loaded = (detail.value as? Load.Ready)?.value
+    LaunchedEffect(loaded?.id) {
+        val id = loaded?.id ?: return@LaunchedEffect
+        runCatching { state.api.pingProductView(id, installation) }
+        if (state.session != null) runCatching { state.api.recordRecentlyViewed(id) }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AzmnBackButton(onBack = { nav.pop() })
+            ScreenTitle(stringResource(R.string.product_title))
+        }
+        LoadView(detail.value, retry) { product ->
+            ProductBody(product, reviews.value, state, nav)
+        }
+    }
+}
+
+@Composable
+private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.core.network.api.models.Review>>, state: AppState, nav: AzmnNavigator) {
+    var variantIndex by remember(product.id) { mutableStateOf(product.variants.indexOfFirst { it.available }.coerceAtLeast(0)) }
+    val variant = product.variants.getOrNull(variantIndex)
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
+        verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md),
+    ) {
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs), contentPadding = PaddingValues(horizontal = AzmnSpacing.screen)) {
+                items(product.images, key = { it.url }) { image ->
+                    RemoteImage(
+                        url = image.url,
+                        contentDescription = image.alt ?: product.titleAr,
+                        modifier = Modifier.width(280.dp).aspectRatio(1f).clip(RoundedCornerShape(AzmnRadii.card)),
+                    )
+                }
+            }
+        }
+        item {
+            Column(Modifier.padding(horizontal = AzmnSpacing.screen), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                Text(product.titleAr, style = AzmnType.pageTitle.toTextStyle(), color = AzmnColors.textPrimary)
+                val brand = product.brand
+                if (brand != null) {
+                    Text(stringResource(R.string.brand_label, brand.name), style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                    AzmnStatusChip(
+                        label = stringResource(if (product.condition == ProductDetail.Condition.NEW) R.string.condition_new else R.string.condition_used),
+                        tone = AzmnTone.Info,
+                    )
+                    if (variant != null) {
+                        AzmnStatusChip(
+                            label = stringResource(if (variant.available) R.string.in_stock else R.string.out_of_stock),
+                            tone = if (variant.available) AzmnTone.Success else AzmnTone.Danger,
+                        )
+                    }
+                }
+                if (variant != null) {
+                    val flash = variant.flash
+                    AzmnPrice(flash?.dealPricePiastres ?: variant.pricePiastres)
+                    val compare = variant.compareAtPricePiastres
+                    if (flash != null) {
+                        Text(
+                            eg.edmn.azmn.core.design.AzmnMoney.egp(variant.pricePiastres),
+                            style = AzmnType.secondary.toTextStyle(),
+                            color = AzmnColors.textSecondary,
+                            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                        )
+                    } else if (compare != null && compare > variant.pricePiastres) {
+                        Text(
+                            eg.edmn.azmn.core.design.AzmnMoney.egp(compare),
+                            style = AzmnType.secondary.toTextStyle(),
+                            color = AzmnColors.textSecondary,
+                            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                        )
+                    }
+                }
+            }
+        }
+        if (product.variants.size > 1) {
+            item {
+                Column(Modifier.padding(horizontal = AzmnSpacing.screen)) {
+                    AzmnSectionHeader(stringResource(R.string.choose_variant))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                        items(product.variants.size) { index ->
+                            val v = product.variants[index]
+                            val selected = index == variantIndex
+                            Text(
+                                text = v.label,
+                                style = AzmnType.bodyStrong.toTextStyle(),
+                                color = if (selected) AzmnColors.onPrimary else if (v.available) AzmnColors.textPrimary else AzmnColors.disabled,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(AzmnRadii.chip))
+                                    .background(if (selected) AzmnColors.primary else AzmnColors.subtle)
+                                    .clickable { variantIndex = index }
+                                    .padding(horizontal = AzmnSpacing.md, vertical = AzmnSpacing.xs),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            AzmnCard(Modifier.padding(horizontal = AzmnSpacing.screen)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                    AzmnChevronRow(
+                        label = product.store.name,
+                        supporting = if (product.store.verified) stringResource(R.string.verified_seller) else null,
+                        onClick = { nav.push(Route.Store(product.store.slug)) },
+                    )
+                }
+            }
+        }
+        val description = product.description
+        if (!description.isNullOrBlank()) {
+            item {
+                Column(Modifier.padding(horizontal = AzmnSpacing.screen)) {
+                    AzmnSectionHeader(stringResource(R.string.product_description))
+                    AzmnBody(description)
+                }
+            }
+        }
+        val notes = product.conditionNotes
+        if (!notes.isNullOrBlank()) {
+            item {
+                Column(Modifier.padding(horizontal = AzmnSpacing.screen)) {
+                    AzmnSectionHeader(stringResource(R.string.condition_notes))
+                    AzmnBody(notes)
+                }
+            }
+        }
+        val warranty = product.warrantyInfo
+        if (!warranty.isNullOrBlank()) {
+            item {
+                Column(Modifier.padding(horizontal = AzmnSpacing.screen)) {
+                    AzmnSectionHeader(stringResource(R.string.warranty))
+                    AzmnBody(warranty)
+                }
+            }
+        }
+        val specs = (variant?.specs.orEmpty()) + product.specs
+        if (specs.isNotEmpty()) {
+            item {
+                Column(Modifier.padding(horizontal = AzmnSpacing.screen)) {
+                    AzmnSectionHeader(stringResource(R.string.specifications))
+                    specs.forEach { AzmnKeyValue(it.name, it.value) }
+                }
+            }
+        }
+        item {
+            Column(Modifier.padding(horizontal = AzmnSpacing.screen)) {
+                AzmnSectionHeader(stringResource(R.string.reviews))
+                when (reviews) {
+                    is Load.Ready -> if (reviews.value.isEmpty()) {
+                        AzmnBody(stringResource(R.string.no_reviews))
+                    } else {
+                        reviews.value.forEach { review ->
+                            AzmnCard(Modifier.padding(vertical = AzmnSpacing.xxs)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+                                    Text(
+                                        text = review.author + "  " + review.rating + "/5",
+                                        style = AzmnType.bodyStrong.toTextStyle(),
+                                        color = AzmnColors.textPrimary,
+                                    )
+                                    review.title?.takeIf { it.isNotBlank() }?.let { AzmnBody(it) }
+                                    review.body?.takeIf { it.isNotBlank() }?.let { AzmnBody(it) }
+                                }
+                            }
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+        }
+        item {
+            QuestionsPreview(state, nav, product)
+        }
+    }
+}
+
+@Composable
+private fun QuestionsPreview(state: AppState, nav: AzmnNavigator, product: ProductDetail) {
+    val (page, _) = rememberLoad("qa:${product.id}") { state.api.productQuestions(product.id, 1) }
+    val loaded = (page.value as? Load.Ready)?.value ?: return
+    Column(Modifier.padding(horizontal = AzmnSpacing.screen)) {
+        AzmnSectionHeader(stringResource(R.string.qa_title))
+        if (loaded.total == 0) {
+            AzmnBody(stringResource(R.string.qa_empty))
+        } else {
+            AzmnChevronRow(
+                label = stringResource(R.string.qa_see_all, loaded.total.toString()),
+                onClick = { nav.push(Route.Questions(product.id.toString(), product.titleAr)) },
+            )
+        }
+    }
+}
+
+/** The read-only list of questions and answers. Asking and answering arrive with the Q&A package. */
+@Composable
+fun QuestionsScreen(state: AppState, nav: AzmnNavigator, route: Route.Questions) {
+    val id = remember(route.productId) { java.util.UUID.fromString(route.productId) }
+    val (page, retry) = rememberLoad(route.productId) { state.api.productQuestions(id, 1) }
+    Column(Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AzmnBackButton(onBack = { nav.pop() })
+            ScreenTitle(stringResource(R.string.qa_title))
+        }
+        LoadView(page.value, retry) { loaded ->
+            if (loaded.questions.isEmpty()) {
+                AzmnMessageState(title = stringResource(R.string.qa_empty))
+            } else {
+                LazyColumn(contentPadding = PaddingValues(AzmnSpacing.screen), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+                    items(loaded.questions, key = { it.id.toString() }) { q ->
+                        AzmnCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+                                Text(q.questionText, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+                                q.answers.forEach { a ->
+                                    AzmnBody(a.answerText, color = AzmnColors.textSecondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A store page: name, rating, description and the store's own product list underneath. */
+@Composable
+fun StoreScreen(state: AppState, nav: AzmnNavigator, slug: String) {
+    val (store, _) = rememberLoad("store:$slug") { state.api.store(slug, state.installationId()) }
+    val name = (store.value as? Load.Ready)?.value?.name.orEmpty()
+    ProductListScreen(state, nav, title = name, base = ProductQuery(storeSlug = slug))
+}
+
+@Composable
+fun Gap(height: Int = 8) = Spacer(Modifier.height(height.dp).fillMaxWidth())

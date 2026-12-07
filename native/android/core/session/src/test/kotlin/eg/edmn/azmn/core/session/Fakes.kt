@@ -35,6 +35,8 @@ class FakeAuthGateway(
 ) : AuthGateway {
     var signInCalls: Int = 0
         private set
+    var registerCalls: Int = 0
+        private set
     var refreshCalls: Int = 0
         private set
     var signOutCalls: Int = 0
@@ -44,6 +46,19 @@ class FakeAuthGateway(
 
     override suspend fun signIn(identifier: String, password: String, device: Device): TokenSet {
         signInCalls++
+        lastDevice = device
+        return signInAnswer()
+    }
+
+    override suspend fun register(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        marketingConsent: Boolean,
+        device: Device,
+    ): TokenSet {
+        registerCalls++
         lastDevice = device
         return signInAnswer()
     }

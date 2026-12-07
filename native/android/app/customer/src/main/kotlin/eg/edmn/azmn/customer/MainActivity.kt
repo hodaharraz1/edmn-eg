@@ -20,6 +20,7 @@ import okhttp3.OkHttpClient
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ShellHooks.openUri(intent?.data)
 
         val store = KeystoreSessionStore(this)
         val http = OkHttpClient()
@@ -34,5 +35,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             AzmnApp(sessions = sessions, api = api, appVersion = BuildConfig.VERSION_NAME)
         }
+    }
+
+    /** A link that arrives while the app is already open. NATIVE-06 adds the filters; the handler is here already. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        ShellHooks.openUri(intent.data)
     }
 }

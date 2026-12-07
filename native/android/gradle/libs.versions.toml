@@ -6,6 +6,8 @@ agp = "9.5.3"
 kotlin = "2.2.10"
 composeBom = "2026.11.01"
 activityCompose = "1.13.0"
+# FileProvider, for the camera capture target of the photo picker.
+androidxCore = "1.19.1"
 junit = "4.13.2"
 # NATIVE-01 (0.2): the session module and the generated API client.
 coroutines = "1.11.0"
@@ -14,6 +16,8 @@ serializationJson = "1.9.0"
 okhttp = "5.5.1"
 # Generates the Kotlin client from the OpenAPI spec at build time (see :core:network).
 openApiGenerator = "7.28.0"
+# NATIVE-02: product and category images.
+coil = "3.6.3"
 # The generated client uses java.time; minSdk 24 needs it desugared (D2 keeps 24, so desugaring, not a higher floor).
 desugarJdkLibs = "2.1.5"
 # targetSdk 36 and minSdk 24 are the numbers Flutter 3.47.8 reports (packages/flutter_tools/gradle FlutterExtension),
@@ -36,6 +40,11 @@ androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = 
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+# The tab and back glyphs. Version comes from the Compose BOM like the rest of the UI.
+androidx-compose-material-icons-core = { module = "androidx.compose.material:material-icons-core" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 junit = { module = "junit:junit", version.ref = "junit" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

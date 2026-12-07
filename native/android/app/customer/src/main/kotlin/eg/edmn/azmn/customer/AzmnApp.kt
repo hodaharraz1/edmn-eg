@@ -36,8 +36,7 @@ fun AzmnApp(sessions: SessionManager, api: AzmnApi, appVersion: String) {
                         CircularProgressIndicator()
                     }
 
-                    state.session == null -> LoginScreen(state)
-                    else -> MeScreen(state)
+                    else -> AppShell(state)
                 }
             }
         }

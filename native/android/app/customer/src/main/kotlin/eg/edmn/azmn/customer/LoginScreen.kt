@@ -2,6 +2,9 @@ package eg.edmn.azmn.customer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,7 +47,12 @@ import kotlinx.coroutines.launch
  * scope (the full auth phase) and are not drawn here rather than drawn dead.
  */
 @Composable
-fun LoginScreen(state: AppState) {
+fun LoginScreen(
+    state: AppState,
+    onRegister: () -> Unit = {},
+    onForgot: () -> Unit = {},
+    onGuest: (() -> Unit)? = null,
+) {
     var identifier by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showRequired by remember { mutableStateOf(false) }
@@ -149,8 +157,23 @@ fun LoginScreen(state: AppState) {
                 text = stringResource(R.string.forgot_password),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.align(Alignment.Start),
+                modifier = Modifier.align(Alignment.Start).clickable(onClick = onForgot),
             )
+            Spacer(Modifier.height(AzmnSpacing.lg))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = stringResource(R.string.no_account), style = MaterialTheme.typography.bodyMedium, color = AzmnColors.textSecondary)
+                Spacer(Modifier.width(AzmnSpacing.xxs))
+                Text(
+                    text = stringResource(R.string.create_account),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable(onClick = onRegister),
+                )
+            }
+            if (onGuest != null) {
+                Spacer(Modifier.height(AzmnSpacing.md))
+                androidx.compose.material3.TextButton(onClick = onGuest) { Text(stringResource(R.string.continue_as_guest)) }
+            }
         }
     }
 }
@@ -160,5 +183,8 @@ fun errorText(code: String?): Int = when (code) {
     "unauthenticated" -> R.string.error_unauthenticated
     "validation" -> R.string.error_validation
     "rate_limited" -> R.string.error_rate_limited
+    "forbidden" -> R.string.error_forbidden
+    "not_found" -> R.string.error_not_found
+    "server_error" -> R.string.error_internal
     else -> R.string.error_network
 }

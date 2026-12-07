@@ -1,0 +1,156 @@
+package eg.edmn.azmn.customer
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnLoading
+import eg.edmn.azmn.core.design.AzmnMessageState
+import eg.edmn.azmn.core.design.AzmnPrice
+import eg.edmn.azmn.core.design.AzmnRadii
+import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnType
+import eg.edmn.azmn.core.design.toTextStyle
+import eg.edmn.azmn.core.network.api.models.ProductCard
+
+/** Every load a screen shows goes through here: spinner, the failure with a retry, or the content. */
+@Composable
+fun <T> LoadView(load: Load<T>, retry: Retry, content: @Composable (T) -> Unit) {
+    when (load) {
+        Load.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }
+        is Load.Failed -> AzmnMessageState(
+            title = stringResource(R.string.state_error_title),
+            body = stringResource(errorText(load.code)),
+            actionLabel = stringResource(R.string.retry),
+            onAction = retry.again,
+        )
+        is Load.Ready -> content(load.value)
+    }
+}
+
+/** A remote image that fills its box. A missing url draws the tile colour, never a broken-image icon. */
+@Composable
+fun RemoteImage(url: String?, modifier: Modifier = Modifier, contentDescription: String? = null) {
+    if (url.isNullOrBlank()) {
+        Box(modifier.background(AzmnColors.subtle))
+    } else {
+        AsyncImage(model = url, contentDescription = contentDescription, modifier = modifier, contentScale = ContentScale.Crop)
+    }
+}
+
+/** The product tile used by every list and rail: photo, title, price, store and stock. */
+@Composable
+fun ProductTile(card: ProductCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(AzmnRadii.card))
+            .background(AzmnColors.surface)
+            .clickable(onClick = onClick),
+    ) {
+        RemoteImage(
+            url = card.imageUrl,
+            contentDescription = card.titleAr,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+        )
+        Column(Modifier.padding(AzmnSpacing.xs), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+            Text(
+                text = card.titleAr,
+                style = AzmnType.cardTitle.toTextStyle(),
+                color = AzmnColors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            AzmnPrice(card.minPricePiastres)
+            val compare = card.compareAtPricePiastres
+            if (compare != null && compare > (card.minPricePiastres ?: 0)) {
+                Text(
+                    text = eg.edmn.azmn.core.design.AzmnMoney.egp(compare),
+                    style = AzmnType.secondary.toTextStyle(),
+                    color = AzmnColors.textSecondary,
+                    textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                )
+            }
+            Text(
+                text = card.store.name,
+                style = AzmnType.secondary.toTextStyle(),
+                color = AzmnColors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!card.inStock) {
+                Text(
+                    text = stringResource(R.string.out_of_stock),
+                    style = AzmnType.caption.toTextStyle(),
+                    color = AzmnColors.error,
+                )
+            }
+        }
+    }
+}
+
+/** A horizontal rail of product tiles with its section header. Nothing is drawn for an empty list. */
+@Composable
+fun ProductRail(title: String, items: List<ProductCard>, onOpen: (ProductCard) -> Unit, onSeeAll: (() -> Unit)? = null) {
+    if (items.isEmpty()) return
+    Column {
+        eg.edmn.azmn.core.design.AzmnSectionHeader(
+            title = title,
+            modifier = Modifier.padding(horizontal = AzmnSpacing.screen),
+            actionLabel = if (onSeeAll != null) stringResource(R.string.see_all) else null,
+            onAction = onSeeAll,
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = AzmnSpacing.screen),
+            horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+        ) {
+            items(items, key = { it.id.toString() }) { card ->
+                ProductTile(card, onClick = { onOpen(card) }, modifier = Modifier.width(160.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun SmallGap() = Spacer(Modifier.height(AzmnSpacing.sm))
+
+@Composable
+fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleLarge,
+        color = AzmnColors.textPrimary,
+        modifier = modifier.padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xs),
+    )
+}
+
+@Composable
+fun RowSpace(content: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = AzmnSpacing.screen), verticalAlignment = Alignment.CenterVertically) {
+        content()
+    }
+}

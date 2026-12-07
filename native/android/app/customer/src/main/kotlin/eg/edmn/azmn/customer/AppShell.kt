@@ -1,0 +1,133 @@
+package eg.edmn.azmn.customer
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import eg.edmn.azmn.core.network.ProductQuery
+
+private data class TabSpec(val tab: Tab, val icon: ImageVector, val label: Int)
+
+private val tabs = listOf(
+    TabSpec(Tab.Home, Icons.Filled.Home, R.string.home),
+    TabSpec(Tab.Categories, Icons.Filled.Menu, R.string.categories),
+    TabSpec(Tab.Wallet, Icons.Filled.AccountBox, R.string.wallet),
+    TabSpec(Tab.Cart, Icons.Filled.ShoppingCart, R.string.cart_title),
+    TabSpec(Tab.Orders, Icons.AutoMirrored.Filled.List, R.string.my_orders),
+)
+
+/** Wallet, cart and orders need an account, so a signed-out user is sent to sign-in first (the Flutter redirect). */
+private fun Tab.needsAccount(): Boolean = this == Tab.Wallet || this == Tab.Cart || this == Tab.Orders
+
+/**
+ * The signed-in and signed-out shell are the same: five tabs, each with its own back stack. Browsing never asks for an
+ * account; only the three account tabs do. The sign-in screens sit above the tabs and close themselves on success.
+ */
+@Composable
+fun AppShell(state: AppState) {
+    val nav = remember { AzmnNavigator() }
+
+    // Signing in (or registering) completes on whichever screen asked for it: close the overlay.
+    LaunchedEffect(state.session) {
+        if (state.session != null) nav.closeOverlay()
+    }
+    BackHandler(enabled = nav.depth() > 0 || nav.tab != Tab.Home) { nav.pop() }
+
+    // A tapped notification or an app link arrives here as a route request (see ShellHooks) and is opened once.
+    LaunchedEffect(ShellHooks.pending) {
+        val route = ShellHooks.consume() ?: return@LaunchedEffect
+        if (route == Route.Home) nav.select(Tab.Home) else nav.push(route)
+    }
+
+    Scaffold(
+        bottomBar = {
+            if (!nav.inOverlay()) {
+                NavigationBar {
+                    tabs.forEach { spec ->
+                        NavigationBarItem(
+                            selected = nav.tab == spec.tab,
+                            onClick = {
+                                if (spec.tab.needsAccount() && state.session == null) nav.push(Route.Login) else nav.select(spec.tab)
+                            },
+                            icon = { Icon(spec.icon, contentDescription = null) },
+                            label = { Text(stringResource(spec.label)) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            val route = nav.current()
+            if (route != null) Screen(route, state, nav) else TabRoot(nav.tab, state, nav)
+        }
+    }
+}
+
+@Composable
+private fun TabRoot(tab: Tab, state: AppState, nav: AzmnNavigator) {
+    when (tab) {
+        Tab.Home -> HomeScreen(state, nav)
+        Tab.Categories -> CategoriesScreen(state, nav)
+        Tab.Wallet -> FeatureHost("wallet", "root", state, nav)
+        Tab.Cart -> FeatureHost("cart", "root", state, nav)
+        Tab.Orders -> FeatureHost("orders", "root", state, nav)
+    }
+}
+
+@Composable
+private fun FeatureHost(id: String, screen: String, state: AppState, nav: AzmnNavigator) {
+    FeatureRegistry.find(id)?.Screen(Route.Feature(id, screen), FeatureEnv(nav, state))
+}
+
+@Composable
+private fun Screen(route: Route, state: AppState, nav: AzmnNavigator) {
+    when (route) {
+        Route.Login -> LoginScreen(
+            state,
+            onRegister = { nav.push(Route.Register) },
+            onForgot = { nav.push(Route.ForgotPassword) },
+            onGuest = { nav.pop() },
+        )
+        Route.Register -> RegisterScreen(state, onDone = { nav.closeOverlay() }, onBack = { nav.pop() })
+        Route.ForgotPassword -> ForgotPasswordScreen(state, onBack = { nav.pop() }, onHaveLink = { nav.push(Route.ResetPassword(null)) })
+        is Route.ResetPassword -> ResetPasswordScreen(state, token = route.token, onBack = { nav.pop() }, onDone = { nav.closeOverlay() })
+        is Route.Verify -> VerifyScreen(state, route.channel, onBack = { nav.pop() }, onVerified = { nav.pop() })
+        Route.Home -> HomeScreen(state, nav)
+        Route.Categories -> CategoriesScreen(state, nav)
+        is Route.Category -> CategoryScreen(state, nav, route)
+        is Route.Search -> ProductListScreen(
+            state, nav,
+            title = stringResource(R.string.search_title),
+            base = ProductQuery(q = route.query),
+            searchable = true,
+        )
+        is Route.Product -> ProductScreen(state, nav, route.slug)
+        is Route.Store -> StoreScreen(state, nav, route.slug)
+        is Route.Questions -> QuestionsScreen(state, nav, route)
+        Route.RecentlyViewed -> RecentlyViewedScreen(state, nav)
+        Route.Account -> MeScreen(state)
+        is Route.Feature -> FeatureHost(route.feature, route.screen, state, nav)
+    }
+}
+
+@Suppress("unused")
+private val noPadding = PaddingValues()

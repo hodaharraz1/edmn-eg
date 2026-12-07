@@ -30,6 +30,19 @@ class SessionManagerTest {
     }
 
     @Test
+    fun `registration stores the session the server returned, with the installation id from the device`() = runTest {
+        val store = FakeSessionStore()
+        val manager = SessionManager(store, FakeAuthGateway(refreshAnswer = { tokens("a", "r") }), clock = { 0 })
+
+        val session = manager.register("Mona Ali", "mona@demo.edmn.local", "01012345678", "Passw0rd!", true, device)
+
+        assertEquals("access-1", session.accessToken)
+        assertEquals("installation-0000000001", session.installationId)
+        assertEquals(1, store.writes)
+        assertEquals(session, manager.current())
+    }
+
+    @Test
     fun `a fresh access token is used as it is, with no refresh call`() = runTest {
         val gateway = FakeAuthGateway(refreshAnswer = { tokens("access-2", "refresh-2") })
         val manager = SessionManager(FakeSessionStore(session(accessExpiresAt = 600_000)), gateway, clock = { 0 })

@@ -26,6 +26,19 @@ interface AuthGateway {
     suspend fun signIn(identifier: String, password: String, device: Device): TokenSet
 
     /**
+     * Create the account. The server answers with a full session, exactly as a sign-in does, so the caller does not
+     * have to sign in again after registering.
+     */
+    suspend fun register(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        marketingConsent: Boolean,
+        device: Device,
+    ): TokenSet = throw AuthFailure("unsupported", "this gateway has no account creation")
+
+    /**
      * Rotate the tokens. The server's refresh answer carries tokens only, so the returned [TokenSet] has empty
      * `userId`/`fullName`: the identity already stored on the device is kept (see [SessionManager]).
      */

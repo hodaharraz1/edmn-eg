@@ -45,6 +45,8 @@ apps/*/android/.kotlin/
 # committing them would make every copy change a three-way diff.
 native/android/app/*/src/main/res/values/strings.xml
 native/android/app/*/src/main/res/values-en/strings.xml
+native/android/core/strings/src/main/res/values/strings.xml
+native/android/core/strings/src/main/res/values-en/strings.xml
 native/ios/Apps/*/Resources/Localizable.xcstrings
 native/android/core/network/spec/
 native/ios/Spec/
