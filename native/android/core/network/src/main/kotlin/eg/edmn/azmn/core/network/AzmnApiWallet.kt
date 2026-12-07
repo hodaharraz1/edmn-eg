@@ -35,9 +35,10 @@ suspend fun AzmnApi.walletTopups(): ListWalletTopups200Response = withContext(Di
     unwrapCatalog(wallet.listWalletTopupsWithHttpInfo())
 }
 
-suspend fun AzmnApi.cancelWalletTopup(topupId: UUID): CreateWalletTopup201ResponseTopup = withContext(Dispatchers.IO) {
-    unwrapCatalog(wallet.cancelWalletTopupWithHttpInfo(topupId, walletIntent()))
-}
+suspend fun AzmnApi.cancelWalletTopup(topupId: UUID, idempotencyKey: String): CreateWalletTopup201ResponseTopup =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(wallet.cancelWalletTopupWithHttpInfo(topupId, idempotencyKey))
+    }
 
 suspend fun AzmnApi.receivingAccounts(): ListReceivingAccounts200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(wallet.listReceivingAccountsWithHttpInfo())
