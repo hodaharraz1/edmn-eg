@@ -235,28 +235,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.getMyDispute(path: .init(disputeId: id))
             if case .ok(let ok) = response {
-                let body = try ok.body.json
-                return DisputeData(
-                    id: body.id,
-                    number: body.number,
-                    status: body.status,
-                    role: postWord(body.role),
-                    kind: postWord(body.context.kind),
-                    ref: body.context.ref,
-                    reasonCode: body.reasonCode,
-                    description: body.description,
-                    claimedAmountPiastres: body.claimedAmountPiastres,
-                    createdAt: body.createdAt,
-                    messages: body.messages.map {
-                        DisputeMessageData(id: $0.id, mine: $0.mine, body: $0.body, createdAt: $0.createdAt)
-                    },
-                    evidenceCount: body.evidence.count,
-                    decisionCode: body.decision?.code,
-                    decisionAmountPiastres: body.decision?.amountPiastres,
-                    decisionNote: body.decision?.note,
-                    fundsFrozen: body.fundsFrozen,
-                    allowedActions: body.allowedActions.map { postWord($0) }
-                )
+                return Self.disputeCase(try ok.body.json)
             }
             throw Problem.failure(response)
         }
@@ -354,7 +333,8 @@ extension GeneratedGateway {
 
     // MARK: mapping
 
-    private static func returnCase(_ body: Components.Schemas.ReturnCase) -> ReturnData {
+    /// The same case is drawn by the buyer's screens and by the store's, so the mapping lives in one place.
+    static func returnCase(_ body: Components.Schemas.ReturnCase) -> ReturnData {
         ReturnData(
             id: body.id,
             number: body.number,
@@ -383,6 +363,30 @@ extension GeneratedGateway {
             refundAmountPiastres: body.refundAmountPiastres,
             disputeId: body.disputeId,
             allowedActions: body.allowedActions
+        )
+    }
+
+    static func disputeCase(_ body: Components.Schemas.DisputeCase) -> DisputeData {
+        DisputeData(
+            id: body.id,
+            number: body.number,
+            status: body.status,
+            role: postWord(body.role),
+            kind: postWord(body.context.kind),
+            ref: body.context.ref,
+            reasonCode: body.reasonCode,
+            description: body.description,
+            claimedAmountPiastres: body.claimedAmountPiastres,
+            createdAt: body.createdAt,
+            messages: body.messages.map {
+                DisputeMessageData(id: $0.id, mine: $0.mine, body: $0.body, createdAt: $0.createdAt)
+            },
+            evidenceCount: body.evidence.count,
+            decisionCode: body.decision?.code,
+            decisionAmountPiastres: body.decision?.amountPiastres,
+            decisionNote: body.decision?.note,
+            fundsFrozen: body.fundsFrozen,
+            allowedActions: body.allowedActions.map { postWord($0) }
         )
     }
 }

@@ -1,0 +1,443 @@
+import AzmnCore
+import AzmnSessionKit
+import SwiftUI
+
+/// The customers' questions on the store's products, newest first, with the ones waiting for an answer marked by the
+/// server's own count. An answered question shows its answers and no field.
+struct SellerQuestionsView: View {
+    @ObservedObject var model: AppModel
+
+    @State private var inbox: SellerQaInboxData?
+    @State private var items: [SellerQuestionData] = []
+    @State private var page = 1
+    @State private var failure: String?
+    @State private var notice: LocalizedStringKey?
+    @State private var busyId: String?
+    @State private var drafts: [String: String] = [:]
+
+    var body: some View {
+        Group {
+            if let failure, inbox == nil {
+                AzmnMessageState(
+                    titleKey: "stateErrorTitle",
+                    bodyKey: problemKey(failure),
+                    actionKey: "retry",
+                    action: { Task { await load(1) } }
+                )
+            } else if let inbox {
+                content(inbox)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(AzmnColors.background)
+        .navigationTitle("sellerQaTitle")
+        .task { await load(1) }
+    }
+
+    @ViewBuilder
+    private func content(_ inbox: SellerQaInboxData) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                if let notice {
+                    AzmnNotice(key: notice, tone: .info)
+                }
+                if inbox.pendingCount > 0 {
+                    AzmnKeyValue(name: String(localized: "sellerQaPending"), value: String(inbox.pendingCount))
+                }
+                if let average = inbox.avgFirstResponseMinutes {
+                    AzmnKeyValue(
+                        name: String(localized: "sellerQaAvgResponse"),
+                        value: String(format: "%.0f", average)
+                    )
+                }
+                if items.isEmpty {
+                    Text("sellerQaEmpty")
+                        .font(.body)
+                        .foregroundStyle(AzmnColors.textSecondary)
+                }
+                ForEach(items) { question in
+                    AzmnCard {
+                        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                            Text(question.productTitle)
+                                .font(.caption)
+                                .foregroundStyle(AzmnColors.textSecondary)
+                            Text(question.questionText)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AzmnColors.textPrimary)
+                            Text(AzmnDate.date(question.createdAt) + " - " + question.askerFirstName)
+                                .font(.caption)
+                                .foregroundStyle(AzmnColors.textSecondary)
+                            ForEach(question.answers) { answer in
+                                Text(answer.answerText)
+                                    .font(.body)
+                                    .foregroundStyle(AzmnColors.textPrimary)
+                            }
+                            if question.answered {
+                                AzmnStatusChip(key: "qaAnswerPublished", tone: .success)
+                            } else {
+                                AzmnField(
+                                    key: "qaAnswerHint",
+                                    text: Binding(
+                                        get: { drafts[question.id] ?? "" },
+                                        set: { drafts[question.id] = $0 }
+                                    )
+                                )
+                                AzmnPrimaryButton(
+                                    key: "qaAnswer",
+                                    loading: busyId == question.id,
+                                    enabled: busyId == nil && (drafts[question.id] ?? "").trimmingCharacters(in: .whitespaces).count >= 2
+                                ) {
+                                    Task { await answer(question.id) }
+                                }
+                            }
+                        }
+                    }
+                }
+                if items.count < inbox.total {
+                    AzmnPrimaryButton(key: "loadMore") { Task { await load(page + 1) } }
+                }
+            }
+            .padding(.horizontal, AzmnSpacing.screen)
+            .padding(.bottom, AzmnSpacing.screen)
+        }
+    }
+
+    private func load(_ next: Int) async {
+        failure = nil
+        do {
+            let result = try await model.gateway.sellerQaInbox(page: next)
+            inbox = result
+            items = next == 1 ? result.questions : items + result.questions
+            page = next
+        } catch let refused as AuthFailure {
+            failure = AppModel.problemCode(refused)
+        } catch {
+            failure = "network"
+        }
+    }
+
+    private func answer(_ id: String) async {
+        guard let questionId = UUID(uuidString: id) else { return }
+        let text = (drafts[id] ?? "").trimmingCharacters(in: .whitespaces)
+        busyId = id
+        notice = nil
+        do {
+            _ = try await model.gateway.answerSellerQuestion(questionId, text: text)
+            notice = "qaAnswerPublished"
+            drafts[id] = ""
+            await load(1)
+        } catch let refused as AuthFailure {
+            notice = problemKey(AppModel.problemCode(refused))
+        } catch {
+            notice = "errorNetwork"
+        }
+        busyId = nil
+    }
+}
+
+/// The store's returns: the server's summaries, and one return with the steps the server allows on it.
+struct StoreReturnsView: View {
+    @ObservedObject var model: AppModel
+    let router: AzmnRouter
+
+    var body: some View {
+        LoadView(key: 0, load: { [gateway = model.gateway] in try await gateway.storeReturns() }) { cases in
+            ScrollView {
+                VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                    ForEach(cases) { item in
+                        AzmnCard {
+                            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                HStack {
+                                    Text(item.number)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(AzmnColors.textPrimary)
+                                    Spacer()
+                                    AzmnStatusChip(key: LocalizedStringKey(item.status), tone: .info)
+                                }
+                                Text(item.reason)
+                                    .font(.body)
+                                    .foregroundStyle(AzmnColors.textPrimary)
+                                AzmnPrimaryButton(key: "orderDetails") {
+                                    router.push(.feature(
+                                        feature: "seller",
+                                        screen: "return",
+                                        args: ["returnId": item.id]
+                                    ))
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, AzmnSpacing.screen)
+                .padding(.bottom, AzmnSpacing.screen)
+            }
+        }
+        .background(AzmnColors.background)
+        .navigationTitle("storeReturnRequests")
+    }
+}
+
+struct StoreReturnView: View {
+    @ObservedObject var model: AppModel
+    let returnId: String
+
+    @State private var item: ReturnData?
+    @State private var failure: String?
+    @State private var notice: LocalizedStringKey?
+    @State private var busy = false
+
+    var body: some View {
+        Group {
+            if let failure, item == nil {
+                AzmnMessageState(
+                    titleKey: "stateErrorTitle",
+                    bodyKey: problemKey(failure),
+                    actionKey: "retry",
+                    action: { Task { await load() } }
+                )
+            } else if let item {
+                content(item)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(AzmnColors.background)
+        .navigationTitle("storeReturnRequests")
+        .task { await load() }
+    }
+
+    @ViewBuilder
+    private func content(_ item: ReturnData) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                if let notice {
+                    AzmnNotice(key: notice, tone: .info)
+                }
+                AzmnCard {
+                    VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                        HStack {
+                            Text(item.number)
+                                .font(.title3.weight(.bold))
+                                .foregroundStyle(AzmnColors.textPrimary)
+                            Spacer()
+                            AzmnStatusChip(key: LocalizedStringKey(item.status), tone: .info)
+                        }
+                        AzmnKeyValue(name: String(localized: "orderDetails"), value: item.orderLabel)
+                        AzmnKeyValue(name: String(localized: "noteLabel"), value: item.reason)
+                        if let refund = item.refundAmountPiastres {
+                            AzmnKeyValue(name: String(localized: "refundsTotal"), value: AzmnMoney.egp(refund))
+                        }
+                        Text(item.description)
+                            .font(.body)
+                            .foregroundStyle(AzmnColors.textPrimary)
+                    }
+                }
+                AzmnSectionHeader(key: "returnedItems")
+                AzmnCard {
+                    VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                        ForEach(item.items) { line in
+                            AzmnKeyValue(name: line.title, value: String(line.quantity))
+                        }
+                    }
+                }
+                AzmnNotice(key: "acceptRefundNote", tone: .info)
+                ForEach(item.allowedActions, id: \.self) { action in
+                    AzmnPrimaryButton(key: storeReturnStepText(action), loading: busy, enabled: !busy) {
+                        Task { await run(action) }
+                    }
+                }
+            }
+            .padding(.horizontal, AzmnSpacing.screen)
+            .padding(.bottom, AzmnSpacing.screen)
+        }
+    }
+
+    private func load() async {
+        guard let id = UUID(uuidString: returnId) else {
+            failure = "not_found"
+            return
+        }
+        failure = nil
+        do {
+            item = try await model.gateway.storeReturn(id)
+        } catch let refused as AuthFailure {
+            failure = AppModel.problemCode(refused)
+        } catch {
+            failure = "network"
+        }
+    }
+
+    private func run(_ step: String) async {
+        guard let id = UUID(uuidString: returnId) else { return }
+        busy = true
+        notice = nil
+        do {
+            item = try await model.gateway.runStoreReturnStep(id, step: step)
+        } catch let refused as AuthFailure {
+            notice = problemKey(AppModel.problemCode(refused))
+        } catch {
+            notice = "errorNetwork"
+        }
+        busy = false
+    }
+}
+
+/// The store's disputes: the list, one case with its messages, and a reply.
+struct StoreDisputesView: View {
+    @ObservedObject var model: AppModel
+    let router: AzmnRouter
+
+    var body: some View {
+        LoadView(key: 0, load: { [gateway = model.gateway] in try await gateway.storeDisputes() }) { cases in
+            ScrollView {
+                VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                    ForEach(cases) { item in
+                        AzmnCard {
+                            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                HStack {
+                                    Text(item.number)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(AzmnColors.textPrimary)
+                                    Spacer()
+                                    AzmnStatusChip(key: LocalizedStringKey(item.status), tone: .warning)
+                                }
+                                Text(item.reasonCode)
+                                    .font(.body)
+                                    .foregroundStyle(AzmnColors.textPrimary)
+                                AzmnPrimaryButton(key: "orderDetails") {
+                                    router.push(.feature(
+                                        feature: "seller",
+                                        screen: "dispute",
+                                        args: ["disputeId": item.id]
+                                    ))
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, AzmnSpacing.screen)
+                .padding(.bottom, AzmnSpacing.screen)
+            }
+        }
+        .background(AzmnColors.background)
+        .navigationTitle("storeDisputes")
+    }
+}
+
+struct StoreDisputeView: View {
+    @ObservedObject var model: AppModel
+    let disputeId: String
+
+    @State private var item: DisputeData?
+    @State private var failure: String?
+    @State private var notice: LocalizedStringKey?
+    @State private var busy = false
+    @State private var reply = ""
+
+    var body: some View {
+        Group {
+            if let failure, item == nil {
+                AzmnMessageState(
+                    titleKey: "stateErrorTitle",
+                    bodyKey: problemKey(failure),
+                    actionKey: "retry",
+                    action: { Task { await load() } }
+                )
+            } else if let item {
+                content(item)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(AzmnColors.background)
+        .navigationTitle("storeDisputes")
+        .task { await load() }
+    }
+
+    @ViewBuilder
+    private func content(_ item: DisputeData) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                if let notice {
+                    AzmnNotice(key: notice, tone: .info)
+                }
+                AzmnCard {
+                    VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                        HStack {
+                            Text(item.number)
+                                .font(.title3.weight(.bold))
+                                .foregroundStyle(AzmnColors.textPrimary)
+                            Spacer()
+                            AzmnStatusChip(key: LocalizedStringKey(item.status), tone: .warning)
+                        }
+                        AzmnKeyValue(name: String(localized: "noteLabel"), value: item.reasonCode)
+                        Text(item.description)
+                            .font(.body)
+                            .foregroundStyle(AzmnColors.textPrimary)
+                    }
+                }
+                ForEach(item.messages) { message in
+                    AzmnCard {
+                        Text(message.body)
+                            .font(.body)
+                            .foregroundStyle(AzmnColors.textPrimary)
+                    }
+                }
+                AzmnField(key: "writeReply", text: $reply)
+                AzmnPrimaryButton(
+                    key: "send",
+                    loading: busy,
+                    enabled: !busy && reply.trimmingCharacters(in: .whitespaces).count >= 2
+                ) {
+                    Task { await send() }
+                }
+            }
+            .padding(.horizontal, AzmnSpacing.screen)
+            .padding(.bottom, AzmnSpacing.screen)
+        }
+    }
+
+    private func load() async {
+        guard let id = UUID(uuidString: disputeId) else {
+            failure = "not_found"
+            return
+        }
+        failure = nil
+        do {
+            item = try await model.gateway.storeDispute(id)
+        } catch let refused as AuthFailure {
+            failure = AppModel.problemCode(refused)
+        } catch {
+            failure = "network"
+        }
+    }
+
+    private func send() async {
+        guard let id = UUID(uuidString: disputeId) else { return }
+        let text = reply.trimmingCharacters(in: .whitespaces)
+        busy = true
+        notice = nil
+        do {
+            item = try await model.gateway.replyStoreDispute(id, body: text)
+            reply = ""
+        } catch let refused as AuthFailure {
+            notice = problemKey(AppModel.problemCode(refused))
+        } catch {
+            notice = "errorNetwork"
+        }
+        busy = false
+    }
+}
+
+/// The steps a store runs on a return, in the words the buyer reads on the same case.
+func storeReturnStepText(_ step: String) -> LocalizedStringKey {
+    switch step {
+    case "APPROVE": return "acceptReturnRefund"
+    case "REJECT": return "sellerRejected"
+    case "MARK_RECEIVED": return "markReturnReceived"
+    case "START_INSPECTION": return "conditionNotes"
+    case "ACCEPT": return "confirm"
+    default: return LocalizedStringKey(step)
+    }
+}

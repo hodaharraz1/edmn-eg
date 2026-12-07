@@ -186,6 +186,17 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | The payout list (iOS) | The amount, the state, the created date, the reference and the server's reason, with a cancel only on the rows the server marked cancellable | A transfer the server could not confirm is never retried or resolved by the app, which is why the state word is the server's own. |
 | The statement (iOS) | The server's totals, then every ledger row with its own net effect | Nothing is added up on the phone: the totals are the ledger's, and a row the server did not send is a row the screen does not show. |
 
+## NATIVE-07I - the store's inbox on iOS: the questions, the returns and the disputes
+
+| Area | Difference | Why |
+|---|---|---|
+| The waiting-questions count and the average first response (iOS) | Drawn as two labelled figures instead of the sentences with the numbers inside them | Both sentences carry placeholders and the iOS catalogue formats placeholders positionally; the figures are the server's own either way. |
+| Answering a question (iOS) | The field is drawn only on a question the server marked unanswered, and the answer's own state is printed after it | The server decides whether an answer is published or held, so the screen repeats that answer instead of assuming publication. |
+| The store's returns (iOS) | The list is the server's summaries; one return is read whole, and only the steps in `allowedActions` are drawn | The step words are the buyer's own words for the same case, so a store and a buyer read the same five steps. |
+| The return's fields (iOS) | The order label, the reason, the refund and the description, then the returned lines with their quantities | The endpoint returns the whole case; the screen draws the part a store decides on, and the note above the buttons says what approving means. |
+| The store's disputes (iOS) | The list, then one case with its messages and a reply field | A reply is a multipart body on the server; the attachment is not drawn because the picker is not in this package, and a text reply is a complete reply. |
+| The case mapping (iOS) | The buyer's and the store's screens share one mapper per case type | Both sides of a return and a dispute read the same server schema, so a second mapper would be a second place for the two to disagree. |
+
 ## Snapshot ceiling
 
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`
