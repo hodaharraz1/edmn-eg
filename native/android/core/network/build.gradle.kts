@@ -63,8 +63,8 @@ abstract class GenerateOpenApiClient : DefaultTask() {
                 // kotlinx.serialization cannot serialize ("Serializer for element of type kotlin.Any? has not been
                 // found"). Mapping the generator's AnyType to JsonElement keeps the spec untouched and fixes every such
                 // field at once (4 in mobile.v1.json, 2 in admin.v1.json).
-                "--type-mappings", "AnyType=kotlinx.serialization.json.JsonElement",
-                "--import-mappings", "AnyType=kotlinx.serialization.json.JsonElement",
+                "--type-mappings", "AnyType=JsonElement",
+                "--import-mappings", "JsonElement=kotlinx.serialization.json.JsonElement",
                 "--additional-properties",
                 "packageName=eg.edmn.azmn.core.network.api,sourceFolder=src/main/kotlin," +
                     "omitGradleWrapper=true,serializationLibrary=kotlinx_serialization",

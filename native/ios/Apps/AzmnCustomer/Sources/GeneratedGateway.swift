@@ -47,7 +47,7 @@ struct GeneratedGateway: AuthGateway {
     let client: Client
 
     func signIn(identifier: String, password: String, device: Device) async throws -> TokenSet {
-        let body = Operations.Login.Input.Body.json(.init(
+        let body = Operations.login.Input.Body.json(.init(
             identifier: identifier,
             password: password,
             device: .init(
@@ -94,7 +94,7 @@ struct GeneratedGateway: AuthGateway {
     }
 
     func refresh(refreshToken: String, installationId: String) async throws -> TokenSet {
-        let body = Operations.RefreshToken.Input.Body.json(.init(
+        let body = Operations.refreshToken.Input.Body.json(.init(
             refreshToken: refreshToken,
             installationId: installationId
         ))
