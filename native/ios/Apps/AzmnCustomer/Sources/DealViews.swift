@@ -113,6 +113,9 @@ struct DealDetailView: View {
     let dealId: String
 
     @State private var deal: DealData?
+    // One key per money action: a retry after a lost response must carry the same key, or the deal pays twice.
+    @State private var paymentIntent = MoneyIntent()
+    @State private var receiptIntent = MoneyIntent()
     @State private var loading = true
     @State private var failure: String?
     @State private var busy = false
@@ -213,12 +216,12 @@ struct DealDetailView: View {
         VStack(spacing: AzmnSpacing.xs) {
             if allowed.contains("PAY") {
                 AzmnPrimaryButton(key: "payNow", loading: busy) {
-                    run { _ = try await self.model.gateway.startDealPayment(dealId: deal.id, method: "COD") }
+                    run(paymentIntent) { _ = try await self.model.gateway.startDealPayment(dealId: deal.id, method: "COD", key: paymentIntent.key) }
                 }
             }
             if allowed.contains("CONFIRM_RECEIPT") {
                 AzmnPrimaryButton(key: "confirmReceipt", loading: busy) {
-                    run { _ = try await self.model.gateway.confirmDealReceipt(dealId: deal.id) }
+                    run(receiptIntent) { _ = try await self.model.gateway.confirmDealReceipt(dealId: deal.id, key: receiptIntent.key) }
                 }
             }
             if allowed.contains("MARK_SHIPPED") {
@@ -269,11 +272,24 @@ struct DealDetailView: View {
         }
     }
 
-    private func run(_ block: @escaping () async throws -> Void) {
+    /// Runs one action, then re-reads the deal: the server decides the next state, never the app.
+    ///
+    /// A money action passes the intent it holds, so a retry after a lost response carries the same key and the server can
+    /// replay instead of paying twice. The key is renewed only when the action is done or the server says the intent is dead.
+    private func run(_ intent: MoneyIntent? = nil, _ block: @escaping () async throws -> Void) {
         busy = true
         actionFailure = nil
         Task {
-            do { try await block() } catch { actionFailure = "network" }
+            do {
+                try await block()
+                intent?.onSuccess()
+            } catch let failureCode as AuthFailure {
+                intent?.onFailure(code: AppModel.problemCode(failureCode))
+                actionFailure = AppModel.problemCode(failureCode)
+            } catch {
+                intent?.onFailure(code: nil)
+                actionFailure = "network"
+            }
             await load()
             busy = false
         }

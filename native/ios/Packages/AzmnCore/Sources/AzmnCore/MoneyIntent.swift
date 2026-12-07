@@ -5,7 +5,9 @@ import Foundation
 /// A key minted per call makes a retry a new request: the server replays only for the same key, so a payout that already
 /// reached the ledger is requested again. The key is renewed when the action is done and when the server says the intent
 /// itself is dead; a network failure and `idempotency_in_progress` keep it, because the first attempt may still be running.
-public struct MoneyIntent: Sendable {
+/// A reference type on purpose: a SwiftUI `@State` holding a struct would hand the action a copy, and the key the copy
+/// renewed would be thrown away while the screen kept the old one. Kotlin's version is a class for the same reason.
+public final class MoneyIntent {
     public private(set) var key: String
 
     public init(key: String = UUID().uuidString) {
@@ -13,11 +15,11 @@ public struct MoneyIntent: Sendable {
     }
 
     /// The action finished, so the next one is a new intent.
-    public mutating func onSuccess() {
+    public func onSuccess() {
         key = UUID().uuidString
     }
 
-    public mutating func onFailure(code: String?) {
+    public func onFailure(code: String?) {
         if code == "conflict" || code == "invalid_state" {
             key = UUID().uuidString
         }

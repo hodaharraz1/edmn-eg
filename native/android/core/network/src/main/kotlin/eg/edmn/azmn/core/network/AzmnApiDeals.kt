@@ -72,9 +72,13 @@ suspend fun AzmnApi.saveDealStep(dealId: UUID, step: Int, values: Map<String, Sa
         unwrapCatalog(deal.saveDealStepWithHttpInfo(dealId, step, values))
     }
 
-suspend fun AzmnApi.startDealPayment(dealId: UUID, request: StartDealPaymentRequest): StartDealPayment200Response =
+suspend fun AzmnApi.startDealPayment(
+    dealId: UUID,
+    request: StartDealPaymentRequest,
+    idempotencyKey: String,
+): StartDealPayment200Response =
     withContext(Dispatchers.IO) {
-        unwrapCatalog(deal.startDealPaymentWithHttpInfo(dealId, dealIntent(), request))
+        unwrapCatalog(deal.startDealPaymentWithHttpInfo(dealId, idempotencyKey, request))
     }
 
 suspend fun AzmnApi.markDealShipped(dealId: UUID, note: String, proof: List<java.io.File>?): ProtectedDeal =
@@ -94,17 +98,19 @@ suspend fun AzmnApi.verifyDealDeliveryCode(dealId: UUID, code: String): Protecte
     unwrapCatalog(deal.verifyDealDeliveryCodeWithHttpInfo(dealId, VerifyDealDeliveryCodeRequest(code = code)))
 }
 
-suspend fun AzmnApi.confirmDealReceipt(dealId: UUID): ProtectedDeal = withContext(Dispatchers.IO) {
-    unwrapCatalog(deal.confirmDealReceiptWithHttpInfo(dealId, dealIntent()))
-}
+suspend fun AzmnApi.confirmDealReceipt(dealId: UUID, idempotencyKey: String): ProtectedDeal =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(deal.confirmDealReceiptWithHttpInfo(dealId, idempotencyKey))
+    }
 
 suspend fun AzmnApi.reportDealNotReceived(dealId: UUID, description: String): ProtectedDeal = withContext(Dispatchers.IO) {
     unwrapCatalog(deal.reportDealNotReceivedWithHttpInfo(dealId, dealIntent(), ReportDealNotReceivedRequest(description = description)))
 }
 
-suspend fun AzmnApi.cancelDeal(dealId: UUID, reason: String): ProtectedDeal = withContext(Dispatchers.IO) {
-    unwrapCatalog(deal.cancelDealWithHttpInfo(dealId, dealIntent(), CancelDealRequest(reason = reason)))
-}
+suspend fun AzmnApi.cancelDeal(dealId: UUID, reason: String, idempotencyKey: String): ProtectedDeal =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(deal.cancelDealWithHttpInfo(dealId, idempotencyKey, CancelDealRequest(reason = reason)))
+    }
 
 /** The buyer answers an offer: accept or reject. A change request carries its own message and lands with the form. */
 suspend fun AzmnApi.respondDealOffer(dealId: UUID, version: Int, decision: RespondDealOfferRequest.Decision): ProtectedDeal =

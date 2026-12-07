@@ -84,6 +84,10 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
     var deal by remember { mutableStateOf<ProtectedDeal?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // One key per money action: a retry after a lost response must carry the same key, or the deal pays twice.
+    val paymentIntent = remember { MoneyIntent() }
+    val receiptIntent = remember { MoneyIntent() }
+    val cancelIntent = remember { MoneyIntent() }
     var inviteLink by remember { mutableStateOf<String?>(null) }
     var prompt by remember { mutableStateOf<Prompt?>(null) }
     var confirm by remember { mutableStateOf<Prompt?>(null) }
@@ -108,19 +112,27 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
 
     LaunchedEffect(dealId) { load() }
 
-    /** Runs one action, then re-reads the deal: the server decides what the next state is, never the app. */
-    fun act(block: suspend () -> Unit) {
+    /**
+     * Runs one action, then re-reads the deal: the server decides what the next state is, never the app.
+     *
+     * A money action passes the intent it holds, so a retry after a lost response carries the same key and the server can
+     * replay instead of paying twice. The key is renewed only when the action is done or the server says the intent is dead.
+     */
+    fun act(intent: MoneyIntent? = null, block: suspend () -> Unit) {
         scope.launch {
             busy = true
             failure = null
             try {
                 block()
+                intent?.onSuccess()
                 load()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (refused: AuthFailure) {
+                intent?.onFailure(refused.code)
                 failure = refused.code ?: "network"
             } catch (_: Exception) {
+                intent?.onFailure("network")
                 failure = "network"
             } finally {
                 busy = false
@@ -249,7 +261,13 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                     if (actions.contains("START_PAYMENT")) {
                         item {
                             AzmnPrimaryButton(label = stringResource(R.string.pay_now), loading = busy) {
-                                act { state.api.startDealPayment(current.id, StartDealPaymentRequest(method = StartDealPaymentRequest.Method.INSTAPAY)) }
+                                act(paymentIntent) {
+                                    state.api.startDealPayment(
+                                        current.id,
+                                        StartDealPaymentRequest(method = StartDealPaymentRequest.Method.INSTAPAY),
+                                        paymentIntent.key,
+                                    )
+                                }
                             }
                         }
                     }
@@ -274,7 +292,7 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                                 confirm = Prompt.Confirm(
                                     title = stringResource(R.string.confirm_receipt),
                                     body = stringResource(R.string.deal_confirm_receipt_confirm),
-                                    run = { act { state.api.confirmDealReceipt(current.id) } },
+                                    run = { act(receiptIntent) { state.api.confirmDealReceipt(current.id, receiptIntent.key) } },
                                 )
                             }
                         }
@@ -336,7 +354,7 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                                 prompt = Prompt.Text(
                                     title = stringResource(R.string.cancel_deal),
                                     hint = stringResource(R.string.cancellation_reason_hint),
-                                    run = { value -> act { state.api.cancelDeal(current.id, value) } },
+                                    run = { value -> act(cancelIntent) { state.api.cancelDeal(current.id, value, cancelIntent.key) } },
                                 )
                             }
                         }

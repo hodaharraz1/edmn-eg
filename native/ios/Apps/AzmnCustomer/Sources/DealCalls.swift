@@ -227,11 +227,11 @@ extension GeneratedGateway {
         }
     }
 
-    func startDealPayment(dealId: UUID, method: String) async throws -> DealData {
+    func startDealPayment(dealId: UUID, method: String, key: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.startDealPayment(.init(
                 path: .init(dealId: dealId),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(method: .init(rawValue: method) ?? .init(rawValue: "COD")!))
             ))
             if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
@@ -239,11 +239,11 @@ extension GeneratedGateway {
         }
     }
 
-    func cancelDeal(dealId: UUID, reason: String) async throws -> DealData {
+    func cancelDeal(dealId: UUID, reason: String, key: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.cancelDeal(.init(
                 path: .init(dealId: dealId),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(reason: reason))
             ))
             if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
@@ -291,11 +291,11 @@ extension GeneratedGateway {
         }
     }
 
-    func confirmDealReceipt(dealId: UUID) async throws -> DealData {
+    func confirmDealReceipt(dealId: UUID, key: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.confirmDealReceipt(.init(
                 path: .init(dealId: dealId),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: key)
             ))
             if case .ok(let ok) = response { return Self.deal(try ok.body.json) }
             throw Problem.failure(response)
