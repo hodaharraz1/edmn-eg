@@ -103,22 +103,3 @@ struct AdminGatewayLive: AdminGateway {
                                          idempotencyKey: idempotencyKey)
     }
 }
-
-/**
- The TOTP flow the sign-in gate drives. The enrolment secret is shown once, on the enrolment answer, and is never stored
- here: the operator reads it into their authenticator and the app keeps only the fact that enrolment happened.
- */
-struct AdminAuthFlowLive: AdminAuthFlow {
-    let auth: AdminAuthCalls
-    let enrolled: Bool
-
-    var lastMfaEnrolled: Bool { enrolled }
-
-    func enrollTotp() async throws -> String {
-        try await auth.enrollTotp()
-    }
-
-    func verifyTotp(code: String) async throws {
-        try await auth.verifyTotp(code: code)
-    }
-}
