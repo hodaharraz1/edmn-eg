@@ -4,12 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import eg.edmn.azmn.core.design.AzmnMessageState
 
-/** Placeholder until the package that owns "wallet" replaces this file. It shows the honest "not available yet" state. */
+/** The wallet tab. The screen lives in WalletScreens.kt; this file only routes to it. */
 object WalletFeature : AzmnFeature {
     override val id: String = "wallet"
 
     @Composable
     override fun Screen(route: Route.Feature, env: FeatureEnv) {
-        AzmnMessageState(title = stringResource(R.string.unavailable))
+        when (route.screen) {
+            "root" -> WalletScreen(env.state, env.navigator)
+            else -> AzmnMessageState(title = stringResource(R.string.unavailable))
+        }
     }
 }

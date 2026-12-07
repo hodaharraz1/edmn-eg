@@ -18,7 +18,7 @@ import eg.edmn.azmn.core.network.api.infrastructure.ServerError
 import eg.edmn.azmn.core.network.api.infrastructure.Success
 
 /** Catalog reads. Browsing works signed out, so none of these needs a session; the interceptor adds one when it exists. */
-private fun <T> unwrapCatalog(response: ApiResponse<*>): T = when (response) {
+internal fun <T> unwrapCatalog(response: ApiResponse<*>): T = when (response) {
     is ClientError<*> -> throw AuthFailure(AzmnApi.codeFor(response.statusCode), response.message)
     is ServerError<*> -> throw AuthFailure("server_error", response.message, transient = true)
     is Success<*> -> response.data as? T ?: throw AuthFailure("invalid_response", "empty body")

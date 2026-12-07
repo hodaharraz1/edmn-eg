@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnKeyValue
 import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnPrice
+import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
@@ -52,6 +54,7 @@ import eg.edmn.azmn.core.network.productQuestions
 import eg.edmn.azmn.core.network.productReviews
 import eg.edmn.azmn.core.network.recordRecentlyViewed
 import eg.edmn.azmn.core.network.store
+import kotlinx.coroutines.launch
 
 /**
  * The product page: photos, title, the chosen variant's price, the variants, the facts the seller gave, the specs, the
@@ -83,7 +86,10 @@ fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String) {
 
 @Composable
 private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.core.network.api.models.Review>>, state: AppState, nav: AzmnNavigator) {
+    val scope = rememberCoroutineScope()
     var variantIndex by remember(product.id) { mutableStateOf(product.variants.indexOfFirst { it.available }.coerceAtLeast(0)) }
+    var added by remember(product.id) { mutableStateOf(false) }
+    var adding by remember(product.id) { mutableStateOf(false) }
     val variant = product.variants.getOrNull(variantIndex)
 
     LazyColumn(
@@ -163,6 +169,34 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                             )
                         }
                     }
+                }
+            }
+        }
+        item {
+            Column(Modifier.padding(horizontal = AzmnSpacing.screen), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                AzmnPrimaryButton(
+                    label = stringResource(R.string.add_to_cart),
+                    enabled = variant != null && variant.available && !adding,
+                    loading = adding,
+                ) {
+                    val chosen = variant ?: return@AzmnPrimaryButton
+                    if (state.session == null) {
+                        // Buying needs an account: the same redirect the account tabs use, and the product page stays put.
+                        nav.push(Route.Login)
+                        return@AzmnPrimaryButton
+                    }
+                    scope.launch {
+                        adding = true
+                        added = state.cart.add(chosen.id)
+                        adding = false
+                    }
+                }
+                if (added) {
+                    Text(
+                        text = stringResource(R.string.added_to_cart),
+                        style = AzmnType.secondary.toTextStyle(),
+                        color = AzmnColors.success,
+                    )
                 }
             }
         }

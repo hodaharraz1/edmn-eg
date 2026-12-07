@@ -11,6 +11,8 @@ import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -51,6 +53,12 @@ fun AppShell(state: AppState) {
     }
     BackHandler(enabled = nav.depth() > 0 || nav.tab != Tab.Home) { nav.pop() }
 
+    // The cart badge is on the tab bar, so the cart is loaded once the app knows who is signed in; a sign-out empties it
+    // in AppState.signOut and this effect does not refetch while there is no session.
+    LaunchedEffect(state.session?.userId) {
+        if (state.session != null) state.cart.refresh()
+    }
+
     // A tapped notification or an app link arrives here as a route request (see ShellHooks) and is opened once.
     LaunchedEffect(ShellHooks.pending) {
         val route = ShellHooks.consume() ?: return@LaunchedEffect
@@ -67,7 +75,16 @@ fun AppShell(state: AppState) {
                             onClick = {
                                 if (spec.tab.needsAccount() && state.session == null) nav.push(Route.Login) else nav.select(spec.tab)
                             },
-                            icon = { Icon(spec.icon, contentDescription = null) },
+                            icon = {
+                                val inCart = if (spec.tab == Tab.Cart) state.cart.cart?.itemCount ?: 0 else 0
+                                if (inCart > 0) {
+                                    BadgedBox(badge = { Badge { Text(inCart.toString()) } }) {
+                                        Icon(spec.icon, contentDescription = null)
+                                    }
+                                } else {
+                                    Icon(spec.icon, contentDescription = null)
+                                }
+                            },
                             label = { Text(stringResource(spec.label)) },
                         )
                     }

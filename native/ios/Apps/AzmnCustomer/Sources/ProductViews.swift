@@ -21,6 +21,8 @@ private struct ProductBody: View {
     @ObservedObject var router: AzmnRouter
     let product: ProductData
     @State private var variantIndex = 0
+    @State private var added = false
+    @State private var adding = false
 
     private var variant: VariantData? {
         product.variants.indices.contains(variantIndex) ? product.variants[variantIndex] : nil
@@ -32,6 +34,7 @@ private struct ProductBody: View {
                 images
                 header
                 if product.variants.count > 1 { variantPicker }
+                addToCart
                 storeRow
                 section("productDescription", product.description)
                 section("conditionNotes", product.conditionNotes)
@@ -109,6 +112,28 @@ private struct ProductBody: View {
                         }
                     }
                 }
+            }
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+    }
+
+    /// Buying needs an account: the same redirect the account tabs use, and the product page stays put.
+    private var addToCart: some View {
+        VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+            AzmnPrimaryButton(key: "addToCart", loading: adding, enabled: variant?.available == true) {
+                guard let variant else { return }
+                guard model.session != nil else {
+                    router.openLogin()
+                    return
+                }
+                Task {
+                    adding = true
+                    added = await model.cart.add(variantId: variant.id)
+                    adding = false
+                }
+            }
+            if added {
+                Text("addedToCart").font(.footnote).foregroundStyle(AzmnColors.success)
             }
         }
         .padding(.horizontal, AzmnSpacing.screen)

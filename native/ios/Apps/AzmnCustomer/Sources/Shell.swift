@@ -21,6 +21,7 @@ struct AppShell: View {
                 .tag(AzmnTab.wallet)
             tabStack(.cart) { FeatureHost(feature: "cart", model: model, router: router) }
                 .tabItem { Label("cartTitle", systemImage: "cart") }
+                .badge(model.cart.cart?.itemCount ?? 0)
                 .tag(AzmnTab.cart)
             tabStack(.orders) { FeatureHost(feature: "orders", model: model, router: router) }
                 .tabItem { Label("myOrders", systemImage: "list.bullet") }
@@ -42,7 +43,11 @@ struct AppShell: View {
             AuthFlow(model: model, router: router)
         }
         .onChange(of: model.session?.userId) { _, userId in
-            if userId != nil { router.closeAuth() }
+            if userId != nil {
+                router.closeAuth()
+                // The badge is on the tab bar, so the cart is loaded once the app knows who is signed in.
+                Task { await model.cart.refresh() }
+            }
         }
     }
 

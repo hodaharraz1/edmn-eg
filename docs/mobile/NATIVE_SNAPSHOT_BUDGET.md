@@ -29,10 +29,22 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 | Category tiles (both) | Text on the brand tile colour, no photo | The Flutter app ships about 120 bundled CC0 photos under `assets/categories/`. A binary asset cannot travel through the patch channel (ASCII, line-based), so the photos need their own asset package. Every other part of the tile matches: three to a row, the same 0.82 aspect, the same corner radius. |
 | Icons (both) | Material icons: house, grid, card, cart, list, arrow-back, chevron | The Flutter app draws its own icon set. Redrawing it as vector assets is an asset step, not a layout one; the sizes come from `AzmnSizes`. |
 | Home header (both) | No sunburst header, hero carousel, Protected Deal banner, flash-deal countdown or coupons row | The Flutter home's own source records that the reference elements with no real data source (flash-sale countdown, coupons row, sponsored card, installments banner, recently-viewed rail) were removed by the owner's decision; the rest are that same class. What is drawn is what has a real source: search, category chips, featured rail, latest rail, recently viewed. |
-| Product page (both) | No add-to-cart or buy-now button yet | The cart is NATIVE-03/04. Drawing the buttons now would be dead controls, which NATIVE-01 already ruled out. |
+| Product page (both) | No buy-now button | The add-to-cart button landed with NATIVE-03 (the cart it writes to exists now). Buy-now is not in any package yet, and a dead button is what NATIVE-01 ruled out. |
 | Search (both) | No recent-searches list under the empty search screen | It is device-local state in Flutter with no API behind it; it lands with the search polish inside NATIVE-03. |
 | Product page photos (both) | A horizontal strip of full-width images, not a paged carousel with dots | Same photos, same order; the page indicator belongs with the gallery polish, and the strip never hides an image. |
 | Wishlist and publish affordances (both) | Not drawn | Neither is in this package. |
+
+## NATIVE-03 - cart, checkout, orders, wallet
+
+| Area | Difference | Why |
+|---|---|---|
+| Checkout pricing (both) | Priced on a saved delivery address only; no map picker and no governorate-only quote | The Flutter checkout also prices by a location picked on the device (`features/location/quick_location.dart`, `map_picker_screen.dart`) and by a governorate alone when the buyer has not saved an address. That path needs the location package's map and geocoding work, which is not in this package. What is here covers the saved-address case, and an address form keeps a buyer with no address from a dead end. |
+| Address form (both) | Create only; the address book (list, edit, delete, set default) is not here | The Flutter address book lives at `/account/addresses`, which the account package owns. The form here exists so checkout is usable; it calls the same create-address endpoint the account screens will. |
+| Checkout note and coupon | No note field, and the coupon is the one already on the cart | The note and the coupon override are optional fields of the same request; the cart owns the coupon, and the Flutter screen shows the same value. Adding a note field is one line once a screen owns it. |
+| Order detail (both) | Totals and the cancel-unpaid action only; no seller sub-orders, receipt upload, problem report or returns | Those are separate endpoints and separate screens in Flutter; the package draws the state and the action the server says is allowed, and each of the others is its own package. |
+| Wallet (both) | Read-only: available, pending and the recent activity from `/wallet` | Top-up, payout and payout accounts are separate endpoints with their own screens in Flutter, and they spend money; they are not in this package. |
+| Quantity stepper (both) | A minus, the number and a plus; the minus at 1 removes the line | The API has no delete-line call, and the Flutter client sends quantity 0 for the same reason. |
+| Cart badge | The tab shows the item count from `/cart` | The Flutter shell draws the same count. It is fetched once at sign-in and after every cart write, so it is never a local guess. |
 
 ## Snapshot ceiling
 

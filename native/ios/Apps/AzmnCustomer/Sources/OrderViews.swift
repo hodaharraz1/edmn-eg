@@ -1,0 +1,188 @@
+import AzmnCore
+import SwiftUI
+
+/// The server's order status, in the app's own words. An unknown status shows as the server sent it.
+func orderStatusKey(_ status: String) -> LocalizedStringKey? {
+    switch status.uppercased() {
+    case "PENDING_PAYMENT": return "statusPendingPayment"
+    case "PAYMENT_UNDER_REVIEW": return "statusPaymentUnderReview"
+    case "PAID": return "statusPaid"
+    case "PROCESSING": return "statusProcessing"
+    case "PARTIALLY_COMPLETED": return "statusPartiallyCompleted"
+    case "COMPLETED": return "statusCompleted"
+    case "CANCELLED": return "statusCancelled"
+    case "CLOSED_UNFULFILLED": return "statusClosedUnfulfilled"
+    default: return nil
+    }
+}
+
+/// The orders tab: newest first, the way the server pages them. A tap opens the order.
+struct OrdersView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+
+    @State private var items: [OrderSummaryData] = []
+    @State private var page = 1
+    @State private var loading = true
+    @State private var failure: String?
+    @State private var more = true
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                if items.isEmpty && loading {
+                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                } else if items.isEmpty, let failure {
+                    AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+                        Task { await load(1) }
+                    }
+                } else if items.isEmpty {
+                    AzmnMessageState(titleKey: "ordersEmptyTitle", actionKey: "browseProducts") {
+                        router.select(.categories, signedIn: model.session != nil)
+                    }
+                } else {
+                    ForEach(items) { order in
+                        Button {
+                            router.push(.feature(feature: "orders", screen: "detail", args: ["orderId": order.id.uuidString]))
+                        } label: {
+                            row(order)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if more {
+                        AzmnSecondaryButton(key: "loadMore") {
+                            Task { await load(page + 1) }
+                        }
+                    }
+                }
+            }
+            .padding(AzmnSpacing.screen)
+        }
+        .background(AzmnColors.background)
+        .navigationTitle("myOrders")
+        .task { await load(1) }
+    }
+
+    private func row(_ order: OrderSummaryData) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                Text("orderRef \(order.number)").font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                if let key = orderStatusKey(order.status) {
+                    Text(key).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                } else {
+                    Text(order.status).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                }
+                Text(AzmnDate.date(order.placedAt)).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+            }
+            Spacer()
+            Text(AzmnMoney.egp(order.grandTotalPiastres)).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+        }
+        .padding(AzmnSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AzmnColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
+    }
+
+    private func load(_ next: Int) async {
+        loading = true
+        failure = nil
+        do {
+            let page = try await model.gateway.orders(page: next)
+            items = next == 1 ? page : items + page
+            self.page = next
+            more = page.count >= 20
+        } catch let failureCode as AuthFailure {
+            failure = AppModel.problemCode(failureCode)
+        } catch {
+            failure = "network"
+        }
+        loading = false
+    }
+}
+
+/// The order page: what it costs, what state it is in, and the one action the server allows.
+struct OrderDetailView: View {
+    @ObservedObject var model: AppModel
+    let orderId: UUID
+
+    @State private var order: OrderData?
+    @State private var failure: String?
+    @State private var cancelled = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+                if let order {
+                    AzmnCard {
+                        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                            Text("orderRef \(order.number)").font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                            if let key = orderStatusKey(order.status) {
+                                Text(key).font(.body).foregroundStyle(AzmnColors.textSecondary)
+                            } else {
+                                Text(order.status).font(.body).foregroundStyle(AzmnColors.textSecondary)
+                            }
+                            Text(AzmnDate.date(order.placedAt)).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                            if cancelled {
+                                Text("orderCancelled").font(.caption).foregroundStyle(AzmnColors.success)
+                            }
+                        }
+                    }
+                    AzmnSectionHeader(key: "orderSummary")
+                    totalRow("subtotal", order.merchandiseTotalPiastres)
+                    totalRow("shippingFee", order.shippingTotalPiastres)
+                    if order.discountTotalPiastres > 0 {
+                        totalRow("couponCode", -order.discountTotalPiastres)
+                    }
+                    totalRow("total", order.grandTotalPiastres, strong: true)
+                    if order.canCancelUnpaid {
+                        AzmnSecondaryButton(key: "cancelOrder") {
+                            Task { await cancel() }
+                        }
+                    }
+                } else if let failure {
+                    AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+                        Task { await load() }
+                    }
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                }
+            }
+            .padding(AzmnSpacing.screen)
+        }
+        .background(AzmnColors.background)
+        .navigationTitle("orderDetails")
+        .task { await load() }
+    }
+
+    private func totalRow(_ key: LocalizedStringKey, _ piastres: Int, strong: Bool = false) -> some View {
+        HStack {
+            Text(key).font(strong ? .subheadline.weight(.semibold) : .footnote).foregroundStyle(AzmnColors.textPrimary)
+            Spacer()
+            Text(AzmnMoney.egp(piastres)).font(strong ? .headline.weight(.bold) : .footnote).foregroundStyle(AzmnColors.textPrimary)
+        }
+    }
+
+    private func load() async {
+        failure = nil
+        do {
+            order = try await model.gateway.order(id: orderId)
+        } catch let failureCode as AuthFailure {
+            failure = AppModel.problemCode(failureCode)
+        } catch {
+            failure = "network"
+        }
+    }
+
+    private func cancel() async {
+        failure = nil
+        do {
+            try await model.gateway.cancelUnpaidOrder(id: orderId)
+            cancelled = true
+            await load()
+        } catch let failureCode as AuthFailure {
+            failure = AppModel.problemCode(failureCode)
+        } catch {
+            failure = "network"
+        }
+    }
+}

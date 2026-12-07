@@ -1,0 +1,277 @@
+package eg.edmn.azmn.customer
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import eg.edmn.azmn.core.design.AzmnCard
+import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnField
+import eg.edmn.azmn.core.design.AzmnLoading
+import eg.edmn.azmn.core.design.AzmnMessageState
+import eg.edmn.azmn.core.design.AzmnMoney
+import eg.edmn.azmn.core.design.AzmnPrimaryButton
+import eg.edmn.azmn.core.design.AzmnRadii
+import eg.edmn.azmn.core.design.AzmnSecondaryButton
+import eg.edmn.azmn.core.design.AzmnSectionHeader
+import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnType
+import eg.edmn.azmn.core.design.toTextStyle
+import eg.edmn.azmn.core.network.api.models.Cart
+import eg.edmn.azmn.core.network.api.models.CartGroupsInner
+import eg.edmn.azmn.core.network.api.models.CartGroupsInnerLinesInner
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+/**
+ * The cart tab. One card per store, exactly as the server groups it, with that store's own shipping and total; then the
+ * coupon box and the cart total. Every change is a round trip, so the numbers here are the numbers checkout will charge.
+ */
+@Composable
+fun CartScreen(state: AppState, nav: AzmnNavigator) {
+    val scope = rememberCoroutineScope()
+    var coupon by remember { mutableStateOf("") }
+
+    LaunchedEffect(state.session?.userId) {
+        if (state.session != null) state.cart.refresh()
+    }
+
+    val cart = state.cart.cart
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.padding(horizontal = AzmnSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            ScreenTitle(stringResource(R.string.cart_title))
+            if ((cart?.itemCount ?: 0) > 0) {
+                Text(
+                    text = stringResource(R.string.cart_count, cart?.itemCount ?: 0),
+                    style = AzmnType.secondary.toTextStyle(),
+                    color = AzmnColors.textSecondary,
+                )
+            }
+        }
+        when {
+            state.cart.loading && cart == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }
+            state.cart.error != null && cart == null -> AzmnMessageState(
+                title = stringResource(R.string.state_error_title),
+                body = stringResource(errorText(state.cart.error)),
+                actionLabel = stringResource(R.string.retry),
+                onAction = { scope.launch { state.cart.refresh() } },
+            )
+            cart == null || cart.groups.isEmpty() -> AzmnMessageState(
+                title = stringResource(R.string.cart_empty_title),
+                body = stringResource(R.string.cart_empty_body),
+                actionLabel = stringResource(R.string.browse_products),
+                onAction = { nav.select(Tab.Categories) },
+            )
+            else -> LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(AzmnSpacing.screen),
+                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md),
+            ) {
+                if (cart.hasIssues) {
+                    item {
+                        AzmnCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                                Text(
+                                    text = stringResource(R.string.price_changed_review),
+                                    style = AzmnType.bodyStrong.toTextStyle(),
+                                    color = AzmnColors.warning,
+                                )
+                                AzmnPrimaryButton(label = stringResource(R.string.acknowledge_prices)) {
+                                    scope.launch { state.cart.acknowledgePrices() }
+                                }
+                            }
+                        }
+                    }
+                }
+                items(cart.groups, key = { it.store.slug }) { group ->
+                    StoreGroupCard(group) { variantId, quantity ->
+                        scope.launch { state.cart.setQuantity(variantId, quantity) }
+                    }
+                }
+                item {
+                    CouponBox(
+                        cart = cart,
+                        code = coupon,
+                        onChange = { coupon = it },
+                        onApply = { scope.launch { state.cart.applyCoupon(coupon) } },
+                        onRemove = { scope.launch { state.cart.removeCoupon() } },
+                    )
+                }
+                item { CartTotals(cart) }
+                item {
+                    AzmnPrimaryButton(
+                        label = stringResource(R.string.checkout_cta),
+                        enabled = cart.canCheckout,
+                    ) { nav.push(Route.Feature("cart", "checkout")) }
+                }
+                if (state.cart.error != null) {
+                    item {
+                        Text(
+                            text = stringResource(errorText(state.cart.error)),
+                            style = AzmnType.secondary.toTextStyle(),
+                            color = AzmnColors.error,
+                        )
+                    }
+                }
+                item { Spacer(Modifier.height(AzmnSpacing.xl)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StoreGroupCard(group: CartGroupsInner, onQuantity: (UUID, Int) -> Unit) {
+    AzmnCard {
+        Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+            Text(group.store.name, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+            group.lines.forEach { line -> CartLine(line, onQuantity) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    text = if (group.freeShippingApplied) {
+                        stringResource(R.string.free_shipping)
+                    } else {
+                        stringResource(R.string.shipping_fee) + " " + AzmnMoney.egp(group.shippingFeePiastres)
+                    },
+                    style = AzmnType.secondary.toTextStyle(),
+                    color = AzmnColors.textSecondary,
+                )
+                Text(AzmnMoney.egp(group.totalPiastres), style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CartLine(line: CartGroupsInnerLinesInner, onQuantity: (UUID, Int) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        RemoteImage(
+            url = line.imageUrl,
+            contentDescription = line.title,
+            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(AzmnRadii.small)),
+        )
+        Spacer(Modifier.width(AzmnSpacing.sm))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+            Text(line.title, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary, maxLines = 2)
+            if (line.variantLabel.isNotBlank()) {
+                Text(line.variantLabel, style = AzmnType.caption.toTextStyle(), color = AzmnColors.textSecondary)
+            }
+            Text(AzmnMoney.egp(line.lineTotalPiastres), style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+            line.issues.firstOrNull()?.let { issue ->
+                Text(
+                    text = stringResource(issueText(issue.value)),
+                    style = AzmnType.caption.toTextStyle(),
+                    color = AzmnColors.error,
+                )
+            }
+        }
+        QuantityStepper(line.quantity) { next -> onQuantity(line.variantId, next) }
+    }
+}
+
+@Composable
+private fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StepperButton("-") { if (quantity > 1) onChange(quantity - 1) else onChange(0) }
+        Text(
+            text = quantity.toString(),
+            style = AzmnType.bodyStrong.toTextStyle(),
+            color = AzmnColors.textPrimary,
+            modifier = Modifier.padding(horizontal = AzmnSpacing.sm),
+        )
+        StepperButton("+") { onChange(quantity + 1) }
+    }
+}
+
+@Composable
+private fun StepperButton(label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(RoundedCornerShape(AzmnRadii.chip))
+            .background(AzmnColors.subtle)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+    }
+}
+
+@Composable
+private fun CouponBox(cart: Cart, code: String, onChange: (String) -> Unit, onApply: () -> Unit, onRemove: () -> Unit) {
+    val applied = cart.coupon?.code
+    Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+        AzmnField(
+            value = code,
+            onValueChange = onChange,
+            label = stringResource(R.string.coupon_hint),
+            supporting = applied?.let { stringResource(R.string.coupon_applied, it) },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+            AzmnSecondaryButton(label = stringResource(R.string.apply_coupon), modifier = Modifier.weight(1f), onClick = onApply)
+            if (applied != null) {
+                AzmnSecondaryButton(label = stringResource(R.string.remove_coupon), modifier = Modifier.weight(1f), onClick = onRemove)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CartTotals(cart: Cart) {
+    Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+        AzmnSectionHeader(title = stringResource(R.string.shipping_from_stores))
+        TotalRow(stringResource(R.string.subtotal), cart.merchandiseTotalPiastres)
+        TotalRow(stringResource(R.string.shipping_fee), cart.shippingTotalPiastres)
+        if (cart.discountTotalPiastres > 0) TotalRow(stringResource(R.string.coupon_code), -cart.discountTotalPiastres)
+        TotalRow(stringResource(R.string.total), cart.grandTotalPiastres, strong = true)
+    }
+}
+
+@Composable
+internal fun TotalRow(label: String, piastres: Int, strong: Boolean = false) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(
+            text = label,
+            style = if (strong) AzmnType.bodyStrong.toTextStyle() else AzmnType.secondary.toTextStyle(),
+            color = AzmnColors.textPrimary,
+        )
+        Text(
+            text = AzmnMoney.egp(piastres),
+            style = if (strong) AzmnType.price.toTextStyle() else AzmnType.secondary.toTextStyle(),
+            color = AzmnColors.textPrimary,
+        )
+    }
+}
+
+/** A cart line issue is a code from the server; each one has its own sentence. */
+internal fun issueText(name: String): Int = when (name) {
+    "INSUFFICIENT_STOCK" -> R.string.issue_insufficient_stock
+    "PRICE_CHANGED" -> R.string.issue_price_changed
+    "SELLER_UNAVAILABLE" -> R.string.issue_seller_unavailable
+    else -> R.string.error_unknown
+}

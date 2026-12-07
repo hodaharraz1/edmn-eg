@@ -1,10 +1,15 @@
 import SwiftUI
 
-/// Placeholder until the package that owns "wallet" replaces this file. It shows the honest "not available yet" state.
+/// The wallet tab. The view lives in WalletViews.swift; this file only routes to it.
 struct WalletFeature: AzmnFeature {
     let id = "wallet"
 
     func screen(_ screen: String, args: [String: String], env: FeatureEnv) -> AnyView {
-        AnyView(AzmnMessageState(titleKey: "unavailable"))
+        switch screen {
+        case "root":
+            return AnyView(WalletView(model: env.model))
+        default:
+            return AnyView(AzmnMessageState(titleKey: "unavailable"))
+        }
     }
 }

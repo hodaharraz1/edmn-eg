@@ -18,10 +18,14 @@ final class AppModel: ObservableObject {
     let gateway: GeneratedGateway
     private let appVersion: String
 
+    /// The cart is shared by the product page, the cart tab and checkout, so it hangs off the app model.
+    let cart: CartStore
+
     init(sessions: SessionManager, gateway: GeneratedGateway, appVersion: String) {
         self.sessions = sessions
         self.gateway = gateway
         self.appVersion = appVersion
+        self.cart = CartStore(gateway: gateway)
     }
 
     /// First frame: use the stored session when it is still good, then ask the server who this is.
@@ -136,6 +140,7 @@ final class AppModel: ObservableObject {
     }
 
     func signOut() async {
+        cart.reset()
         await sessions.signOut()
         session = nil
         profile = nil

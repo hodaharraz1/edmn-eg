@@ -2,6 +2,12 @@ package eg.edmn.azmn.core.network
 
 import eg.edmn.azmn.core.network.api.apis.AccountApi
 import eg.edmn.azmn.core.network.api.apis.CatalogApi
+import eg.edmn.azmn.core.network.api.apis.WalletApi
+import eg.edmn.azmn.core.network.api.apis.OrdersApi
+import eg.edmn.azmn.core.network.api.apis.GeoApi
+import eg.edmn.azmn.core.network.api.apis.CheckoutApi
+import eg.edmn.azmn.core.network.api.apis.CartApi
+import eg.edmn.azmn.core.network.api.apis.AddressesApi
 import eg.edmn.azmn.core.network.api.apis.QAApi
 import eg.edmn.azmn.core.network.api.apis.RecentlyViewedApi
 import eg.edmn.azmn.core.network.api.apis.AuthApi
@@ -42,6 +48,12 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
     val catalog: CatalogApi = CatalogApi(baseUrl, http)
     val recentlyViewed: RecentlyViewedApi = RecentlyViewedApi(baseUrl, http)
     val qa: QAApi = QAApi(baseUrl, http)
+    val cart: CartApi = CartApi(baseUrl, http)
+    val checkout: CheckoutApi = CheckoutApi(baseUrl, http)
+    val orders: OrdersApi = OrdersApi(baseUrl, http)
+    val wallet: WalletApi = WalletApi(baseUrl, http)
+    val addresses: AddressesApi = AddressesApi(baseUrl, http)
+    val geo: GeoApi = GeoApi(baseUrl, http)
 
     suspend fun me(): Profile = withContext(Dispatchers.IO) {
         when (val response = account.getMeWithHttpInfo()) {

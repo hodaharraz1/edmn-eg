@@ -1,10 +1,19 @@
 import SwiftUI
 
-/// Placeholder until the package that owns "orders" replaces this file. It shows the honest "not available yet" state.
+/// The orders tab and one order. The views live in OrderViews.swift; this file only routes to them.
 struct OrdersFeature: AzmnFeature {
     let id = "orders"
 
     func screen(_ screen: String, args: [String: String], env: FeatureEnv) -> AnyView {
-        AnyView(AzmnMessageState(titleKey: "unavailable"))
+        switch screen {
+        case "root":
+            return AnyView(OrdersView(model: env.model, router: env.router))
+        case "detail":
+            let id = args["orderId"].flatMap(UUID.init(uuidString:))
+            guard let id else { return AnyView(AzmnMessageState(titleKey: "unavailable")) }
+            return AnyView(OrderDetailView(model: env.model, orderId: id))
+        default:
+            return AnyView(AzmnMessageState(titleKey: "unavailable"))
+        }
     }
 }

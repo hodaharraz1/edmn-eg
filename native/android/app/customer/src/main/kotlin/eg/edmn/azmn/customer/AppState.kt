@@ -31,6 +31,9 @@ class AppState(
     /** The id the API wants on every request, the same one the session module keeps. */
     fun installationId(): String = sessions.installationId()
 
+    /** The cart is shared by the product page, the cart tab and checkout. */
+    val cart: CartState = CartState(api)
+
     var session: AzmnSession? by mutableStateOf(null)
         private set
     var profile: Profile? by mutableStateOf(null)
@@ -147,6 +150,7 @@ class AppState(
     )
 
     suspend fun signOut() {
+        cart.reset()
         sessions.signOut()
         session = null
         profile = null
