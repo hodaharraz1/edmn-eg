@@ -1,10 +1,236 @@
+import AzmnClassifiedsKit
 import SwiftUI
 
-/// Placeholder until the package that owns "classifieds" replaces this file. It shows the honest "not available yet" state.
+/// The ads screens on iOS, wired to the shell.
+///
+/// The kit owns the views and the models; this file is the seam: it maps a route to a view, loads through the app's
+/// gateway (which implements ClassifiedsCalling), and pushes routes for the screens the kit does not draw itself.
 struct ClassifiedsFeature: AzmnFeature {
     let id = "classifieds"
 
     func screen(_ screen: String, args: [String: String], env: FeatureEnv) -> AnyView {
-        AnyView(AzmnMessageState(titleKey: "unavailable"))
+        switch screen {
+        case "root", "":
+            return AnyView(ClassifiedsHubScreen(env: env))
+        case "vehicles", "real-estate":
+            return AnyView(ClassifiedsBrowseScreen(env: env, section: screen))
+        case "listing":
+            if let id = args["id"] {
+                return AnyView(ClassifiedsListingScreen(env: env, listingId: id))
+            }
+            return AnyView(AzmnMessageState(titleKey: "classifiedsEmptyTitle"))
+        case "mine":
+            return AnyView(ClassifiedsListScreen(env: env, mine: true))
+        case "favorites":
+            return AnyView(ClassifiedsListScreen(env: env, mine: false))
+        default:
+            return AnyView(ClassifiedsHubScreen(env: env))
+        }
+    }
+}
+
+/// The hub: the two sections with their categories, my ads, my saved ads, a new ad, and the safety warning.
+private struct ClassifiedsHubScreen: View {
+    let env: FeatureEnv
+    @State private var taxonomy: Loadable<ClassifiedsTaxonomy> = .loading
+    @State private var attempt = 0
+
+    var body: some View {
+        Group {
+            switch taxonomy {
+            case .loading:
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .failed(let code):
+                AzmnMessageState(titleKey: problemKey(code), actionKey: "retry") { attempt += 1 }
+            case .ready(let data):
+                ClassifiedsHubView(
+                    taxonomy: data,
+                    onSection: { slug in env.router.push(.feature(feature: "classifieds", screen: slug, args: [:])) },
+                    onMine: { env.router.push(.feature(feature: "classifieds", screen: "mine", args: [:])) },
+                    onFavorites: { env.router.push(.feature(feature: "classifieds", screen: "favorites", args: [:])) },
+                    onNewAd: { env.router.push(.feature(feature: "classifieds", screen: "new", args: [:])) }
+                )
+            }
+        }
+        .background(AzmnColors.background)
+        .task(id: attempt) {
+            do {
+                taxonomy = .ready(try await env.model.gateway.taxonomy())
+            } catch {
+                taxonomy = .failed(Problem.code(error))
+            }
+        }
+    }
+}
+
+/// One section: the categories, the sorts, the list, and a "more" row while there is more.
+private struct ClassifiedsBrowseScreen: View {
+    let env: FeatureEnv
+    let section: String
+
+    @State private var filters = ClassifiedsFilters()
+    @State private var cards: [ClassifiedsCard] = []
+    @State private var total = 0
+    @State private var page = 1
+    @State private var loading = true
+    @State private var loadingMore = false
+    @State private var failure: String?
+    @State private var categories: [ClassifiedsSectionData.Category] = []
+    @State private var title = ""
+
+    var body: some View {
+        Group {
+            if failure != nil, cards.isEmpty {
+                AzmnMessageState(titleKey: problemKey(failure ?? "network"), actionKey: "retry") {
+                    Task { await load(reset: true) }
+                }
+            } else if loading, cards.isEmpty {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ClassifiedsBrowseView(
+                    title: title,
+                    categories: categories,
+                    cards: cards,
+                    total: total,
+                    filters: filters,
+                    loadingMore: loadingMore,
+                    onCategory: { slug in
+                        filters.category = slug
+                        Task { await load(reset: true) }
+                    },
+                    onSort: { sort in
+                        filters.sort = sort
+                        Task { await load(reset: true) }
+                    },
+                    onOpen: { id in env.router.push(.feature(feature: "classifieds", screen: "listing", args: ["id": id])) },
+                    onMore: { Task { await load(reset: false) } },
+                    onNewAd: { env.router.push(.feature(feature: "classifieds", screen: "new", args: [:])) }
+                )
+            }
+        }
+        .background(AzmnColors.background)
+        .task {
+            filters.section = section
+            if let data = try? await env.model.gateway.taxonomy() {
+                let match = data.sections.first { $0.slug == section }
+                categories = match?.categories ?? []
+                title = match?.label ?? ""
+            }
+            await load(reset: true)
+        }
+    }
+
+    private func load(reset: Bool) async {
+        if reset { page = 1; loading = true } else { loadingMore = true }
+        failure = nil
+        do {
+            let answer = try await env.model.gateway.browse(filters, page: reset ? 1 : page + 1)
+            cards = reset ? answer.cards : cards + answer.cards
+            total = answer.total
+            page = answer.page
+        } catch {
+            failure = Problem.code(error)
+        }
+        loading = false
+        loadingMore = false
+    }
+}
+
+/// My ads and my saved ads: the same list, two sources.
+private struct ClassifiedsListScreen: View {
+    let env: FeatureEnv
+    let mine: Bool
+
+    @State private var cards: [ClassifiedsCard] = []
+    @State private var loading = true
+    @State private var failure: String?
+    @State private var attempt = 0
+
+    var body: some View {
+        Group {
+            if loading {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let failure {
+                AzmnMessageState(titleKey: problemKey(failure), actionKey: "retry") { attempt += 1 }
+            } else if cards.isEmpty {
+                AzmnMessageState(titleKey: mine ? "classifiedsEmptyMineTitle" : "classifiedsEmptyFavoritesTitle")
+            } else {
+                ScrollView {
+                    VStack(spacing: AzmnSpacing.sm) {
+                        ForEach(cards) { card in
+                            ClassifiedsCardRow(card: card) {
+                                env.router.push(.feature(feature: "classifieds", screen: "listing", args: ["id": card.id]))
+                            }
+                        }
+                    }
+                    .padding(.horizontal, AzmnSpacing.screen)
+                    .padding(.vertical, AzmnSpacing.md)
+                }
+                .background(AzmnColors.background)
+            }
+        }
+        .task(id: attempt) {
+            loading = true
+            do {
+                cards = mine ? try await env.model.gateway.mine().cards : try await env.model.gateway.favorites()
+            } catch {
+                failure = Problem.code(error)
+            }
+            loading = false
+        }
+    }
+}
+
+/// One ad. The kit draws it; this screen loads it and performs the three actions the server allows.
+private struct ClassifiedsListingScreen: View {
+    let env: FeatureEnv
+    let listingId: String
+
+    @State private var listing: Loadable<ClassifiedListing> = .loading
+    @State private var busy = false
+    @State private var attempt = 0
+
+    var body: some View {
+        Group {
+            switch listing {
+            case .loading:
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .failed(let code):
+                AzmnMessageState(titleKey: problemKey(code), actionKey: "retry") { attempt += 1 }
+            case .ready(let data):
+                ClassifiedListingView(
+                    listing: data,
+                    busy: busy,
+                    onFavorite: { act { try await env.model.gateway.setSaved(id: data.id, saved: !data.saved) } },
+                    onRequestPhone: { act { try await env.model.gateway.requestPhone(id: data.id) } },
+                    onMessage: {
+                        busy = true
+                        Task {
+                            defer { busy = false }
+                            if let conversation = try? await env.model.gateway.messageAdvertiser(id: data.id) {
+                                env.router.push(.feature(feature: "messaging", screen: "thread", args: ["threadId": conversation]))
+                            }
+                        }
+                    }
+                )
+            }
+        }
+        .background(AzmnColors.background)
+        .task(id: attempt) {
+            do {
+                listing = .ready(try await env.model.gateway.listing(id: listingId))
+            } catch {
+                listing = .failed(Problem.code(error))
+            }
+        }
+    }
+
+    private func act(_ work: @escaping () async throws -> Void) {
+        busy = true
+        Task {
+            defer { busy = false }
+            try? await work()
+            attempt += 1
+        }
     }
 }

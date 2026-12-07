@@ -239,3 +239,9 @@ Material widgets. A screenshot pair is still attached for each screen as it land
 For these screens the ceiling is the design system's own numbers: `AzmnSizes.fieldHeight` (52), `AzmnSizes.buttonHeight`
 (52), `AzmnSpacing` values, and the type scale from `tokens.dart`. A screenshot pair is compared on those, not on font
 rasterisation.
+
+## NATIVE-06 - classifieds, messaging, notifications, push, deep links
+
+| Area | Difference | Why |
+|---|---|---|
+| Chat attachments (both) | Sending a message is text-only; the attachment picker is not wired | The send operation's body is multipart form data (`body`, `clientKey`, `attachments`). `clientKey` is the retry key the server deduplicates on and is kept across retries exactly as Flutter keeps it. The multipart Input shape cannot be written correctly without the generated Swift in front of the writer, and a guessed one is worse than a declared gap, so attachments are deferred to a fix package; the kit protocol already carries the parameter so callers do not change. Receiving still shows an attachment action, because reading one is a plain file download. |

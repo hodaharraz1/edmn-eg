@@ -1,17 +1,21 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// AzmnClassifiedsKit: the ads sections, browse, one listing, my ads and the new-ad wizard.
+// AzmnClassifiedsKit: the ads board on iOS. Models and views only.
 //
-// The package exists from NATIVE-06A because the app's project.yml names it; XcodeGen fails on a missing path. The screens
-// and the gateway over the generated client land with the iOS classifieds package.
+// The package holds no client and no generated type: the app owns the generated client and the session, so it implements
+// ClassifiedsCalling in its own Features06 group and hands the kit plain data. That keeps a generator rename away from
+// these views and keeps one HTTP stack in the app.
 let package = Package(
     name: "AzmnClassifiedsKit",
     platforms: [.iOS(.v17)],
     products: [
         .library(name: "AzmnClassifiedsKit", targets: ["AzmnClassifiedsKit"]),
     ],
+    dependencies: [
+        .package(path: "../AzmnCore"),
+    ],
     targets: [
-        .target(name: "AzmnClassifiedsKit"),
+        .target(name: "AzmnClassifiedsKit", dependencies: [.product(name: "AzmnCore", package: "AzmnCore")]),
     ]
 )
