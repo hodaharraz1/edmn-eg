@@ -76,7 +76,7 @@ fun <T> rememberLoad(key: Any?, block: suspend () -> T): Pair<State<Load<T>>, ()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (refused: AuthFailure) {
-            Load.Failed(refused.code)
+            Load.Failed(refused.code ?: "network")
         } catch (_: Exception) {
             Load.Failed("network")
         }

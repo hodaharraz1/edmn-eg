@@ -143,7 +143,7 @@ extension GeneratedGateway {
         supportPhone: String?
     ) async throws -> SellerApplicationData {
         try await Problem.guarded {
-            var parts: [Operations.SaveSellerApplicationStore.Input.Body.multipartFormPayload] = [
+            var parts: [Operations.saveSellerApplicationStore.Input.Body.multipartFormPayload] = [
                 .name(.init(payload: .init(body: HTTPBody(name)))),
                 .returnAddress(.init(payload: .init(body: HTTPBody(returnAddress)))),
                 .returnGovernorateId(.init(payload: .init(body: HTTPBody(String(returnGovernorateId))))),

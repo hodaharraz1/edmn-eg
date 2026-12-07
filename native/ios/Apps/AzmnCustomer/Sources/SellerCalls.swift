@@ -212,7 +212,7 @@ extension GeneratedGateway {
     func saveSellerShipment(_ sellerOrderId: UUID, carrier: String, tracking: String?) async throws -> SellerOrderData {
         let now = ISO8601DateFormatter().string(from: Date())
         return try await Problem.guarded {
-            var parts: [Operations.SaveSellerShipment.Input.Body.multipartFormPayload] = [
+            var parts: [Operations.saveSellerShipment.Input.Body.multipartFormPayload] = [
                 .carrierName(.init(payload: .init(body: HTTPBody(carrier)))),
                 .shippedAt(.init(payload: .init(body: HTTPBody(now)))),
             ]

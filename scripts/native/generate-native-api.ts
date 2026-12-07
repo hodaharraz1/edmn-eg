@@ -45,6 +45,28 @@ function isNullBranch(branch: unknown): boolean {
 }
 
 /**
+ * The `$ref` a property schema wraps in a single null branch: `{"anyOf": [{"$ref": X}, {"type": "null"}]}` gives `X`.
+ *
+ * A `$ref` branch cannot carry `type: [X, "null"]` (a reference replaces the schema), so these are handled on the
+ * property instead of the branch: see the property pass in [normalizeNullableAnyOf].
+ */
+function nullableRefBranch(schema: unknown): string | null {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return null;
+  const record = schema as Record<string, unknown>;
+  for (const keyword of ['anyOf', 'oneOf']) {
+    const branches = record[keyword];
+    if (!Array.isArray(branches)) continue;
+    const nonNull = branches.filter((branch) => !isNullBranch(branch));
+    if (branches.length !== nonNull.length + 1 || nonNull.length !== 1) continue;
+    const only = nonNull[0];
+    if (!only || typeof only !== 'object' || Array.isArray(only)) continue;
+    const ref = (only as Record<string, unknown>).$ref;
+    if (typeof ref === 'string') return ref;
+  }
+  return null;
+}
+
+/**
  * Rewrites `anyOf: [X, {"type": "null"}]` / `oneOf: [...]` into the equivalent `type: [X, "null"]`.
  *
  * swift-openapi-generator skips a schema that lists `type: null` as a branch
@@ -52,6 +74,11 @@ function isNullBranch(branch: unknown): boolean {
  * cannot read it. The `type: [X, "null"]` spelling, which the spec already uses for the rest of its nullable fields,
  * generates an optional property. The rewrite is applied to the staged copy only: the source spec keeps its bytes (the
  * lock hashes it) and the Kotlin client keeps reading the original spelling.
+ *
+ * A property whose only non-null branch is a `$ref` (`Order.payment`, `SocialSignInResult.session` and the two
+ * `returnPolicy` fields) cannot take the `type: [X, "null"]` spelling, so it is rewritten at the property instead: the
+ * null branch goes, the `$ref` stays, and the name leaves `required` when it is listed there. That is what makes the
+ * generated Swift property optional, and the generated decoder reads a JSON null as nil.
  */
 function normalizeNullableAnyOf(node: unknown): number {
   let rewritten = 0;
@@ -80,6 +107,23 @@ function normalizeNullableAnyOf(node: unknown): number {
       for (const [key, branchValue] of Object.entries(inline)) record[key] = branchValue;
       record.type = nullable;
       rewritten += 1;
+    }
+    // The `$ref` half: a plain reference plus absence from `required` is the only spelling the generator turns into an
+    // optional property. Leaving these four alone is what kept them out of the generated structs.
+    const properties = record.properties;
+    if (properties && typeof properties === 'object' && !Array.isArray(properties)) {
+      const required = Array.isArray(record.required) ? (record.required as unknown[]) : null;
+      for (const [name, schema] of Object.entries(properties as Record<string, unknown>)) {
+        const ref = nullableRefBranch(schema);
+        if (!ref) continue;
+        (properties as Record<string, unknown>)[name] = { $ref: ref };
+        if (required) {
+          const at = required.indexOf(name);
+          if (at >= 0) required.splice(at, 1);
+          if (required.length === 0) delete record.required;
+        }
+        rewritten += 1;
+      }
     }
     for (const item of Object.values(record)) visit(item);
   };
@@ -163,15 +207,12 @@ if (process.argv.includes('--stage')) {
   for (const spec of SPECS) {
     const target = resolve(ROOT, 'native/ios/Packages/AzmnAPI/Sources', spec.app === 'customer' ? 'AzmnAPIMobile' : 'AzmnAPIAdmin');
     mkdirSync(target, { recursive: true });
-    if (spec.app === 'customer') {
-      const document = JSON.parse(readFileSync(spec.path, 'utf8')) as Record<string, unknown>;
-      const rewritten = normalizeNullableAnyOf(document);
-      writeFileSync(resolve(target, 'openapi.json'), JSON.stringify(document, null, 2) + '\n');
-      console.log('staged', spec.name, 'into', target, `(nullable anyOf/oneOf rewritten: ${rewritten})`);
-      continue;
-    }
-    copyFileSync(spec.path, resolve(target, 'openapi.json'));
-    console.log('staged', spec.name, 'into', target);
+    // Both apps get the same treatment: the admin spec writes 59 of its fields as `anyOf: [X, {"type": "null"}]` too,
+    // and leaving them alone is why the admin console could not read them either.
+    const document = JSON.parse(readFileSync(spec.path, 'utf8')) as Record<string, unknown>;
+    const rewritten = normalizeNullableAnyOf(document);
+    writeFileSync(resolve(target, 'openapi.json'), JSON.stringify(document, null, 2) + '\n');
+    console.log('staged', spec.name, 'into', target, `(nullable anyOf/oneOf rewritten: ${rewritten})`);
   }
 }
 
