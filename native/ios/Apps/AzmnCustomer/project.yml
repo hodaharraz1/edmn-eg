@@ -59,6 +59,9 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_STRICT_CONCURRENCY: complete
+        # NATIVE-11: same answer the Flutter apps gave (ITSAppUsesNonExemptEncryption = false) so TestFlight does
+        # not hold every build at "Missing Compliance": the apps use standard HTTPS only, which is exempt.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO"
     dependencies:
       - package: AzmnCore
         product: AzmnCore

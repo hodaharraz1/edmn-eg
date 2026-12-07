@@ -3,6 +3,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// NATIVE-11: release signing. The keystore and its passwords never enter the repo: the delivery workflow writes
+// native/android/keystore.properties and release-keystore.jks on the runner only (docs/mobile/ANDROID_PLAY.md). Without
+// that file a release build stays unsigned, so a missing owner setup cannot produce a bundle that looks shippable.
+val releaseKeystore = rootProject.file("keystore.properties")
+
 android {
     namespace = "eg.edmn.azmn.customer"
     // API 37 minor 1: see the note in gradle/libs.versions.toml. A plain `compileSdk = 37` can only express minor 0,
@@ -21,6 +26,26 @@ android {
         // CI passes -PazmnVersionCode; the default keeps a local build installable.
         versionCode = (project.findProperty("azmnVersionCode") as String?)?.toInt() ?: 100001
         versionName = (project.findProperty("azmnVersionName") as String?) ?: "1.0.0"
+    }
+
+    signingConfigs {
+        if (releaseKeystore.exists()) {
+            create("release") {
+                val props = java.util.Properties().apply { releaseKeystore.inputStream().use { load(it) } }
+                storeFile = file(props.getProperty("storeFile"))
+                storePassword = props.getProperty("storePassword")
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (releaseKeystore.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
 
     buildFeatures {

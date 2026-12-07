@@ -61,3 +61,6 @@ native/ios/**/DerivedData/
 native/android/.gradle/
 native/android/**/build/
 native/android/local.properties
+# NATIVE-11: the Play release keystore and its passwords are written by CI on the runner only (docs/mobile/ANDROID_PLAY.md).
+native/android/keystore.properties
+native/android/release-keystore.jks
