@@ -39,6 +39,7 @@ import eg.edmn.azmn.core.network.api.models.SellerDashboard
 import eg.edmn.azmn.core.network.api.models.SellerDashboardByConditionInner
 import eg.edmn.azmn.core.network.sellerDashboard
 import eg.edmn.azmn.core.session.AuthFailure
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 /**
@@ -109,7 +110,10 @@ fun SellerDashboardScreen(state: AppState, nav: AzmnNavigator) {
                         AzmnKeyValue(stringResource(R.string.dash_net_payable), AzmnMoney.egp(kpis.netPayable))
                         AzmnKeyValue(stringResource(R.string.dash_awaiting_shipping), kpis.awaitingShipping.toString())
                         AzmnKeyValue(stringResource(R.string.dash_views), kpis.views.toString())
-                        AzmnKeyValue(stringResource(R.string.dash_conversion), kpis.conversionRate.toString())
+                        AzmnKeyValue(
+                            stringResource(R.string.dash_conversion),
+                            String.format(Locale.ROOT, "%.1f%%", kpis.conversionRate * 100),
+                        )
                         kpis.avgFirstResponseMinutes?.let {
                             AzmnKeyValue(stringResource(R.string.dash_avg_qa_response), it.toString())
                         }

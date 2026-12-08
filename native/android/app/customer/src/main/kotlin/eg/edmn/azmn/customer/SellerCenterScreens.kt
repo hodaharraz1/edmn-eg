@@ -40,6 +40,7 @@ import eg.edmn.azmn.core.network.api.models.GetSellerHome200Response
 import eg.edmn.azmn.core.network.sellerHome
 import eg.edmn.azmn.core.network.sellerMembership
 import eg.edmn.azmn.core.session.AuthFailure
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 /**
@@ -177,7 +178,11 @@ private fun SellerHome(
                 AzmnKeyValue(stringResource(R.string.products_live), figures.products.live.toString())
                 AzmnKeyValue(
                     stringResource(R.string.rating_label),
-                    if (figures.rating.count == 0) AzmnMoney.egp(null) else figures.rating.average.toString(),
+                    if (figures.rating.count == 0) {
+                        AzmnMoney.egp(null)
+                    } else {
+                        String.format(Locale.ROOT, "%.1f", figures.rating.average)
+                    },
                 )
             }
         }
