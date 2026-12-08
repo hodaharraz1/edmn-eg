@@ -33,6 +33,11 @@ struct SafetyTarget: Hashable, Sendable {
     static func product(id: UUID, storeSlug: String) -> SafetyTarget {
         SafetyTarget(kind: .product, reportId: id.uuidString, storeSlug: storeSlug, blockType: "SELLER", blockId: nil)
     }
+
+    /// A store page: reported and blocked by its public slug, the only identifier that page always holds.
+    static func store(slug: String) -> SafetyTarget {
+        SafetyTarget(kind: .store, reportId: nil, storeSlug: slug, blockType: "SELLER", blockId: nil)
+    }
 }
 
 extension GeneratedGateway {

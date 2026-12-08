@@ -294,7 +294,14 @@ struct StoreView: View {
     @State private var name = ""
 
     var body: some View {
-        ProductListView(model: model, router: router, titleKey: nil, titleText: name, base: ProductQuery(storeSlug: slug))
-            .task(id: slug) { name = (try? await model.gateway.store(slug: slug))?.name ?? "" }
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                SafetyMenu(model: model, target: .store(slug: slug))
+            }
+            .padding(.horizontal, AzmnSpacing.screen)
+            ProductListView(model: model, router: router, titleKey: nil, titleText: name, base: ProductQuery(storeSlug: slug))
+        }
+        .task(id: slug) { name = (try? await model.gateway.store(slug: slug))?.name ?? "" }
     }
 }
