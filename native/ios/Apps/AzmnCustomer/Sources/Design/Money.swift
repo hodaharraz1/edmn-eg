@@ -18,11 +18,11 @@ enum AzmnMoney {
         let cents = absolute % 100
         let fraction: String
         if fixed {
-            fraction = "." + String(format: "%02d", cents)
+            fraction = "." + String(format: "%02d", locale: appNumberLocale, cents)
         } else if cents == 0 {
             fraction = ""
         } else {
-            fraction = "." + String(format: "%02d", cents)
+            fraction = "." + String(format: "%02d", locale: appNumberLocale, cents)
         }
         let sign = piastres < 0 ? "-" : ""
         return "\(sign)\(group(whole))\(fraction) \(currency)"

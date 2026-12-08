@@ -326,7 +326,7 @@ struct DealDetailView: View {
         loading = true
         failure = nil
         do {
-            deal = try await model.gateway.deal(id: UUID(uuidString: dealId) ?? UUID())
+            deal = try await model.gateway.deal(id: routeUUID(dealId))
         } catch let failureCode as AuthFailure {
             failure = AppModel.problemCode(failureCode)
         } catch {

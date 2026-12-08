@@ -164,5 +164,5 @@ private func dashboardPeriodKey(_ period: String) -> LocalizedStringKey {
 
 /// A rate as one decimal and a percent sign, the same line the Android board prints.
 private func dashboardPercent(_ rate: Double) -> String {
-    String(format: "%.1f%%", rate * 100)
+    String(format: "%.1f%%", locale: appNumberLocale, rate * 100)
 }

@@ -51,3 +51,10 @@ enum Problem {
         }
     }
 }
+
+/// A route id the app was handed as a string. A malformed one is a bad link, not a new item: the screen says the
+/// item was not found instead of asking the server about a random id that can only answer 404.
+func routeUUID(_ raw: String) throws -> UUID {
+    guard let id = UUID(uuidString: raw) else { throw AuthFailure.refused(code: "not_found") }
+    return id
+}

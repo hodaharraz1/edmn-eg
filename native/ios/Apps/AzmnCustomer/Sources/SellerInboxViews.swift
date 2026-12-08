@@ -50,7 +50,7 @@ struct SellerQuestionsView: View {
                 if let average = inbox.avgFirstResponseMinutes {
                     AzmnKeyValue(
                         name: String(localized: "sellerQaAvgResponse"),
-                        value: String(format: "%.0f", average)
+                        value: String(format: "%.0f", locale: appNumberLocale, average)
                     )
                 }
                 if items.isEmpty {

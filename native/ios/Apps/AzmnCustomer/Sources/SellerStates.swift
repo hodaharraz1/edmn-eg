@@ -179,5 +179,5 @@ func flashStatusTone(_ status: String) -> AzmnStatusChip.Tone {
 /// A rating is shown to one decimal, and a store nobody rated shows the same dash as a missing figure.
 func sellerRating(_ average: Double, count: Int) -> String {
     guard count > 0 else { return AzmnMoney.egp(nil) }
-    return String(format: "%.1f", average)
+    return String(format: "%.1f", locale: appNumberLocale, average)
 }

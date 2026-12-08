@@ -192,7 +192,7 @@ struct ReturnDetailView: View {
     private func load() async {
         loading = true
         failure = nil
-        do { current = try await model.gateway.returnCase(id: UUID(uuidString: returnId) ?? UUID()) }
+        do { current = try await model.gateway.returnCase(id: routeUUID(returnId)) }
         catch let code as AuthFailure { failure = AppModel.problemCode(code) }
         catch { failure = "network" }
         loading = false
@@ -203,7 +203,7 @@ struct ReturnDetailView: View {
         actionFailure = nil
         do {
             current = try await model.gateway.shipBackReturn(
-                returnId: UUID(uuidString: returnId) ?? UUID(),
+                returnId: routeUUID(returnId),
                 carrier: carrier.trimmingCharacters(in: .whitespaces),
                 tracking: tracking.trimmingCharacters(in: .whitespaces),
                 key: shipBackIntent.key
@@ -224,7 +224,7 @@ struct ReturnDetailView: View {
         actionFailure = nil
         do {
             let disputeId = try await model.gateway.escalateReturn(
-                returnId: UUID(uuidString: returnId) ?? UUID(),
+                returnId: routeUUID(returnId),
                 description: escalateNote.trimmingCharacters(in: .whitespaces),
                 key: escalateIntent.key
             )
@@ -383,7 +383,7 @@ struct DisputeDetailView: View {
     private func load() async {
         loading = true
         failure = nil
-        do { current = try await model.gateway.dispute(id: UUID(uuidString: disputeId) ?? UUID()) }
+        do { current = try await model.gateway.dispute(id: routeUUID(disputeId)) }
         catch let code as AuthFailure { failure = AppModel.problemCode(code) }
         catch { failure = "network" }
         loading = false
@@ -459,7 +459,7 @@ struct OrderActionView: View {
         failure = nil
         do {
             try await model.gateway.reportOrderProblem(
-                sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID(),
+                sellerOrderId: routeUUID(sellerOrderId),
                 kind: notReceived ? "NOT_RECEIVED" : "PRODUCT_PROBLEM",
                 description: note.trimmingCharacters(in: .whitespaces),
                 key: problemIntent.key
@@ -479,7 +479,7 @@ struct OrderActionView: View {
         failure = nil
         do {
             let status = try await model.gateway.requestCancellation(
-                sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID(),
+                sellerOrderId: routeUUID(sellerOrderId),
                 note: note.trimmingCharacters(in: .whitespaces),
                 key: cancelIntent.key
             )
@@ -498,7 +498,7 @@ struct OrderActionView: View {
         failure = nil
         do {
             try await model.gateway.confirmSellerOrderReceipt(
-                sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID(),
+                sellerOrderId: routeUUID(sellerOrderId),
                 key: receiptIntent.key
             )
             receiptIntent.onSuccess()
@@ -603,7 +603,7 @@ struct WriteReviewView: View {
     private func load() async {
         loading = true
         failure = nil
-        do { options = try await model.gateway.reviewOptions(sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID()) }
+        do { options = try await model.gateway.reviewOptions(sellerOrderId: routeUUID(sellerOrderId)) }
         catch let code as AuthFailure { failure = AppModel.problemCode(code) }
         catch { failure = "network" }
         loading = false
@@ -614,7 +614,7 @@ struct WriteReviewView: View {
         failure = nil
         do {
             options = try await model.gateway.reviewSeller(
-                sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID(),
+                sellerOrderId: routeUUID(sellerOrderId),
                 rating: stars,
                 body: body_.trimmingCharacters(in: .whitespaces).isEmpty ? nil : body_,
                 idempotencyKey: reviewIntent.key
