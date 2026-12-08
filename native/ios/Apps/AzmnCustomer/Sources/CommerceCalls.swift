@@ -279,9 +279,9 @@ extension GeneratedGateway {
                     discountTotalPiastres: body.discountTotalPiastres,
                     grandTotalPiastres: body.grandTotalPiastres,
                     canCancelUnpaid: body.allowedActions.contains { enumWord($0).contains("CANCEL_UNPAID") },
-                    payment: body.payment.map { payment in
+                    payment: try body.payment.map { payment in
                         PaymentSummaryData(
-                            id: payment.id,
+                            id: try parsedId(payment.id),
                             status: payment.status,
                             amountDuePiastres: payment.amountDuePiastres,
                             dueAt: payment.dueAt,

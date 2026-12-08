@@ -67,7 +67,7 @@ extension GeneratedGateway {
             guard case .ok(let ok) = response else { throw Problem.failure(response) }
             let body = try ok.body.json
             return PaymentData(
-                id: body.id,
+                id: try parsedId(body.id),
                 status: body.status,
                 amountDuePiastres: body.amountDuePiastres,
                 dueAt: body.dueAt,
@@ -84,9 +84,9 @@ extension GeneratedGateway {
                         isTest: row.isTest
                     )
                 },
-                submissions: body.submissions.map { row in
+                submissions: try body.submissions.map { row in
                     PaymentSubmissionData(
-                        id: row.id,
+                        id: try parsedId(row.id),
                         status: row.status,
                         claimedAmountPiastres: row.claimedAmountPiastres,
                         submittedAt: row.submittedAt,
