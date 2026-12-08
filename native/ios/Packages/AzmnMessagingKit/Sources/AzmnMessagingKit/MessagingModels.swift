@@ -55,19 +55,41 @@ public struct MessagingMessage: Identifiable, Hashable, Sendable {
 
 /// One thread: the conversation, its messages, and whether the server lets this side write. A read-only thread keeps its
 /// messages and hides the composer.
+/// Who a conversation is with, when the server says that party can be blocked: a store or a person. A block hides that
+/// party's listings and stops messages in both directions; orders, deals and money in flight are untouched.
+public struct MessagingBlockTarget: Hashable, Sendable {
+    public let type: String
+    public let id: String
+
+    public init(type: String, id: String) {
+        self.type = type
+        self.id = id
+    }
+}
+
 public struct MessagingThread: Hashable, Sendable {
     public let id: String
     public let title: String
     public let messages: [MessagingMessage]
     public let canWrite: Bool
     public let readOnlyReason: String?
+    /// Nil when the server says this conversation has no party the customer may block (support, system threads).
+    public let blockTarget: MessagingBlockTarget?
 
-    public init(id: String, title: String, messages: [MessagingMessage], canWrite: Bool, readOnlyReason: String?) {
+    public init(
+        id: String,
+        title: String,
+        messages: [MessagingMessage],
+        canWrite: Bool,
+        readOnlyReason: String?,
+        blockTarget: MessagingBlockTarget?
+    ) {
         self.id = id
         self.title = title
         self.messages = messages
         self.canWrite = canWrite
         self.readOnlyReason = readOnlyReason
+        self.blockTarget = blockTarget
     }
 }
 

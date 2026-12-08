@@ -87,14 +87,23 @@ private struct MessagingThreadScreen: View {
     var body: some View {
         Group {
             if let thread {
-                MessagingThreadView(
-                    thread: thread,
-                    draft: $draft,
-                    sending: sending,
-                    failed: failed,
-                    onSend: { send() },
-                    onDownload: { fileId in download(fileId) }
-                )
+                VStack(spacing: 0) {
+                    if let target = thread.blockTarget.map({ SafetyTarget.party(type: $0.type, id: $0.id) }) {
+                        HStack {
+                            Spacer()
+                            SafetyMenu(model: env.model, target: target)
+                        }
+                        .padding(.horizontal, AzmnSpacing.screen)
+                    }
+                    MessagingThreadView(
+                        thread: thread,
+                        draft: $draft,
+                        sending: sending,
+                        failed: failed,
+                        onSend: { send() },
+                        onDownload: { fileId in download(fileId) }
+                    )
+                }
             } else if let failure {
                 AzmnMessageState(titleKey: problemKey(failure), actionKey: "retry") { Task { await refresh() } }
             } else {

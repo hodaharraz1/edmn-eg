@@ -38,6 +38,19 @@ struct SafetyTarget: Hashable, Sendable {
     static func store(slug: String) -> SafetyTarget {
         SafetyTarget(kind: .store, reportId: nil, storeSlug: slug, blockType: "SELLER", blockId: nil)
     }
+
+    /// The party behind a conversation, the way the Flutter thread menu builds it: a store reads as a store, anyone else
+    /// as a person, and the id both reports and blocks.
+    static func party(type: String, id: String) -> SafetyTarget {
+        let upper = type.uppercased()
+        return SafetyTarget(
+            kind: upper == "SELLER" ? .store : .user,
+            reportId: id,
+            storeSlug: nil,
+            blockType: upper,
+            blockId: id
+        )
+    }
 }
 
 extension GeneratedGateway {

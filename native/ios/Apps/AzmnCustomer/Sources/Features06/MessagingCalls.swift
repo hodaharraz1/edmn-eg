@@ -58,7 +58,10 @@ extension GeneratedGateway: MessagingCalling {
                         )
                     },
                     canWrite: body.canWrite,
-                    readOnlyReason: body.readOnlyReason
+                    readOnlyReason: body.readOnlyReason,
+                    blockTarget: body.blockTarget.map {
+                        MessagingBlockTarget(type: String(describing: $0.type).uppercased(), id: $0.id)
+                    }
                 )
             default:
                 throw Problem.failure(response)
