@@ -59,7 +59,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.listReportReasons(.init())
             guard case .ok(let ok) = response else { throw Problem.failure(response) }
-            return ok.body.json.items.map {
+            return try ok.body.json.items.map {
                 ReportReasonData(id: String(describing: $0.code).uppercased(), label: $0.label)
             }
         }

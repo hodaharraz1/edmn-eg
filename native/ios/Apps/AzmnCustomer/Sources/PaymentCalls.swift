@@ -77,7 +77,7 @@ extension GeneratedGateway {
                         label: row.label,
                         // Sorted by key: a dictionary drops the order the server sent, and an unstable order would make
                         // the same account look different on every open.
-                        details: row.details
+                        details: row.details.additionalProperties
                             .sorted { $0.key < $1.key }
                             .map { PaymentDetailRow(key: $0.key, value: $0.value) },
                         instructionsAr: row.instructionsAr,

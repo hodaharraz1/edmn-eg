@@ -59,9 +59,17 @@ extension GeneratedGateway: MessagingCalling {
                     },
                     canWrite: body.canWrite,
                     readOnlyReason: body.readOnlyReason,
-                    blockTarget: body.blockTarget.map {
-                        MessagingBlockTarget(type: String(describing: $0.type).uppercased(), id: $0.id)
-                    }
+                    // The payload is object-or-null, so the wrapper carries the target in its first case and the null in
+                    // the second: reading `.type` on the wrapper itself would not compile.
+                    blockTarget: { () -> MessagingBlockTarget? in
+                        if case .value1(let target) = body.blockTarget {
+                            return MessagingBlockTarget(
+                                type: String(describing: target.type).uppercased(),
+                                id: target.id
+                            )
+                        }
+                        return nil
+                    }()
                 )
             default:
                 throw Problem.failure(response)
@@ -114,7 +122,7 @@ extension GeneratedGateway: MessagingCalling {
                 .init(path: .init(sellerOrderId: sellerOrderId.uuidString))
             )
             guard case .ok(let ok) = response else { throw Problem.failure(response) }
-            return try ok.body.json.conversationId.uuidString
+            return try ok.body.json.conversationId
         }
     }
 
@@ -125,7 +133,7 @@ extension GeneratedGateway: MessagingCalling {
                 .init(path: .init(sellerOrderId: sellerOrderId.uuidString))
             )
             guard case .ok(let ok) = response else { throw Problem.failure(response) }
-            return try ok.body.json.conversationId.uuidString
+            return try ok.body.json.conversationId
         }
     }
 }
