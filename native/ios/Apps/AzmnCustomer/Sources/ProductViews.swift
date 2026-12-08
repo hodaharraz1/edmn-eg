@@ -1,4 +1,5 @@
 import AzmnCore
+import AzmnSessionKit
 import SwiftUI
 
 /// The product page: photos, title, the chosen variant's price, the variants, the facts the seller gave, the specs, the
