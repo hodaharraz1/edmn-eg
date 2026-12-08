@@ -175,6 +175,7 @@ struct ReceivingAccountsView: View {
     @State private var accounts: [ReceivingAccountData] = []
     @State private var loading = true
     @State private var failure: String?
+    @State private var archiveIntent = IdempotencyIntent()
 
     var body: some View {
         ScrollView {
@@ -223,8 +224,16 @@ struct ReceivingAccountsView: View {
     }
 
     private func archive(_ id: String) async {
-        do { accounts = try await model.gateway.archiveReceivingAccount(id: id) }
-        catch { failure = "network" }
+        do {
+            accounts = try await model.gateway.archiveReceivingAccount(id: id, idempotencyKey: archiveIntent.key)
+            archiveIntent.onSuccess()
+        } catch let failureCode as AuthFailure {
+            archiveIntent.onFailure(code: AppModel.problemCode(failureCode))
+            failure = AppModel.problemCode(failureCode)
+        } catch {
+            archiveIntent.onFailure(code: nil)
+            failure = "network"
+        }
     }
 }
 

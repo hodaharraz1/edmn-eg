@@ -23,6 +23,7 @@ private struct ProductBody: View {
     @State private var variantIndex = 0
     @State private var added = false
     @State private var adding = false
+    @State private var viewedIntent = IdempotencyIntent()
 
     private var variant: VariantData? {
         product.variants.indices.contains(variantIndex) ? product.variants[variantIndex] : nil
@@ -47,7 +48,19 @@ private struct ProductBody: View {
         }
         .task(id: product.id) {
             // The anonymous view ping and, when signed in, the recently-viewed record. Neither is ever shown as an error.
-            if model.session != nil { try? await model.gateway.recordRecentlyViewed(productId: product.id) }
+            if model.session != nil {
+                do {
+                    try await model.gateway.recordRecentlyViewed(
+                        productId: product.id,
+                        idempotencyKey: viewedIntent.key
+                    )
+                    viewedIntent.onSuccess()
+                } catch let failureCode as AuthFailure {
+                    viewedIntent.onFailure(code: AppModel.problemCode(failureCode))
+                } catch {
+                    viewedIntent.onFailure(code: nil)
+                }
+            }
         }
         .onAppear {
             variantIndex = product.variants.firstIndex { $0.available } ?? 0

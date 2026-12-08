@@ -15,6 +15,16 @@ final class CartStore: ObservableObject {
 
     private let gateway: GeneratedGateway
 
+    /// One key per cart operation, kept per target: a retry of one add never rides under another add's key.
+    private var intents: [String: IdempotencyIntent] = [:]
+
+    private func intent(_ name: String) -> IdempotencyIntent {
+        if let existing = intents[name] { return existing }
+        let made = IdempotencyIntent()
+        intents[name] = made
+        return made
+    }
+
     init(gateway: GeneratedGateway) {
         self.gateway = gateway
     }
@@ -34,7 +44,9 @@ final class CartStore: ObservableObject {
 
     @discardableResult
     func add(variantId: UUID) async -> Bool {
-        await write { try await self.gateway.addToCart(variantId: variantId, quantity: 1) }
+        await write("cart.add:\(variantId.uuidString)") { key in
+            try await self.gateway.addToCart(variantId: variantId, quantity: 1, idempotencyKey: key)
+        }
     }
 
     @discardableResult
@@ -54,13 +66,17 @@ final class CartStore: ObservableObject {
 
     @discardableResult
     func removeCoupon() async -> Bool {
-        await write { try await self.gateway.clearCoupon() }
+        await write("cart.coupon.clear") { key in
+            try await self.gateway.clearCoupon(idempotencyKey: key)
+        }
     }
 
     /// The whole cart in one request: every line and the coupon.
     @discardableResult
     func clearCart() async -> Bool {
-        await write { try await self.gateway.clearCart() }
+        await write("cart.clear") { key in
+            try await self.gateway.clearCart(idempotencyKey: key)
+        }
     }
 
     /// After a price change the server refuses to price the cart until the buyer says they saw it.
@@ -83,6 +99,26 @@ final class CartStore: ObservableObject {
             errorCode = AppModel.problemCode(failure)
             return false
         } catch {
+            errorCode = "network"
+            return false
+        }
+    }
+
+    /// The same write for the calls that carry an `Idempotency-Key`: the key belongs to the target and is renewed on the server's word.
+    @discardableResult
+    private func write(_ name: String, _ block: (String) async throws -> CartData) async -> Bool {
+        let intent = intent(name)
+        errorCode = nil
+        do {
+            cart = try await block(intent.key)
+            intent.onSuccess()
+            return true
+        } catch let failure as AuthFailure {
+            intent.onFailure(code: AppModel.problemCode(failure))
+            errorCode = AppModel.problemCode(failure)
+            return false
+        } catch {
+            intent.onFailure(code: nil)
             errorCode = "network"
             return false
         }

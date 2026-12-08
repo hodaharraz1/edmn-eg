@@ -143,6 +143,10 @@ struct SellerProductEditorView: View {
     @State private var failure: String?
     @State private var notice: LocalizedStringKey?
     @State private var busy = false
+    @State private var submitIntent = IdempotencyIntent()
+    @State private var visibilityIntent = IdempotencyIntent()
+    @State private var outOfStockIntent = IdempotencyIntent()
+    @State private var archiveIntent = IdempotencyIntent()
 
     private var id: UUID? { UUID(uuidString: productId) }
 
@@ -210,23 +214,42 @@ struct SellerProductEditorView: View {
                     enabled: !busy && product.status == "DRAFT"
                 ) {
                     guard let pid = UUID(uuidString: product.id) else { return }
-                    Task { await save { try await model.gateway.submitSellerProduct(pid) } }
+                    Task {
+                        await save(submitIntent) {
+                            try await model.gateway.submitSellerProduct(pid, idempotencyKey: submitIntent.key)
+                        }
+                    }
                 }
                 AzmnSecondaryButton(key: product.isListed ? "productArchived" : "productLive") {
                     guard let pid = UUID(uuidString: product.id) else { return }
                     Task {
-                        await save {
-                            try await model.gateway.setSellerProductVisibility(pid, listed: !product.isListed)
+                        await save(visibilityIntent) {
+                            try await model.gateway.setSellerProductVisibility(
+                                pid,
+                                listed: !product.isListed,
+                                idempotencyKey: visibilityIntent.key
+                            )
                         }
                     }
                 }
                 AzmnSecondaryButton(key: "markOutOfStock") {
                     guard let pid = UUID(uuidString: product.id) else { return }
-                    Task { await save { try await model.gateway.markSellerProductOutOfStock(pid) } }
+                    Task {
+                        await save(outOfStockIntent) {
+                            try await model.gateway.markSellerProductOutOfStock(
+                                pid,
+                                idempotencyKey: outOfStockIntent.key
+                            )
+                        }
+                    }
                 }
                 AzmnSecondaryButton(key: "productArchived") {
                     guard let pid = UUID(uuidString: product.id) else { return }
-                    Task { await save { try await model.gateway.archiveSellerProduct(pid) } }
+                    Task {
+                        await save(archiveIntent) {
+                            try await model.gateway.archiveSellerProduct(pid, idempotencyKey: archiveIntent.key)
+                        }
+                    }
                 }
             }
             .padding(.horizontal, AzmnSpacing.screen)
@@ -249,14 +272,18 @@ struct SellerProductEditorView: View {
         }
     }
 
-    private func save(_ block: () async throws -> SellerProductEditorData) async {
+    /// `intent` is the key for the calls that carry one; the details and variants forms send no key, so they pass none.
+    private func save(_ intent: IdempotencyIntent? = nil, _ block: () async throws -> SellerProductEditorData) async {
         busy = true
         notice = nil
         do {
             product = try await block()
+            intent?.onSuccess()
         } catch let refused as AuthFailure {
+            intent?.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            intent?.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false

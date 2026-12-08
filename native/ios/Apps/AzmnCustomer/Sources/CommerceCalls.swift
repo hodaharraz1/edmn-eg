@@ -129,10 +129,10 @@ extension GeneratedGateway {
     /// Adds a variant and answers with the server's cart, never a locally patched one: prices, stock and shipping are the
     /// server's to decide.
     @discardableResult
-    func addToCart(variantId: UUID, quantity: Int) async throws -> CartData {
+    func addToCart(variantId: UUID, quantity: Int, idempotencyKey: String) async throws -> CartData {
         try await Problem.guarded {
             let response = try await client.addCartItem(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(variantId: variantId.uuidString, quantity: quantity))
             ))
             if case .ok = response { return try await self.cart() }
@@ -161,9 +161,9 @@ extension GeneratedGateway {
         }
     }
 
-    func clearCoupon() async throws -> CartData {
+    func clearCoupon(idempotencyKey: String) async throws -> CartData {
         try await Problem.guarded {
-            let response = try await client.clearCartCoupon(.init(headers: .init(Idempotency_hyphen_Key: UUID().uuidString)))
+            let response = try await client.clearCartCoupon(.init(headers: .init(Idempotency_hyphen_Key: idempotencyKey)))
             if case .ok(let ok) = response { return try Self.cart(try ok.body.json) }
             throw Problem.failure(response)
         }
@@ -172,9 +172,9 @@ extension GeneratedGateway {
     /// The whole cart in one request: every line and the coupon. The server answers `Ok`, so the cart is read again
     /// rather than guessed empty.
     @discardableResult
-    func clearCart() async throws -> CartData {
+    func clearCart(idempotencyKey: String) async throws -> CartData {
         try await Problem.guarded {
-            let response = try await client.clearCart(.init(headers: .init(Idempotency_hyphen_Key: UUID().uuidString)))
+            let response = try await client.clearCart(.init(headers: .init(Idempotency_hyphen_Key: idempotencyKey)))
             if case .ok = response { return try await self.cart() }
             throw Problem.failure(response)
         }
@@ -283,11 +283,11 @@ extension GeneratedGateway {
         }
     }
 
-    func cancelUnpaidOrder(id: UUID) async throws {
+    func cancelUnpaidOrder(id: UUID, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.cancelUnpaidOrder(.init(
                 path: .init(orderId: id.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok = response { return }
             throw Problem.failure(response)
@@ -341,11 +341,11 @@ extension GeneratedGateway {
         floor: String?,
         apartment: String?,
         landmark: String?,
-        isDefault: Bool
+        isDefault: Bool, idempotencyKey: String
     ) async throws -> UUID {
         try await Problem.guarded {
             let response = try await client.createAddress(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
                     label: label,
                     recipientName: recipientName,

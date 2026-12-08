@@ -109,6 +109,7 @@ struct OrderDetailView: View {
     @State private var order: OrderData?
     @State private var failure: String?
     @State private var cancelled = false
+    @State private var cancelIntent = IdempotencyIntent()
 
     var body: some View {
         ScrollView {
@@ -177,12 +178,15 @@ struct OrderDetailView: View {
     private func cancel() async {
         failure = nil
         do {
-            try await model.gateway.cancelUnpaidOrder(id: orderId)
+            try await model.gateway.cancelUnpaidOrder(id: orderId, idempotencyKey: cancelIntent.key)
+            cancelIntent.onSuccess()
             cancelled = true
             await load()
         } catch let failureCode as AuthFailure {
+            cancelIntent.onFailure(code: AppModel.problemCode(failureCode))
             failure = AppModel.problemCode(failureCode)
         } catch {
+            cancelIntent.onFailure(code: nil)
             failure = "network"
         }
     }

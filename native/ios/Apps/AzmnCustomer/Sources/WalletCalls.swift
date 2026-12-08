@@ -286,11 +286,11 @@ extension GeneratedGateway {
         }
     }
 
-    func archiveReceivingAccount(id: String) async throws -> [ReceivingAccountData] {
+    func archiveReceivingAccount(id: String, idempotencyKey: String) async throws -> [ReceivingAccountData] {
         try await Problem.guarded {
             let response = try await client.archiveReceivingAccount(.init(
                 path: .init(accountId: id),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok = response { return try await self.receivingAccounts() }
             throw Problem.failure(response)

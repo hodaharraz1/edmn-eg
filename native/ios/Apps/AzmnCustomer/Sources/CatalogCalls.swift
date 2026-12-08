@@ -148,11 +148,11 @@ extension GeneratedGateway {
 extension GeneratedGateway {
     /// Records the product in the signed-in user's history. The server wants an idempotency key on every write, so a
     /// fresh one is sent per call; the answer is not used.
-    func recordRecentlyViewed(productId: UUID) async throws {
+    func recordRecentlyViewed(productId: UUID, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.recordRecentlyViewed(.init(
                 path: .init(productId: productId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok = response { return }
             throw Problem.failure(response)

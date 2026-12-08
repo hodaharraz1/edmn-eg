@@ -432,6 +432,7 @@ struct AddressFormView: View {
     @State private var saving = false
     @State private var tried = false
     @State private var failure: String?
+    @State private var addressIntent = IdempotencyIntent()
 
     private var phoneOk: Bool { phone.trimmingCharacters(in: .whitespaces).range(of: "^01[0125][0-9]{8}$", options: .regularExpression) != nil }
     private var streetOk: Bool { street.trimmingCharacters(in: .whitespaces).count >= 3 }
@@ -509,12 +510,16 @@ struct AddressFormView: View {
                 floor: floor.isEmpty ? nil : floor,
                 apartment: apartment.isEmpty ? nil : apartment,
                 landmark: landmark.isEmpty ? nil : landmark,
-                isDefault: isDefault
+                isDefault: isDefault,
+                idempotencyKey: addressIntent.key
             )
+            addressIntent.onSuccess()
             dismiss()
         } catch let failureCode as AuthFailure {
+            addressIntent.onFailure(code: AppModel.problemCode(failureCode))
             failure = AppModel.problemCode(failureCode)
         } catch {
+            addressIntent.onFailure(code: nil)
             failure = "network"
         }
         saving = false
