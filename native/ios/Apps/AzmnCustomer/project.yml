@@ -47,6 +47,10 @@ targets:
       # generator yet must still build.
       - path: Resources
         optional: true
+      # App Store requires a privacy manifest in the bundle: the required-reason API declarations live here, next to the
+      # project that ships them.
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.edmneg.edmnCustomer

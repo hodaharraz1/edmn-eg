@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The app tracks nobody: no advertising identifiers, no cross-app attribution, no analytics SDK. -->
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<!--
+	  Required-reason APIs this app touches. UserDefaults holds one value: the installation id that the API wants on every
+	  request and that has to survive a Keychain reset (see KeychainSessionStore). Reason CA92.1 is "access info from the
+	  same app only", which is exactly that use.
+	-->
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
