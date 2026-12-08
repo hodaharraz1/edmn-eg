@@ -70,6 +70,11 @@ fun SellerProductEditorScreen(state: AppState, nav: AzmnNavigator, productId: St
     var failure by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // One key per product action: a retry after a lost response must not send the same action twice.
+    val submitIntent = remember { MoneyIntent() }
+    val visibilityIntent = remember { MoneyIntent() }
+    val stockIntent = remember { MoneyIntent() }
+    val archiveIntent = remember { MoneyIntent() }
 
     suspend fun load() {
         if (id == null) {
@@ -88,15 +93,20 @@ fun SellerProductEditorScreen(state: AppState, nav: AzmnNavigator, productId: St
 
     LaunchedEffect(productId) { load() }
 
-    fun run(block: suspend () -> SellerProductEditor) {
+    fun run(block: suspend () -> SellerProductEditor) = run(null, block)
+
+    fun run(intent: MoneyIntent?, block: suspend () -> SellerProductEditor) {
         busy = true
         notice = null
         scope.launch {
             try {
                 product = block()
+                intent?.onSuccess()
             } catch (refused: AuthFailure) {
+                intent?.onFailure(refused.code)
                 notice = errorText(refused.code)
             } catch (_: Exception) {
+                intent?.onFailure("network")
                 notice = R.string.error_network
             } finally {
                 busy = false
@@ -159,26 +169,38 @@ fun SellerProductEditorScreen(state: AppState, nav: AzmnNavigator, productId: St
                     modifier = Modifier.fillMaxWidth(),
                     loading = busy,
                     enabled = !busy && current.status == "DRAFT",
-                    onClick = { if (id != null) run { state.api.submitSellerProduct(id) } },
+                    onClick = {
+                        if (id != null) run(submitIntent) { state.api.submitSellerProduct(id, submitIntent.key) }
+                    },
                 )
                 AzmnSecondaryButton(
                     label = if (current.isListed) stringResource(R.string.product_archived) else stringResource(R.string.product_live),
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         if (id != null) {
-                            run { state.api.setSellerProductVisibility(id, eg.edmn.azmn.core.network.api.models.SetSellerProductVisibilityRequest(!current.isListed)) }
+                            run(visibilityIntent) {
+                                state.api.setSellerProductVisibility(
+                                    id,
+                                    eg.edmn.azmn.core.network.api.models.SetSellerProductVisibilityRequest(!current.isListed),
+                                    visibilityIntent.key,
+                                )
+                            }
                         }
                     },
                 )
                 AzmnSecondaryButton(
                     label = stringResource(R.string.mark_out_of_stock),
                     modifier = Modifier.fillMaxWidth(),
-                    onClick = { if (id != null) run { state.api.markSellerProductOutOfStock(id) } },
+                    onClick = {
+                        if (id != null) run(stockIntent) { state.api.markSellerProductOutOfStock(id, stockIntent.key) }
+                    },
                 )
                 AzmnSecondaryButton(
                     label = stringResource(R.string.product_archived),
                     modifier = Modifier.fillMaxWidth(),
-                    onClick = { if (id != null) run { state.api.archiveSellerProduct(id) } },
+                    onClick = {
+                        if (id != null) run(archiveIntent) { state.api.archiveSellerProduct(id, archiveIntent.key) }
+                    },
                 )
             }
         }

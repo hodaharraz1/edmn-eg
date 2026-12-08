@@ -181,6 +181,9 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
     var busy by remember { mutableStateOf<String?>(null) }
     var showShipment by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
+    // One key per step and one per shipment: a retry after a lost response must not send either twice.
+    val stepIntents = remember { mutableMapOf<String, MoneyIntent>() }
+    val shipmentIntent = remember { MoneyIntent() }
 
     suspend fun load() {
         if (id == null) {
@@ -201,14 +204,22 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
 
     suspend fun step(name: String) {
         if (id == null) return
+        val intent = stepIntents.getOrPut(name) { MoneyIntent() }
         busy = name
         notice = null
         try {
-            order = state.api.runSellerOrderStep(id, RunSellerOrderStepRequest(RunSellerOrderStepRequest.Step.valueOf(name)))
+            order = state.api.runSellerOrderStep(
+                id,
+                RunSellerOrderStepRequest(RunSellerOrderStepRequest.Step.valueOf(name)),
+                intent.key,
+            )
+            intent.onSuccess()
             notice = R.string.seller_step_confirm
         } catch (refused: AuthFailure) {
+            intent.onFailure(refused.code)
             notice = errorText(refused.code)
         } catch (_: Exception) {
+            intent.onFailure("network")
             notice = R.string.error_network
         } finally {
             busy = null
@@ -358,11 +369,15 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
                                             carrier,
                                             java.time.OffsetDateTime.now().toString(),
                                             tracking.ifBlank { null },
+                                            idempotencyKey = shipmentIntent.key,
                                         )
+                                        shipmentIntent.onSuccess()
                                         showShipment = false
                                     } catch (refused: AuthFailure) {
+                                        shipmentIntent.onFailure(refused.code)
                                         notice = errorText(refused.code)
                                     } catch (_: Exception) {
+                                        shipmentIntent.onFailure("network")
                                         notice = R.string.error_network
                                     } finally {
                                         busy = null

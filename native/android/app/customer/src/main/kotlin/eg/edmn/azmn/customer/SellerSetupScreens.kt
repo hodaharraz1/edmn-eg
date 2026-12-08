@@ -73,6 +73,9 @@ fun SellerApplicationScreen(state: AppState, nav: AzmnNavigator) {
     var failure by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // One key per store step and one for the submission: a retry must not send either twice.
+    val storeIntent = remember { MoneyIntent() }
+    val submitIntent = remember { MoneyIntent() }
 
     suspend fun load() {
         failure = null
@@ -90,15 +93,20 @@ fun SellerApplicationScreen(state: AppState, nav: AzmnNavigator) {
 
     LaunchedEffect(Unit) { load() }
 
-    fun run(block: suspend () -> SellerApplication) {
+    fun run(block: suspend () -> SellerApplication) = run(null, block)
+
+    fun run(intent: MoneyIntent?, block: suspend () -> SellerApplication) {
         busy = true
         notice = null
         scope.launch {
             try {
                 application = block()
+                intent?.onSuccess()
             } catch (refused: AuthFailure) {
+                intent?.onFailure(refused.code)
                 notice = errorText(refused.code)
             } catch (_: Exception) {
+                intent?.onFailure("network")
                 notice = R.string.error_network
             } finally {
                 busy = false
@@ -224,13 +232,14 @@ fun SellerApplicationScreen(state: AppState, nav: AzmnNavigator) {
                             provinces = provinces,
                             busy = busy,
                             onSave = { name, address, governorate, description, phone ->
-                                run {
+                                run(storeIntent) {
                                     state.api.saveSellerApplicationStore(
                                         name = name,
                                         returnAddress = address,
                                         returnGovernorateId = governorate,
                                         description = description.ifBlank { null },
                                         supportPhone = phone.ifBlank { null },
+                                        idempotencyKey = storeIntent.key,
                                     )
                                 }
                             },
@@ -247,9 +256,10 @@ fun SellerApplicationScreen(state: AppState, nav: AzmnNavigator) {
                             loading = busy,
                             enabled = agreed && !busy,
                             onClick = {
-                                run {
+                                run(submitIntent) {
                                     state.api.submitSellerApplication(
                                         SubmitSellerApplicationRequest(SubmitSellerApplicationRequest.AcceptAgreement.`true`),
+                                        submitIntent.key,
                                     )
                                 }
                             },

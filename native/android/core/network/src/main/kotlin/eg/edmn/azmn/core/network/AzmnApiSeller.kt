@@ -43,8 +43,6 @@ import java.util.UUID
  *
  * Every write carries a fresh idempotency key, so a retry after a lost response is the same logical step.
  */
-private fun sellerIntent(): String = UUID.randomUUID().toString()
-
 // MARK: the membership and the home
 
 /** Null membership means this account has no store; the seller centre says so instead of guessing from a role. */
@@ -76,8 +74,9 @@ suspend fun AzmnApi.sellerOrder(sellerOrderId: UUID): SellerOrder = withContext(
 suspend fun AzmnApi.runSellerOrderStep(
     sellerOrderId: UUID,
     request: RunSellerOrderStepRequest,
+    idempotencyKey: String,
 ): SellerOrder = withContext(Dispatchers.IO) {
-    unwrapCatalog(seller.runSellerOrderStepWithHttpInfo(sellerOrderId, sellerIntent(), request))
+    unwrapCatalog(seller.runSellerOrderStepWithHttpInfo(sellerOrderId, idempotencyKey, request))
 }
 
 /**
@@ -91,11 +90,12 @@ suspend fun AzmnApi.saveSellerShipment(
     trackingNumber: String? = null,
     expectedDeliveryAt: String? = null,
     note: String? = null,
+    idempotencyKey: String,
 ): SellerOrder = withContext(Dispatchers.IO) {
     unwrapCatalog(
         seller.saveSellerShipmentWithHttpInfo(
             sellerOrderId,
-            sellerIntent(),
+            idempotencyKey,
             carrierName,
             shippedAt,
             trackingNumber,
@@ -109,8 +109,9 @@ suspend fun AzmnApi.saveSellerShipment(
 suspend fun AzmnApi.requestCarrierPickup(
     sellerOrderId: UUID,
     request: RequestCarrierPickupRequest,
+    idempotencyKey: String,
 ): RequestCarrierPickup200Response = withContext(Dispatchers.IO) {
-    unwrapCatalog(seller.requestCarrierPickupWithHttpInfo(sellerOrderId, sellerIntent(), request))
+    unwrapCatalog(seller.requestCarrierPickupWithHttpInfo(sellerOrderId, idempotencyKey, request))
 }
 
 // MARK: the catalogue
@@ -126,10 +127,12 @@ suspend fun AzmnApi.sellerProduct(productId: UUID): SellerProductEditor = withCo
     unwrapCatalog(sellerSetup.getSellerProductWithHttpInfo(productId))
 }
 
-suspend fun AzmnApi.createSellerProduct(request: CreateSellerProductRequest): SellerProductEditor =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(sellerSetup.createSellerProductWithHttpInfo(sellerIntent(), request))
-    }
+suspend fun AzmnApi.createSellerProduct(
+    request: CreateSellerProductRequest,
+    idempotencyKey: String,
+): SellerProductEditor = withContext(Dispatchers.IO) {
+    unwrapCatalog(sellerSetup.createSellerProductWithHttpInfo(idempotencyKey, request))
+}
 
 suspend fun AzmnApi.saveSellerProductDetails(
     productId: UUID,
@@ -163,21 +166,25 @@ suspend fun AzmnApi.setSellerVariantStock(
 suspend fun AzmnApi.setSellerProductVisibility(
     productId: UUID,
     request: SetSellerProductVisibilityRequest,
+    idempotencyKey: String,
 ): SellerProductEditor = withContext(Dispatchers.IO) {
-    unwrapCatalog(sellerSetup.setSellerProductVisibilityWithHttpInfo(productId, sellerIntent(), request))
+    unwrapCatalog(sellerSetup.setSellerProductVisibilityWithHttpInfo(productId, idempotencyKey, request))
 }
 
-suspend fun AzmnApi.submitSellerProduct(productId: UUID): SellerProductEditor = withContext(Dispatchers.IO) {
-    unwrapCatalog(sellerSetup.submitSellerProductWithHttpInfo(productId, sellerIntent()))
-}
+suspend fun AzmnApi.submitSellerProduct(productId: UUID, idempotencyKey: String): SellerProductEditor =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(sellerSetup.submitSellerProductWithHttpInfo(productId, idempotencyKey))
+    }
 
-suspend fun AzmnApi.markSellerProductOutOfStock(productId: UUID): SellerProductEditor = withContext(Dispatchers.IO) {
-    unwrapCatalog(sellerSetup.markSellerProductOutOfStockWithHttpInfo(productId, sellerIntent()))
-}
+suspend fun AzmnApi.markSellerProductOutOfStock(productId: UUID, idempotencyKey: String): SellerProductEditor =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(sellerSetup.markSellerProductOutOfStockWithHttpInfo(productId, idempotencyKey))
+    }
 
-suspend fun AzmnApi.archiveSellerProduct(productId: UUID): SellerProductEditor = withContext(Dispatchers.IO) {
-    unwrapCatalog(sellerSetup.archiveSellerProductWithHttpInfo(productId, sellerIntent()))
-}
+suspend fun AzmnApi.archiveSellerProduct(productId: UUID, idempotencyKey: String): SellerProductEditor =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(sellerSetup.archiveSellerProductWithHttpInfo(productId, idempotencyKey))
+    }
 
 // MARK: opening a store
 
@@ -213,10 +220,11 @@ suspend fun AzmnApi.saveSellerApplicationStore(
     returnGovernorateId: Int,
     description: String? = null,
     supportPhone: String? = null,
+    idempotencyKey: String,
 ): SellerApplication = withContext(Dispatchers.IO) {
     unwrapCatalog(
         sellerSetup.saveSellerApplicationStoreWithHttpInfo(
-            sellerIntent(),
+            idempotencyKey,
             name,
             returnAddress,
             returnGovernorateId,
@@ -227,10 +235,12 @@ suspend fun AzmnApi.saveSellerApplicationStore(
     )
 }
 
-suspend fun AzmnApi.submitSellerApplication(request: SubmitSellerApplicationRequest): SellerApplication =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(sellerSetup.submitSellerApplicationWithHttpInfo(sellerIntent(), request))
-    }
+suspend fun AzmnApi.submitSellerApplication(
+    request: SubmitSellerApplicationRequest,
+    idempotencyKey: String,
+): SellerApplication = withContext(Dispatchers.IO) {
+    unwrapCatalog(sellerSetup.submitSellerApplicationWithHttpInfo(idempotencyKey, request))
+}
 
 // MARK: the store itself
 
