@@ -3,6 +3,16 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // Firebase push is optional: the module applies it only when a google-services.json exists (see below).
+    alias(libs.plugins.google.services) apply false
+}
+
+// Firebase push is optional, the same shape the Flutter delivery build uses: the workflow writes google-services.json
+// from a secret on the runner and deletes it afterwards. Without that file the plugin is never applied, PUSH_ENABLED is
+// false, and the app builds and runs with push off - no token, no prompt, no build failure.
+val googleServicesJson = file("google-services.json")
+if (googleServicesJson.exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 // NATIVE-11: release signing. The keystore and its passwords never enter the repo: the delivery workflow writes
@@ -28,6 +38,8 @@ android {
         // CI passes -PazmnVersionCode; the default keeps a local build installable.
         versionCode = (project.findProperty("azmnVersionCode") as String?)?.toInt() ?: 100001
         versionName = (project.findProperty("azmnVersionName") as String?) ?: "1.0.0"
+        // Read by PushRegistration: false whenever the build carries no google-services.json.
+        buildConfigField("boolean", "PUSH_ENABLED", googleServicesJson.exists().toString())
     }
 
     signingConfigs {
@@ -75,6 +87,9 @@ dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:network"))
     implementation(platform(libs.androidx.compose.bom))
+    // Optional push: the SDK is always on the classpath, but nothing starts it unless PUSH_ENABLED is true.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.core)

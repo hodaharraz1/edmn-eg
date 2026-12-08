@@ -49,7 +49,11 @@ class AppState(
     suspend fun restore() {
         session = runCatching { sessions.validSession() }.getOrNull()
         ready = true
-        if (session != null) loadProfile()
+        if (session != null) {
+            loadProfile()
+            // The token belongs to the signed-in account, so it goes after the session, not before.
+            PushRegistration.register(this)
+        }
     }
 
     suspend fun signIn(identifier: String, password: String) {
@@ -62,6 +66,7 @@ class AppState(
                 device = device(),
             )
             loadProfile()
+            PushRegistration.register(this)
         } catch (refused: AuthFailure) {
             error = refused.code
         } catch (_: Exception) {
@@ -94,6 +99,7 @@ class AppState(
                 device = device(),
             )
             loadProfile()
+            PushRegistration.register(this)
         } catch (refused: AuthFailure) {
             error = refused.code
         } catch (_: Exception) {
@@ -151,6 +157,7 @@ class AppState(
 
     suspend fun signOut() {
         cart.reset()
+        PushRegistration.forget()
         sessions.signOut()
         session = null
         profile = null

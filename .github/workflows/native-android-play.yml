@@ -99,6 +99,31 @@ jobs:
           node --experimental-strip-types scripts/native/generate-native-tokens.ts
           node --experimental-strip-types scripts/native/generate-native-l10n.ts
           node --experimental-strip-types scripts/native/generate-native-api.ts --stage
+      # Optional push, the same shape android-play.yml uses for Flutter: the secret becomes google-services.json on the
+      # runner only, before Gradle configures the module (the module reads the file at configuration time), and it is
+      # removed again below. Without the secret the module builds with PUSH_ENABLED=false - push off, no failure.
+      # The secrets live in the protected 'play' environment, so a job that does not declare it builds with push off;
+      # that path is what native-ci proves on every run.
+      - name: Configure customer Firebase push (optional, from Secrets)
+        env:
+          GS_JSON: ${{ secrets.GOOGLE_SERVICES_JSON_CUSTOMER }}
+        run: |
+          if [ -z "$GS_JSON" ]; then
+            echo "No GOOGLE_SERVICES_JSON_CUSTOMER - the customer app builds with push OFF."
+            exit 0
+          fi
+          printf '%s' "$GS_JSON" > native/android/app/customer/google-services.json
+          chmod 600 native/android/app/customer/google-services.json
+      - name: Configure admin Firebase push (optional, from Secrets)
+        env:
+          GS_JSON: ${{ secrets.GOOGLE_SERVICES_JSON_ADMIN }}
+        run: |
+          if [ -z "$GS_JSON" ]; then
+            echo "No GOOGLE_SERVICES_JSON_ADMIN - the admin app builds with push OFF."
+            exit 0
+          fi
+          printf '%s' "$GS_JSON" > native/android/app/admin/google-services.json
+          chmod 600 native/android/app/admin/google-services.json
       - name: Bundle release (signed, D4 build number)
         working-directory: native/android
         run: |
@@ -128,6 +153,9 @@ jobs:
           name: native-${{ matrix.module }}-aab
           path: ${{ env.AAB }}
           retention-days: 14
+      - name: Remove the runner-local Firebase configs
+        if: always()
+        run: rm -f native/android/app/customer/google-services.json native/android/app/admin/google-services.json
       - name: Remove the keystore
         if: always()
         run: rm -f native/android/release-keystore.jks native/android/keystore.properties
