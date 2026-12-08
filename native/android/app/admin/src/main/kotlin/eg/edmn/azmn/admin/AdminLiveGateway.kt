@@ -1112,7 +1112,7 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
     // == Push token (the registration in AdminPush) ==
 
     override suspend fun savePushToken(token: String, idempotencyKey: String) {
-        call { account.adminSaveMyPushTokenWithHttpInfo(AdminSavePushTokenRequest(token = token), idempotencyKey) }
+        call { account.adminSaveMyPushTokenWithHttpInfo(idempotencyKey, AdminSaveMyPushTokenRequest(token = token)) }
     }
 
     override suspend fun deletePushToken(idempotencyKey: String) {
