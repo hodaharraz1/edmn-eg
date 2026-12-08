@@ -36,7 +36,7 @@ class AdminStatusTest {
         assertEquals(R.string.admin_safety_status_review, safetyStatusLabel("UNDER_REVIEW"))
         assertEquals(UNKNOWN_LABEL, safetyStatusLabel("APPROVED"))
         assertEquals(R.string.admin_safety_reason_scam, safetyReasonLabel("SCAM"))
-        assertEquals(R.string.admin_safety_reason_prohibited, safetyReasonLabel("PROHIBITED_ITEM"))
+        assertEquals(R.string.admin_safety_reason_prohibited_item, safetyReasonLabel("PROHIBITED_ITEM"))
         assertEquals(UNKNOWN_LABEL, safetyReasonLabel("SOMETHING_ELSE"))
     }
 
