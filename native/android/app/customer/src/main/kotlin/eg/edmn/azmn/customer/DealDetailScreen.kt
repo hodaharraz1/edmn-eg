@@ -53,6 +53,7 @@ import eg.edmn.azmn.core.network.api.models.GetDealDeliveryCode200Response
 import eg.edmn.azmn.core.network.api.models.ProtectedDeal
 import eg.edmn.azmn.core.network.api.models.RespondDealOfferRequest
 import eg.edmn.azmn.core.network.api.models.StartDealPaymentRequest
+import eg.edmn.azmn.core.network.api.models.RespondDealChangeRequestRequest
 import eg.edmn.azmn.core.network.cancelDeal
 import eg.edmn.azmn.core.network.confirmDealReceipt
 import eg.edmn.azmn.core.network.dealDeliveryCode
@@ -62,6 +63,7 @@ import eg.edmn.azmn.core.network.inviteDealSeller
 import eg.edmn.azmn.core.network.markDealShipped
 import eg.edmn.azmn.core.network.refreshDealInvitation
 import eg.edmn.azmn.core.network.regenerateDealDeliveryCode
+import eg.edmn.azmn.core.network.respondDealChangeRequest
 import eg.edmn.azmn.core.network.respondDealOffer
 import eg.edmn.azmn.core.network.reportDealNotReceived
 import eg.edmn.azmn.core.network.revokeDealInvitation
@@ -97,6 +99,8 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
     val notReceivedIntent = remember { MoneyIntent() }
     val acceptIntent = remember { MoneyIntent() }
     val rejectIntent = remember { MoneyIntent() }
+    val acceptChangeIntent = remember { MoneyIntent() }
+    val rejectChangeIntent = remember { MoneyIntent() }
     var inviteLink by remember { mutableStateOf<String?>(null) }
     var prompt by remember { mutableStateOf<Prompt?>(null) }
     var confirm by remember { mutableStateOf<Prompt?>(null) }
@@ -284,6 +288,44 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                                         }
                                     },
                                 )
+                            }
+                        }
+                    }
+                    if (actions.contains("RESPOND_TO_CHANGE_REQUEST") && version != null) {
+                        current.terms.latestMessage?.takeIf { it.isNotBlank() }?.let { message ->
+                            item {
+                                AzmnNotice(
+                                    message = message,
+                                    tone = AzmnTone.Warning,
+                                    title = stringResource(R.string.deal_change_requested),
+                                )
+                            }
+                        }
+                        item {
+                            AzmnPrimaryButton(label = stringResource(R.string.accept_change), loading = busy) {
+                                act(acceptChangeIntent) {
+                                    state.api.respondDealChangeRequest(
+                                        current.id,
+                                        version,
+                                        RespondDealChangeRequestRequest.Decision.ACCEPT,
+                                        acceptChangeIntent.key,
+                                    )
+                                }
+                            }
+                        }
+                        item {
+                            AzmnSecondaryButton(
+                                label = stringResource(R.string.reject_change),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                act(rejectChangeIntent) {
+                                    state.api.respondDealChangeRequest(
+                                        current.id,
+                                        version,
+                                        RespondDealChangeRequestRequest.Decision.REJECT,
+                                        rejectChangeIntent.key,
+                                    )
+                                }
                             }
                         }
                     }

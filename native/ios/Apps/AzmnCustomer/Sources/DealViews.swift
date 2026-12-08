@@ -130,6 +130,8 @@ struct DealDetailView: View {
     // One key per action, like the money intents above: the two actions keep separate keys so a retry of one is never
     // sent under the other's key.
     @State private var notReceivedIntent = IdempotencyIntent()
+    @State private var acceptChangeIntent = IdempotencyIntent()
+    @State private var rejectChangeIntent = IdempotencyIntent()
     @State private var shippedIntent = IdempotencyIntent()
 
     var body: some View {
@@ -229,6 +231,31 @@ struct DealDetailView: View {
             if allowed.contains("CONFIRM_RECEIPT") {
                 AzmnPrimaryButton(key: "confirmReceipt", loading: busy) {
                     run(receiptIntent) { _ = try await self.model.gateway.confirmDealReceipt(dealId: deal.id, key: receiptIntent.key) }
+                }
+            }
+            if allowed.contains("RESPOND_TO_CHANGE_REQUEST"), let version = deal.terms.currentVersion {
+                if let message = deal.terms.latestMessage, !message.isEmpty {
+                    AzmnNotice(key: "dealChangeRequested \(message)", tone: .warning)
+                }
+                AzmnPrimaryButton(key: "acceptChange", loading: busy) {
+                    run(acceptChangeIntent) {
+                        try await self.model.gateway.respondDealChangeRequest(
+                            dealId: deal.id,
+                            version: version,
+                            decision: "ACCEPT",
+                            idempotencyKey: acceptChangeIntent.key
+                        )
+                    }
+                }
+                AzmnSecondaryButton(key: "rejectChange") {
+                    run(rejectChangeIntent) {
+                        try await self.model.gateway.respondDealChangeRequest(
+                            dealId: deal.id,
+                            version: version,
+                            decision: "REJECT",
+                            idempotencyKey: rejectChangeIntent.key
+                        )
+                    }
                 }
             }
             if allowed.contains("MARK_SHIPPED") {

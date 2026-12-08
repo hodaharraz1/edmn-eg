@@ -147,3 +147,19 @@ suspend fun AzmnApi.respondDealOffer(
         ),
     )
 }
+
+/** The seller answers a change the buyer asked for: accept the new terms or turn them down. */
+suspend fun AzmnApi.respondDealChangeRequest(
+    dealId: UUID,
+    version: Int,
+    decision: RespondDealChangeRequestRequest.Decision,
+    idempotencyKey: String,
+): ProtectedDeal = withContext(Dispatchers.IO) {
+    unwrapCatalog(
+        deal.respondDealChangeRequestWithHttpInfo(
+            dealId,
+            idempotencyKey,
+            RespondDealChangeRequestRequest(version = version, decision = decision),
+        ),
+    )
+}

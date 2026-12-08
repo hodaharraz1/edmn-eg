@@ -283,6 +283,23 @@ extension GeneratedGateway {
         }
     }
 
+    /// The seller answers a change the buyer asked for: accept the new terms or turn them down. The version is the one
+    /// the change carries, so a stale screen cannot answer a newer change.
+    func respondDealChangeRequest(dealId: UUID, version: Int, decision: String, idempotencyKey: String) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.respondDealChangeRequest(.init(
+                path: .init(dealId: dealId.uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                body: .json(.init(
+                    version: version,
+                    decision: .init(rawValue: decision) ?? .init(rawValue: "REJECT")!
+                ))
+            ))
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
     /// Marking shipped is a multipart write: the note is required, the waybill photo is optional. The picker is not in
     /// this package, and a shipment without a photo is a complete shipment.
     func markDealShipped(dealId: UUID, note: String, idempotencyKey: String) async throws -> DealData {
