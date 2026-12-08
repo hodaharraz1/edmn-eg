@@ -78,6 +78,7 @@ struct SellerPayoutsView: View {
     @State private var preview: SellerPayoutPreviewData?
     @State private var amountText = ""
     @State private var clientKey = UUID().uuidString
+    @State private var cancelIntent = IdempotencyIntent()
 
     private var amount: Int? {
         guard let whole = Int(amountText), whole > 0 else { return nil }
@@ -273,10 +274,13 @@ struct SellerPayoutsView: View {
         guard let requestId = UUID(uuidString: id) else { return }
         busy = true
         do {
-            items = try await model.gateway.cancelSellerPayoutRequest(requestId)
+            items = try await model.gateway.cancelSellerPayoutRequest(requestId, idempotencyKey: cancelIntent.key)
+            cancelIntent.onSuccess()
         } catch let refused as AuthFailure {
+            cancelIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            cancelIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false

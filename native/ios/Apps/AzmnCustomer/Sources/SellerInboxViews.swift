@@ -14,6 +14,8 @@ struct SellerQuestionsView: View {
     @State private var notice: LocalizedStringKey?
     @State private var busyId: String?
     @State private var drafts: [String: String] = [:]
+    // One key per answer: a retry after a lost response publishes the same answer instead of posting it twice.
+    @State private var answerIntent = IdempotencyIntent()
 
     var body: some View {
         Group {
@@ -123,13 +125,16 @@ struct SellerQuestionsView: View {
         busyId = id
         notice = nil
         do {
-            _ = try await model.gateway.answerSellerQuestion(questionId, text: text)
+            _ = try await model.gateway.answerSellerQuestion(questionId, text: text, idempotencyKey: answerIntent.key)
+            answerIntent.onSuccess()
             notice = "qaAnswerPublished"
             drafts[id] = ""
             await load(1)
         } catch let refused as AuthFailure {
+            answerIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            answerIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busyId = nil
@@ -334,6 +339,7 @@ struct StoreDisputeView: View {
     @State private var notice: LocalizedStringKey?
     @State private var busy = false
     @State private var reply = ""
+    @State private var replyIntent = IdempotencyIntent()
 
     var body: some View {
         Group {
@@ -419,11 +425,14 @@ struct StoreDisputeView: View {
         busy = true
         notice = nil
         do {
-            item = try await model.gateway.replyStoreDispute(id, body: text)
+            item = try await model.gateway.replyStoreDispute(id, body: text, idempotencyKey: replyIntent.key)
+            replyIntent.onSuccess()
             reply = ""
         } catch let refused as AuthFailure {
+            replyIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            replyIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false

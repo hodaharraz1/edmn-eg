@@ -84,10 +84,10 @@ extension GeneratedGateway {
 
     /// A ticket is opened as a multipart body on the server; the attachment field stays empty because the picker is not
     /// in this package, and a ticket without a screenshot is still a complete ticket.
-    func openSupportTicket(type: String, subject: String, body: String) async throws {
+    func openSupportTicket(type: String, subject: String, body: String, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.openSupportTicket(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .multipartForm([
                     ._type(.init(payload: .init(body: HTTPBody(type)))),
                     .subject(.init(payload: .init(body: HTTPBody(subject)))),
@@ -99,11 +99,11 @@ extension GeneratedGateway {
         }
     }
 
-    func replySupportTicket(_ ticketId: UUID, body: String) async throws {
+    func replySupportTicket(_ ticketId: UUID, body: String, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.replySupportTicket(.init(
                 path: .init(ticketId: ticketId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .multipartForm([
                     .body(.init(payload: .init(body: HTTPBody(body))))
                 ])

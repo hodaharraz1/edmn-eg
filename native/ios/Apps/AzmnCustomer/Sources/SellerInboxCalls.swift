@@ -80,11 +80,11 @@ extension GeneratedGateway {
     }
 
     /// The answer is published or held by the server's own rules, so the answer's state is what comes back.
-    func answerSellerQuestion(_ questionId: UUID, text: String) async throws -> String {
+    func answerSellerQuestion(_ questionId: UUID, text: String, idempotencyKey: String) async throws -> String {
         try await Problem.guarded {
             let response = try await client.answerProductQuestion(.init(
                 path: .init(questionId: questionId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(answerText: text))
             ))
             if case .ok(let ok) = response {
@@ -174,11 +174,11 @@ extension GeneratedGateway {
         }
     }
 
-    func replyStoreDispute(_ disputeId: UUID, body text: String) async throws -> DisputeData {
+    func replyStoreDispute(_ disputeId: UUID, body text: String, idempotencyKey: String) async throws -> DisputeData {
         try await Problem.guarded {
             let response = try await client.replyStoreDispute(.init(
                 path: .init(disputeId: disputeId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .multipartForm([
                     .body(.init(payload: .init(body: HTTPBody(text))))
                 ])

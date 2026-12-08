@@ -25,3 +25,8 @@ public final class MoneyIntent {
         }
     }
 }
+
+/// The same rule under a name that does not say money: every write that carries an `Idempotency-Key` needs one key per
+/// intent, renewed only when the action is done or the server says the intent is dead. Support replies, seller answers
+/// and disputes follow it exactly as a payout does, so they hold one of these rather than minting a key per call.
+public typealias IdempotencyIntent = MoneyIntent

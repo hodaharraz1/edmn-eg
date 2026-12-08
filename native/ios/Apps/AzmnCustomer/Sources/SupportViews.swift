@@ -83,6 +83,8 @@ struct SupportTicketsView: View {
     @State private var subject = ""
     @State private var messageBody = ""
     @State private var busy = false
+    // One key per ticket the user writes: a retry after a lost response must be the same ticket, not a second one.
+    @State private var sendIntent = IdempotencyIntent()
 
     var body: some View {
         Group {
@@ -195,16 +197,20 @@ struct SupportTicketsView: View {
             try await model.gateway.openSupportTicket(
                 type: type,
                 subject: subject.trimmingCharacters(in: .whitespacesAndNewlines),
-                body: messageBody.trimmingCharacters(in: .whitespacesAndNewlines)
+                body: messageBody.trimmingCharacters(in: .whitespacesAndNewlines),
+                idempotencyKey: sendIntent.key
             )
+            sendIntent.onSuccess()
             notice = "ticketSent"
             writing = false
             subject = ""
             messageBody = ""
             await load()
         } catch let refused as AuthFailure {
+            sendIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            sendIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false
@@ -221,6 +227,7 @@ struct SupportTicketView: View {
     @State private var notice: LocalizedStringKey?
     @State private var reply = ""
     @State private var busy = false
+    @State private var replyIntent = IdempotencyIntent()
 
     var body: some View {
         Group {
@@ -311,12 +318,19 @@ struct SupportTicketView: View {
         busy = true
         notice = nil
         do {
-            try await model.gateway.replySupportTicket(id, body: reply.trimmingCharacters(in: .whitespacesAndNewlines))
+            try await model.gateway.replySupportTicket(
+                id,
+                body: reply.trimmingCharacters(in: .whitespacesAndNewlines),
+                idempotencyKey: replyIntent.key
+            )
+            replyIntent.onSuccess()
             reply = ""
             await load()
         } catch let refused as AuthFailure {
+            replyIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            replyIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false

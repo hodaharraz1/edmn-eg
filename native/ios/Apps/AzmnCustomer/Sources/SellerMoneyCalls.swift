@@ -156,11 +156,12 @@ extension GeneratedGateway {
         }
     }
 
-    func cancelSellerPayoutRequest(_ requestId: UUID) async throws -> [SellerPayoutRequestData] {
+    /// The key comes from the screen, so a retry after a lost response is the same cancellation and not a second one.
+    func cancelSellerPayoutRequest(_ requestId: UUID, idempotencyKey: String) async throws -> [SellerPayoutRequestData] {
         try await Problem.guarded {
             let response = try await client.cancelSellerPayoutRequest(.init(
                 path: .init(requestId: requestId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
