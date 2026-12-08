@@ -44,16 +44,35 @@ public final class AdminModel {
     public let gateway: AdminGateway
     private let auth: AdminAuthFlow
     private let appVersion: String
+    /// The public app config the gate reads. Nil in a test that does not care about it.
+    private let configSource: AdminConfigSource?
     private var back: [AdminRoute] = []
 
     /// The keys the write calls keep, one per intent. See `AdminIdempotency`.
     private(set) var idempotency = AdminIdempotency()
 
-    public init(session: AdminSessionPort, gateway: AdminGateway, auth: AdminAuthFlow, appVersion: String) {
+    public init(session: AdminSessionPort, gateway: AdminGateway, auth: AdminAuthFlow, appVersion: String,
+                configSource: AdminConfigSource? = nil) {
         self.session = session
         self.gateway = gateway
         self.auth = auth
         self.appVersion = appVersion
+        self.configSource = configSource
+    }
+
+    /// The server-driven config for this launch; nil until it arrives, and a failure leaves it as it was.
+    public private(set) var appConfig: AdminAppConfig?
+
+    /// What the root shows instead of the app: maintenance first, then a build the server no longer accepts.
+    public var block: AdminBlock { adminBlock(config: appConfig, currentVersion: appVersion) }
+
+    /**
+     Reads the public app config once per launch. A failure keeps the last answer, so a retry that cannot reach the
+     server never lifts a block that is already showing.
+     */
+    public func loadAppConfig() async {
+        guard let configSource, let config = await configSource.load() else { return }
+        appConfig = config
     }
 
     /**

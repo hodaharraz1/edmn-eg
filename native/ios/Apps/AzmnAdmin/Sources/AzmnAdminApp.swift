@@ -26,8 +26,9 @@ struct AzmnAdminApp: App {
     init() {
         let session = CertificatePinning.session(pins: CertificatePinning.configuredPins)
         let store = KeychainSessionStore(service: "com.edmneg.azmn.admin.session")
+        let baseURL = URL(string: "https://edmn-staging.vercel.app")!
         let client = Client(
-            serverURL: URL(string: "https://edmn-staging.vercel.app")!,
+            serverURL: baseURL,
             transport: URLSessionTransport(configuration: .init(session: session)),
             middlewares: [
                 AdminSessionHeaders(
@@ -43,7 +44,8 @@ struct AzmnAdminApp: App {
             session: AdminSessionPortLive(sessions: sessions, store: store),
             gateway: AdminGatewayLive(calls: AdminCalls(client: client), auth: authCalls),
             auth: AdminAuthFlowLive(calls: authCalls, answer: adapter),
-            appVersion: AzmnAdminApp.version
+            appVersion: AzmnAdminApp.version,
+            configSource: AdminConfigClient(baseURL: baseURL, session: session)
         )
     }
 

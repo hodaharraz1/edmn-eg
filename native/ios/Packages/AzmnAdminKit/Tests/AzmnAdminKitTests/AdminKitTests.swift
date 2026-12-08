@@ -122,6 +122,15 @@ private final class FakeGateway: AdminGateway, @unchecked Sendable {
     func stepUp(code: String) async throws {}
 }
 
+/// The config call, scripted: the next answer, or nil for a failed read.
+private final class FakeConfig: AdminConfigSource, @unchecked Sendable {
+    var next: AdminAppConfig?
+
+    init(next: AdminAppConfig?) { self.next = next }
+
+    func load() async -> AdminAppConfig? { next }
+}
+
 /// Main actor, because `AdminModel` is: the model's state belongs to the screens, and the tests read it the same way.
 @MainActor
 final class AdminModelTests: XCTestCase {
@@ -132,6 +141,23 @@ final class AdminModelTests: XCTestCase {
         let session = FakeSession()
         let auth = FakeAuth(lastMfaEnrolled: enrolled, secret: "JBSWY3DPEHPK3PXP", codeAccepted: codeAccepted)
         return (AdminModel(session: session, gateway: gateway, auth: auth, appVersion: "1.0.0"), gateway, session)
+    }
+
+    func testTheModelReadsTheConfigAndKeepsItsLastGoodAnswer() async {
+        let source = FakeConfig(next: AdminAppConfig(minAdminVersion: "9.0.0", maintenanceMode: false))
+        let gateway = FakeGateway(profile: AdminProfile(id: "user-1", fullName: "Mona Admin",
+                                                        email: "mona@edmn.local", permissions: ["orders.view"]))
+        let auth = FakeAuth(lastMfaEnrolled: true, secret: "JBSWY3DPEHPK3PXP", codeAccepted: true)
+        let model = AdminModel(session: FakeSession(), gateway: gateway, auth: auth, appVersion: "1.0.0",
+                               configSource: source)
+
+        XCTAssertEqual(AdminBlock.none, model.block)
+        await model.loadAppConfig()
+        XCTAssertEqual(AdminBlock.updateRequired, model.block)
+
+        source.next = nil
+        await model.loadAppConfig()
+        XCTAssertEqual(AdminBlock.updateRequired, model.block)
     }
 
     func testSigningInAsksForTheCodeBeforeAnyScreen() async {

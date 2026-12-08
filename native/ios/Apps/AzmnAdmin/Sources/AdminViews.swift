@@ -12,14 +12,49 @@ struct AdminRootView: View {
 
     var body: some View {
         Group {
-            switch model.phase {
-            case .signedOut: LoginView(model: model)
-            case .needsMfa: MfaView(model: model)
-            case .ready: AdminShellView(model: model)
+            switch model.block {
+            case .updateRequired:
+                AdminBlockedView(block: .updateRequired)
+            case .maintenance:
+                AdminBlockedView(block: .maintenance) { Task { await model.loadAppConfig() } }
+            case .none:
+                switch model.phase {
+                case .signedOut: LoginView(model: model)
+                case .needsMfa: MfaView(model: model)
+                case .ready: AdminShellView(model: model)
+                }
             }
         }
+        // One read per launch, before any screen: the server decides whether this build may run at all, and whether the
+        // platform is in maintenance. A failed read blocks nothing and the app carries on.
+        .task { await model.loadAppConfig() }
         .environment(\.layoutDirection, .rightToLeft)
         .background(AzmnColors.background)
+    }
+}
+
+/**
+ The screen a blocked app shows: the update notice the Flutter app also shows, or the maintenance notice with a retry that
+ re-reads the config.
+ */
+private struct AdminBlockedView: View {
+    let block: AdminBlock
+    var retry: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: AzmnSpacing.sm) {
+            if block == .updateRequired {
+                AdminText(key: "updateRequiredTitle").font(.title3.bold())
+                AdminText(key: "updateRequiredBody").font(.body)
+            } else {
+                AdminText(key: "stateErrorTitle").font(.title3.bold())
+                if let retry {
+                    Button { retry() } label: { AdminText(key: "retry") }
+                }
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(AzmnSpacing.screen)
     }
 }
 
