@@ -23,14 +23,12 @@ import java.util.UUID
  * The Protected Deal calls. A deal is two people and EDMN in the middle: the money is held, the delivery code proves the
  * handover, and every state change is the server's decision. Nothing here computes a price or a deadline.
  *
- * Every write carries a fresh idempotency key, so a retry after a lost response is the same logical step.
+ * Every write takes its idempotency key from the caller, so a retry after a lost response is the same logical step.
  *
  * Two writes are not here yet: the offer and the change-request answer take a map-shaped body in the generated client
  * (the terms and the return policy are free-form objects in the document), and the screen that owns them lands with the
  * rest of the wizard so the two are written together.
  */
-private fun dealIntent(): String = UUID.randomUUID().toString()
-
 suspend fun AzmnApi.listDeals(): ListDeals200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(deal.listDealsWithHttpInfo())
 }
@@ -39,9 +37,10 @@ suspend fun AzmnApi.getDeal(dealId: UUID): ProtectedDeal = withContext(Dispatche
     unwrapCatalog(deal.getDealWithHttpInfo(dealId))
 }
 
-suspend fun AzmnApi.createDeal(request: CreateDealRequest): ProtectedDeal = withContext(Dispatchers.IO) {
-    unwrapCatalog(deal.createDealWithHttpInfo(dealIntent(), request))
-}
+suspend fun AzmnApi.createDeal(request: CreateDealRequest, idempotencyKey: String): ProtectedDeal =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(deal.createDealWithHttpInfo(idempotencyKey, request))
+    }
 
 suspend fun AzmnApi.inviteDealSeller(dealId: UUID, request: InviteDealSellerRequest): InviteDealSeller200Response =
     withContext(Dispatchers.IO) {
@@ -52,19 +51,23 @@ suspend fun AzmnApi.refreshDealInvitation(dealId: UUID): InviteDealSeller200Resp
     unwrapCatalog(deal.refreshDealInvitationWithHttpInfo(dealId))
 }
 
-suspend fun AzmnApi.revokeDealInvitation(dealId: UUID): InviteDealSeller200Response = withContext(Dispatchers.IO) {
-    unwrapCatalog(deal.revokeDealInvitationWithHttpInfo(dealId, dealIntent()))
-}
+suspend fun AzmnApi.revokeDealInvitation(dealId: UUID, idempotencyKey: String): InviteDealSeller200Response =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(deal.revokeDealInvitationWithHttpInfo(dealId, idempotencyKey))
+    }
 
 /** The invited side claims the invitation with the code they were sent; the answer is the deal they now share. */
 suspend fun AzmnApi.claimDealInvitation(request: ClaimDealInvitationRequest): ProtectedDeal = withContext(Dispatchers.IO) {
     unwrapCatalog(deal.claimDealInvitationWithHttpInfo(request))
 }
 
-suspend fun AzmnApi.declineDealInvitation(dealId: UUID, request: CancelDealRequest): DeclineDealInvitation200Response =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(deal.declineDealInvitationWithHttpInfo(dealId, dealIntent(), request))
-    }
+suspend fun AzmnApi.declineDealInvitation(
+    dealId: UUID,
+    request: CancelDealRequest,
+    idempotencyKey: String,
+): DeclineDealInvitation200Response = withContext(Dispatchers.IO) {
+    unwrapCatalog(deal.declineDealInvitationWithHttpInfo(dealId, idempotencyKey, request))
+}
 
 /** One wizard step's answers, keyed the way the document names them. */
 suspend fun AzmnApi.saveDealStep(dealId: UUID, step: Int, values: Map<String, SaveDealStepRequestValue?>): ProtectedDeal =
@@ -81,17 +84,24 @@ suspend fun AzmnApi.startDealPayment(
         unwrapCatalog(deal.startDealPaymentWithHttpInfo(dealId, idempotencyKey, request))
     }
 
-suspend fun AzmnApi.markDealShipped(dealId: UUID, note: String, proof: List<java.io.File>?): ProtectedDeal =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(deal.markDealShippedWithHttpInfo(dealId, dealIntent(), note, proof))
-    }
+suspend fun AzmnApi.markDealShipped(
+    dealId: UUID,
+    note: String,
+    proof: List<java.io.File>?,
+    idempotencyKey: String,
+): ProtectedDeal = withContext(Dispatchers.IO) {
+    unwrapCatalog(deal.markDealShippedWithHttpInfo(dealId, idempotencyKey, note, proof))
+}
 
 suspend fun AzmnApi.dealDeliveryCode(dealId: UUID): GetDealDeliveryCode200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(deal.getDealDeliveryCodeWithHttpInfo(dealId))
 }
 
-suspend fun AzmnApi.regenerateDealDeliveryCode(dealId: UUID): GetDealDeliveryCode200Response = withContext(Dispatchers.IO) {
-    unwrapCatalog(deal.regenerateDealDeliveryCodeWithHttpInfo(dealId, dealIntent()))
+suspend fun AzmnApi.regenerateDealDeliveryCode(
+    dealId: UUID,
+    idempotencyKey: String,
+): GetDealDeliveryCode200Response = withContext(Dispatchers.IO) {
+    unwrapCatalog(deal.regenerateDealDeliveryCodeWithHttpInfo(dealId, idempotencyKey))
 }
 
 suspend fun AzmnApi.verifyDealDeliveryCode(dealId: UUID, code: String): ProtectedDeal = withContext(Dispatchers.IO) {
@@ -103,8 +113,18 @@ suspend fun AzmnApi.confirmDealReceipt(dealId: UUID, idempotencyKey: String): Pr
         unwrapCatalog(deal.confirmDealReceiptWithHttpInfo(dealId, idempotencyKey))
     }
 
-suspend fun AzmnApi.reportDealNotReceived(dealId: UUID, description: String): ProtectedDeal = withContext(Dispatchers.IO) {
-    unwrapCatalog(deal.reportDealNotReceivedWithHttpInfo(dealId, dealIntent(), ReportDealNotReceivedRequest(description = description)))
+suspend fun AzmnApi.reportDealNotReceived(
+    dealId: UUID,
+    description: String,
+    idempotencyKey: String,
+): ProtectedDeal = withContext(Dispatchers.IO) {
+    unwrapCatalog(
+        deal.reportDealNotReceivedWithHttpInfo(
+            dealId,
+            idempotencyKey,
+            ReportDealNotReceivedRequest(description = description),
+        ),
+    )
 }
 
 suspend fun AzmnApi.cancelDeal(dealId: UUID, reason: String, idempotencyKey: String): ProtectedDeal =
@@ -113,13 +133,17 @@ suspend fun AzmnApi.cancelDeal(dealId: UUID, reason: String, idempotencyKey: Str
     }
 
 /** The buyer answers an offer: accept or reject. A change request carries its own message and lands with the form. */
-suspend fun AzmnApi.respondDealOffer(dealId: UUID, version: Int, decision: RespondDealOfferRequest.Decision): ProtectedDeal =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(
-            deal.respondDealOfferWithHttpInfo(
-                dealId,
-                dealIntent(),
-                RespondDealOfferRequest(version = version, decision = decision),
-            ),
-        )
-    }
+suspend fun AzmnApi.respondDealOffer(
+    dealId: UUID,
+    version: Int,
+    decision: RespondDealOfferRequest.Decision,
+    idempotencyKey: String,
+): ProtectedDeal = withContext(Dispatchers.IO) {
+    unwrapCatalog(
+        deal.respondDealOfferWithHttpInfo(
+            dealId,
+            idempotencyKey,
+            RespondDealOfferRequest(version = version, decision = decision),
+        ),
+    )
+}

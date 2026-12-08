@@ -89,6 +89,14 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
     val paymentIntent = remember { MoneyIntent() }
     val receiptIntent = remember { MoneyIntent() }
     val cancelIntent = remember { MoneyIntent() }
+    // One key per action below: a retry after a lost response must not send the same action twice.
+    val revokeInviteIntent = remember { MoneyIntent() }
+    val declineIntent = remember { MoneyIntent() }
+    val shipIntent = remember { MoneyIntent() }
+    val newCodeIntent = remember { MoneyIntent() }
+    val notReceivedIntent = remember { MoneyIntent() }
+    val acceptIntent = remember { MoneyIntent() }
+    val rejectIntent = remember { MoneyIntent() }
     var inviteLink by remember { mutableStateOf<String?>(null) }
     var prompt by remember { mutableStateOf<Prompt?>(null) }
     var confirm by remember { mutableStateOf<Prompt?>(null) }
@@ -234,7 +242,9 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                     if (actions.contains("REVOKE_INVITATION")) {
                         item {
                             AzmnSecondaryButton(label = stringResource(R.string.revoke_invite), modifier = Modifier.fillMaxWidth()) {
-                                act { state.api.revokeDealInvitation(current.id) }
+                                act(revokeInviteIntent) {
+                                    state.api.revokeDealInvitation(current.id, revokeInviteIntent.key)
+                                }
                             }
                         }
                     }
@@ -245,7 +255,16 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                                 confirm = Prompt.Confirm(
                                     title = R.string.accept_offer,
                                     body = R.string.accept_offer_confirm,
-                                    run = { act { state.api.respondDealOffer(current.id, version, RespondDealOfferRequest.Decision.ACCEPT) } },
+                                    run = {
+                                        act(acceptIntent) {
+                                            state.api.respondDealOffer(
+                                                current.id,
+                                                version,
+                                                RespondDealOfferRequest.Decision.ACCEPT,
+                                                acceptIntent.key,
+                                            )
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -254,7 +273,16 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                                 confirm = Prompt.Confirm(
                                     title = R.string.reject_offer,
                                     body = R.string.reject_offer_confirm,
-                                    run = { act { state.api.respondDealOffer(current.id, version, RespondDealOfferRequest.Decision.REJECT) } },
+                                    run = {
+                                        act(rejectIntent) {
+                                            state.api.respondDealOffer(
+                                                current.id,
+                                                version,
+                                                RespondDealOfferRequest.Decision.REJECT,
+                                                rejectIntent.key,
+                                            )
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -301,7 +329,9 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                     if (actions.contains("REGENERATE_DELIVERY_CODE")) {
                         item {
                             AzmnSecondaryButton(label = stringResource(R.string.new_delivery_code), modifier = Modifier.fillMaxWidth()) {
-                                act { state.api.regenerateDealDeliveryCode(current.id) }
+                                act(newCodeIntent) {
+                                    state.api.regenerateDealDeliveryCode(current.id, newCodeIntent.key)
+                                }
                             }
                         }
                     }
@@ -322,7 +352,11 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                                 prompt = Prompt.Text(
                                     title = R.string.mark_shipped_deal,
                                     hint = R.string.ship_note_hint,
-                                    run = { value -> act { state.api.markDealShipped(current.id, value, null) } },
+                                    run = { value ->
+                                        act(shipIntent) {
+                                            state.api.markDealShipped(current.id, value, null, shipIntent.key)
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -333,7 +367,11 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                                 prompt = Prompt.Text(
                                     title = R.string.problem_not_received,
                                     hint = R.string.problem_description_hint,
-                                    run = { value -> act { state.api.reportDealNotReceived(current.id, value) } },
+                                    run = { value ->
+                                        act(notReceivedIntent) {
+                                            state.api.reportDealNotReceived(current.id, value, notReceivedIntent.key)
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -344,7 +382,15 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                                 prompt = Prompt.Text(
                                     title = R.string.decline_deal,
                                     hint = R.string.cancellation_reason_hint,
-                                    run = { value -> act { state.api.declineDealInvitation(current.id, CancelDealRequest(reason = value)) } },
+                                    run = { value ->
+                                        act(declineIntent) {
+                                            state.api.declineDealInvitation(
+                                                current.id,
+                                                CancelDealRequest(reason = value),
+                                                declineIntent.key,
+                                            )
+                                        }
+                                    },
                                 )
                             }
                         }

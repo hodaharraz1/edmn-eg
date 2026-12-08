@@ -50,6 +50,8 @@ fun NewDealScreen(state: AppState, nav: AzmnNavigator) {
     var quantity by remember { mutableStateOf("1") }
     var condition by remember { mutableStateOf(CreateDealRequest.Condition.NEW) }
     var busy by remember { mutableStateOf(false) }
+    // One key for the deal being created: a retry after a lost response must not open a second deal.
+    val createIntent = remember { MoneyIntent() }
     var failure by remember { mutableStateOf<String?>(null) }
     var tried by remember { mutableStateOf(false) }
 
@@ -119,12 +121,16 @@ fun NewDealScreen(state: AppState, nav: AzmnNavigator) {
                                 condition = condition,
                                 quantity = count,
                             ),
+                            createIntent.key,
                         )
+                        createIntent.onSuccess()
                         nav.pop()
                         nav.push(Route.Feature("deals", "detail", mapOf("dealId" to created.id.toString())))
                     } catch (refused: AuthFailure) {
+                        createIntent.onFailure(refused.code)
                         failure = refused.code ?: "network"
                     } catch (_: Exception) {
+                        createIntent.onFailure("network")
                         failure = "network"
                     } finally {
                         busy = false
