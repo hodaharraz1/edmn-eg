@@ -51,6 +51,15 @@ class AzmnNavigator {
         if (target == tab) stacks.getValue(tab).clear() else tab = target
     }
 
+    /**
+     * A `/` link: the home tab from its top, whether or not it is the tab already showing. The Flutter router's `go('/')`
+     * does the same. [select] alone cannot, because the tab bar shares it and there a tab keeps its place.
+     */
+    fun openHome() {
+        tab = Tab.Home
+        stacks.getValue(Tab.Home).clear()
+    }
+
     fun push(route: Route) {
         when (route) {
             Route.Login, Route.Register, Route.ForgotPassword, is Route.ResetPassword, is Route.Verify -> overlay.add(route)

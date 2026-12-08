@@ -62,7 +62,7 @@ fun AppShell(state: AppState) {
     // A tapped notification or an app link arrives here as a route request (see ShellHooks) and is opened once.
     LaunchedEffect(ShellHooks.pending) {
         val route = ShellHooks.consume() ?: return@LaunchedEffect
-        if (route == Route.Home) nav.select(Tab.Home) else nav.push(route)
+        if (route == Route.Home) nav.openHome() else nav.push(route)
     }
 
     Scaffold(
