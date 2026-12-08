@@ -1,3 +1,4 @@
+import AzmnCore
 import AzmnNotificationsKit
 import UIKit
 import UserNotifications
