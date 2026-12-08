@@ -102,4 +102,27 @@ extension GeneratedGateway: MessagingCalling {
             }
         }
     }
+
+    /// Opens the conversation behind one of the buyer's orders and hands back its id. The server reuses the conversation
+    /// it already has for that order, so pressing the button twice does not open two.
+    func openOrderConversation(_ sellerOrderId: UUID) async throws -> String {
+        try await Problem.guarded {
+            let response = try await client.openOrderConversation(
+                .init(path: .init(sellerOrderId: sellerOrderId.uuidString))
+            )
+            guard case .ok(let ok) = response else { throw Problem.failure(response) }
+            return try ok.body.json.conversationId.uuidString
+        }
+    }
+
+    /// The same conversation from the store's side: the buyer of one order this store is fulfilling.
+    func openStoreOrderConversation(_ sellerOrderId: UUID) async throws -> String {
+        try await Problem.guarded {
+            let response = try await client.openStoreOrderConversation(
+                .init(path: .init(sellerOrderId: sellerOrderId.uuidString))
+            )
+            guard case .ok(let ok) = response else { throw Problem.failure(response) }
+            return try ok.body.json.conversationId.uuidString
+        }
+    }
 }

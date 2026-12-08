@@ -52,6 +52,7 @@ import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.api.models.ListSellerOrders200ResponseItemsInner
 import eg.edmn.azmn.core.network.api.models.RunSellerOrderStepRequest
 import eg.edmn.azmn.core.network.api.models.SellerOrder
+import eg.edmn.azmn.core.network.openStoreOrderConversation
 import eg.edmn.azmn.core.network.runSellerOrderStep
 import eg.edmn.azmn.core.network.saveSellerShipment
 import eg.edmn.azmn.core.network.sellerOrder
@@ -407,10 +408,22 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
                     )
                 }
                 if (current.allowedActions.contains("MESSAGE_BUYER")) {
+                    // The server opens (or reuses) the conversation for this order and hands back its id, so the button
+                    // lands on the real thread instead of a screen that has to guess it.
                     AzmnSecondaryButton(
                         label = stringResource(R.string.message_buyer),
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = { nav.push(Route.Feature("messages", "order", mapOf("sellerOrderId" to current.id.toString()))) },
+                        enabled = busy == null,
+                        onClick = {
+                            scope.launch {
+                                try {
+                                    val threadId = state.api.openStoreOrderConversation(current.id)
+                                    nav.push(Route.Feature("messaging", "thread", mapOf("threadId" to threadId)))
+                                } catch (refused: AuthFailure) {
+                                    failure = refused.code ?: "network"
+                                }
+                            }
+                        },
                     )
                 }
             }

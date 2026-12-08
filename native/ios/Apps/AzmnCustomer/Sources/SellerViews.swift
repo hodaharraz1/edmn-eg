@@ -434,12 +434,23 @@ struct SellerOrderView: View {
                     }
                 }
                 if order.allowedActions.contains("MESSAGE_BUYER") {
+                    // The server opens (or reuses) the conversation for this order and hands back its id, so the button
+                    // lands on the real thread instead of a screen that has to guess it.
                     AzmnSecondaryButton(key: "messageBuyer") {
-                        router.push(.feature(
-                            feature: "messages",
-                            screen: "order",
-                            args: ["sellerOrderId": order.id]
-                        ))
+                        Task {
+                            do {
+                                let threadId = try await model.gateway.openStoreOrderConversation(order.id)
+                                router.push(.feature(
+                                    feature: "messaging",
+                                    screen: "thread",
+                                    args: ["threadId": threadId]
+                                ))
+                            } catch let refused as AuthFailure {
+                                failure = AppModel.problemCode(refused)
+                            } catch {
+                                failure = "network"
+                            }
+                        }
                     }
                 }
             }

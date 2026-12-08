@@ -46,6 +46,7 @@ import eg.edmn.azmn.core.network.api.models.ListOrders200ResponseItemsInner
 import eg.edmn.azmn.core.network.api.models.Order
 import eg.edmn.azmn.core.network.cancelUnpaidOrder
 import eg.edmn.azmn.core.network.order
+import eg.edmn.azmn.core.network.openOrderConversation
 import eg.edmn.azmn.core.network.orders
 import eg.edmn.azmn.core.session.AuthFailure
 import kotlinx.coroutines.CancellationException
@@ -315,6 +316,20 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                             if ("WRITE_REVIEW" in actions) {
                                 AzmnSecondaryButton(label = stringResource(R.string.write_review)) {
                                     nav.push(Route.Feature("orders", "review", mapOf("sellerOrderId" to sellerOrder.id.toString())))
+                                }
+                            }
+                            // The same gate the Flutter screen uses, and the server opens (or reuses) the conversation
+                            // for this order instead of the app guessing which one it is.
+                            if ("MESSAGE_SELLER" in actions) {
+                                AzmnSecondaryButton(label = stringResource(R.string.message_seller)) {
+                                    scope.launch {
+                                        try {
+                                            val threadId = state.api.openOrderConversation(sellerOrder.id)
+                                            nav.push(Route.Feature("messaging", "thread", mapOf("threadId" to threadId)))
+                                        } catch (refused: AuthFailure) {
+                                            failure = refused.code ?: "network"
+                                        }
+                                    }
                                 }
                             }
                         }
