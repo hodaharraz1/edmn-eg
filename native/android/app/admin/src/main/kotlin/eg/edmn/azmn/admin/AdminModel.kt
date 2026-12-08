@@ -53,6 +53,8 @@ class AdminModel(
     val gateway: AdminGateway,
     private val auth: AdminAuthFlow,
     private val appVersion: String,
+    /** The public app config the gate reads. Null in a test that does not care about it. */
+    private val configSource: AdminConfigSource? = null,
 ) {
     var phase: AdminPhase = AdminPhase.signedOut
         private set
@@ -68,6 +70,13 @@ class AdminModel(
         private set
     var route: AdminRoute = AdminRoute.Home
         private set
+
+    /** The server-driven config for this launch; null until it arrives, and a failure leaves it as it was. */
+    var appConfig: AdminAppConfig? = null
+        private set
+
+    /** What the root shows instead of the app: maintenance first, then a build the server no longer accepts. */
+    val block: AdminBlock get() = adminBlock(appConfig, appVersion)
 
     /** The Compose root sets this to bump a counter; the model never touches the UI itself. */
     var onChange: (() -> Unit)? = null
@@ -218,6 +227,17 @@ class AdminModel(
             else -> Unit
         }
         failure = e
+        changed()
+    }
+
+    /**
+     * Reads the public app config once per launch. A failure keeps the last answer, so a retry that cannot reach the
+     * server never lifts a block that is already showing.
+     */
+    suspend fun loadAppConfig() {
+        val source = configSource ?: return
+        val config = source.load() ?: return
+        appConfig = config
         changed()
     }
 

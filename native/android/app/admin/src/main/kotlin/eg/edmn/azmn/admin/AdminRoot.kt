@@ -2,18 +2,30 @@ package eg.edmn.azmn.admin
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnTheme
+import eg.edmn.azmn.core.design.AzmnType
+import kotlinx.coroutines.launch
 
 /**
- * The app's root: the theme, the gate, and the route stack.
+ * The app's root: the theme, the server gate, and the route stack.
  *
  * [AdminModel] owns the state and this composable only draws it. The model calls back through `onChange` after every
  * change, which bumps a counter; reading that counter in this scope is what makes Compose redraw. Nothing else in the app
@@ -27,6 +39,11 @@ fun AdminRoot(model: AdminModel) {
         onDispose { model.onChange = null }
     }
     val version = revision.value
+    val scope = rememberCoroutineScope()
+
+    // One read per launch, before any screen: the server decides whether this build may run at all, and whether the
+    // platform is in maintenance. A failed read blocks nothing and the app carries on.
+    LaunchedEffect(model) { model.loadAppConfig() }
 
     AzmnTheme {
         Column(
@@ -34,11 +51,46 @@ fun AdminRoot(model: AdminModel) {
                 .fillMaxSize()
                 .background(AzmnColors.background),
         ) {
-            when (model.phase) {
-                AdminPhase.signedOut -> LoginScreen(model)
-                AdminPhase.needsMfa -> MfaScreen(model)
-                AdminPhase.ready -> AdminShell(model)
+            when (model.block) {
+                AdminBlock.UpdateRequired -> BlockedScreen(
+                    titleRes = R.string.update_required_title,
+                    bodyRes = R.string.update_required_body,
+                )
+                AdminBlock.Maintenance -> BlockedScreen(
+                    titleRes = R.string.state_error_title,
+                    onRetry = { scope.launch { model.loadAppConfig() } },
+                )
+                AdminBlock.None -> when (model.phase) {
+                    AdminPhase.signedOut -> LoginScreen(model)
+                    AdminPhase.needsMfa -> MfaScreen(model)
+                    AdminPhase.ready -> AdminShell(model)
+                }
             }
+        }
+    }
+}
+
+/**
+ * The screen a blocked app shows: the update notice the Flutter app also shows, or the maintenance notice with a retry
+ * that re-reads the config. [bodyRes] 0 means a title on its own.
+ */
+@Composable
+private fun BlockedScreen(titleRes: Int, bodyRes: Int = 0, onRetry: (() -> Unit)? = null) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(AzmnSpacing.screen),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(titleRes), style = AzmnType.pageTitle.textStyle(), color = AzmnColors.textPrimary)
+        if (bodyRes != 0) {
+            Spacer(Modifier.height(AzmnSpacing.xs))
+            Text(stringResource(bodyRes), style = AzmnType.body.textStyle(), color = AzmnColors.textSecondary)
+        }
+        if (onRetry != null) {
+            Spacer(Modifier.height(AzmnSpacing.xl))
+            AdminButton(R.string.retry, onRetry)
         }
     }
 }

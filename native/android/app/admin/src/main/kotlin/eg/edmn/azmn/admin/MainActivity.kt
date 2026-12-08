@@ -43,7 +43,13 @@ class MainActivity : ComponentActivity() {
                 val gateway = AdminLiveGateway(ApiEnvironment.STAGING.baseUrl, http)
                 val auth = AdminAuthGateway(gateway)
                 val sessions = SessionManager(store, auth)
-                AdminModel(sessions, gateway, auth, BuildConfig.VERSION_NAME)
+                AdminModel(
+                    sessions,
+                    gateway,
+                    auth,
+                    BuildConfig.VERSION_NAME,
+                    AdminAppConfigClient(ApiEnvironment.STAGING.baseUrl, http),
+                )
             }
             AdminRoot(model)
         }
