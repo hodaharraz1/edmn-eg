@@ -28,6 +28,16 @@ struct AdminRootView: View {
         // One read per launch, before any screen: the server decides whether this build may run at all, and whether the
         // platform is in maintenance. A failed read blocks nothing and the app carries on.
         .task { await model.loadAppConfig() }
+        // The token is only worth registering once an admin is signed in, and it has to go when they sign out.
+        .onChange(of: model.phase) { _, phase in
+            Task { @MainActor in
+                switch phase {
+                case .ready: AdminPushRegistration.shared.register()
+                case .signedOut: await AdminPushRegistration.shared.unregister()
+                case .needsMfa: break
+                }
+            }
+        }
         .environment(\.layoutDirection, .rightToLeft)
         .background(AzmnColors.background)
     }
@@ -194,7 +204,10 @@ private struct HomeView: View {
                 entry("classifieds") { model.push(.classifieds) }
             }
             Section {
-                Button { Task { await model.signOut() } } label: { AdminText(key: "signOut") }
+                Button { Task {
+                    await AdminPushRegistration.shared.unregister()
+                    await model.signOut()
+                } } label: { AdminText(key: "signOut") }
             }
         }
         .navigationTitle(Text(LocalizedStringKey("appNameAdmin")))

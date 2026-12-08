@@ -527,6 +527,35 @@ struct AdminCalls: Sendable {
 
     private func page(_ rows: [MonitorRow], _ next: Int?) -> MonitorPage { MonitorPage(rows, nextPage: next) }
 
+    // MARK: - Push token
+
+    /// `adminSaveMyPushToken`: the operation the parity audit found unregistered in the admin app.
+    func saveMyPushToken(token: String, idempotencyKey: String) async throws {
+        try await AdminProblem.guardCall {
+            let response = try await client.adminSaveMyPushToken(
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                body: .json(.init(token: token))
+            )
+            switch response {
+            case .ok: return
+            default: throw AdminProblem.failure(response)
+            }
+        }
+    }
+
+    /// `adminDeleteMyPushToken`: a sign-out stops push for this installation.
+    func deleteMyPushToken(idempotencyKey: String) async throws {
+        try await AdminProblem.guardCall {
+            let response = try await client.adminDeleteMyPushToken(
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
+            )
+            switch response {
+            case .ok: return
+            default: throw AdminProblem.failure(response)
+            }
+        }
+    }
+
     private static let sep = String(UnicodeScalar(0xB7)!)
     private static let swap = String(UnicodeScalar(0x21C4)!)
 }

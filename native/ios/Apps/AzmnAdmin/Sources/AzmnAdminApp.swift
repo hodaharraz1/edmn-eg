@@ -21,6 +21,9 @@ import SwiftUI
  */
 @main
 struct AzmnAdminApp: App {
+    /// The one thing the app needs an app delegate for: APNs answers the device token here and nowhere else.
+    @UIApplicationDelegateAdaptor(AdminAppDelegate.self) private var delegate
+
     private let model: AdminModel
 
     init() {
@@ -38,11 +41,13 @@ struct AzmnAdminApp: App {
             ]
         )
         let authCalls = AdminAuthCalls(client: client)
+        let calls = AdminCalls(client: client)
         let adapter = AdminAuthAdapter(calls: authCalls)
         let sessions = SessionManager(store: store, gateway: adapter)
+        AdminPushRegistration.shared.port = AdminPushTokenPortLive(calls: calls)
         model = AdminModel(
             session: AdminSessionPortLive(sessions: sessions, store: store),
-            gateway: AdminGatewayLive(calls: AdminCalls(client: client), auth: authCalls),
+            gateway: AdminGatewayLive(calls: calls, auth: authCalls),
             auth: AdminAuthFlowLive(calls: authCalls, answer: adapter),
             appVersion: AzmnAdminApp.version,
             configSource: AdminConfigClient(baseURL: baseURL, session: session)
@@ -138,5 +143,14 @@ final class AdminAuthFlowLive: AdminAuthFlow, @unchecked Sendable {
 
     func verifyTotp(code: String) async throws {
         try await calls.verifyTotp(code: code)
+    }
+}
+
+/// APNs answers the device token at the app delegate, so the app has one for exactly that callback.
+@MainActor
+final class AdminAppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Task { await AdminPushRegistration.shared.received(token: deviceToken) }
     }
 }
