@@ -104,6 +104,7 @@ struct OrdersView: View {
 /// The order page: what it costs, what state it is in, and the one action the server allows.
 struct OrderDetailView: View {
     @ObservedObject var model: AppModel
+    let router: AzmnRouter
     let orderId: UUID
 
     @State private var order: OrderData?
@@ -139,6 +140,45 @@ struct OrderDetailView: View {
                     if order.canCancelUnpaid {
                         AzmnSecondaryButton(key: "cancelOrder") {
                             Task { await cancel() }
+                        }
+                    }
+                    if let payment = order.payment {
+                        AzmnSectionHeader(key: "paymentTitle")
+                        AzmnCard {
+                            VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                        Text("amountDue").font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                                        Text(AzmnMoney.egp(payment.amountDuePiastres))
+                                            .font(.title3.weight(.semibold))
+                                            .foregroundStyle(AzmnColors.primary)
+                                    }
+                                    Spacer()
+                                    AzmnStatusChip(
+                                        key: paymentStatusKey(payment.status),
+                                        tone: paymentStatusTone(payment.status)
+                                    )
+                                }
+                                if payment.isTest {
+                                    Text("testPaymentNotice")
+                                        .font(.caption)
+                                        .foregroundStyle(AzmnColors.textSecondary)
+                                }
+                                if payment.status == "AWAITING_PAYMENT" || payment.status == "REJECTED" {
+                                    Text("payBefore \(AzmnDate.dateTime(payment.dueAt))")
+                                        .font(.caption)
+                                        .foregroundStyle(AzmnColors.textSecondary)
+                                }
+                                if payment.canSubmitProof {
+                                    AzmnPrimaryButton(key: "payNow") {
+                                        router.push(.feature(
+                                            feature: "payments",
+                                            screen: "payment",
+                                            args: ["paymentId": payment.id.uuidString]
+                                        ))
+                                    }
+                                }
+                            }
                         }
                     }
                 } else if let failure {

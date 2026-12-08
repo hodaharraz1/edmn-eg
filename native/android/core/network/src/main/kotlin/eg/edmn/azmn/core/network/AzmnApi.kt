@@ -16,6 +16,7 @@ import eg.edmn.azmn.core.network.api.apis.ReviewsApi
 import eg.edmn.azmn.core.network.api.apis.RecentlyViewedApi
 import eg.edmn.azmn.core.network.api.apis.PriceAlertsApi
 import eg.edmn.azmn.core.network.api.apis.SafetyApi
+import eg.edmn.azmn.core.network.api.apis.PaymentsApi
 import eg.edmn.azmn.core.network.api.apis.SupportApi
 import eg.edmn.azmn.core.network.api.apis.WishlistApi
 import eg.edmn.azmn.core.network.api.apis.SellerApi
@@ -63,6 +64,7 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
     val cart: CartApi = CartApi(baseUrl, http)
     val checkout: CheckoutApi = CheckoutApi(baseUrl, http)
     val orders: OrdersApi = OrdersApi(baseUrl, http)
+    val payments: PaymentsApi = PaymentsApi(baseUrl, http)
     val wallet: WalletApi = WalletApi(baseUrl, http)
     val addresses: AddressesApi = AddressesApi(baseUrl, http)
     val geo: GeoApi = GeoApi(baseUrl, http)

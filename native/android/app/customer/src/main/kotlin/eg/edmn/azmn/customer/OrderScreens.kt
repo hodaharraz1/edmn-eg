@@ -38,6 +38,7 @@ import eg.edmn.azmn.core.design.AzmnMoney
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
+import eg.edmn.azmn.core.design.AzmnStatusChip
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
@@ -204,6 +205,55 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                     TotalRow(stringResource(R.string.shipping_fee), current.shippingTotalPiastres)
                     if (current.discountTotalPiastres > 0) TotalRow(stringResource(R.string.coupon_code), -current.discountTotalPiastres)
                     TotalRow(stringResource(R.string.total), current.grandTotalPiastres, strong = true)
+                }
+                current.payment?.let { payment ->
+                    item {
+                        AzmnSectionHeader(title = stringResource(R.string.payment_title))
+                        AzmnCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(R.string.amount_due),
+                                            style = AzmnType.caption.toTextStyle(),
+                                            color = AzmnColors.textSecondary,
+                                        )
+                                        Text(
+                                            text = AzmnMoney.egp(payment.amountDuePiastres),
+                                            style = AzmnType.priceLarge.toTextStyle(),
+                                            color = AzmnColors.primary,
+                                        )
+                                    }
+                                    AzmnStatusChip(stringResource(statusLabel(payment.status)), statusTone(payment.status))
+                                }
+                                if (payment.isTest) {
+                                    Text(
+                                        text = stringResource(R.string.test_payment_notice),
+                                        style = AzmnType.caption.toTextStyle(),
+                                        color = AzmnColors.textSecondary,
+                                    )
+                                }
+                                if (payment.status == "AWAITING_PAYMENT" || payment.status == "REJECTED") {
+                                    Text(
+                                        text = stringResource(R.string.pay_before, AzmnDate.dateTime(payment.dueAt.toString())),
+                                        style = AzmnType.caption.toTextStyle(),
+                                        color = AzmnColors.textSecondary,
+                                    )
+                                }
+                                if (payment.allowedActions.any { it.toString() == "SUBMIT_PROOF" }) {
+                                    AzmnPrimaryButton(label = stringResource(R.string.pay_now)) {
+                                        nav.push(
+                                            Route.Feature(
+                                                "payments",
+                                                "payment",
+                                                mapOf("paymentId" to payment.id.toString()),
+                                            ),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 items(current.sellerOrders, key = { it.id.toString() }) { sellerOrder ->
                     AzmnCard {

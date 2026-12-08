@@ -54,6 +54,8 @@ enum DeepLinks {
             return .feature(feature: "messaging", screen: "thread", args: arg(1).map { ["threadId": $0] } ?? [:])
         case "notifications":
             return .feature(feature: "notifications", screen: "root", args: [:])
+        case "payments":
+            return arg(1).map { .feature(feature: "payments", screen: "payment", args: ["paymentId": $0]) }
         default:
             return nil
         }

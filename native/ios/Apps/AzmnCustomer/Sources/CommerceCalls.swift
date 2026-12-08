@@ -84,6 +84,8 @@ struct OrderData: Sendable {
     let discountTotalPiastres: Int
     let grandTotalPiastres: Int
     let canCancelUnpaid: Bool
+    /// The manual payment behind the order: what is still due and whether a receipt may be uploaded now.
+    let payment: PaymentSummaryData?
 }
 
 struct WalletActivityData: Identifiable, Sendable {
@@ -276,7 +278,19 @@ extension GeneratedGateway {
                     shippingTotalPiastres: body.shippingTotalPiastres,
                     discountTotalPiastres: body.discountTotalPiastres,
                     grandTotalPiastres: body.grandTotalPiastres,
-                    canCancelUnpaid: body.allowedActions.contains { enumWord($0).contains("CANCEL_UNPAID") }
+                    canCancelUnpaid: body.allowedActions.contains { enumWord($0).contains("CANCEL_UNPAID") },
+                    payment: body.payment.map { payment in
+                        PaymentSummaryData(
+                            id: payment.id,
+                            status: payment.status,
+                            amountDuePiastres: payment.amountDuePiastres,
+                            dueAt: payment.dueAt,
+                            isTest: payment.isTest,
+                            canSubmitProof: payment.allowedActions.contains {
+                                enumWord($0).contains("SUBMIT_PROOF")
+                            }
+                        )
+                    }
                 )
             }
             throw Problem.failure(response)
