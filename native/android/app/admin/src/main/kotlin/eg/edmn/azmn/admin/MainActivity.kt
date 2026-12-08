@@ -38,17 +38,21 @@ class MainActivity : ComponentActivity() {
             }
             .build()
 
+        val appContext = applicationContext
+
         setContent {
             val model = remember {
                 val gateway = AdminLiveGateway(ApiEnvironment.STAGING.baseUrl, http)
                 val auth = AdminAuthGateway(gateway)
                 val sessions = SessionManager(store, auth)
+                val push = AdminPush(FcmAdminPushTokenSource(appContext), gateway)
                 AdminModel(
                     sessions,
                     gateway,
                     auth,
                     BuildConfig.VERSION_NAME,
                     AdminAppConfigClient(ApiEnvironment.STAGING.baseUrl, http),
+                    push,
                 )
             }
             AdminRoot(model)

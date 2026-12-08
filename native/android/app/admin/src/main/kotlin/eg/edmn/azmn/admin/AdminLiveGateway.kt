@@ -43,7 +43,7 @@ import java.util.UUID
  * The generated response bodies are read through the `*WithHttpInfo` variants: the plain ones throw a message without
  * the problem body, and the code lives in that body.
  */
-class AdminLiveGateway(baseUrl: String, http: OkHttpClient) : AdminGateway {
+class AdminLiveGateway(baseUrl: String, http: OkHttpClient) : AdminGateway, AdminPushPort {
     private val auth = AdminAuthApi(baseUrl, http)
     private val account = AdminAccountApi(baseUrl, http)
     private val alerts = AdminAlertsApi(baseUrl, http)
@@ -1105,6 +1105,16 @@ class AdminLiveGateway(baseUrl: String, http: OkHttpClient) : AdminGateway {
             else -> "http_$status"
         }
         return AdminFailure(code, "http_$status", transient = status >= 500)
+    }
+
+    // == Push token (the registration in AdminPush) ==
+
+    override suspend fun savePushToken(token: String, idempotencyKey: String) {
+        call { account.adminSaveMyPushTokenWithHttpInfo(AdminSavePushTokenRequest(token = token), idempotencyKey) }
+    }
+
+    override suspend fun deletePushToken(idempotencyKey: String) {
+        call { account.adminDeleteMyPushTokenWithHttpInfo(idempotencyKey) }
     }
 
     private suspend fun <T> call(block: () -> ApiResponse<T?>): T = withContext(Dispatchers.IO) {

@@ -4,6 +4,7 @@
 // targets: the customer app must not link the admin API surface, and the admin app must not link the customer one.
 // The spec is the copy scripts/native/generate-native-api.ts --stage puts in native/android/core/network/spec; its
 // SHA-256 is what native/api-spec.lock reviews, and nothing generated is committed.
+import groovy.json.JsonSlurper
 import javax.inject.Inject
 import java.util.Properties
 import org.gradle.process.ExecOperations
@@ -13,6 +14,29 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     // The generated models are kotlinx.serialization types, so the compiler plugin has to be on this module too.
     alias(libs.plugins.kotlin.serialization)
+}
+
+// Optional push (owner ask, Dec 8): the admin app carries Firebase messaging only when the build supplies the admin
+// google-services.json - the GOOGLE_SERVICES_JSON_ADMIN secret, written into this module by the workflow, exactly like the
+// Flutter android-play.yml. The four values read here are the same four the Flutter driver takes as dart-defines, and the
+// app initialises FirebaseApp from them itself, so no google-services plugin and no shared build file changes are needed.
+// Without the file the four BuildConfig fields are empty, the app never initialises Firebase, and the build stays
+// push-free: fail closed, no prompt, no token. The file is runner-local and gitignored; it is never committed.
+val adminGoogleServices = layout.projectDirectory.file("google-services.json").asFile
+val adminFirebase: Map<String, String> = if (adminGoogleServices.isFile) {
+    val root = JsonSlurper().parse(adminGoogleServices) as Map<*, *>
+    val projectInfo = root["project_info"] as? Map<*, *>
+    val client = (root["client"] as? List<*>)?.firstOrNull() as? Map<*, *>
+    val clientInfo = client?.get("client_info") as? Map<*, *>
+    val apiKey = ((client?.get("api_key") as? List<*>)?.firstOrNull() as? Map<*, *>)?.get("current_key")
+    mapOf(
+        "PROJECT_ID" to (projectInfo?.get("project_id") as? String).orEmpty(),
+        "APP_ID" to (clientInfo?.get("mobilesdk_app_id") as? String).orEmpty(),
+        "API_KEY" to (apiKey as? String).orEmpty(),
+        "SENDER_ID" to (projectInfo?.get("project_number") as? String).orEmpty(),
+    )
+} else {
+    mapOf("PROJECT_ID" to "", "APP_ID" to "", "API_KEY" to "", "SENDER_ID" to "")
 }
 
 // The staged admin spec (45 paths, 47 operations). Read, never written: the source of truth is openapi/admin.v1.json.
@@ -116,6 +140,11 @@ android {
         val pins = (project.findProperty("azmnAdminCertPins") as String?)
             ?: "sha256/kyIdQCeYOw+bv45234LK7q0mwBLbt0CMbjFylHSIzhg="
         buildConfigField("String", "AZMN_CERT_PINS", "\"$pins\"")
+        // Empty in a build with no google-services.json, and then FcmAdminPushTokenSource answers null: push off.
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${adminFirebase.getValue("PROJECT_ID")}\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"${adminFirebase.getValue("APP_ID")}\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${adminFirebase.getValue("API_KEY")}\"")
+        buildConfigField("String", "FIREBASE_SENDER_ID", "\"${adminFirebase.getValue("SENDER_ID")}\"")
     }
 
     signingConfigs {
@@ -215,6 +244,11 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
+    // Firebase messaging, pinned here rather than in the shared version catalog: the catalog is not this module's file and
+    // the customer app is wired by its own owner. Without google-services.json nothing initialises Firebase, so these two
+    // lines cost an unused dependency in a push-free build and nothing else.
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-messaging")
 
     openApiGenerator(libs.openapi.generator.cli)
 

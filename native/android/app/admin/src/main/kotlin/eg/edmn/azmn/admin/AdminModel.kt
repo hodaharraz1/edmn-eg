@@ -55,6 +55,8 @@ class AdminModel(
     private val appVersion: String,
     /** The public app config the gate reads. Null in a test that does not care about it. */
     private val configSource: AdminConfigSource? = null,
+    /** Push registration: the token goes up when the admin is signed in and comes down on sign-out. */
+    private val push: AdminPush? = null,
 ) {
     var phase: AdminPhase = AdminPhase.signedOut
         private set
@@ -176,6 +178,8 @@ class AdminModel(
             auth.verifyTotp(code.trim())
             phase = AdminPhase.ready
             profile = gateway.me()
+            // Only now is there a session the token can belong to.
+            push?.register()
         } catch (e: AdminFailure) {
             failure = e
         } catch (e: AuthFailure) {
@@ -187,6 +191,8 @@ class AdminModel(
     }
 
     suspend fun signOut() {
+        // Before the session goes: the delete needs the token it was registered with.
+        push?.unregister()
         sessions.signOut()
         phase = AdminPhase.signedOut
         profile = null
