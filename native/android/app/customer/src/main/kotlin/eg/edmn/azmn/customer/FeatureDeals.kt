@@ -15,6 +15,7 @@ object DealsFeature : AzmnFeature {
             "detail" -> DealDetailScreen(env.state, env.navigator, route.args["dealId"].orEmpty())
             "join", "invite" -> JoinDealScreen(env.state, env.navigator)
             "new" -> NewDealScreen(env.state, env.navigator)
+            "offer" -> DealOfferScreen(env.state, env.navigator, route.args["dealId"].orEmpty())
             else -> AzmnMessageState(title = stringResource(R.string.unavailable))
         }
     }

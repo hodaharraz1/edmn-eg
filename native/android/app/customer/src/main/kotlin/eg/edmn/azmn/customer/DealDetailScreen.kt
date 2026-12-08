@@ -252,6 +252,13 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                             }
                         }
                     }
+                    if (actions.contains("SUBMIT_OFFER")) {
+                        item {
+                            AzmnPrimaryButton(label = stringResource(R.string.make_offer), loading = false) {
+                                nav.push(Route.Feature("deals", "offer", mapOf("dealId" to current.id.toString())))
+                            }
+                        }
+                    }
                     val version = current.terms.currentVersion
                     if (actions.contains("RESPOND_TO_OFFER") && version != null) {
                         item {

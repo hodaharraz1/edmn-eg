@@ -15,8 +15,17 @@ import eg.edmn.azmn.core.network.api.models.SaveDealStepRequestValue
 import eg.edmn.azmn.core.network.api.models.StartDealPayment200Response
 import eg.edmn.azmn.core.network.api.models.StartDealPaymentRequest
 import eg.edmn.azmn.core.network.api.models.VerifyDealDeliveryCodeRequest
+import eg.edmn.azmn.core.network.api.infrastructure.Serializer
+import eg.edmn.azmn.core.session.AuthFailure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.util.UUID
 
 /**
@@ -25,9 +34,9 @@ import java.util.UUID
  *
  * Every write takes its idempotency key from the caller, so a retry after a lost response is the same logical step.
  *
- * Two writes are not here yet: the offer and the change-request answer take a map-shaped body in the generated client
- * (the terms and the return policy are free-form objects in the document), and the screen that owns them lands with the
- * rest of the wizard so the two are written together.
+ * One write is built by hand: the offer's body is a set of free-form objects whose values are strings or numbers in the
+ * document, and the generator turns that into an empty class, so a typed call would send `{}` where a price goes. See
+ * [submitDealOffer] for how the body is written instead.
  */
 suspend fun AzmnApi.listDeals(): ListDeals200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(deal.listDealsWithHttpInfo())
@@ -163,3 +172,101 @@ suspend fun AzmnApi.respondDealChangeRequest(
         ),
     )
 }
+
+/**
+ * The seller's offer, as the form holds it. [fullName] and the payout fields are the first offer only: EDMN verifies the
+ * payout account once, before it pays anything, and never asks again.
+ */
+data class DealOfferInput(
+    val fullName: String? = null,
+    val contactEmail: String? = null,
+    val governorateId: Int? = null,
+    val city: String? = null,
+    val street: String? = null,
+    val building: String? = null,
+    val payoutHolderName: String? = null,
+    val payoutInstapayAddress: String? = null,
+    /** Money and fees travel as the decimal strings the seller typed, exactly as the Flutter form sends them. */
+    val unitPrice: String? = null,
+    val shippingFee: String,
+    val deliveryMethod: String,
+    val deliveryMinDays: Int,
+    val deliveryMaxDays: Int,
+    val defects: String,
+    /** Null means no returns; a number is the voluntary window, in days. */
+    val returnWindowDays: Int? = null,
+    val message: String? = null,
+)
+
+/**
+ * The seller sends the terms of the deal.
+ *
+ * The generated client cannot express this body: `location`, `offer` and `returnPolicy` are free-form objects in the
+ * document (`additionalProperties` over strings and numbers), and the generator emits an empty class for that value, so
+ * a typed call would put `{}` where a price goes. The body is built here as JSON and sent on the app's own OkHttp client,
+ * so pinning, timeouts and the bearer interceptor are exactly the ones every other call uses; the answer is decoded with
+ * the generated [ProtectedDeal], so callers see no difference.
+ */
+suspend fun AzmnApi.submitDealOffer(dealId: UUID, input: DealOfferInput, idempotencyKey: String): ProtectedDeal =
+    withContext(Dispatchers.IO) {
+        val json = buildJsonObject {
+            if (input.fullName != null) {
+                putJsonObject("details") {
+                    put("fullName", input.fullName)
+                    input.contactEmail?.takeIf { it.isNotBlank() }?.let { put("contactEmail", it) }
+                }
+            }
+            if (input.governorateId != null) {
+                putJsonObject("location") {
+                    put("governorateId", input.governorateId)
+                    put("city", input.city.orEmpty())
+                    put("street", input.street.orEmpty())
+                    put("building", input.building.orEmpty())
+                }
+            }
+            if (input.payoutHolderName != null) {
+                putJsonObject("payout") {
+                    put("type", "INSTAPAY")
+                    put("holderName", input.payoutHolderName)
+                    put("instapayAddress", input.payoutInstapayAddress.orEmpty())
+                }
+            }
+            putJsonObject("offer") {
+                input.unitPrice?.takeIf { it.isNotBlank() }?.let { put("unitPrice", it) }
+                put("shippingFee", input.shippingFee)
+                put("deliveryMethod", input.deliveryMethod)
+                put("processingDays", 1)
+                put("deliveryMinDays", input.deliveryMinDays)
+                put("deliveryMaxDays", input.deliveryMaxDays)
+                put("defects", input.defects)
+            }
+            putJsonObject("returnPolicy") {
+                val window = input.returnWindowDays
+                if (window == null) {
+                    put("type", "NONE")
+                } else {
+                    put("type", "VOLUNTARY")
+                    put("windowDays", window)
+                }
+            }
+            // The server refuses an offer without the seller's acceptance of the deal terms, and the form shows them.
+            put("acceptTerms", true)
+            input.message?.takeIf { it.isNotBlank() }?.let { put("message", it) }
+        }
+        val request = Request.Builder()
+            .url("$baseUrl/api/v1/deals/$dealId/offer")
+            .header("Idempotency-Key", idempotencyKey)
+            .post(json.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw AuthFailure(AzmnApi.codeFor(response.code), body.take(200))
+            Serializer.kotlinxSerializationJson.decodeFromString(ProtectedDeal.serializer(), body)
+        }
+    }
+
+/** The photos the seller attaches: multipart, at most six, each a real file that is deleted once the call returns. */
+suspend fun AzmnApi.addDealPhotos(dealId: UUID, photos: List<File>, idempotencyKey: String): ProtectedDeal =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(deal.addDealPhotosWithHttpInfo(dealId, idempotencyKey, photos))
+    }
