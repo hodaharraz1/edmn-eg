@@ -302,9 +302,9 @@ extension GeneratedGateway {
 
     /// Marking shipped is a multipart write: the note is required, the waybill photo is optional. The picker is not in
     /// this package, and a shipment without a photo is a complete shipment.
-    /// The seller's offer. The document types the money, the pickup location and the return policy as free-form objects
-    /// over strings and numbers, which the Swift generator expresses as `OpenAPIValueContainer` values, so the body is
-    /// built from those directly instead of from a fixed struct.
+    /// The seller's offer. The document types the money and the pickup location as free-form objects over strings and
+    /// numbers, the payout as text, and the return policy as a free-form container, so each member of the body is built as
+    /// its own generated payload instead of from one fixed struct.
     func submitDealOffer(
         dealId: UUID,
         fullName: String?,
@@ -323,45 +323,50 @@ extension GeneratedGateway {
         returnWindowDays: Int?,
         idempotencyKey: String
     ) async throws -> DealData {
-        var offer: [String: OpenAPIValueContainer] = [
-            "shippingFee": .init(shippingFee),
-            "deliveryMethod": .init(deliveryMethod),
-            "processingDays": .init(1),
-            "deliveryMinDays": .init(deliveryMinDays),
-            "deliveryMaxDays": .init(deliveryMaxDays),
-            "defects": .init(defects),
+        // Each member of this body is typed by the document, so each one is built as its own generated payload: the two
+        // free-form money/location maps take string-or-number values (`case1` text, `case2` number), the payout map takes
+        // text, and the return policy stays a free-form container. The contents are unchanged from the Flutter form.
+        typealias Body = Operations.submitDealOffer.Input.Body.jsonPayload
+        var offerFields: [(String, Body.offerPayload.AdditionalPropertiesPayload)] = [
+            ("shippingFee", .case1(shippingFee)),
+            ("deliveryMethod", .case1(deliveryMethod)),
+            ("processingDays", .case2(1)),
+            ("deliveryMinDays", .case2(Double(deliveryMinDays))),
+            ("deliveryMaxDays", .case2(Double(deliveryMaxDays))),
+            ("defects", .case1(defects)),
         ]
         let price = unitPrice.trimmingCharacters(in: .whitespaces)
-        if !price.isEmpty { offer["unitPrice"] = .init(price) }
-        let returnPolicy: [String: OpenAPIValueContainer] = returnWindowDays.map {
-            ["type": .init("VOLUNTARY"), "windowDays": .init($0)]
-        } ?? ["type": .init("NONE")]
-        let location: [String: OpenAPIValueContainer]? = governorateId.map {
-            [
-                "governorateId": .init($0),
-                "city": .init(city),
-                "street": .init(street),
-                "building": .init(building),
-            ]
+        if !price.isEmpty { offerFields.append(("unitPrice", .case1(price))) }
+        let offer = Body.offerPayload(additionalProperties: Dictionary(uniqueKeysWithValues: offerFields))
+        let returnPolicy = returnWindowDays.map {
+            Body.returnPolicyPayload(additionalProperties: ["type": "VOLUNTARY", "windowDays": .init(integerLiteral: $0)])
+        } ?? Body.returnPolicyPayload(additionalProperties: ["type": "NONE"])
+        let location: Body.locationPayload? = governorateId.map { id in
+            Body.locationPayload(additionalProperties: [
+                "governorateId": .case2(Double(id)),
+                "city": .case1(city),
+                "street": .case1(street),
+                "building": .case1(building),
+            ])
         }
-        let payout: [String: OpenAPIValueContainer]? = payoutHolderName.map {
-            [
-                "type": .init("INSTAPAY"),
-                "holderName": .init($0),
-                "instapayAddress": .init(payoutInstapayAddress ?? ""),
-            ]
+        let payout: Body.payoutPayload? = payoutHolderName.map { holder in
+            Body.payoutPayload(additionalProperties: [
+                "type": "INSTAPAY",
+                "holderName": holder,
+                "instapayAddress": payoutInstapayAddress ?? "",
+            ])
         }
         return try await Problem.guarded {
             let response = try await client.submitDealOffer(.init(
                 path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
-                    offer: offer,
-                    returnPolicy: returnPolicy,
-                    acceptTerms: true,
                     details: fullName.map { .init(fullName: $0) },
                     location: location,
-                    payout: payout
+                    payout: payout,
+                    offer: offer,
+                    returnPolicy: returnPolicy,
+                    acceptTerms: true
                 ))
             ))
             if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
