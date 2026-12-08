@@ -84,6 +84,12 @@ class FakeGateway(
         return profile
     }
 
+    override suspend fun legalDocument(slug: String): AdminLegalDocument {
+        calls += "legalDocument:$slug"
+        failure?.let { throw it }
+        return AdminLegalDocument(slug = slug, title = "Title of $slug", body = "Body of $slug", approved = true)
+    }
+
     override suspend fun dashboard(range: String): Dashboard {
         calls += "dashboard:$range"
         failure?.let { throw it }

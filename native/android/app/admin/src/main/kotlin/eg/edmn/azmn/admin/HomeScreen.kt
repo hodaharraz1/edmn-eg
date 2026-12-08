@@ -90,6 +90,9 @@ fun HomeScreen(model: AdminModel) {
             item {
                 HomeEntry(R.string.classifieds) { model.push(AdminRoute.Classifieds) }
             }
+            item {
+                HomeEntry(R.string.legal) { model.openLegal() }
+            }
             item { Spacer(Modifier.height(AzmnSpacing.sm)) }
         }
     }

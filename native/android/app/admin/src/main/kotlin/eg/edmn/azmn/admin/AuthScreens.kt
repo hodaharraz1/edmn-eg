@@ -78,6 +78,10 @@ fun LoginScreen(model: AdminModel) {
                 enabled = identifier.value.isNotBlank() && password.value.isNotBlank(),
             )
         }
+        // The terms are public, so they are readable before signing in: the store review asks for the privacy policy
+        // inside the app, and a reviewer has no admin account.
+        Spacer(Modifier.height(AzmnSpacing.sm))
+        AdminButton(textRes = R.string.legal, onClick = { model.openLegal() }, primary = false)
     }
 }
 

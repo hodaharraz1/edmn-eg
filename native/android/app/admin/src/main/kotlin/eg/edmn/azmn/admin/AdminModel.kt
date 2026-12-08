@@ -73,6 +73,13 @@ class AdminModel(
     var route: AdminRoute = AdminRoute.Home
         private set
 
+    /**
+     * The legal screen sits above the phase switch rather than on the route stack: its endpoint is public, so it opens from
+     * the sign-in screen before anyone is signed in, and from Home once they are.
+     */
+    var legalVisible: Boolean = false
+        private set
+
     /** The server-driven config for this launch; null until it arrives, and a failure leaves it as it was. */
     var appConfig: AdminAppConfig? = null
         private set
@@ -128,6 +135,20 @@ class AdminModel(
     fun clearFailure() {
         if (failure != null) {
             failure = null
+            changed()
+        }
+    }
+
+    fun openLegal() {
+        if (!legalVisible) {
+            legalVisible = true
+            changed()
+        }
+    }
+
+    fun closeLegal() {
+        if (legalVisible) {
+            legalVisible = false
             changed()
         }
     }

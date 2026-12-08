@@ -61,7 +61,11 @@ fun AdminRoot(model: AdminModel) {
                     bodyRes = R.string.maintenance_body,
                     onRetry = { scope.launch { model.loadAppConfig() } },
                 )
-                AdminBlock.None -> when (model.phase) {
+                AdminBlock.None -> if (model.legalVisible) {
+                    // Above the gate on purpose: the terms are public, and Back leaves this screen first.
+                    BackHandler { model.closeLegal() }
+                    LegalScreen(model, onBack = { model.closeLegal() })
+                } else when (model.phase) {
                     AdminPhase.signedOut -> LoginScreen(model)
                     AdminPhase.needsMfa -> MfaScreen(model)
                     AdminPhase.ready -> AdminShell(model)

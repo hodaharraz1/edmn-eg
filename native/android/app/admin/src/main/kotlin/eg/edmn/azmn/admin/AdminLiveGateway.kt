@@ -22,11 +22,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -43,7 +45,7 @@ import java.util.UUID
  * The generated response bodies are read through the `*WithHttpInfo` variants: the plain ones throw a message without
  * the problem body, and the code lives in that body.
  */
-class AdminLiveGateway(baseUrl: String, http: OkHttpClient) : AdminGateway, AdminPushPort {
+class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClient) : AdminGateway, AdminPushPort {
     private val auth = AdminAuthApi(baseUrl, http)
     private val account = AdminAccountApi(baseUrl, http)
     private val alerts = AdminAlertsApi(baseUrl, http)
@@ -1115,6 +1117,28 @@ class AdminLiveGateway(baseUrl: String, http: OkHttpClient) : AdminGateway, Admi
 
     override suspend fun deletePushToken(idempotencyKey: String) {
         call { account.adminDeleteMyPushTokenWithHttpInfo(idempotencyKey) }
+    }
+
+    // == Public content (the terms and the privacy policy) ==
+    //
+    // The admin spec carries no content operation and this module generates its client from the admin spec alone, so this
+    // one call is a plain GET on the app's own OkHttp client - the same pinning and timeouts as every generated call - and
+    // the answer is read here. The endpoint is public (`security: []`), which is what lets the screen open from the sign-in
+    // screen: the store review asks for the privacy policy inside the app, and a reviewer has no admin account.
+    override suspend fun legalDocument(slug: String): AdminLegalDocument = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url("$baseUrl/api/v1/content/legal/$slug").get().build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw failureFor(response.code, body)
+            val document = runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull()
+                ?: throw AdminFailure("invalid_response", "legal document")
+            AdminLegalDocument(
+                slug = document.str("slug") ?: slug,
+                title = document.str("title").orEmpty(),
+                body = document.str("body").orEmpty(),
+                approved = document["approved"]?.jsonPrimitive?.booleanOrNull ?: false,
+            )
+        }
     }
 
     private suspend fun <T> call(block: () -> ApiResponse<T?>): T = withContext(Dispatchers.IO) {

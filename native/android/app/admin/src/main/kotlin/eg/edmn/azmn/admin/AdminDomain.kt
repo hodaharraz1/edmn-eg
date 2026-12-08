@@ -169,6 +169,19 @@ data class ClassifiedRow(
 
 data class ClassifiedPage(val rows: List<ClassifiedRow>, val pending: Int?)
 
+/**
+ * One legal document as the public content endpoint returns it: the terms, or the privacy policy.
+ *
+ * [approved] false means the server is still serving draft wording. The screen shows the document either way and does not
+ * mark it itself, because an admin who has to accept the terms is better served by the words than by a warning about them.
+ */
+data class AdminLegalDocument(
+    val slug: String,
+    val title: String,
+    val body: String,
+    val approved: Boolean,
+)
+
 /** A refusal the UI can name, with the server's own code (`step_up_required`, `mfa_required`, `forbidden`, ...). */
 class AdminFailure(val code: String?, message: String? = null, val transient: Boolean = false) : Exception(message)
 
@@ -178,6 +191,9 @@ class AdminFailure(val code: String?, message: String? = null, val transient: Bo
  */
 interface AdminGateway {
     suspend fun me(): AdminProfile
+
+    /** The terms or the privacy policy. Public on the server, so it answers before an admin signs in. */
+    suspend fun legalDocument(slug: String): AdminLegalDocument
     suspend fun dashboard(range: String): Dashboard
     suspend fun monitor(specId: String, tab: String, query: String, page: Int): MonitorPage
     suspend fun detail(kind: String, id: String): AdminDetail

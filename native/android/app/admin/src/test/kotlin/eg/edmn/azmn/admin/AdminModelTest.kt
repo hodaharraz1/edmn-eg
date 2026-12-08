@@ -158,4 +158,19 @@ class AdminModelTest {
         assertNull(model.profile)
         assertNull(store.read())
     }
+
+    @Test
+    fun `the legal screen opens from the gate and closes back to it`() {
+        val (model, gateway, _) = model()
+
+        assertFalse(model.legalVisible)
+        model.openLegal()
+        assertTrue(model.legalVisible)
+        // Still signed out: the terms are public, so opening them is not a way into the app.
+        assertEquals(AdminPhase.signedOut, model.phase)
+        assertTrue(gateway.calls.isEmpty())
+
+        model.closeLegal()
+        assertFalse(model.legalVisible)
+    }
 }
