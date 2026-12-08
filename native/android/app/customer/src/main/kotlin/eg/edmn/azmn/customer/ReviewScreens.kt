@@ -98,9 +98,10 @@ fun WriteReviewScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
                         if (item.reviewed) {
                             ReviewedRow(item)
                         } else {
+                            // One key per review: a retry after a lost response must not post it twice.
+                            // It lives in the composition beside the form, so every tap reuses the same key.
+                            val reviewIntent = remember(item.orderItemId) { MoneyIntent() }
                             ProductReviewForm(item) { rating, title, body ->
-                                // One key per review: a retry after a lost response must not post it twice.
-                                val reviewIntent = remember(item.orderItemId) { MoneyIntent() }
                                 scope.launch {
                                     try {
                                         options = state.api.reviewProduct(

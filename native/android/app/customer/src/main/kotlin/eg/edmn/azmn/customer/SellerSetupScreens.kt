@@ -93,8 +93,8 @@ fun SellerApplicationScreen(state: AppState, nav: AzmnNavigator) {
 
     LaunchedEffect(Unit) { load() }
 
-    fun run(block: suspend () -> SellerApplication) = run(null, block)
-
+    // The keyed form is declared first on purpose: a local function is not visible above its own declaration, so a
+    // shorthand written above it would call itself instead of this one.
     fun run(intent: MoneyIntent?, block: suspend () -> SellerApplication) {
         busy = true
         notice = null
@@ -113,6 +113,9 @@ fun SellerApplicationScreen(state: AppState, nav: AzmnNavigator) {
             }
         }
     }
+
+    // Reads keep no key; the return type is spelled out so the overload does not depend on its own inference.
+    fun run(block: suspend () -> SellerApplication): Unit = run(null, block)
 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
