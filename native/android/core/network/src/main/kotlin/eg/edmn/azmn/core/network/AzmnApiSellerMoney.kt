@@ -44,8 +44,6 @@ import java.util.UUID
  * that answer, it never divides anything itself. No call here moves money; a payout request is a request a person
  * approves later, which is why the answer says what state it landed in.
  */
-private fun moneyIntent(): String = UUID.randomUUID().toString()
-
 // MARK: the balance and the statement
 
 suspend fun AzmnApi.sellerFunds(): GetSellerFunds200Response = withContext(Dispatchers.IO) {
@@ -71,10 +69,12 @@ suspend fun AzmnApi.sellerPayoutAccount(): GetSellerPayoutAccount200Response = w
     unwrapCatalog(seller.getSellerPayoutAccountWithHttpInfo())
 }
 
-suspend fun AzmnApi.addSellerPayoutAccount(request: AddSellerPayoutAccountRequest): SellerApplication =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(sellerSetup.addSellerPayoutAccountWithHttpInfo(moneyIntent(), request))
-    }
+suspend fun AzmnApi.addSellerPayoutAccount(
+    request: AddSellerPayoutAccountRequest,
+    idempotencyKey: String,
+): SellerApplication = withContext(Dispatchers.IO) {
+    unwrapCatalog(sellerSetup.addSellerPayoutAccountWithHttpInfo(idempotencyKey, request))
+}
 
 suspend fun AzmnApi.sellerPayoutRequests(): ListSellerPayoutRequests200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(sellerSetup.listSellerPayoutRequestsWithHttpInfo())
@@ -142,17 +142,23 @@ suspend fun AzmnApi.storeReturn(returnId: UUID): ReturnCase = withContext(Dispat
     unwrapCatalog(seller.getStoreReturnWithHttpInfo(returnId))
 }
 
-suspend fun AzmnApi.runStoreReturnStep(returnId: UUID, request: RunStoreReturnStepRequest): ReturnCase =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(seller.runStoreReturnStepWithHttpInfo(returnId, moneyIntent(), request))
-    }
+suspend fun AzmnApi.runStoreReturnStep(
+    returnId: UUID,
+    request: RunStoreReturnStepRequest,
+    idempotencyKey: String,
+): ReturnCase = withContext(Dispatchers.IO) {
+    unwrapCatalog(seller.runStoreReturnStepWithHttpInfo(returnId, idempotencyKey, request))
+}
 
-suspend fun AzmnApi.escalateStoreReturn(returnId: UUID, description: String): EscalatedReturn =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(
-            seller.escalateStoreReturnWithHttpInfo(returnId, moneyIntent(), ReportDealNotReceivedRequest(description)),
-        )
-    }
+suspend fun AzmnApi.escalateStoreReturn(
+    returnId: UUID,
+    description: String,
+    idempotencyKey: String,
+): EscalatedReturn = withContext(Dispatchers.IO) {
+    unwrapCatalog(
+        seller.escalateStoreReturnWithHttpInfo(returnId, idempotencyKey, ReportDealNotReceivedRequest(description)),
+    )
+}
 
 suspend fun AzmnApi.storeDisputes(): ListMyDisputes200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(seller.listStoreDisputesWithHttpInfo())

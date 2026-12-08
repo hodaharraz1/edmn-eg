@@ -22,8 +22,6 @@ import java.util.UUID
  * move to is in the server's `allowedActions`. The attachment on a reply is a file and the picker is not in this
  * package, so replies are text; a text reply is a complete reply.
  */
-private fun supportIntent(): String = UUID.randomUUID().toString()
-
 suspend fun AzmnApi.supportTickets(): ListSupportTickets200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(support.listSupportTicketsWithHttpInfo())
 }
@@ -57,9 +55,10 @@ suspend fun AzmnApi.rateSupportTicket(
     ticketId: UUID,
     rating: Int,
     comment: String? = null,
+    idempotencyKey: String,
 ): OpenSupportTicket200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(
-        support.rateSupportTicketWithHttpInfo(ticketId, supportIntent(), RateSupportTicketRequest(rating, comment)),
+        support.rateSupportTicketWithHttpInfo(ticketId, idempotencyKey, RateSupportTicketRequest(rating, comment)),
     )
 }
 
@@ -70,9 +69,10 @@ suspend fun AzmnApi.reportReasons(): ListReportReasons200Response = withContext(
 }
 
 /** A report names its target: a product, a store or a person. The caller supplies the id or the store slug. */
-suspend fun AzmnApi.createReport(request: CreateReportRequest): CreateReport200Response = withContext(Dispatchers.IO) {
-    unwrapCatalog(safety.createReportWithHttpInfo(supportIntent(), request))
-}
+suspend fun AzmnApi.createReport(request: CreateReportRequest, idempotencyKey: String): CreateReport200Response =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(safety.createReportWithHttpInfo(idempotencyKey, request))
+    }
 
 // MARK: the questions this account asked
 

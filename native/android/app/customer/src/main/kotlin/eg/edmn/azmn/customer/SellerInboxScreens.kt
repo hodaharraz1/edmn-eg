@@ -345,6 +345,8 @@ fun StoreReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
                 AzmnNotice(message = stringResource(R.string.accept_refund_note), tone = AzmnTone.Info)
                 current.allowedActions.forEach { action ->
                     val step = RunStoreReturnStepRequest.Step.entries.firstOrNull { it.value == action } ?: return@forEach
+                    // One key per step: a retry after a lost response must not run the same step twice.
+                    val stepIntent = remember(action) { MoneyIntent() }
                     AzmnPrimaryButton(
                         label = stepWord(step),
                         modifier = Modifier.fillMaxWidth(),
@@ -356,10 +358,17 @@ fun StoreReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
                                 notice = null
                                 scope.launch {
                                     try {
-                                        case = state.api.runStoreReturnStep(id, RunStoreReturnStepRequest(step))
+                                        case = state.api.runStoreReturnStep(
+                                            id,
+                                            RunStoreReturnStepRequest(step),
+                                            stepIntent.key,
+                                        )
+                                        stepIntent.onSuccess()
                                     } catch (refused: AuthFailure) {
+                                        stepIntent.onFailure(refused.code)
                                         notice = errorText(refused.code)
                                     } catch (_: Exception) {
+                                        stepIntent.onFailure("network")
                                         notice = R.string.error_network
                                     } finally {
                                         busy = false
