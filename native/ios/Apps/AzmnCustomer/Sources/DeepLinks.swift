@@ -26,9 +26,9 @@ enum DeepLinks {
     /// `/messages/{id}`, `/notifications`.
     static func route(forPath path: String?) -> Route? {
         let parts = (path ?? "").split(separator: "/").map(String.init)
-        // No path is the home tab itself, which is where the app already is: `Route` has no home case and nil is the
-        // "stay where you are" answer every caller already handles.
-        guard let first = parts.first else { return nil }
+        // No path is the home tab from its top, the same answer the Android `DeepLinks` gives an empty path and what
+        // `context.go('/')` does in the Flutter router. An unknown path is still nil.
+        guard let first = parts.first else { return .home }
         func arg(_ index: Int) -> String? { parts.indices.contains(index) ? parts[index] : nil }
         switch first {
         case "product":

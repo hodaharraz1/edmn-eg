@@ -37,7 +37,7 @@ struct AppShell: View {
         }
         .onChange(of: hooks.pending) { _, route in
             guard let route = hooks.consume() else { return }
-            router.push(route)
+            router.open(route)
         }
         .fullScreenCover(isPresented: $router.authOpen) {
             AuthFlow(model: model, router: router)
@@ -94,6 +94,8 @@ struct RouteView: View {
             QuestionsView(model: model, productId: productId)
         case .recentlyViewed:
             RecentlyViewedView(model: model, router: router)
+        case .home:
+            HomeView(model: model, router: router)
         case .account:
             MeView(model: model, router: router)
         case .feature(let feature, let screen, let args):

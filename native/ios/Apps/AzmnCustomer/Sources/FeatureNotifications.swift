@@ -89,7 +89,7 @@ private struct NotificationsCentreScreen: View {
             Task { try? await env.model.gateway.markRead(id: notification.id) }
         }
         if let route = DeepLinks.route(forPath: notification.link) {
-            env.router.push(route)
+            env.router.open(route)
         }
     }
 

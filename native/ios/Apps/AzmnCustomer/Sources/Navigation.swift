@@ -9,8 +9,12 @@ enum AzmnTab: Int, CaseIterable, Hashable {
     var needsAccount: Bool { self == .wallet || self == .cart || self == .orders }
 }
 
-/// Every screen a tab can push. Plain data, so a route can be compared and restored without the feature importing views.
+/// Every screen a tab can push, plus the home root a link can name. Plain data, so a route can be compared and restored
+/// without the feature importing views.
 enum Route: Hashable {
+    /// The home tab at its root. A link that carries no path means home, and the router answers it by switching to the
+    /// tab and clearing its stack instead of pushing a screen.
+    case home
     case category(id: UUID, slug: String, name: String)
     case search(String)
     case product(slug: String)
@@ -49,6 +53,19 @@ final class AzmnRouter: ObservableObject {
         case .wallet: return Binding(get: { self.walletPath }, set: { self.walletPath = $0 })
         case .cart: return Binding(get: { self.cartPath }, set: { self.cartPath = $0 })
         case .orders: return Binding(get: { self.ordersPath }, set: { self.ordersPath = $0 })
+        }
+    }
+
+    /// Opens a route that came from outside the app: a link or a notification. `.home` names a tab, not a screen, so
+    /// it selects the tab and clears its stack - the answer the Android navigator gives `Route.Home`, and what
+    /// `context.go('/')` does in the Flutter router.
+    func open(_ route: Route) {
+        switch route {
+        case .home:
+            tab = .home
+            homePath = []
+        default:
+            push(route)
         }
     }
 
