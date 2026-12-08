@@ -38,6 +38,11 @@ targets:
       # below copies it here. A checkout that has not run the generator yet must still build.
       - path: Resources
         optional: true
+      # The App Store privacy manifest: a resource, never compiled. It declares the one required-reason API this app
+      # links (UserDefaults, reached through AzmnSessionKit's KeychainSessionStore for the installation id) and that
+      # nothing is tracked or collected.
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.edmneg.admin.edmnAdmin
