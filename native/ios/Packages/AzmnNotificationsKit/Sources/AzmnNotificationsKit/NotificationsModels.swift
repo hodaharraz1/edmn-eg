@@ -39,7 +39,8 @@ public protocol NotificationsCalling: Sendable {
     func notifications() async throws -> [AppNotification]
     func markRead(id: String) async throws
     func markAllRead() async throws
-    /// Hands the device token to the server for this installation. Called once per launch when the token changes.
-    func registerDevice(token: String, platform: String) async throws
-    func unregisterDevice(token: String) async throws
+    /// Hands the device token to the server for this installation. Called once per launch when the token changes. The
+    /// `Idempotency-Key` belongs to the token, so a retry after a dropped response is the same request.
+    func registerDevice(token: String, platform: String, idempotencyKey: String) async throws
+    func unregisterDevice(token: String, idempotencyKey: String) async throws
 }

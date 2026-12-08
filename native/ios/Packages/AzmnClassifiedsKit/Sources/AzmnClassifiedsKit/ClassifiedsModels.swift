@@ -197,7 +197,9 @@ public protocol ClassifiedsCalling: Sendable {
     func listing(id: String) async throws -> ClassifiedListing
     func mine() async throws -> (cards: [ClassifiedsCard], activeCount: Int, max: Int)
     func favorites() async throws -> [ClassifiedsCard]
-    func setSaved(id: String, saved: Bool) async throws
-    func requestPhone(id: String) async throws
-    func messageAdvertiser(id: String) async throws -> String
+    /// Each carries the `Idempotency-Key` of the action. The key is held where the button lives (the app), not minted
+    /// inside the call, so a retry after a dropped response is the same request to the server.
+    func setSaved(id: String, saved: Bool, idempotencyKey: String) async throws
+    func requestPhone(id: String, idempotencyKey: String) async throws
+    func messageAdvertiser(id: String, idempotencyKey: String) async throws -> String
 }
