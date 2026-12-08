@@ -57,7 +57,8 @@ fun AdminRoot(model: AdminModel) {
                     bodyRes = R.string.update_required_body,
                 )
                 AdminBlock.Maintenance -> BlockedScreen(
-                    titleRes = R.string.state_error_title,
+                    titleRes = R.string.maintenance_title,
+                    bodyRes = R.string.maintenance_body,
                     onRetry = { scope.launch { model.loadAppConfig() } },
                 )
                 AdminBlock.None -> when (model.phase) {

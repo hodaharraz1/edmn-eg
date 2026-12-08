@@ -47,7 +47,8 @@ private struct AdminBlockedView: View {
                 AdminText(key: "updateRequiredTitle").font(.title3.bold())
                 AdminText(key: "updateRequiredBody").font(.body)
             } else {
-                AdminText(key: "stateErrorTitle").font(.title3.bold())
+                AdminText(key: "maintenanceTitle").font(.title3.bold())
+                AdminText(key: "maintenanceBody").font(.body)
                 if let retry {
                     Button { retry() } label: { AdminText(key: "retry") }
                 }
