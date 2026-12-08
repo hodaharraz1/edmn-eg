@@ -10,8 +10,7 @@ import eg.edmn.azmn.core.network.api.models.GetConversation200Response
 import eg.edmn.azmn.core.network.api.models.ListConversations200Response
 import eg.edmn.azmn.core.network.api.models.MarkConversationSeen200Response
 import eg.edmn.azmn.core.network.api.models.MarkConversationSeenRequest
-import eg.edmn.azmn.core.network.api.models.OpenOrderConversation200Response
-import eg.edmn.azmn.core.network.api.models.OpenStoreOrderConversation200Response
+import eg.edmn.azmn.core.network.api.models.MessageClassifiedAdvertiser200Response
 import eg.edmn.azmn.core.network.api.models.SendMessage200Response
 import eg.edmn.azmn.core.session.AuthFailure
 import kotlinx.coroutines.Dispatchers
@@ -135,7 +134,7 @@ suspend fun AzmnApi.messageAttachment(fileId: UUID): File = withContext(Dispatch
  * already has for that order, so pressing the button twice does not open two.
  */
 suspend fun AzmnApi.openOrderConversation(sellerOrderId: UUID): String = withContext(Dispatchers.IO) {
-    val body = unwrapMessaging<OpenOrderConversation200Response>(
+    val body = unwrapMessaging<MessageClassifiedAdvertiser200Response>(
         messagingApi().openOrderConversationWithHttpInfo(sellerOrderId),
     )
     body.conversationId.toString()
@@ -143,7 +142,7 @@ suspend fun AzmnApi.openOrderConversation(sellerOrderId: UUID): String = withCon
 
 /** The same conversation from the store's side: the buyer of one order this store is fulfilling. */
 suspend fun AzmnApi.openStoreOrderConversation(sellerOrderId: UUID): String = withContext(Dispatchers.IO) {
-    val body = unwrapMessaging<OpenStoreOrderConversation200Response>(
+    val body = unwrapMessaging<MessageClassifiedAdvertiser200Response>(
         messagingApi().openStoreOrderConversationWithHttpInfo(sellerOrderId),
     )
     body.conversationId.toString()

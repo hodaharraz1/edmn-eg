@@ -10,6 +10,7 @@ import eg.edmn.azmn.core.network.api.models.InviteDealSellerRequest
 import eg.edmn.azmn.core.network.api.models.ListDeals200Response
 import eg.edmn.azmn.core.network.api.models.ProtectedDeal
 import eg.edmn.azmn.core.network.api.models.ReportDealNotReceivedRequest
+import eg.edmn.azmn.core.network.api.models.RespondDealChangeRequestRequest
 import eg.edmn.azmn.core.network.api.models.RespondDealOfferRequest
 import eg.edmn.azmn.core.network.api.models.SaveDealStepRequestValue
 import eg.edmn.azmn.core.network.api.models.StartDealPayment200Response
