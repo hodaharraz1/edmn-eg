@@ -288,6 +288,10 @@ final class AdminIdempotencyTests: XCTestCase {
 }
 
 /// The legal screen sits above the gate: it opens before sign-in, because the terms are public, and closes back to it.
+///
+/// Main actor, for the same reason `AdminModelTests` is: `AdminModel` is main-actor isolated, so a nonisolated async test
+/// cannot call its synchronous `showLegal`/`hideLegal` or read `legalVisible` at all.
+@MainActor
 final class AdminLegalModelTests: XCTestCase {
     func testTheLegalScreenOpensBeforeSignInAndClosesBackToTheGate() async {
         let gateway = FakeGateway(profile: AdminProfile(id: "user-1", fullName: "Mona Admin",
