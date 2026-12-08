@@ -152,6 +152,8 @@ fun SellerQuestionsScreen(state: AppState, nav: AzmnNavigator) {
                         }
                         if (!question.answered) {
                             var text by remember(question.id) { mutableStateOf("") }
+                            // One key per answer: a retry after a lost response must not publish the same answer twice.
+                            val answerIntent = remember(question.id) { MoneyIntent() }
                             AzmnField(
                                 value = text,
                                 onValueChange = { text = it },
@@ -169,12 +171,15 @@ fun SellerQuestionsScreen(state: AppState, nav: AzmnNavigator) {
                                     notice = null
                                     scope.launch {
                                         try {
-                                            state.api.answerSellerQuestion(question.id, text.trim())
+                                            state.api.answerSellerQuestion(question.id, text.trim(), answerIntent.key)
+                                            answerIntent.onSuccess()
                                             notice = R.string.qa_answer_published
                                             load(1)
                                         } catch (refused: AuthFailure) {
+                                            answerIntent.onFailure(refused.code)
                                             notice = errorText(refused.code)
                                         } catch (_: Exception) {
+                                            answerIntent.onFailure("network")
                                             notice = R.string.error_network
                                         } finally {
                                             busyId = null
@@ -454,6 +459,8 @@ fun StoreDisputeScreen(state: AppState, nav: AzmnNavigator, disputeId: String) {
     var notice by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
     var reply by remember { mutableStateOf("") }
+    // One key per reply: a retry after a lost response must not post the same reply twice.
+    val replyIntent = remember { MoneyIntent() }
 
     suspend fun load() {
         if (id == null) {
@@ -533,11 +540,14 @@ fun StoreDisputeScreen(state: AppState, nav: AzmnNavigator, disputeId: String) {
                             notice = null
                             scope.launch {
                                 try {
-                                    case = state.api.replyStoreDispute(id, reply.trim())
+                                    case = state.api.replyStoreDispute(id, reply.trim(), replyIntent.key)
+                                    replyIntent.onSuccess()
                                     reply = ""
                                 } catch (refused: AuthFailure) {
+                                    replyIntent.onFailure(refused.code)
                                     notice = errorText(refused.code)
                                 } catch (_: Exception) {
+                                    replyIntent.onFailure("network")
                                     notice = R.string.error_network
                                 } finally {
                                     busy = false

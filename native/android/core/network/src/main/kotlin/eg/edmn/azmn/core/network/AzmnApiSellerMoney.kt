@@ -93,10 +93,12 @@ suspend fun AzmnApi.createSellerPayoutRequest(
     unwrapCatalog(sellerSetup.createSellerPayoutRequestWithHttpInfo(request))
 }
 
-suspend fun AzmnApi.cancelSellerPayoutRequest(requestId: UUID): CancelSellerPayoutRequest200Response =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(sellerSetup.cancelSellerPayoutRequestWithHttpInfo(requestId, moneyIntent()))
-    }
+suspend fun AzmnApi.cancelSellerPayoutRequest(
+    requestId: UUID,
+    idempotencyKey: String,
+): CancelSellerPayoutRequest200Response = withContext(Dispatchers.IO) {
+    unwrapCatalog(sellerSetup.cancelSellerPayoutRequestWithHttpInfo(requestId, idempotencyKey))
+}
 
 // MARK: coupons and flash deals
 
@@ -160,12 +162,21 @@ suspend fun AzmnApi.storeDispute(disputeId: UUID): DisputeCase = withContext(Dis
     unwrapCatalog(seller.getStoreDisputeWithHttpInfo(disputeId))
 }
 
-suspend fun AzmnApi.replyStoreDispute(disputeId: UUID, body: String): DisputeCase = withContext(Dispatchers.IO) {
-    unwrapCatalog(seller.replyStoreDisputeWithHttpInfo(disputeId, moneyIntent(), body, null))
+suspend fun AzmnApi.replyStoreDispute(
+    disputeId: UUID,
+    body: String,
+    idempotencyKey: String,
+): DisputeCase = withContext(Dispatchers.IO) {
+    unwrapCatalog(seller.replyStoreDisputeWithHttpInfo(disputeId, idempotencyKey, body, null))
 }
 
 /** The store answers a customer's question. The answer is reviewed by the server like any other public text. */
-suspend fun AzmnApi.answerSellerQuestion(questionId: UUID, answerText: String): AnswerProductQuestion200Response =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(qa.answerProductQuestionWithHttpInfo(questionId, moneyIntent(), AnswerProductQuestionRequest(answerText)))
-    }
+suspend fun AzmnApi.answerSellerQuestion(
+    questionId: UUID,
+    answerText: String,
+    idempotencyKey: String,
+): AnswerProductQuestion200Response = withContext(Dispatchers.IO) {
+    unwrapCatalog(
+        qa.answerProductQuestionWithHttpInfo(questionId, idempotencyKey, AnswerProductQuestionRequest(answerText)),
+    )
+}

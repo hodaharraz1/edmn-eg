@@ -329,6 +329,8 @@ fun SellerPayoutsScreen(state: AppState, nav: AzmnNavigator) {
                     )
                 }
                 items.forEach { request ->
+                    // One key per request: a cancel that already reached the server must not be sent again.
+                    val cancelIntent = remember(request.id) { MoneyIntent() }
                     AzmnCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -359,11 +361,14 @@ fun SellerPayoutsScreen(state: AppState, nav: AzmnNavigator) {
                                     busy = true
                                     scope.launch {
                                         try {
-                                            state.api.cancelSellerPayoutRequest(request.id)
+                                            state.api.cancelSellerPayoutRequest(request.id, cancelIntent.key)
+                                            cancelIntent.onSuccess()
                                             items = state.api.sellerPayoutRequests().items
                                         } catch (refused: AuthFailure) {
+                                            cancelIntent.onFailure(refused.code)
                                             notice = errorText(refused.code)
                                         } catch (_: Exception) {
+                                            cancelIntent.onFailure("network")
                                             notice = R.string.error_network
                                         } finally {
                                             busy = false

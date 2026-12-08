@@ -38,16 +38,20 @@ suspend fun AzmnApi.openSupportTicket(
     body: String,
     relatedType: String? = null,
     relatedId: UUID? = null,
+    idempotencyKey: String,
 ): OpenSupportTicket200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(
-        support.openSupportTicketWithHttpInfo(supportIntent(), type, subject, body, relatedType, relatedId, null),
+        support.openSupportTicketWithHttpInfo(idempotencyKey, type, subject, body, relatedType, relatedId, null),
     )
 }
 
-suspend fun AzmnApi.replySupportTicket(ticketId: UUID, body: String): OpenSupportTicket200Response =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(support.replySupportTicketWithHttpInfo(ticketId, supportIntent(), body, null))
-    }
+suspend fun AzmnApi.replySupportTicket(
+    ticketId: UUID,
+    body: String,
+    idempotencyKey: String,
+): OpenSupportTicket200Response = withContext(Dispatchers.IO) {
+    unwrapCatalog(support.replySupportTicketWithHttpInfo(ticketId, idempotencyKey, body, null))
+}
 
 suspend fun AzmnApi.rateSupportTicket(
     ticketId: UUID,

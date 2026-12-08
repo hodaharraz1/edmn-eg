@@ -91,6 +91,8 @@ fun SupportTicketsScreen(state: AppState, nav: AzmnNavigator) {
     var type by remember { mutableStateOf(SupportApi.TypeOpenSupportTicket.ORDER) }
     var subject by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
+    // One key per ticket: a retry after a lost response must not open a second ticket.
+    val ticketIntent = remember { MoneyIntent() }
 
     suspend fun load() {
         failure = null
@@ -175,15 +177,23 @@ fun SupportTicketsScreen(state: AppState, nav: AzmnNavigator) {
                                 notice = null
                                 scope.launch {
                                     try {
-                                        state.api.openSupportTicket(type, subject.trim(), body.trim())
+                                        state.api.openSupportTicket(
+                                            type,
+                                            subject.trim(),
+                                            body.trim(),
+                                            idempotencyKey = ticketIntent.key,
+                                        )
+                                        ticketIntent.onSuccess()
                                         notice = R.string.ticket_sent
                                         writing = false
                                         subject = ""
                                         body = ""
                                         load()
                                     } catch (refused: AuthFailure) {
+                                        ticketIntent.onFailure(refused.code)
                                         notice = errorText(refused.code)
                                     } catch (_: Exception) {
+                                        ticketIntent.onFailure("network")
                                         notice = R.string.error_network
                                     } finally {
                                         busy = false
@@ -241,6 +251,8 @@ fun SupportTicketScreen(state: AppState, nav: AzmnNavigator, ticketId: String) {
     var notice by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
     var reply by remember { mutableStateOf("") }
+    // One key per reply: a retry after a lost response must not post the same reply twice.
+    val replyIntent = remember { MoneyIntent() }
 
     suspend fun load() {
         if (id == null) {
@@ -337,12 +349,15 @@ fun SupportTicketScreen(state: AppState, nav: AzmnNavigator, ticketId: String) {
                                 notice = null
                                 scope.launch {
                                     try {
-                                        state.api.replySupportTicket(id, reply.trim())
+                                        state.api.replySupportTicket(id, reply.trim(), replyIntent.key)
+                                        replyIntent.onSuccess()
                                         reply = ""
                                         load()
                                     } catch (refused: AuthFailure) {
+                                        replyIntent.onFailure(refused.code)
                                         notice = errorText(refused.code)
                                     } catch (_: Exception) {
+                                        replyIntent.onFailure("network")
                                         notice = R.string.error_network
                                     } finally {
                                         busy = false
