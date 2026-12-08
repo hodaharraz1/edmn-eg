@@ -103,6 +103,10 @@ private final class FakeGateway: AdminGateway, @unchecked Sendable {
     init(profile: AdminProfile) { self.profile = profile }
 
     func me() async throws -> AdminProfile { calls.append("me"); return profile }
+    func legalDocument(slug: String) async throws -> AdminLegalDocument {
+        calls.append("legalDocument:\(slug)")
+        return AdminLegalDocument(slug: slug, title: "Title of \(slug)", body: "Body of \(slug)", approved: true)
+    }
     func dashboard(range: String) async throws -> Dashboard { throw AdminFailure("unused") }
     func monitor(specId: String, tab: String, query: String, page: Int) async throws -> MonitorPage { throw AdminFailure("unused") }
     func detail(kind: String, id: String) async throws -> AdminDetail { throw AdminFailure("unused") }
@@ -280,5 +284,25 @@ final class AdminIdempotencyTests: XCTestCase {
         _ = keys.key(for: "sessions.revoke:s1")
         keys.settle("sessions.revoke:s1", failure: nil)
         XCTAssertEqual(0, keys.pendingIntents)
+    }
+}
+
+/// The legal screen sits above the gate: it opens before sign-in, because the terms are public, and closes back to it.
+final class AdminLegalModelTests: XCTestCase {
+    func testTheLegalScreenOpensBeforeSignInAndClosesBackToTheGate() async {
+        let gateway = FakeGateway(profile: AdminProfile(id: "user-1", fullName: "Mona Admin",
+                                                        email: "mona@edmn.local", permissions: []))
+        let auth = FakeAuth(lastMfaEnrolled: true, secret: "JBSWY3DPEHPK3PXP", codeAccepted: true)
+        let model = AdminModel(session: FakeSession(), gateway: gateway, auth: auth, appVersion: "1.0.0")
+
+        XCTAssertFalse(model.legalVisible)
+        model.showLegal()
+        XCTAssertTrue(model.legalVisible)
+        // Still signed out: the terms are public, so opening them is not a way into the app.
+        XCTAssertEqual(AdminPhase.signedOut, model.phase)
+        XCTAssertTrue(gateway.calls.isEmpty)
+
+        model.hideLegal()
+        XCTAssertFalse(model.legalVisible)
     }
 }

@@ -4,6 +4,10 @@ import Foundation
 /// Apps/AzmnAdmin (the generated client is an app concern, as it is on Android); the tests implement this with a script.
 public protocol AdminGateway: Sendable {
     func me() async throws -> AdminProfile
+
+    /// The terms or the privacy policy. Public on the server, so it answers before an admin signs in.
+    func legalDocument(slug: String) async throws -> AdminLegalDocument
+
     func dashboard(range: String) async throws -> Dashboard
     func monitor(specId: String, tab: String, query: String, page: Int) async throws -> MonitorPage
     func detail(kind: String, id: String) async throws -> AdminDetail

@@ -47,7 +47,8 @@ struct AzmnAdminApp: App {
         AdminPushRegistration.shared.port = AdminPushTokenPortLive(calls: calls)
         model = AdminModel(
             session: AdminSessionPortLive(sessions: sessions, store: store),
-            gateway: AdminGatewayLive(calls: calls, auth: authCalls),
+            gateway: AdminGatewayLive(calls: calls, auth: authCalls,
+                                      legal: AdminLegalClient(baseURL: baseURL, session: session)),
             auth: AdminAuthFlowLive(calls: authCalls, answer: adapter),
             appVersion: AzmnAdminApp.version,
             configSource: AdminConfigClient(baseURL: baseURL, session: session)

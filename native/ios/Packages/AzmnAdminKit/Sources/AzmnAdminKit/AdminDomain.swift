@@ -330,6 +330,24 @@ public struct ClassifiedPage: Equatable, Sendable {
     }
 }
 
+/// One legal document as the public content endpoint returns it: the terms, or the privacy policy.
+///
+/// `approved` false means the server is still serving draft wording. The screen shows the document either way and does
+/// not mark it itself, because an admin who has to accept the terms is better served by the words than by a warning.
+public struct AdminLegalDocument: Equatable, Sendable {
+    public let slug: String
+    public let title: String
+    public let body: String
+    public let approved: Bool
+
+    public init(slug: String, title: String, body: String, approved: Bool) {
+        self.slug = slug
+        self.title = title
+        self.body = body
+        self.approved = approved
+    }
+}
+
 /// A refusal the UI can name, with the server's own code (`step_up_required`, `mfa_required`, `forbidden`, ...).
 public struct AdminFailure: Error, Equatable, Sendable {
     public let code: String?

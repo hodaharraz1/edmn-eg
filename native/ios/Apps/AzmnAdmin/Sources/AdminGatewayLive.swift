@@ -16,6 +16,7 @@ import OpenAPIRuntime
 struct AdminGatewayLive: AdminGateway {
     let calls: AdminCalls
     let auth: AdminAuthCalls
+    let legal: AdminLegalClient
 
     // MARK: - Identity
 
@@ -101,5 +102,11 @@ struct AdminGatewayLive: AdminGateway {
     func decideClassified(listingId: String, decision: String, reason: String?, idempotencyKey: String) async throws {
         try await calls.decideClassified(listingId: listingId, decision: decision, reason: reason,
                                          idempotencyKey: idempotencyKey)
+    }
+
+    // MARK: - Public content
+
+    func legalDocument(slug: String) async throws -> AdminLegalDocument {
+        try await legal.document(slug: slug)
     }
 }

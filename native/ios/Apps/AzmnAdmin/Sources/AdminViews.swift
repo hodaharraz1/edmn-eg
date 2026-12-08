@@ -40,6 +40,11 @@ struct AdminRootView: View {
         }
         .environment(\.layoutDirection, .rightToLeft)
         .background(AzmnColors.background)
+        // One sheet above the gate: the terms are public, so the screen opens from the sign-in screen too, and a reviewer
+        // with no admin account can read the privacy policy the store listing points at.
+        .sheet(isPresented: Binding(get: { model.legalVisible }, set: { shown in if !shown { model.hideLegal() } })) {
+            AdminLegalView(model: model)
+        }
     }
 }
 
@@ -128,6 +133,8 @@ private struct LoginView: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(busy || identifier.isEmpty || password.isEmpty)
+            // The terms are public, so they are readable before signing in.
+            Button { model.showLegal() } label: { AdminText(key: "legal") }
             Spacer()
         }
         .padding(AzmnSpacing.screen)
@@ -202,6 +209,7 @@ private struct HomeView: View {
                 entry("signOutOtherDevices") { model.push(.revokeSessions) }
                 entry("devices") { model.push(.sessions) }
                 entry("classifieds") { model.push(.classifieds) }
+                entry("legal") { model.showLegal() }
             }
             Section {
                 Button { Task {
@@ -788,6 +796,77 @@ private func notice(_ key: String) -> some View {
         .padding(AzmnSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(AzmnColors.warningLight, in: RoundedRectangle(cornerRadius: AzmnRadii.small))
+}
+
+/**
+ The terms and the privacy policy, read from the public content endpoint when the sheet opens.
+
+ One screen for both documents, each drawn with the title the server gives it, so the wording and its headings are the
+ server's and a change never needs a release. The endpoint is public, which is why this opens from the sign-in screen as
+ well as from Home. Nothing is bundled and nothing is translated: a copy in the app could show wording legal has replaced.
+ */
+private struct AdminLegalView: View {
+    let model: AdminModel
+
+    @State private var documents: [AdminLegalDocument] = []
+    @State private var failure: String?
+    @State private var loading = true
+
+    /// The two documents the content endpoint serves, in the order the customer app lists them.
+    private static let slugs = ["terms", "privacy"]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+                    if let failure {
+                        Text(adminErrorKey(failure)).foregroundStyle(AzmnColors.error)
+                        Button { Task { await load() } } label: { AdminText(key: "retry") }
+                    } else if loading {
+                        ProgressView()
+                    } else {
+                        ForEach(documents, id: \.slug) { document in
+                            VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+                                if !document.title.isEmpty {
+                                    Text(document.title).font(AzmnType.cardTitle.font)
+                                }
+                                Text(document.body).font(AzmnType.body.font)
+                                    .foregroundStyle(AzmnColors.textPrimary)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(AzmnSpacing.screen)
+            }
+            .background(AzmnColors.background)
+            .navigationTitle(Text(LocalizedStringKey("legal")))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { model.hideLegal() } label: { Image(systemName: "xmark") }
+                }
+            }
+            .task { await load() }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    private func load() async {
+        failure = nil
+        loading = true
+        do {
+            var loaded: [AdminLegalDocument] = []
+            for slug in Self.slugs {
+                loaded.append(try await model.gateway.legalDocument(slug: slug))
+            }
+            documents = loaded
+        } catch let refusal as AdminFailure {
+            failure = refusal.code
+        } catch {
+            failure = "network"
+        }
+        loading = false
+    }
 }
 
 private struct AdminStatusChip: View {

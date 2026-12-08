@@ -38,6 +38,10 @@ public final class AdminModel {
     public private(set) var mfaEnrolled = true
     public private(set) var route: AdminRoute = .home
 
+    /// The legal screen sits above the phase switch rather than on the route stack: its endpoint is public, so it opens
+    /// from the sign-in screen before anyone is signed in, and from Home once they are.
+    public private(set) var legalVisible = false
+
     private let session: AdminSessionPort
     /// The data half, exposed because every screen loads its own content: the model owns who is signed in and where
     /// they are, and never holds a screen's rows.
@@ -112,6 +116,10 @@ public final class AdminModel {
     }
 
     public func clearFailure() { failure = nil }
+
+    public func showLegal() { legalVisible = true }
+
+    public func hideLegal() { legalVisible = false }
 
     public func signIn(identifier: String, password: String) async {
         busy = true
