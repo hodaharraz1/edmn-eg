@@ -116,6 +116,8 @@ fun WishlistScreen(state: AppState, nav: AzmnNavigator) {
             ) {
                 notice?.let { AzmnNotice(message = stringResource(it), tone = AzmnTone.Info) }
                 current.forEach { product ->
+                    // One key per product: a retry after a lost response must not remove twice.
+                    val removeIntent = remember(product.id) { MoneyIntent() }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -142,11 +144,14 @@ fun WishlistScreen(state: AppState, nav: AzmnNavigator) {
                             onClick = {
                                 scope.launch {
                                     try {
-                                        items = state.api.removeWishlistItem(product.id).items
+                                        items = state.api.removeWishlistItem(product.id, removeIntent.key).items
+                                        removeIntent.onSuccess()
                                         notice = R.string.wishlist_removed
                                     } catch (refused: AuthFailure) {
+                                        removeIntent.onFailure(refused.code)
                                         notice = errorText(refused.code)
                                     } catch (_: Exception) {
+                                        removeIntent.onFailure("network")
                                         notice = R.string.error_network
                                     }
                                 }
@@ -203,6 +208,8 @@ fun AddressBookScreen(state: AppState, nav: AzmnNavigator) {
             ) {
                 notice?.let { AzmnNotice(message = stringResource(it), tone = AzmnTone.Info) }
                 current.forEach { address ->
+                    // One key per address: a retry after a lost response must not send the delete twice.
+                    val deleteIntent = remember(address.id) { MoneyIntent() }
                     AzmnCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -236,11 +243,14 @@ fun AddressBookScreen(state: AppState, nav: AzmnNavigator) {
                             onClick = {
                                 scope.launch {
                                     try {
-                                        state.api.deleteAddress(address.id)
+                                        state.api.deleteAddress(address.id, deleteIntent.key)
+                                        deleteIntent.onSuccess()
                                         items = state.api.addresses().items
                                     } catch (refused: AuthFailure) {
+                                        deleteIntent.onFailure(refused.code)
                                         notice = errorText(refused.code)
                                     } catch (_: Exception) {
+                                        deleteIntent.onFailure("network")
                                         notice = R.string.error_network
                                     }
                                 }
@@ -301,6 +311,8 @@ fun BlocksScreen(state: AppState, nav: AzmnNavigator) {
             ) {
                 notice?.let { AzmnNotice(message = stringResource(it), tone = AzmnTone.Info) }
                 current.forEach { block ->
+                    // One key per block: a retry after a lost response must not send the unblock twice.
+                    val unblockIntent = remember(block.targetId) { MoneyIntent() }
                     AzmnCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -331,10 +343,13 @@ fun BlocksScreen(state: AppState, nav: AzmnNavigator) {
                                             } else {
                                                 SafetyApi.TargetTypeRemoveBlock.USER
                                             }
-                                            items = state.api.removeBlock(target, block.targetId).items
+                                            items = state.api.removeBlock(target, block.targetId, unblockIntent.key).items
+                                            unblockIntent.onSuccess()
                                         } catch (refused: AuthFailure) {
+                                            unblockIntent.onFailure(refused.code)
                                             notice = errorText(refused.code)
                                         } catch (_: Exception) {
+                                            unblockIntent.onFailure("network")
                                             notice = R.string.error_network
                                         }
                                     }
@@ -355,6 +370,8 @@ fun SessionsScreen(state: AppState, nav: AzmnNavigator) {
     var items by remember { mutableStateOf<List<DeviceSession>?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
+    // One key for "sign out everywhere": a retry after a lost response must not send it twice.
+    val signOutAllIntent = remember { MoneyIntent() }
 
     suspend fun load() {
         failure = null
@@ -392,6 +409,8 @@ fun SessionsScreen(state: AppState, nav: AzmnNavigator) {
             ) {
                 notice?.let { AzmnNotice(message = stringResource(it), tone = AzmnTone.Info) }
                 current.forEach { session ->
+                    // One key per device: a retry after a lost response must not sign it out twice.
+                    val signOutIntent = remember(session.id) { MoneyIntent() }
                     AzmnCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -416,11 +435,14 @@ fun SessionsScreen(state: AppState, nav: AzmnNavigator) {
                                 onClick = {
                                     scope.launch {
                                         try {
-                                            state.api.revokeSession(session.id)
+                                            state.api.revokeSession(session.id, signOutIntent.key)
+                                            signOutIntent.onSuccess()
                                             items = state.api.sessions().items
                                         } catch (refused: AuthFailure) {
+                                            signOutIntent.onFailure(refused.code)
                                             notice = errorText(refused.code)
                                         } catch (_: Exception) {
+                                            signOutIntent.onFailure("network")
                                             notice = R.string.error_network
                                         }
                                     }
@@ -435,11 +457,14 @@ fun SessionsScreen(state: AppState, nav: AzmnNavigator) {
                     onClick = {
                         scope.launch {
                             try {
-                                state.api.revokeOtherSessions()
+                                state.api.revokeOtherSessions(signOutAllIntent.key)
+                                signOutAllIntent.onSuccess()
                                 items = state.api.sessions().items
                             } catch (refused: AuthFailure) {
+                                signOutAllIntent.onFailure(refused.code)
                                 notice = errorText(refused.code)
                             } catch (_: Exception) {
+                                signOutAllIntent.onFailure("network")
                                 notice = R.string.error_network
                             }
                         }
@@ -463,6 +488,9 @@ fun AccountDeletionScreen(state: AppState, nav: AzmnNavigator) {
     var notice by remember { mutableStateOf<Int?>(null) }
     var reason by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    // One key per deletion intent, and one for cancelling it: a retry must not send either twice.
+    val requestDeletionIntent = remember { MoneyIntent() }
+    val cancelDeletionIntent = remember { MoneyIntent() }
 
     suspend fun load() {
         failure = null
@@ -519,12 +547,18 @@ fun AccountDeletionScreen(state: AppState, nav: AzmnNavigator) {
                             notice = null
                             scope.launch {
                                 try {
-                                    state.api.requestDeletion(reason.trim().ifBlank { null })
+                                    state.api.requestDeletion(
+                                        reason.trim().ifBlank { null },
+                                        requestDeletionIntent.key,
+                                    )
+                                    requestDeletionIntent.onSuccess()
                                     notice = R.string.account_deletion_sent
                                     load()
                                 } catch (refused: AuthFailure) {
+                                    requestDeletionIntent.onFailure(refused.code)
                                     notice = errorText(refused.code)
                                 } catch (_: Exception) {
+                                    requestDeletionIntent.onFailure("network")
                                     notice = R.string.error_network
                                 } finally {
                                     busy = false
@@ -561,12 +595,15 @@ fun AccountDeletionScreen(state: AppState, nav: AzmnNavigator) {
                             busy = true
                             scope.launch {
                                 try {
-                                    state.api.cancelDeletion()
+                                    state.api.cancelDeletion(cancelDeletionIntent.key)
+                                    cancelDeletionIntent.onSuccess()
                                     notice = R.string.account_deletion_cancelled
                                     load()
                                 } catch (refused: AuthFailure) {
+                                    cancelDeletionIntent.onFailure(refused.code)
                                     notice = errorText(refused.code)
                                 } catch (_: Exception) {
+                                    cancelDeletionIntent.onFailure("network")
                                     notice = R.string.error_network
                                 } finally {
                                     busy = false

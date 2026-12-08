@@ -31,8 +31,6 @@ import java.util.UUID
  * starts a clock that the server owns; both answer with the state they landed in, and the screen shows that state rather
  * than a promise.
  */
-private fun accountIntent(): String = UUID.randomUUID().toString()
-
 suspend fun AzmnApi.updateMe(fullName: String, marketingOptIn: Boolean? = null): Profile = withContext(Dispatchers.IO) {
     unwrapCatalog(account.updateMeWithHttpInfo(UpdateMeRequest(fullName, marketingOptIn)))
 }
@@ -47,9 +45,10 @@ suspend fun AzmnApi.updateAddress(addressId: UUID, request: CreateAddressRequest
     unwrapCatalog<Any>(addresses.updateAddressWithHttpInfo(addressId, request))
 }
 
-suspend fun AzmnApi.deleteAddress(addressId: UUID): Ok = withContext(Dispatchers.IO) {
-    unwrapCatalog(addresses.deleteAddressWithHttpInfo(addressId, accountIntent()))
-}
+suspend fun AzmnApi.deleteAddress(addressId: UUID, idempotencyKey: String): Ok =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(addresses.deleteAddressWithHttpInfo(addressId, idempotencyKey))
+    }
 
 // MARK: the wishlist
 
@@ -57,13 +56,15 @@ suspend fun AzmnApi.wishlist(): Wishlist = withContext(Dispatchers.IO) {
     unwrapCatalog(wishlist.getWishlistWithHttpInfo())
 }
 
-suspend fun AzmnApi.addWishlistItem(productId: UUID): Wishlist = withContext(Dispatchers.IO) {
-    unwrapCatalog(wishlist.addWishlistItemWithHttpInfo(productId, accountIntent()))
-}
+suspend fun AzmnApi.addWishlistItem(productId: UUID, idempotencyKey: String): Wishlist =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(wishlist.addWishlistItemWithHttpInfo(productId, idempotencyKey))
+    }
 
-suspend fun AzmnApi.removeWishlistItem(productId: UUID): Wishlist = withContext(Dispatchers.IO) {
-    unwrapCatalog(wishlist.removeWishlistItemWithHttpInfo(productId, accountIntent()))
-}
+suspend fun AzmnApi.removeWishlistItem(productId: UUID, idempotencyKey: String): Wishlist =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(wishlist.removeWishlistItemWithHttpInfo(productId, idempotencyKey))
+    }
 
 // MARK: the price alerts
 
@@ -71,15 +72,21 @@ suspend fun AzmnApi.priceAlerts(productId: UUID? = null): PriceAlerts = withCont
     unwrapCatalog(priceAlerts.listPriceAlertsWithHttpInfo(productId))
 }
 
-suspend fun AzmnApi.setPriceAlert(productId: UUID, kind: PriceAlertsApi.KindSetPriceAlert): PriceAlerts =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(priceAlerts.setPriceAlertWithHttpInfo(productId, kind, accountIntent()))
-    }
+suspend fun AzmnApi.setPriceAlert(
+    productId: UUID,
+    kind: PriceAlertsApi.KindSetPriceAlert,
+    idempotencyKey: String,
+): PriceAlerts = withContext(Dispatchers.IO) {
+    unwrapCatalog(priceAlerts.setPriceAlertWithHttpInfo(productId, kind, idempotencyKey))
+}
 
-suspend fun AzmnApi.cancelPriceAlert(productId: UUID, kind: PriceAlertsApi.KindCancelPriceAlert): PriceAlerts =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(priceAlerts.cancelPriceAlertWithHttpInfo(productId, kind, accountIntent()))
-    }
+suspend fun AzmnApi.cancelPriceAlert(
+    productId: UUID,
+    kind: PriceAlertsApi.KindCancelPriceAlert,
+    idempotencyKey: String,
+): PriceAlerts = withContext(Dispatchers.IO) {
+    unwrapCatalog(priceAlerts.cancelPriceAlertWithHttpInfo(productId, kind, idempotencyKey))
+}
 
 // MARK: blocked stores and people
 
@@ -87,14 +94,18 @@ suspend fun AzmnApi.blocks(): MyBlocks = withContext(Dispatchers.IO) {
     unwrapCatalog(safety.getMyBlocksWithHttpInfo())
 }
 
-suspend fun AzmnApi.addBlock(request: AddBlockRequest): MyBlocks = withContext(Dispatchers.IO) {
-    unwrapCatalog(safety.addBlockWithHttpInfo(accountIntent(), request))
-}
-
-suspend fun AzmnApi.removeBlock(targetType: SafetyApi.TargetTypeRemoveBlock, targetId: UUID): MyBlocks =
+suspend fun AzmnApi.addBlock(request: AddBlockRequest, idempotencyKey: String): MyBlocks =
     withContext(Dispatchers.IO) {
-        unwrapCatalog(safety.removeBlockWithHttpInfo(targetType, targetId, accountIntent()))
+        unwrapCatalog(safety.addBlockWithHttpInfo(idempotencyKey, request))
     }
+
+suspend fun AzmnApi.removeBlock(
+    targetType: SafetyApi.TargetTypeRemoveBlock,
+    targetId: UUID,
+    idempotencyKey: String,
+): MyBlocks = withContext(Dispatchers.IO) {
+    unwrapCatalog(safety.removeBlockWithHttpInfo(targetType, targetId, idempotencyKey))
+}
 
 // MARK: the signed-in devices
 
@@ -102,13 +113,15 @@ suspend fun AzmnApi.sessions(): ListMySessions200Response = withContext(Dispatch
     unwrapCatalog(account.listMySessionsWithHttpInfo())
 }
 
-suspend fun AzmnApi.revokeSession(sessionId: String): Ok = withContext(Dispatchers.IO) {
-    unwrapCatalog(account.revokeMySessionWithHttpInfo(sessionId, accountIntent()))
-}
+suspend fun AzmnApi.revokeSession(sessionId: String, idempotencyKey: String): Ok =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(account.revokeMySessionWithHttpInfo(sessionId, idempotencyKey))
+    }
 
-suspend fun AzmnApi.revokeOtherSessions(): RevokeMyOtherSessions200Response = withContext(Dispatchers.IO) {
-    unwrapCatalog(account.revokeMyOtherSessionsWithHttpInfo(accountIntent()))
-}
+suspend fun AzmnApi.revokeOtherSessions(idempotencyKey: String): RevokeMyOtherSessions200Response =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(account.revokeMyOtherSessionsWithHttpInfo(idempotencyKey))
+    }
 
 // MARK: the deletion request
 
@@ -116,16 +129,19 @@ suspend fun AzmnApi.deletionRequest(): GetAccountDeletionRequest200Response = wi
     unwrapCatalog(account.getAccountDeletionRequestWithHttpInfo())
 }
 
-suspend fun AzmnApi.requestDeletion(reason: String? = null): RequestAccountDeletion200Response =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(
-            account.requestAccountDeletionWithHttpInfo(
-                accountIntent(),
-                eg.edmn.azmn.core.network.api.models.RequestAccountDeletionRequest(reason),
-            ),
-        )
-    }
-
-suspend fun AzmnApi.cancelDeletion(): CancelAccountDeletionRequest200Response = withContext(Dispatchers.IO) {
-    unwrapCatalog(account.cancelAccountDeletionRequestWithHttpInfo(accountIntent()))
+suspend fun AzmnApi.requestDeletion(
+    reason: String? = null,
+    idempotencyKey: String,
+): RequestAccountDeletion200Response = withContext(Dispatchers.IO) {
+    unwrapCatalog(
+        account.requestAccountDeletionWithHttpInfo(
+            idempotencyKey,
+            eg.edmn.azmn.core.network.api.models.RequestAccountDeletionRequest(reason),
+        ),
+    )
 }
+
+suspend fun AzmnApi.cancelDeletion(idempotencyKey: String): CancelAccountDeletionRequest200Response =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(account.cancelAccountDeletionRequestWithHttpInfo(idempotencyKey))
+    }
