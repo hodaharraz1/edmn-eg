@@ -127,6 +127,10 @@ struct DealDetailView: View {
     @State private var promptText = ""
     @State private var showShipPrompt = false
     @State private var shipNote = ""
+    // One key per action, like the money intents above: the two actions keep separate keys so a retry of one is never
+    // sent under the other's key.
+    @State private var notReceivedIntent = IdempotencyIntent()
+    @State private var shippedIntent = IdempotencyIntent()
 
     var body: some View {
         ScrollView {
@@ -268,7 +272,13 @@ struct DealDetailView: View {
         .sheet(isPresented: $showPrompt) {
             PromptSheet(key: "problemNotReceived", text: $promptText) { text in
                 showPrompt = false
-                run { _ = try await self.model.gateway.reportDealNotReceived(dealId: deal.id, description: text) }
+                run(notReceivedIntent) {
+                    _ = try await self.model.gateway.reportDealNotReceived(
+                        dealId: deal.id,
+                        description: text,
+                        idempotencyKey: notReceivedIntent.key
+                    )
+                }
             }
         }
         // The server wants a note with a shipment, so the button asks for one the way the problem sheet does. The
@@ -278,7 +288,13 @@ struct DealDetailView: View {
                 showShipPrompt = false
                 let note = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard note.count >= 3 else { return }
-                run { _ = try await self.model.gateway.markDealShipped(dealId: deal.id, note: note) }
+                run(shippedIntent) {
+                    _ = try await self.model.gateway.markDealShipped(
+                        dealId: deal.id,
+                        note: note,
+                        idempotencyKey: shippedIntent.key
+                    )
+                }
             }
         }
     }
@@ -396,6 +412,8 @@ struct NewDealView: View {
     @State private var quantity = "1"
     @State private var busy = false
     @State private var failure: String?
+    // A deal created twice is two deals, so a retry after a lost response must carry the same key.
+    @State private var createIntent = IdempotencyIntent()
 
     private var valid: Bool {
         title.trimmingCharacters(in: .whitespaces).count >= 3
@@ -436,12 +454,16 @@ struct NewDealView: View {
                 title: title.trimmingCharacters(in: .whitespaces),
                 description: detail.trimmingCharacters(in: .whitespaces),
                 condition: condition,
-                quantity: Int(quantity) ?? 1
+                quantity: Int(quantity) ?? 1,
+                idempotencyKey: createIntent.key
             )
+            createIntent.onSuccess()
             router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": id.uuidString]))
         } catch let failureCode as AuthFailure {
+            createIntent.onFailure(code: AppModel.problemCode(failureCode))
             failure = AppModel.problemCode(failureCode)
         } catch {
+            createIntent.onFailure(code: nil)
             failure = "network"
         }
         busy = false

@@ -120,10 +120,10 @@ extension GeneratedGateway {
         }
     }
 
-    func createDeal(title: String, description: String, condition: String, quantity: Int) async throws -> UUID {
+    func createDeal(title: String, description: String, condition: String, quantity: Int, idempotencyKey: String) async throws -> UUID {
         try await Problem.guarded {
             let response = try await client.createDeal(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
                     title: title,
                     description: description,
@@ -167,11 +167,11 @@ extension GeneratedGateway {
         }
     }
 
-    func revokeInvitation(dealId: UUID) async throws -> DealData {
+    func revokeInvitation(dealId: UUID, idempotencyKey: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.revokeDealInvitation(.init(
                 path: .init(dealId: dealId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
@@ -180,11 +180,11 @@ extension GeneratedGateway {
 
     /// Declining needs a reason the server records, so the caller passes the sentence the user typed. The answer is the
     /// list, because the deal leaves the seller's screen once it is refused.
-    func declineInvitation(dealId: UUID, reason: String) async throws -> [DealSummaryData] {
+    func declineInvitation(dealId: UUID, reason: String, idempotencyKey: String) async throws -> [DealSummaryData] {
         try await Problem.guarded {
             let response = try await client.declineDealInvitation(.init(
                 path: .init(dealId: dealId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(reason: reason))
             ))
             if case .ok = response { return try await self.deals() }
@@ -208,11 +208,11 @@ extension GeneratedGateway {
         }
     }
 
-    func regenerateDeliveryCode(dealId: UUID) async throws -> DealData {
+    func regenerateDeliveryCode(dealId: UUID, idempotencyKey: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.regenerateDealDeliveryCode(.init(
                 path: .init(dealId: dealId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
             throw Problem.failure(response)
@@ -254,11 +254,11 @@ extension GeneratedGateway {
         }
     }
 
-    func reportDealNotReceived(dealId: UUID, description: String) async throws -> DealData {
+    func reportDealNotReceived(dealId: UUID, description: String, idempotencyKey: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.reportDealNotReceived(.init(
                 path: .init(dealId: dealId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(description: description))
             ))
             if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
@@ -267,11 +267,11 @@ extension GeneratedGateway {
     }
 
     /// The buyer answers the seller's offer. A change request needs its own message, so it stays with the terms form.
-    func respondDealOffer(dealId: UUID, version: Int, decision: String) async throws -> DealData {
+    func respondDealOffer(dealId: UUID, version: Int, decision: String, idempotencyKey: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.respondDealOffer(.init(
                 path: .init(dealId: dealId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
                     version: version,
                     decision: .init(rawValue: decision) ?? .init(rawValue: "REJECT")!,
@@ -285,14 +285,14 @@ extension GeneratedGateway {
 
     /// Marking shipped is a multipart write: the note is required, the waybill photo is optional. The picker is not in
     /// this package, and a shipment without a photo is a complete shipment.
-    func markDealShipped(dealId: UUID, note: String) async throws -> DealData {
+    func markDealShipped(dealId: UUID, note: String, idempotencyKey: String) async throws -> DealData {
         try await Problem.guarded {
             let parts: [Operations.markDealShipped.Input.Body.multipartFormPayload] = [
                 .note(.init(payload: .init(body: HTTPBody(note)))),
             ]
             let response = try await client.markDealShipped(.init(
                 path: .init(dealId: dealId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .multipartForm(MultipartBody(parts))
             ))
             if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }

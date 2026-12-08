@@ -69,11 +69,11 @@ extension GeneratedGateway {
     }
 
     /// The heart's undo. The server answers with the list as it stands, so the row disappears on the server's word.
-    func removeWishlistItem(_ productId: UUID) async throws -> [WishItemData] {
+    func removeWishlistItem(_ productId: UUID, idempotencyKey: String) async throws -> [WishItemData] {
         try await Problem.guarded {
             let response = try await client.removeWishlistItem(.init(
                 path: .init(productId: productId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
@@ -111,11 +111,11 @@ extension GeneratedGateway {
         }
     }
 
-    func deleteAddress(_ addressId: UUID) async throws {
+    func deleteAddress(_ addressId: UUID, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.deleteAddress(.init(
                 path: .init(addressId: addressId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok = response { return }
             throw Problem.failure(response)
@@ -140,14 +140,14 @@ extension GeneratedGateway {
     }
 
     /// Unblocking needs the target's own kind as well as its id, because a store and a person can carry the same id.
-    func removeBlock(kind: String, targetId: UUID) async throws -> [BlockedTargetData] {
+    func removeBlock(kind: String, targetId: UUID, idempotencyKey: String) async throws -> [BlockedTargetData] {
         try await Problem.guarded {
             let response = try await client.removeBlock(.init(
                 path: .init(
                     targetType: kind.uppercased() == "SELLER" ? .SELLER : .USER,
                     targetId: targetId.uuidString
                 ),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map { block in
@@ -180,21 +180,21 @@ extension GeneratedGateway {
         }
     }
 
-    func revokeSession(_ sessionId: String) async throws {
+    func revokeSession(_ sessionId: String, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.revokeMySession(.init(
                 path: .init(sessionId: sessionId),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok = response { return }
             throw Problem.failure(response)
         }
     }
 
-    func revokeOtherSessions() async throws {
+    func revokeOtherSessions(idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.revokeMyOtherSessions(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok = response { return }
             throw Problem.failure(response)
@@ -218,10 +218,10 @@ extension GeneratedGateway {
         }
     }
 
-    func requestDeletion(reason: String?) async throws {
+    func requestDeletion(reason: String?, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.requestAccountDeletion(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(reason: reason))
             ))
             if case .ok = response { return }
@@ -229,10 +229,10 @@ extension GeneratedGateway {
         }
     }
 
-    func cancelDeletion() async throws {
+    func cancelDeletion(idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.cancelAccountDeletionRequest(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok = response { return }
             throw Problem.failure(response)

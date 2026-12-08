@@ -63,6 +63,8 @@ struct WishlistView: View {
     @State private var failure: String?
     @State private var notice: LocalizedStringKey?
     @State private var busyId: String?
+    // One key per removal, so a retry after a lost response removes the same item instead of failing as already gone.
+    @State private var removeIntent = IdempotencyIntent()
 
     var body: some View {
         Group {
@@ -135,11 +137,14 @@ struct WishlistView: View {
         busyId = item.id
         notice = nil
         do {
-            items = try await model.gateway.removeWishlistItem(id)
+            items = try await model.gateway.removeWishlistItem(id, idempotencyKey: removeIntent.key)
+            removeIntent.onSuccess()
             notice = "wishlistRemoved"
         } catch let refused as AuthFailure {
+            removeIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            removeIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busyId = nil
@@ -155,6 +160,7 @@ struct AddressBookView: View {
     @State private var failure: String?
     @State private var notice: LocalizedStringKey?
     @State private var busy = false
+    @State private var deleteIntent = IdempotencyIntent()
 
     var body: some View {
         Group {
@@ -225,11 +231,14 @@ struct AddressBookView: View {
         busy = true
         notice = nil
         do {
-            try await model.gateway.deleteAddress(id)
+            try await model.gateway.deleteAddress(id, idempotencyKey: deleteIntent.key)
+            deleteIntent.onSuccess()
             items = try await model.gateway.addresses()
         } catch let refused as AuthFailure {
+            deleteIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            deleteIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false
@@ -244,6 +253,7 @@ struct BlocksView: View {
     @State private var failure: String?
     @State private var notice: LocalizedStringKey?
     @State private var busy = false
+    @State private var unblockIntent = IdempotencyIntent()
 
     var body: some View {
         Group {
@@ -307,11 +317,14 @@ struct BlocksView: View {
         busy = true
         notice = nil
         do {
-            items = try await model.gateway.removeBlock(kind: block.kind, targetId: target)
+            items = try await model.gateway.removeBlock(kind: block.kind, targetId: target, idempotencyKey: unblockIntent.key)
+            unblockIntent.onSuccess()
             notice = "unblockDone"
         } catch let refused as AuthFailure {
+            unblockIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            unblockIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false
@@ -326,6 +339,9 @@ struct SessionsView: View {
     @State private var failure: String?
     @State private var notice: LocalizedStringKey?
     @State private var busy = false
+    // One key per session action: revoking twice is harmless, but a retry of the same revoke must stay the same intent.
+    @State private var revokeIntent = IdempotencyIntent()
+    @State private var revokeOthersIntent = IdempotencyIntent()
 
     var body: some View {
         Group {
@@ -398,11 +414,14 @@ struct SessionsView: View {
         busy = true
         notice = nil
         do {
-            try await model.gateway.revokeSession(session.id)
+            try await model.gateway.revokeSession(session.id, idempotencyKey: revokeIntent.key)
+            revokeIntent.onSuccess()
             items = try await model.gateway.sessions()
         } catch let refused as AuthFailure {
+            revokeIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            revokeIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false
@@ -412,11 +431,14 @@ struct SessionsView: View {
         busy = true
         notice = nil
         do {
-            try await model.gateway.revokeOtherSessions()
+            try await model.gateway.revokeOtherSessions(idempotencyKey: revokeOthersIntent.key)
+            revokeOthersIntent.onSuccess()
             items = try await model.gateway.sessions()
         } catch let refused as AuthFailure {
+            revokeOthersIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            revokeOthersIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false
@@ -434,6 +456,8 @@ struct AccountDeletionView: View {
     @State private var notice: LocalizedStringKey?
     @State private var reason = ""
     @State private var busy = false
+    @State private var requestIntent = IdempotencyIntent()
+    @State private var cancelIntent = IdempotencyIntent()
 
     var body: some View {
         Group {
@@ -515,12 +539,15 @@ struct AccountDeletionView: View {
         notice = nil
         let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            try await model.gateway.requestDeletion(reason: trimmed.isEmpty ? nil : trimmed)
+            try await model.gateway.requestDeletion(reason: trimmed.isEmpty ? nil : trimmed, idempotencyKey: requestIntent.key)
+            requestIntent.onSuccess()
             notice = "accountDeletionSent"
             await load()
         } catch let refused as AuthFailure {
+            requestIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            requestIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false
@@ -530,12 +557,15 @@ struct AccountDeletionView: View {
         busy = true
         notice = nil
         do {
-            try await model.gateway.cancelDeletion()
+            try await model.gateway.cancelDeletion(idempotencyKey: cancelIntent.key)
+            cancelIntent.onSuccess()
             notice = "accountDeletionCancelled"
             await load()
         } catch let refused as AuthFailure {
+            cancelIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            cancelIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false
