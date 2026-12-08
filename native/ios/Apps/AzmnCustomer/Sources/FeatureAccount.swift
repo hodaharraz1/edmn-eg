@@ -17,6 +17,8 @@ struct AccountFeature: AzmnFeature {
             return AnyView(SessionsView(model: env.model))
         case "deletion":
             return AnyView(AccountDeletionView(model: env.model))
+        case "legal":
+            return AnyView(LegalView(model: env.model, slug: args["slug"] ?? "terms"))
         case "support":
             return AnyView(SupportTicketsView(model: env.model, router: env.router))
         case "ticket":

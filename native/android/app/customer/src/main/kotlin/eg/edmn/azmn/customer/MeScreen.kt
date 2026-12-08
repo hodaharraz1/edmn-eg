@@ -119,6 +119,26 @@ fun MeScreen(state: AppState, navigator: AzmnNavigator) {
             }
             Spacer(Modifier.height(AzmnSpacing.sm))
             OutlinedButton(
+                onClick = { navigator.push(Route.Feature("account", "legal", mapOf("slug" to "terms"))) },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(stringResource(R.string.legal), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(AzmnSpacing.sm))
+            OutlinedButton(
+                onClick = { navigator.push(Route.Feature("account", "legal", mapOf("slug" to "privacy"))) },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(stringResource(R.string.privacy_policy), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(AzmnSpacing.sm))
+            OutlinedButton(
                 onClick = { navigator.push(Route.Feature("seller", "root")) },
                 shape = RoundedCornerShape(AzmnRadii.button),
                 modifier = Modifier

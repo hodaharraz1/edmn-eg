@@ -16,6 +16,7 @@ object AccountFeature : AzmnFeature {
             "blocks" -> BlocksScreen(env.state, env.navigator)
             "sessions" -> SessionsScreen(env.state, env.navigator)
             "deletion" -> AccountDeletionScreen(env.state, env.navigator)
+            "legal" -> LegalScreen(env.state, env.navigator, route.args["slug"].orEmpty())
             else -> AzmnMessageState(title = stringResource(R.string.unavailable))
         }
     }
