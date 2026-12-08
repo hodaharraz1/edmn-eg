@@ -94,6 +94,7 @@ jobs:
             :core:session:testDebugUnitTest \
             :core:network:testDebugUnitTest \
             :app:customer:testDebugUnitTest \
+            :app:admin:testDebugUnitTest \
             :app:customer:assembleDebug \
             :app:admin:assembleDebug \
             :app:customer:lintDebug
@@ -120,6 +121,16 @@ jobs:
       - name: AzmnSessionKit tests
         working-directory: native/ios/Packages/AzmnSessionKit
         run: swift test
+      # The kit declares only iOS 17, so `swift test` would compile it for SwiftPM's default macOS target, where
+      # Observation - the model's @Observable - does not exist. Its two siblings declare macOS 14 and use `swift test`;
+      # this one runs on a simulator instead, which also runs the cases where the app actually runs them.
+      - name: AzmnAdminKit tests
+        working-directory: native/ios/Packages/AzmnAdminKit
+        run: |
+          set -euo pipefail
+          simulator=$(xcrun simctl list devices available | sed -n 's/^ *iPhone[^(]*(\([0-9A-F-]\{36\}\)) (.*/\1/p' | head -1)
+          test -n "$simulator"
+          xcodebuild test -scheme AzmnAdminKit -destination "id=$simulator"
       - name: Build both apps for the simulator
         run: |
           set -euo pipefail
