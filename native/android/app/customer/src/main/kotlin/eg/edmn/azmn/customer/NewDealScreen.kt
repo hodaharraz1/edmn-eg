@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,12 +28,14 @@ import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnField
 import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
+import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnTone
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.api.models.CreateDealRequest
+import eg.edmn.azmn.core.network.addDealPhotos
 import eg.edmn.azmn.core.network.createDeal
 import eg.edmn.azmn.core.session.AuthFailure
 import kotlinx.coroutines.launch
@@ -39,8 +45,9 @@ import kotlinx.coroutines.launch
  * deal and the wizard step it expects next - and the app then opens the deal itself, where every later step and every
  * action lives.
  *
- * The rest of Flutter's wizard (photos, terms, delivery method and the review step) is saved one step at a time through
- * a map-shaped body; those steps land with the terms form, so this screen creates the deal and hands over.
+ * The photos go up right after the deal exists, because the server attaches them to the deal it just answered with. The
+ * rest of Flutter's wizard (terms, delivery method and the review step) is saved one step at a time through a map-shaped
+ * body; those steps land with the terms form, so this screen creates the deal, attaches the photos and hands over.
  */
 @Composable
 fun NewDealScreen(state: AppState, nav: AzmnNavigator) {
@@ -54,6 +61,14 @@ fun NewDealScreen(state: AppState, nav: AzmnNavigator) {
     val createIntent = remember { MoneyIntent() }
     var failure by remember { mutableStateOf<String?>(null) }
     var tried by remember { mutableStateOf(false) }
+    // The deal the server already created. A second press after a failed photo upload must not open a second deal.
+    var createdId by remember { mutableStateOf<java.util.UUID?>(null) }
+    var photos by remember { mutableStateOf<List<PickedFile>>(emptyList()) }
+    // The photos carry their own key: a retry of the upload is the same upload, not a new one.
+    var photoIntent by remember { mutableStateOf(MoneyIntent()) }
+    val pickPhoto = rememberPhotoPicker { picked ->
+        if (photos.size < MAX_DEAL_PHOTOS) photos = photos + picked
+    }
 
     val quantityValue = quantity.toIntOrNull()
     val valid = title.trim().length >= 3 && description.trim().length >= 10 && quantityValue != null && quantityValue > 0
@@ -102,6 +117,20 @@ fun NewDealScreen(state: AppState, nav: AzmnNavigator) {
                 isError = tried && (quantityValue == null || quantityValue <= 0),
                 supporting = if (tried && (quantityValue == null || quantityValue <= 0)) stringResource(R.string.field_required) else null,
             )
+            AzmnSectionHeader(title = stringResource(R.string.photos))
+            photos.forEachIndexed { index, photo ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(photo.name, modifier = Modifier.weight(1f), style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
+                    IconButton(onClick = { photos = photos.filterIndexed { i, _ -> i != index } }) {
+                        Icon(Icons.Filled.Close, contentDescription = null, tint = AzmnColors.textSecondary)
+                    }
+                }
+            }
+            if (photos.size < MAX_DEAL_PHOTOS) {
+                AzmnSecondaryButton(label = stringResource(R.string.pick_image), modifier = Modifier.fillMaxWidth()) {
+                    pickPhoto.gallery()
+                }
+            }
             AzmnNotice(message = stringResource(R.string.deal_no_release_note), tone = AzmnTone.Info)
             if (failure != null) {
                 Text(stringResource(errorText(failure)), style = AzmnType.secondary.toTextStyle(), color = AzmnColors.error)
@@ -114,7 +143,7 @@ fun NewDealScreen(state: AppState, nav: AzmnNavigator) {
                     busy = true
                     failure = null
                     try {
-                        val created = state.api.createDeal(
+                        val dealId = createdId ?: state.api.createDeal(
                             CreateDealRequest(
                                 title = title.trim(),
                                 description = description.trim(),
@@ -122,10 +151,25 @@ fun NewDealScreen(state: AppState, nav: AzmnNavigator) {
                                 quantity = count,
                             ),
                             createIntent.key,
-                        )
-                        createIntent.onSuccess()
+                        ).let {
+                            createIntent.onSuccess()
+                            createdId = it.id
+                            it.id
+                        }
+                        if (photos.isNotEmpty()) {
+                            try {
+                                state.api.addDealPhotos(dealId, photos.map { it.bytes to it.name }, photoIntent.key)
+                                photoIntent.onSuccess()
+                                photos = emptyList()
+                            } catch (refused: AuthFailure) {
+                                // A rejected file can be removed and replaced; an ambiguous failure keeps the key so a
+                                // retry is the same upload, exactly as the Flutter wizard does it.
+                                if (refused.code == "validation") photoIntent = MoneyIntent()
+                                throw refused
+                            }
+                        }
                         nav.pop()
-                        nav.push(Route.Feature("deals", "detail", mapOf("dealId" to created.id.toString())))
+                        nav.push(Route.Feature("deals", "detail", mapOf("dealId" to dealId.toString())))
                     } catch (refused: AuthFailure) {
                         createIntent.onFailure(refused.code)
                         failure = refused.code ?: "network"
@@ -151,3 +195,6 @@ private fun ConditionPill(label: String, selected: Boolean, modifier: Modifier, 
         onClick = onClick,
     )
 }
+
+/** The server's own cap on a deal's photos; the picker stops offering more at it. */
+private const val MAX_DEAL_PHOTOS = 6

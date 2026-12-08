@@ -265,8 +265,24 @@ suspend fun AzmnApi.submitDealOffer(dealId: UUID, input: DealOfferInput, idempot
         }
     }
 
-/** The photos the seller attaches: multipart, at most six, each a real file that is deleted once the call returns. */
-suspend fun AzmnApi.addDealPhotos(dealId: UUID, photos: List<File>, idempotencyKey: String): ProtectedDeal =
-    withContext(Dispatchers.IO) {
-        unwrapCatalog(deal.addDealPhotosWithHttpInfo(dealId, idempotencyKey, photos))
+/**
+ * The photos the seller attaches: multipart, at most six, as the bytes the picker already bounded and re-encoded.
+ *
+ * The generated client sends a `File`, so the bytes go to temporary files that are deleted in the same call; nothing the
+ * user picked stays on disk after the upload. Same shape as the payment receipt, the other binary upload here.
+ */
+suspend fun AzmnApi.addDealPhotos(
+    dealId: UUID,
+    photos: List<Pair<ByteArray, String>>,
+    idempotencyKey: String,
+): ProtectedDeal = withContext(Dispatchers.IO) {
+    val temporary = photos.map { (bytes, name) ->
+        val suffix = name.substringAfterLast('.', "").takeIf { it.isNotEmpty() }?.let { ".$it" } ?: ".jpg"
+        File.createTempFile("deal-photo-", suffix).also { it.writeBytes(bytes) }
     }
+    try {
+        unwrapCatalog(deal.addDealPhotosWithHttpInfo(dealId, idempotencyKey, temporary))
+    } finally {
+        temporary.forEach { it.delete() }
+    }
+}
