@@ -17,6 +17,16 @@ final class PushRegistrationService {
     private var lastPermission: PushPermission = .unknown
     private var lastRegistration: PushRegistration = .notRegistered
 
+    /// One key per device token: a retried registration must not ride under another installation's key.
+    private var intents: [String: IdempotencyIntent] = [:]
+
+    private func intent(_ token: String) -> IdempotencyIntent {
+        if let existing = intents[token] { return existing }
+        let made = IdempotencyIntent()
+        intents[token] = made
+        return made
+    }
+
     private init() {}
 
     /// What the app already knows, without asking anything.
@@ -49,17 +59,26 @@ final class PushRegistrationService {
     /// Called from the app delegate once APNs hands over the device token. Sends it to the server for this installation.
     func received(token: Data, gateway: NotificationsCalling) async {
         let hex = token.map { String(format: "%02x", $0) }.joined()
+        let intent = intent("register:" + hex)
         do {
-            try await gateway.registerDevice(token: hex, platform: "APNS")
+            try await gateway.registerDevice(token: hex, platform: "APNS", idempotencyKey: intent.key)
+            intent.onSuccess()
             lastRegistration = .registered
         } catch {
+            intent.onFailure(code: Problem.code(error))
             lastRegistration = .failed
         }
     }
 
     /// Called when the app is signed out, so the server stops sending to a device nobody is signed in on.
     func unregister(gateway: NotificationsCalling, token: String) async {
-        try? await gateway.unregisterDevice(token: token)
+        let intent = intent("unregister:" + token)
+        do {
+            try await gateway.unregisterDevice(token: token, idempotencyKey: intent.key)
+            intent.onSuccess()
+        } catch {
+            intent.onFailure(code: Problem.code(error))
+        }
         lastRegistration = .notRegistered
     }
 }

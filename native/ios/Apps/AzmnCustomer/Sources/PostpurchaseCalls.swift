@@ -319,10 +319,10 @@ extension GeneratedGateway {
         }
     }
 
-    func reviewSeller(sellerOrderId: UUID, rating: Int, body: String?) async throws -> ReviewOptionsData {
+    func reviewSeller(sellerOrderId: UUID, rating: Int, body: String?, idempotencyKey: String) async throws -> ReviewOptionsData {
         try await Problem.guarded {
             let response = try await client.reviewSeller(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(sellerOrderId: sellerOrderId.uuidString, rating: rating, body: body))
             ))
             if case .ok(let ok) = response {

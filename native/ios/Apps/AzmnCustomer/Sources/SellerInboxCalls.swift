@@ -126,11 +126,11 @@ extension GeneratedGateway {
     }
 
     /// The step the store runs next on a return. The server refuses one it did not offer.
-    func runStoreReturnStep(_ returnId: UUID, step: String) async throws -> ReturnData {
+    func runStoreReturnStep(_ returnId: UUID, step: String, idempotencyKey: String) async throws -> ReturnData {
         try await Problem.guarded {
             let response = try await client.runStoreReturnStep(.init(
                 path: .init(returnId: returnId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
                     step: .init(rawValue: step) ?? .init(rawValue: "APPROVE")!,
                     note: nil,

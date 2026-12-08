@@ -285,6 +285,9 @@ struct SellerOrderView: View {
     @State private var busy: String?
     @State private var showShipment = false
     @State private var notice: LocalizedStringKey?
+    /// One key per step, so a retried step keeps its key and a different step does not borrow it.
+    @State private var stepIntents: [String: IdempotencyIntent] = [:]
+    @State private var shipmentIntent = IdempotencyIntent()
 
     private var id: UUID? { UUID(uuidString: sellerOrderId) }
 
@@ -459,16 +462,27 @@ struct SellerOrderView: View {
         }
     }
 
+    private func intent(_ step: String) -> IdempotencyIntent {
+        if let existing = stepIntents[step] { return existing }
+        let made = IdempotencyIntent()
+        stepIntents[step] = made
+        return made
+    }
+
     private func run(_ step: String) async {
         guard let id else { return }
+        let intent = intent(step)
         busy = step
         notice = nil
         do {
-            order = try await model.gateway.runSellerOrderStep(id, step: step)
+            order = try await model.gateway.runSellerOrderStep(id, step: step, idempotencyKey: intent.key)
+            intent.onSuccess()
             notice = "sellerStepConfirm"
         } catch let refused as AuthFailure {
+            intent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            intent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = nil
@@ -482,12 +496,16 @@ struct SellerOrderView: View {
             order = try await model.gateway.saveSellerShipment(
                 id,
                 carrier: carrier,
-                tracking: tracking.isEmpty ? nil : tracking
+                tracking: tracking.isEmpty ? nil : tracking,
+                idempotencyKey: shipmentIntent.key
             )
+            shipmentIntent.onSuccess()
             showShipment = false
         } catch let refused as AuthFailure {
+            shipmentIntent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            shipmentIntent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = nil

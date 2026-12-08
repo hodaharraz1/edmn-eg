@@ -15,6 +15,8 @@ struct SellerApplicationView: View {
     @State private var notice: LocalizedStringKey?
     @State private var busy = false
     @State private var agreed = false
+    @State private var storeIntent = IdempotencyIntent()
+    @State private var submitIntent = IdempotencyIntent()
 
     var body: some View {
         Group {
@@ -105,20 +107,25 @@ struct SellerApplicationView: View {
                             busy: busy
                         ) { name, address, governorate, description, phone in
                             Task {
-                                await run {
+                                await run(storeIntent) {
                                     try await model.gateway.saveSellerApplicationStore(
                                         name: name,
                                         returnAddress: address,
                                         returnGovernorateId: governorate,
                                         description: description.isEmpty ? nil : description,
-                                        supportPhone: phone.isEmpty ? nil : phone
+                                        supportPhone: phone.isEmpty ? nil : phone,
+                                        idempotencyKey: storeIntent.key
                                     )
                                 }
                             }
                         }
                         SellerAgreementRow(agreed: $agreed)
                         AzmnPrimaryButton(key: "confirm", loading: busy, enabled: agreed && !busy) {
-                            Task { await run { try await model.gateway.submitSellerApplication() } }
+                            Task {
+                                await run(submitIntent) {
+                                    try await model.gateway.submitSellerApplication(idempotencyKey: submitIntent.key)
+                                }
+                            }
                         }
                     } else {
                         AzmnNotice(key: "sellerWebOnlyNote", tone: .info)
@@ -153,14 +160,18 @@ struct SellerApplicationView: View {
         loaded = true
     }
 
-    private func run(_ block: () async throws -> SellerApplicationData) async {
+    /// `intent` is the key for the calls that carry one; the identity, business and start calls send none, so they pass none.
+    private func run(_ intent: IdempotencyIntent? = nil, _ block: () async throws -> SellerApplicationData) async {
         busy = true
         notice = nil
         do {
             application = try await block()
+            intent?.onSuccess()
         } catch let refused as AuthFailure {
+            intent?.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            intent?.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false

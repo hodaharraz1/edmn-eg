@@ -140,7 +140,7 @@ extension GeneratedGateway {
         returnAddress: String,
         returnGovernorateId: Int,
         description: String?,
-        supportPhone: String?
+        supportPhone: String?, idempotencyKey: String
     ) async throws -> SellerApplicationData {
         try await Problem.guarded {
             var parts: [Operations.saveSellerApplicationStore.Input.Body.multipartFormPayload] = [
@@ -155,7 +155,7 @@ extension GeneratedGateway {
                 parts.append(.supportPhone(.init(payload: .init(body: HTTPBody(supportPhone)))))
             }
             let response = try await client.saveSellerApplicationStore(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .multipartForm(MultipartBody(parts))
             ))
             if case .ok(let ok) = response {
@@ -169,10 +169,10 @@ extension GeneratedGateway {
     }
 
     /// The agreement is the seller's own tick, so it is sent as the flag it is.
-    func submitSellerApplication() async throws -> SellerApplicationData {
+    func submitSellerApplication(idempotencyKey: String) async throws -> SellerApplicationData {
         try await Problem.guarded {
             let response = try await client.submitSellerApplication(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(acceptAgreement: true))
             ))
             if case .ok(let ok) = response {

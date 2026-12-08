@@ -190,6 +190,9 @@ private struct ClassifiedsListingScreen: View {
     @State private var listing: Loadable<ClassifiedListing> = .loading
     @State private var busy = false
     @State private var attempt = 0
+    @State private var savedIntent = IdempotencyIntent()
+    @State private var phoneIntent = IdempotencyIntent()
+    @State private var messageIntent = IdempotencyIntent()
 
     var body: some View {
         Group {
@@ -202,14 +205,33 @@ private struct ClassifiedsListingScreen: View {
                 ClassifiedListingView(
                     listing: data,
                     busy: busy,
-                    onFavorite: { act { try await env.model.gateway.setSaved(id: data.id, saved: !data.saved) } },
-                    onRequestPhone: { act { try await env.model.gateway.requestPhone(id: data.id) } },
+                    onFavorite: {
+                        act(savedIntent) {
+                            try await env.model.gateway.setSaved(
+                                id: data.id,
+                                saved: !data.saved,
+                                idempotencyKey: savedIntent.key
+                            )
+                        }
+                    },
+                    onRequestPhone: {
+                        act(phoneIntent) {
+                            try await env.model.gateway.requestPhone(id: data.id, idempotencyKey: phoneIntent.key)
+                        }
+                    },
                     onMessage: {
                         busy = true
                         Task {
                             defer { busy = false }
-                            if let conversation = try? await env.model.gateway.messageAdvertiser(id: data.id) {
+                            do {
+                                let conversation = try await env.model.gateway.messageAdvertiser(
+                                    id: data.id,
+                                    idempotencyKey: messageIntent.key
+                                )
+                                messageIntent.onSuccess()
                                 env.router.push(.feature(feature: "messaging", screen: "thread", args: ["threadId": conversation]))
+                            } catch {
+                                messageIntent.onFailure(code: Problem.code(error))
                             }
                         }
                     }
@@ -226,11 +248,16 @@ private struct ClassifiedsListingScreen: View {
         }
     }
 
-    private func act(_ work: @escaping () async throws -> Void) {
+    private func act(_ intent: IdempotencyIntent? = nil, _ work: @escaping () async throws -> Void) {
         busy = true
         Task {
             defer { busy = false }
-            try? await work()
+            do {
+                try await work()
+                intent?.onSuccess()
+            } catch {
+                intent?.onFailure(code: Problem.code(error))
+            }
             attempt += 1
         }
     }

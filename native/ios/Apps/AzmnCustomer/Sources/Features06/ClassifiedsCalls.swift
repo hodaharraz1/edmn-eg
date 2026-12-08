@@ -150,11 +150,11 @@ extension GeneratedGateway: ClassifiedsCalling {
         }
     }
 
-    func setSaved(id: String, saved: Bool) async throws {
+    func setSaved(id: String, saved: Bool, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.favoriteClassifiedListing(.init(
                 path: .init(listingId: id),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(saved: saved))
             ))
             if case .ok = response { return }
@@ -162,22 +162,22 @@ extension GeneratedGateway: ClassifiedsCalling {
         }
     }
 
-    func requestPhone(id: String) async throws {
+    func requestPhone(id: String, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.requestClassifiedPhone(.init(
                 path: .init(listingId: id),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok = response { return }
             throw Problem.failure(response)
         }
     }
 
-    func messageAdvertiser(id: String) async throws -> String {
+    func messageAdvertiser(id: String, idempotencyKey: String) async throws -> String {
         try await Problem.guarded {
             let response = try await client.messageClassifiedAdvertiser(.init(
                 path: .init(listingId: id),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString)
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             switch response {
             case .ok(let ok):

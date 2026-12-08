@@ -542,6 +542,7 @@ struct WriteReviewView: View {
     @State private var stars = 0
     @State private var body_ = ""
     @State private var busy = false
+    @State private var reviewIntent = IdempotencyIntent()
 
     var body: some View {
         ScrollView {
@@ -615,10 +616,18 @@ struct WriteReviewView: View {
             options = try await model.gateway.reviewSeller(
                 sellerOrderId: UUID(uuidString: sellerOrderId) ?? UUID(),
                 rating: stars,
-                body: body_.trimmingCharacters(in: .whitespaces).isEmpty ? nil : body_
+                body: body_.trimmingCharacters(in: .whitespaces).isEmpty ? nil : body_,
+                idempotencyKey: reviewIntent.key
             )
-        } catch let code as AuthFailure { failure = AppModel.problemCode(code) }
-        catch { failure = "network" }
+            reviewIntent.onSuccess()
+        } catch let code as AuthFailure {
+            reviewIntent.onFailure(code: AppModel.problemCode(code))
+            failure = AppModel.problemCode(code)
+        }
+        catch {
+            reviewIntent.onFailure(code: nil)
+            failure = "network"
+        }
         busy = false
     }
 }

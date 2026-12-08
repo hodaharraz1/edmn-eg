@@ -191,6 +191,8 @@ struct StoreReturnView: View {
     @State private var failure: String?
     @State private var notice: LocalizedStringKey?
     @State private var busy = false
+    /// One key per step, so a retried step keeps its key and a different step does not borrow it.
+    @State private var stepIntents: [String: IdempotencyIntent] = [:]
 
     var body: some View {
         Group {
@@ -273,15 +275,26 @@ struct StoreReturnView: View {
         }
     }
 
+    private func intent(_ step: String) -> IdempotencyIntent {
+        if let existing = stepIntents[step] { return existing }
+        let made = IdempotencyIntent()
+        stepIntents[step] = made
+        return made
+    }
+
     private func run(_ step: String) async {
         guard let id = UUID(uuidString: returnId) else { return }
+        let intent = intent(step)
         busy = true
         notice = nil
         do {
-            item = try await model.gateway.runStoreReturnStep(id, step: step)
+            item = try await model.gateway.runStoreReturnStep(id, step: step, idempotencyKey: intent.key)
+            intent.onSuccess()
         } catch let refused as AuthFailure {
+            intent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
+            intent.onFailure(code: nil)
             notice = "errorNetwork"
         }
         busy = false

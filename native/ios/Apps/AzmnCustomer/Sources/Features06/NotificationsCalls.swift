@@ -53,10 +53,10 @@ extension GeneratedGateway: NotificationsCalling {
         }
     }
 
-    func registerDevice(token: String, platform: String) async throws {
+    func registerDevice(token: String, platform: String, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.saveMyPushToken(.init(
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
                     token: token,
                     provider: .init(rawValue: platform) ?? .init(rawValue: "APNS")!
@@ -69,10 +69,10 @@ extension GeneratedGateway: NotificationsCalling {
 
     /// The delete takes no body: the server removes the token it holds for this installation, so the token argument is
     /// carried for symmetry with [registerDevice] and is not sent.
-    func unregisterDevice(token: String) async throws {
+    func unregisterDevice(token: String, idempotencyKey: String) async throws {
         _ = token
         try await Problem.guarded {
-            let response = try await client.deleteMyPushToken(.init(headers: .init(Idempotency_hyphen_Key: UUID().uuidString)))
+            let response = try await client.deleteMyPushToken(.init(headers: .init(Idempotency_hyphen_Key: idempotencyKey)))
             if case .ok = response { return }
             throw Problem.failure(response)
         }

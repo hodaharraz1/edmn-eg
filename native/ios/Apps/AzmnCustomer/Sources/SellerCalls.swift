@@ -189,12 +189,12 @@ extension GeneratedGateway {
 
     /// The step the seller runs next. The server refuses one it did not offer, so the screen only sends the ones it
     /// read from `allowedActions`.
-    func runSellerOrderStep(_ sellerOrderId: UUID, step: String) async throws -> SellerOrderData {
+    func runSellerOrderStep(_ sellerOrderId: UUID, step: String, idempotencyKey: String) async throws -> SellerOrderData {
         guard SellerSteps.order.contains(step) else { throw AuthFailure.refused(code: "validation") }
         return try await Problem.guarded {
             let response = try await client.runSellerOrderStep(.init(
                 path: .init(sellerOrderId: sellerOrderId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
                     step: .init(rawValue: step) ?? .init(rawValue: "CONFIRM_ORDER")!,
                     note: nil
@@ -209,7 +209,7 @@ extension GeneratedGateway {
 
     /// The shipment: who carried it and the number the carrier gave. The waybill file stays nil - the picker is not in
     /// this package, and a shipment without a waybill is a complete shipment.
-    func saveSellerShipment(_ sellerOrderId: UUID, carrier: String, tracking: String?) async throws -> SellerOrderData {
+    func saveSellerShipment(_ sellerOrderId: UUID, carrier: String, tracking: String?, idempotencyKey: String) async throws -> SellerOrderData {
         let now = ISO8601DateFormatter().string(from: Date())
         return try await Problem.guarded {
             var parts: [Operations.saveSellerShipment.Input.Body.multipartFormPayload] = [
@@ -221,7 +221,7 @@ extension GeneratedGateway {
             }
             let response = try await client.saveSellerShipment(.init(
                 path: .init(sellerOrderId: sellerOrderId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .multipartForm(MultipartBody(parts))
             ))
             if case .ok(let ok) = response {
