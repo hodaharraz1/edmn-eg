@@ -133,6 +133,7 @@ struct DealDetailView: View {
     @State private var acceptChangeIntent = IdempotencyIntent()
     @State private var rejectChangeIntent = IdempotencyIntent()
     @State private var shippedIntent = IdempotencyIntent()
+    @State private var showOffer = false
 
     var body: some View {
         ScrollView {
@@ -223,10 +224,13 @@ struct DealDetailView: View {
     private func actions(_ deal: DealData) -> some View {
         let allowed = Set(deal.allowedActions)
         VStack(spacing: AzmnSpacing.xs) {
-            if allowed.contains("PAY") {
+            if allowed.contains("START_PAYMENT") {
                 AzmnPrimaryButton(key: "payNow", loading: busy) {
-                    run(paymentIntent) { _ = try await self.model.gateway.startDealPayment(dealId: deal.id, method: "COD", key: paymentIntent.key) }
+                    run(paymentIntent) { _ = try await self.model.gateway.startDealPayment(dealId: deal.id, method: "INSTAPAY", key: paymentIntent.key) }
                 }
+            }
+            if allowed.contains("SUBMIT_OFFER") {
+                AzmnPrimaryButton(key: "makeOffer", loading: busy) { showOffer = true }
             }
             if allowed.contains("CONFIRM_RECEIPT") {
                 AzmnPrimaryButton(key: "confirmReceipt", loading: busy) {
@@ -310,6 +314,13 @@ struct DealDetailView: View {
         }
         // The server wants a note with a shipment, so the button asks for one the way the problem sheet does. The
         // waybill photo is optional and its picker is not in this package, which leaves a complete shipment.
+        .sheet(isPresented: $showOffer) {
+            NavigationStack {
+                DealOfferView(model: model, dealId: deal.id, first: deal.status == "SELLER_JOINED") {
+                    Task { await load() }
+                }
+            }
+        }
         .sheet(isPresented: $showShipPrompt) {
             PromptSheet(key: "shipNoteHint", text: $shipNote) { text in
                 showShipPrompt = false

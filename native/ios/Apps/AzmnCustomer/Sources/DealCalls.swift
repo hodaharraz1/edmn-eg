@@ -302,6 +302,73 @@ extension GeneratedGateway {
 
     /// Marking shipped is a multipart write: the note is required, the waybill photo is optional. The picker is not in
     /// this package, and a shipment without a photo is a complete shipment.
+    /// The seller's offer. The document types the money, the pickup location and the return policy as free-form objects
+    /// over strings and numbers, which the Swift generator expresses as `OpenAPIValueContainer` values, so the body is
+    /// built from those directly instead of from a fixed struct.
+    func submitDealOffer(
+        dealId: UUID,
+        fullName: String?,
+        governorateId: Int?,
+        city: String,
+        street: String,
+        building: String,
+        payoutHolderName: String?,
+        payoutInstapayAddress: String?,
+        unitPrice: String,
+        shippingFee: String,
+        deliveryMethod: String,
+        deliveryMinDays: Int,
+        deliveryMaxDays: Int,
+        defects: String,
+        returnWindowDays: Int?,
+        idempotencyKey: String
+    ) async throws -> DealData {
+        var offer: [String: OpenAPIValueContainer] = [
+            "shippingFee": .init(shippingFee),
+            "deliveryMethod": .init(deliveryMethod),
+            "processingDays": .init(1),
+            "deliveryMinDays": .init(deliveryMinDays),
+            "deliveryMaxDays": .init(deliveryMaxDays),
+            "defects": .init(defects),
+        ]
+        let price = unitPrice.trimmingCharacters(in: .whitespaces)
+        if !price.isEmpty { offer["unitPrice"] = .init(price) }
+        let returnPolicy: [String: OpenAPIValueContainer] = returnWindowDays.map {
+            ["type": .init("VOLUNTARY"), "windowDays": .init($0)]
+        } ?? ["type": .init("NONE")]
+        let location: [String: OpenAPIValueContainer]? = governorateId.map {
+            [
+                "governorateId": .init($0),
+                "city": .init(city),
+                "street": .init(street),
+                "building": .init(building),
+            ]
+        }
+        let payout: [String: OpenAPIValueContainer]? = payoutHolderName.map {
+            [
+                "type": .init("INSTAPAY"),
+                "holderName": .init($0),
+                "instapayAddress": .init(payoutInstapayAddress ?? ""),
+            ]
+        }
+        return try await Problem.guarded {
+            let response = try await client.submitDealOffer(.init(
+                path: .init(dealId: dealId.uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                body: .json(.init(
+                    offer: offer,
+                    returnPolicy: returnPolicy,
+                    acceptTerms: true,
+                    details: fullName.map { .init(fullName: $0) },
+                    location: location,
+                    payout: payout
+                ))
+            ))
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
     func markDealShipped(dealId: UUID, note: String, idempotencyKey: String) async throws -> DealData {
         try await Problem.guarded {
             let parts: [Operations.markDealShipped.Input.Body.multipartFormPayload] = [
