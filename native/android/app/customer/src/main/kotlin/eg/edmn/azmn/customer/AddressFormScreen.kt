@@ -81,6 +81,8 @@ fun AddressFormScreen(state: AppState, nav: AzmnNavigator) {
     var isDefault by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
+    // One key for this address: a retry after a lost response must not save the same address twice.
+    val saveIntent = remember { MoneyIntent() }
     var tried by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -212,7 +214,9 @@ fun AddressFormScreen(state: AppState, nav: AzmnNavigator) {
                                     landmark = landmark.trim().ifBlank { null },
                                     isDefault = isDefault,
                                 ),
+                                saveIntent.key,
                             )
+                            saveIntent.onSuccess()
                             // The create call answers with no id, so the saved address is found in the list the server
                             // returns and handed to checkout; a failed lookup still closes the form.
                             val saved = runCatching { state.api.addresses().items }.getOrNull().orEmpty()
@@ -222,8 +226,10 @@ fun AddressFormScreen(state: AppState, nav: AzmnNavigator) {
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (refused: AuthFailure) {
+                            saveIntent.onFailure(refused.code)
                             failure = refused.code ?: "network"
                         } catch (_: Exception) {
+                            saveIntent.onFailure("network")
                             failure = "network"
                         } finally {
                             saving = false

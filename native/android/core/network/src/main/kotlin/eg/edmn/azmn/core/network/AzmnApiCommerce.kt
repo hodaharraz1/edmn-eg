@@ -25,31 +25,31 @@ import kotlinx.coroutines.withContext
  * Cart, checkout, orders, addresses and wallet. Every one of these needs a session, so a refusal comes back as an
  * `AuthFailure` with the server's code and the screen shows its own sentence.
  *
- * Every write carries a fresh idempotency key: the server treats a retry with the same key as the same logical request,
- * and a new key per user action is what the Flutter client sends.
+ * Every write takes its idempotency key from the caller: the server treats a retry with the same key as the same
+ * logical request, so the cart holds one key per action and hands it in.
  */
-private fun idempotency(): String = UUID.randomUUID().toString()
 
 suspend fun AzmnApi.cart(governorateId: Int? = null): Cart = withContext(Dispatchers.IO) {
     unwrapCatalog(cart.getCartWithHttpInfo(governorateId))
 }
 
-suspend fun AzmnApi.addToCart(variantId: UUID, quantity: Int): Int = withContext(Dispatchers.IO) {
-    unwrapCatalog<eg.edmn.azmn.core.network.api.models.AddCartItem200Response>(
-        cart.addCartItemWithHttpInfo(
-            idempotency(),
-            AddCartItemRequest(variantId = variantId, quantity = quantity),
-        ),
-    ).quantity
-}
+suspend fun AzmnApi.addToCart(variantId: UUID, quantity: Int, idempotencyKey: String): Int =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog<eg.edmn.azmn.core.network.api.models.AddCartItem200Response>(
+            cart.addCartItemWithHttpInfo(
+                idempotencyKey,
+                AddCartItemRequest(variantId = variantId, quantity = quantity),
+            ),
+        ).quantity
+    }
 
 suspend fun AzmnApi.setCartQuantity(variantId: UUID, quantity: Int): Unit = withContext(Dispatchers.IO) {
     unwrapCatalog<Any>(cart.setCartItemQuantityWithHttpInfo(variantId, SetCartItemQuantityRequest(quantity)))
     Unit
 }
 
-suspend fun AzmnApi.clearCart(): Unit = withContext(Dispatchers.IO) {
-    unwrapCatalog<Any>(cart.clearCartWithHttpInfo(idempotency()))
+suspend fun AzmnApi.clearCart(idempotencyKey: String): Unit = withContext(Dispatchers.IO) {
+    unwrapCatalog<Any>(cart.clearCartWithHttpInfo(idempotencyKey))
     Unit
 }
 
@@ -57,9 +57,10 @@ suspend fun AzmnApi.setCoupon(code: String, governorateId: Int? = null): Cart = 
     unwrapCatalog(cart.setCartCouponWithHttpInfo(SetCartCouponRequest(code = code, governorateId = governorateId)))
 }
 
-suspend fun AzmnApi.clearCoupon(governorateId: Int? = null): Cart = withContext(Dispatchers.IO) {
-    unwrapCatalog(cart.clearCartCouponWithHttpInfo(idempotency(), governorateId))
-}
+suspend fun AzmnApi.clearCoupon(governorateId: Int? = null, idempotencyKey: String): Cart =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(cart.clearCartCouponWithHttpInfo(idempotencyKey, governorateId))
+    }
 
 suspend fun AzmnApi.acknowledgeCartPrices(): Unit = withContext(Dispatchers.IO) {
     unwrapCatalog<Any>(cart.acknowledgeCartPricesWithHttpInfo())
@@ -101,15 +102,17 @@ suspend fun AzmnApi.order(orderId: UUID): Order = withContext(Dispatchers.IO) {
     unwrapCatalog(orders.getOrderWithHttpInfo(orderId))
 }
 
-suspend fun AzmnApi.cancelUnpaidOrder(orderId: UUID): Unit = withContext(Dispatchers.IO) {
-    unwrapCatalog<Any>(orders.cancelUnpaidOrderWithHttpInfo(orderId, idempotency()))
-    Unit
-}
+suspend fun AzmnApi.cancelUnpaidOrder(orderId: UUID, idempotencyKey: String): Unit =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog<Any>(orders.cancelUnpaidOrderWithHttpInfo(orderId, idempotencyKey))
+        Unit
+    }
 
-suspend fun AzmnApi.createAddress(request: CreateAddressRequest): Unit = withContext(Dispatchers.IO) {
-    unwrapCatalog<Any>(addresses.createAddressWithHttpInfo(idempotency(), request))
-    Unit
-}
+suspend fun AzmnApi.createAddress(request: CreateAddressRequest, idempotencyKey: String): Unit =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog<Any>(addresses.createAddressWithHttpInfo(idempotencyKey, request))
+        Unit
+    }
 
 suspend fun AzmnApi.wallet(): GetWallet200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(wallet.getWalletWithHttpInfo())

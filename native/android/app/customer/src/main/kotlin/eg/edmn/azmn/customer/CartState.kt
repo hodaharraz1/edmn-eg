@@ -31,6 +31,11 @@ class CartState(private val api: AzmnApi) {
     var error: String? by mutableStateOf(null)
         private set
 
+    // One key per action: a retry after a lost response has to carry the same key, or the server sees a second write.
+    private val addIntents = mutableMapOf<UUID, MoneyIntent>()
+    private val couponIntent = MoneyIntent()
+    private val clearIntent = MoneyIntent()
+
     suspend fun refresh(governorateId: Int? = null) {
         loading = true
         error = null
@@ -47,10 +52,13 @@ class CartState(private val api: AzmnApi) {
         }
     }
 
-    suspend fun add(variantId: UUID, quantity: Int = 1): Boolean = write {
-        api.addToCart(variantId, quantity)
-        cart = api.cart()
-        true
+    suspend fun add(variantId: UUID, quantity: Int = 1): Boolean {
+        val intent = addIntents.getOrPut(variantId) { MoneyIntent() }
+        return write(intent) {
+            api.addToCart(variantId, quantity, intent.key)
+            cart = api.cart()
+            true
+        }
     }
 
     /** Zero removes the line: the API has no delete, and the Flutter client sends zero for the same reason. */
@@ -67,14 +75,14 @@ class CartState(private val api: AzmnApi) {
         true
     }
 
-    suspend fun removeCoupon(): Boolean = write {
-        cart = api.clearCoupon()
+    suspend fun removeCoupon(): Boolean = write(couponIntent) {
+        cart = api.clearCoupon(idempotencyKey = couponIntent.key)
         true
     }
 
     /** The whole cart in one request: every line and the coupon, then the server's empty cart replaces ours. */
-    suspend fun clear(): Boolean = write {
-        api.clearCart()
+    suspend fun clear(): Boolean = write(clearIntent) {
+        api.clearCart(clearIntent.key)
         cart = api.cart()
         true
     }
@@ -91,16 +99,20 @@ class CartState(private val api: AzmnApi) {
         error = null
     }
 
-    private suspend fun write(block: suspend () -> Boolean): Boolean {
+    private suspend fun write(intent: MoneyIntent? = null, block: suspend () -> Boolean): Boolean {
         error = null
         return try {
-            block()
+            val done = block()
+            intent?.onSuccess()
+            done
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (refused: AuthFailure) {
+            intent?.onFailure(refused.code)
             error = refused.code ?: "network"
             false
         } catch (_: Exception) {
+            intent?.onFailure("network")
             error = "network"
             false
         }

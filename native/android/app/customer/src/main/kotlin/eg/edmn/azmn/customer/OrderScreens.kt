@@ -272,18 +272,23 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                 }
                 if (current.allowedActions.contains(Order.AllowedActions.CANCEL_UNPAID)) {
                     item {
+                        // One key per cancel: a retry after a lost response must not cancel the order twice.
+                        val cancelIntent = remember { MoneyIntent() }
                         AzmnSecondaryButton(
                             label = stringResource(R.string.cancel_order),
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 scope.launch {
                                     try {
-                                        state.api.cancelUnpaidOrder(current.id)
+                                        state.api.cancelUnpaidOrder(current.id, cancelIntent.key)
+                                        cancelIntent.onSuccess()
                                         cancelled = true
                                         load()
                                     } catch (refused: AuthFailure) {
+                                        cancelIntent.onFailure(refused.code)
                                         failure = refused.code ?: "network"
                                     } catch (_: Exception) {
+                                        cancelIntent.onFailure("network")
                                         failure = "network"
                                     }
                                 }
