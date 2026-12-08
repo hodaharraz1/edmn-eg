@@ -132,7 +132,9 @@ private fun DisputeActions(model: AdminModel, disputeId: String, perform: (Int, 
                         val chosen = assignee.value
                         if (chosen != null) {
                             perform(R.string.admin_assigned) {
-                                model.gateway.assignDispute(disputeId, chosen, newIdempotencyKey())
+                                model.write("dispute.assign:$disputeId:$chosen") { key ->
+                                    model.gateway.assignDispute(disputeId, chosen, key)
+                                }
                             }
                         }
                     },
@@ -152,7 +154,9 @@ private fun DisputeActions(model: AdminModel, disputeId: String, perform: (Int, 
                     onClick = {
                         val body = note.value.trim()
                         perform(R.string.admin_note_added) {
-                            model.gateway.addDisputeNote(disputeId, body, newIdempotencyKey())
+                            model.write("dispute.note:$disputeId:$body") { key ->
+                                model.gateway.addDisputeNote(disputeId, body, key)
+                            }
                         }
                     },
                 )
@@ -183,7 +187,9 @@ private fun SupportReply(model: AdminModel, ticketId: String, perform: (Int, sus
                 onClick = {
                     val text = body.value.trim()
                     perform(R.string.admin_reply_sent) {
-                        model.gateway.replySupportTicket(ticketId, text, newIdempotencyKey())
+                        model.write("support.reply:$ticketId:$text") { key ->
+                            model.gateway.replySupportTicket(ticketId, text, key)
+                        }
                     }
                 },
             )

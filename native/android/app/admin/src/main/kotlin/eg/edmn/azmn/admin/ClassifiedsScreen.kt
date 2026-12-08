@@ -127,7 +127,9 @@ fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
                                                     textRes = R.string.classifieds_approve,
                                                     onClick = {
                                                         perform(R.string.classifieds_decision_done) {
-                                                            model.gateway.decideClassified(row.id, "PUBLISH", null, newIdempotencyKey())
+                                                            model.write("classifieds.decide:${row.id}:PUBLISH:") { key ->
+                                                                model.gateway.decideClassified(row.id, "PUBLISH", null, key)
+                                                            }
                                                         }
                                                     },
                                                 )
@@ -138,7 +140,9 @@ fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
                                                     onClick = {
                                                         val text = reason.value.trim()
                                                         perform(R.string.classifieds_decision_done) {
-                                                            model.gateway.decideClassified(row.id, "REJECT", text, newIdempotencyKey())
+                                                            model.write("classifieds.decide:${row.id}:REJECT:$text") { key ->
+                                                                model.gateway.decideClassified(row.id, "REJECT", text, key)
+                                                            }
                                                         }
                                                     },
                                                 )
@@ -149,7 +153,9 @@ fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
                                                     textRes = R.string.classifieds_approve,
                                                     onClick = {
                                                         perform(R.string.classifieds_decision_done) {
-                                                            model.gateway.decideClassified(row.id, "PUBLISH", null, newIdempotencyKey())
+                                                            model.write("classifieds.decide:${row.id}:PUBLISH:") { key ->
+                                                                model.gateway.decideClassified(row.id, "PUBLISH", null, key)
+                                                            }
                                                         }
                                                     },
                                                 )

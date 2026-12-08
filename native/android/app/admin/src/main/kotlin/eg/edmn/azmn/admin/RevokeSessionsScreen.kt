@@ -37,7 +37,11 @@ fun RevokeSessionsScreen(model: AdminModel, onBack: () -> Unit) {
         revoked.value = null
         scope.launch {
             try {
-                revoked.value = model.gateway.revokeUserSessions(userId.value.trim(), reason.value.trim(), newIdempotencyKey())
+                val who = userId.value.trim()
+                val why = reason.value.trim()
+                revoked.value = model.write("sessions.revoke-user:$who:$why") { key ->
+                    model.gateway.revokeUserSessions(who, why, key)
+                }
                 pending.value = null
             } catch (e: AdminFailure) {
                 if (e.code == "step_up_required") {

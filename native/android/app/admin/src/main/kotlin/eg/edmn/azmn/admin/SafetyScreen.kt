@@ -113,7 +113,9 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
                                             primary = false,
                                             onClick = {
                                                 perform(R.string.admin_safety_review_started) {
-                                                    model.gateway.startSafetyReview(row.id, newIdempotencyKey())
+                                                    model.write("safety.start:${row.id}") { key ->
+                                                        model.gateway.startSafetyReview(row.id, key)
+                                                    }
                                                 }
                                             },
                                         )
@@ -135,7 +137,9 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
                                                     onClick = {
                                                         val body = note.value.trim()
                                                         perform(R.string.admin_safety_decided) {
-                                                            model.gateway.decideSafetyReport(row.id, "REMOVED", body, newIdempotencyKey())
+                                                            model.write("safety.decide:${row.id}:REMOVED:$body") { key ->
+                                                                model.gateway.decideSafetyReport(row.id, "REMOVED", body, key)
+                                                            }
                                                         }
                                                     },
                                                 )
@@ -146,7 +150,9 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
                                                     onClick = {
                                                         val body = note.value.trim()
                                                         perform(R.string.admin_safety_decided) {
-                                                            model.gateway.decideSafetyReport(row.id, "REJECTED", body, newIdempotencyKey())
+                                                            model.write("safety.decide:${row.id}:REJECTED:$body") { key ->
+                                                                model.gateway.decideSafetyReport(row.id, "REJECTED", body, key)
+                                                            }
                                                         }
                                                     },
                                                 )

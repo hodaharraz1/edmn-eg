@@ -46,11 +46,32 @@ public final class AdminModel {
     private let appVersion: String
     private var back: [AdminRoute] = []
 
+    /// The keys the write calls keep, one per intent. See `AdminIdempotency`.
+    private(set) var idempotency = AdminIdempotency()
+
     public init(session: AdminSessionPort, gateway: AdminGateway, auth: AdminAuthFlow, appVersion: String) {
         self.session = session
         self.gateway = gateway
         self.auth = auth
         self.appVersion = appVersion
+    }
+
+    /**
+     Runs a write with the key its intent already holds.
+
+     Every screen sends its writes through here, so no call site mints a key of its own: a retry after a network failure
+     replays with the same key, and a success or a `conflict`/`invalid_state` retires it for the next intent.
+     */
+    public func write<T>(_ intent: String, _ call: (String) async throws -> T) async throws -> T {
+        let key = idempotency.key(for: intent)
+        do {
+            let value = try await call(key)
+            idempotency.settle(intent)
+            return value
+        } catch let refusal as AdminFailure {
+            idempotency.settle(intent, failure: refusal)
+            throw refusal
+        }
     }
 
     public func push(_ next: AdminRoute) {

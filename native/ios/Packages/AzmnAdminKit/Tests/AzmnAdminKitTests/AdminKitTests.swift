@@ -191,4 +191,63 @@ final class AdminModelTests: XCTestCase {
         XCTAssertEqual(.home, model.route)
         XCTAssertFalse(model.pop())
     }
+
+    func testAWriteKeepsItsKeyAfterANetworkFailureAndRenewsAfterAFinalAnswer() async {
+        let (model, _, _) = model()
+        var sent: [String] = []
+        do {
+            _ = try await model.write("note:d1") { key in
+                sent.append(key)
+                throw AdminFailure("network", transient: true)
+            }
+        } catch {}
+        do {
+            _ = try await model.write("note:d1") { key in
+                sent.append(key)
+                throw AdminFailure("conflict")
+            }
+        } catch {}
+        _ = try? await model.write("note:d1") { key in sent.append(key) }
+        _ = try? await model.write("note:d1") { key in sent.append(key) }
+        XCTAssertEqual(4, sent.count)
+        XCTAssertEqual(sent[0], sent[1])
+        XCTAssertNotEqual(sent[1], sent[2])
+        XCTAssertNotEqual(sent[2], sent[3])
+    }
+
+}
+
+/// The rule the admin screens follow: one key per intent, kept across a network failure and retired on a final answer.
+/// The Android twin is `IdempotencyTest` in `app/admin`.
+final class AdminIdempotencyTests: XCTestCase {
+    func testAnIntentKeepsItsKeyUntilItIsSettled() {
+        var keys = AdminIdempotency()
+        let first = keys.key(for: "safety.start:r1")
+        XCTAssertEqual(first, keys.key(for: "safety.start:r1"))
+        keys.settle("safety.start:r1")
+        XCTAssertNotEqual(first, keys.key(for: "safety.start:r1"))
+    }
+
+    func testDifferentIntentsGetDifferentKeys() {
+        var keys = AdminIdempotency()
+        XCTAssertNotEqual(keys.key(for: "safety.start:r1"), keys.key(for: "safety.start:r2"))
+        XCTAssertNotEqual(keys.key(for: "dispute.note:d1:a"), keys.key(for: "dispute.note:d1:b"))
+        XCTAssertEqual(2, keys.pendingIntents)
+    }
+
+    func testOnlyAFinalAnswerRetiresTheKey() {
+        var keys = AdminIdempotency()
+        _ = keys.key(for: "support.reply:t1:hello")
+        keys.settle("support.reply:t1:hello", failure: AdminFailure("network", transient: true))
+        XCTAssertEqual(1, keys.pendingIntents)
+        keys.settle("support.reply:t1:hello", failure: AdminFailure("invalid_state"))
+        XCTAssertEqual(0, keys.pendingIntents)
+    }
+
+    func testSuccessRetiresTheKey() {
+        var keys = AdminIdempotency()
+        _ = keys.key(for: "sessions.revoke:s1")
+        keys.settle("sessions.revoke:s1", failure: nil)
+        XCTAssertEqual(0, keys.pendingIntents)
+    }
 }

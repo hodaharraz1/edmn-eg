@@ -74,6 +74,27 @@ class AdminModel(
 
     private val back = ArrayDeque<AdminRoute>()
 
+    /** The keys the write calls keep, one per intent. See [IdempotencyKeys]. */
+    val idempotency = IdempotencyKeys()
+
+    /**
+     * Runs a write with the key its intent already holds.
+     *
+     * Every screen sends its writes through here, so no call site mints a key of its own: a retry after a network
+     * failure replays with the same key, and a success or a `conflict`/`invalid_state` retires it for the next intent.
+     */
+    suspend fun <T> write(intent: String, call: suspend (String) -> T): T {
+        val key = idempotency.key(intent)
+        val value = try {
+            call(key)
+        } catch (refusal: AdminFailure) {
+            idempotency.settleIfFinal(intent, refusal)
+            throw refusal
+        }
+        idempotency.settle(intent)
+        return value
+    }
+
     fun push(next: AdminRoute) {
         back.addLast(route)
         route = next

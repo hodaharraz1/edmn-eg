@@ -520,7 +520,7 @@ private struct SafetyView: View {
                             else { Text(row.reason).font(AzmnType.secondary.font) }
                             if let note = row.note { Text(note).font(AzmnType.body.font) }
                             if row.status == "NEW" {
-                                Button { Task { await run("adminSafetyReviewStarted") { try await model.gateway.startSafetyReview(reportId: row.id, idempotencyKey: newIdempotencyKey()) } } } label: { AdminText(key: "adminSafetyStartReview") }
+                                Button { Task { await startReview(row.id) } } label: { AdminText(key: "adminSafetyStartReview") }
                             }
                         }
                     }
@@ -531,6 +531,14 @@ private struct SafetyView: View {
         .padding(.horizontal, AzmnSpacing.screen)
         .navigationTitle(Text(LocalizedStringKey("adminSafetyReports")))
         .task(id: status) { await load() }
+    }
+
+    private func startReview(_ id: String) async {
+        await run("adminSafetyReviewStarted") {
+            try await model.write("safety.start:\(id)") { key in
+                try await model.gateway.startSafetyReview(reportId: id, idempotencyKey: key)
+            }
+        }
     }
 
     private func load() async {
@@ -569,8 +577,9 @@ private struct RevokeSessionsView: View {
             Button {
                 Task {
                     do {
-                        revoked = try await model.gateway.revokeUserSessions(userId: userId, reason: reason,
-                                                                             idempotencyKey: newIdempotencyKey())
+                        revoked = try await model.write("sessions.revoke-user:\(userId):\(reason)") { key in
+                            try await model.gateway.revokeUserSessions(userId: userId, reason: reason, idempotencyKey: key)
+                        }
                     } catch let refusal as AdminFailure { failure = refusal; model.onRefusal(refusal) }
                     catch { failure = AdminFailure(nil) }
                 }
@@ -626,14 +635,18 @@ private struct SessionsView: View {
 
     private func revokeOthers() async {
         do {
-            _ = try await model.gateway.revokeMyOtherSessions(idempotencyKey: newIdempotencyKey())
+            _ = try await model.write("sessions.revoke-others") { key in
+                try await model.gateway.revokeMyOtherSessions(idempotencyKey: key)
+            }
             await load()
         } catch let refusal as AdminFailure { failure = refusal; model.onRefusal(refusal) } catch { failure = AdminFailure(nil) }
     }
 
     private func revoke(_ id: String) async {
         do {
-            try await model.gateway.revokeMySession(sessionId: id, idempotencyKey: newIdempotencyKey())
+            try await model.write("sessions.revoke:\(id)") { key in
+                try await model.gateway.revokeMySession(sessionId: id, idempotencyKey: key)
+            }
             await load()
         } catch let refusal as AdminFailure { failure = refusal; model.onRefusal(refusal) } catch { failure = AdminFailure(nil) }
     }
@@ -701,8 +714,9 @@ private struct ClassifiedsView: View {
 
     private func decide(_ id: String, _ decision: String, _ reason: String?) async {
         do {
-            try await model.gateway.decideClassified(listingId: id, decision: decision, reason: reason,
-                                                     idempotencyKey: newIdempotencyKey())
+            try await model.write("classifieds.decide:\(id):\(decision):\(reason ?? "")") { key in
+                try await model.gateway.decideClassified(listingId: id, decision: decision, reason: reason, idempotencyKey: key)
+            }
             done = "classifiedsDecisionDone"
             await load()
         } catch let refusal as AdminFailure { failure = refusal; model.onRefusal(refusal) } catch { failure = AdminFailure(nil) }

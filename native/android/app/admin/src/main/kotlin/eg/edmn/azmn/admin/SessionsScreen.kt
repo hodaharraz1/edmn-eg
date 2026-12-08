@@ -68,7 +68,9 @@ fun SessionsScreen(model: AdminModel, onBack: () -> Unit) {
                     // The plural key needs a real count and this endpoint returns none, so the notice says done
                     // rather than inventing a number.
                     perform(R.string.admin_tab_done) {
-                        model.gateway.revokeMyOtherSessions(newIdempotencyKey())
+                        model.write("sessions.revoke-others") { key ->
+                            model.gateway.revokeMyOtherSessions(key)
+                        }
                     }
                 },
             )
@@ -115,7 +117,9 @@ fun SessionsScreen(model: AdminModel, onBack: () -> Unit) {
                                             primary = false,
                                             onClick = {
                                                 perform(R.string.admin_tab_done) {
-                                                    model.gateway.revokeMySession(session.id, newIdempotencyKey())
+                                                    model.write("sessions.revoke:${session.id}") { key ->
+                                                        model.gateway.revokeMySession(session.id, key)
+                                                    }
                                                 }
                                             },
                                         )
