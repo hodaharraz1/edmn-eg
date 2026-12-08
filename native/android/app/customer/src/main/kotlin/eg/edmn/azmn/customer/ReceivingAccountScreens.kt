@@ -102,14 +102,19 @@ fun ReceivingAccountsScreen(state: AppState, nav: AzmnNavigator) {
                     item { AzmnNotice(message = stringResource(R.string.no_receiving_accounts), tone = AzmnTone.Warning) }
                 } else {
                     items(accounts, key = { it.id.toString() }) { account ->
+                        // One key per account: a retry after a lost response must not archive it twice.
+                        val archiveIntent = remember(account.id) { MoneyIntent() }
                         AccountCard(account) {
                             scope.launch {
                                 try {
-                                    state.api.archiveReceivingAccount(account.id)
+                                    state.api.archiveReceivingAccount(account.id, archiveIntent.key)
+                                    archiveIntent.onSuccess()
                                     load()
                                 } catch (refused: AuthFailure) {
+                                    archiveIntent.onFailure(refused.code)
                                     failure = refused.code ?: "network"
                                 } catch (_: Exception) {
+                                    archiveIntent.onFailure("network")
                                     failure = "network"
                                 }
                             }

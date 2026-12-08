@@ -67,10 +67,15 @@ fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String) {
     val (reviews, _) = rememberLoad("reviews:$slug") { state.api.productReviews(slug, 5, installation).items }
 
     val loaded = (detail.value as? Load.Ready)?.value
+    // One key per product view: a retry after a lost response must not record the same view twice.
+    val recentlyViewedIntent = remember(loaded?.id) { MoneyIntent() }
     LaunchedEffect(loaded?.id) {
         val id = loaded?.id ?: return@LaunchedEffect
         runCatching { state.api.pingProductView(id, installation) }
-        if (state.session != null) runCatching { state.api.recordRecentlyViewed(id) }
+        if (state.session != null) {
+            runCatching { state.api.recordRecentlyViewed(id, recentlyViewedIntent.key) }
+                .onSuccess { recentlyViewedIntent.onSuccess() }
+        }
     }
 
     Column(Modifier.fillMaxSize()) {

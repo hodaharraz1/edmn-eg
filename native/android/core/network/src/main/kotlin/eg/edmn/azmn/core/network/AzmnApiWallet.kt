@@ -22,11 +22,9 @@ import java.util.UUID
  * console, and a deposit is credited only after staff verify the receipt. The app sends the amount the buyer typed and
  * shows what the server answered.
  *
- * The money writes take their idempotency key from the caller: a key minted here would make a retry a new request, and a
- * payout that already reached the ledger would be requested again. The reads and the account bookkeeping still mint one.
+ * Every write takes its idempotency key from the caller: a key minted here would make a retry a new request, and a payout
+ * that already reached the ledger would be requested again.
  */
-private fun walletIntent(): String = UUID.randomUUID().toString()
-
 suspend fun AzmnApi.walletActivityEntry(activityId: UUID): GetWalletActivity200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(wallet.getWalletActivityWithHttpInfo(activityId))
 }
@@ -44,15 +42,19 @@ suspend fun AzmnApi.receivingAccounts(): ListReceivingAccounts200Response = with
     unwrapCatalog(wallet.listReceivingAccountsWithHttpInfo())
 }
 
-suspend fun AzmnApi.addReceivingAccount(request: AddReceivingAccountRequest): Unit = withContext(Dispatchers.IO) {
-    unwrapCatalog<Any>(wallet.addReceivingAccountWithHttpInfo(walletIntent(), request))
+suspend fun AzmnApi.addReceivingAccount(
+    request: AddReceivingAccountRequest,
+    idempotencyKey: String,
+): Unit = withContext(Dispatchers.IO) {
+    unwrapCatalog<Any>(wallet.addReceivingAccountWithHttpInfo(idempotencyKey, request))
     Unit
 }
 
-suspend fun AzmnApi.archiveReceivingAccount(accountId: UUID): Unit = withContext(Dispatchers.IO) {
-    unwrapCatalog<Any>(wallet.archiveReceivingAccountWithHttpInfo(accountId, walletIntent()))
-    Unit
-}
+suspend fun AzmnApi.archiveReceivingAccount(accountId: UUID, idempotencyKey: String): Unit =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog<Any>(wallet.archiveReceivingAccountWithHttpInfo(accountId, idempotencyKey))
+        Unit
+    }
 
 suspend fun AzmnApi.payoutRequests(): ListAccountPayoutRequests200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(wallet.listAccountPayoutRequestsWithHttpInfo())

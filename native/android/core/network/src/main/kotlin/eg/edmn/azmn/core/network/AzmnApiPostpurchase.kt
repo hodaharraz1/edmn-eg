@@ -28,14 +28,11 @@ import java.util.UUID
  * still allowed - so the screens draw what these calls answer and never a rule of their own.
  *
  * Every write takes the idempotency key the screen holds: a retry after a lost response is the same logical step, so the
- * screen keeps one key per action and hands it back in. The two reviews still mint their own key here; that is debt, not a
- * decision, and it is recorded in IDEMP-06.
+ * screen keeps one key per action and hands it back in.
  *
  * The three multipart writes (return, dispute, product review) send their text fields and leave the photo list null: the
  * picker is not in this package, and a text-only return is a complete return.
  */
-private fun postIntent(): String = UUID.randomUUID().toString()
-
 // MARK: returns
 
 suspend fun AzmnApi.myReturns(): ListMyReturns200Response = withContext(Dispatchers.IO) {
@@ -164,10 +161,12 @@ suspend fun AzmnApi.reviewProduct(
     rating: Int,
     title: String? = null,
     body: String? = null,
+    idempotencyKey: String,
 ): ReviewOptions = withContext(Dispatchers.IO) {
-    unwrapCatalog(reviews.reviewProductWithHttpInfo(postIntent(), orderItemId, rating, title, body, null))
+    unwrapCatalog(reviews.reviewProductWithHttpInfo(idempotencyKey, orderItemId, rating, title, body, null))
 }
 
-suspend fun AzmnApi.reviewSeller(request: ReviewSellerRequest): ReviewOptions = withContext(Dispatchers.IO) {
-    unwrapCatalog(reviews.reviewSellerWithHttpInfo(postIntent(), request))
-}
+suspend fun AzmnApi.reviewSeller(request: ReviewSellerRequest, idempotencyKey: String): ReviewOptions =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(reviews.reviewSellerWithHttpInfo(idempotencyKey, request))
+    }

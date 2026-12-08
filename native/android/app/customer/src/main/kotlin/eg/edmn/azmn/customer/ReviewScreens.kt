@@ -99,12 +99,23 @@ fun WriteReviewScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
                             ReviewedRow(item)
                         } else {
                             ProductReviewForm(item) { rating, title, body ->
+                                // One key per review: a retry after a lost response must not post it twice.
+                                val reviewIntent = remember(item.orderItemId) { MoneyIntent() }
                                 scope.launch {
                                     try {
-                                        options = state.api.reviewProduct(item.orderItemId, rating, title, body)
+                                        options = state.api.reviewProduct(
+                                            item.orderItemId,
+                                            rating,
+                                            title,
+                                            body,
+                                            reviewIntent.key,
+                                        )
+                                        reviewIntent.onSuccess()
                                     } catch (refused: AuthFailure) {
+                                        reviewIntent.onFailure(refused.code)
                                         failure = refused.code ?: "network"
                                     } catch (_: Exception) {
+                                        reviewIntent.onFailure("network")
                                         failure = "network"
                                     }
                                 }
@@ -125,15 +136,21 @@ fun WriteReviewScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
                             }
                         }
                     } else {
+                        // One key for the store review: a retry after a lost response must not post it twice.
+                        val storeReviewIntent = remember { MoneyIntent() }
                         SellerReviewForm { rating, body ->
                             scope.launch {
                                 try {
                                     options = state.api.reviewSeller(
                                         ReviewSellerRequest(sellerOrderId = orderId, rating = rating, body = body.ifBlank { null }),
+                                        storeReviewIntent.key,
                                     )
+                                    storeReviewIntent.onSuccess()
                                 } catch (refused: AuthFailure) {
+                                    storeReviewIntent.onFailure(refused.code)
                                     failure = refused.code ?: "network"
                                 } catch (_: Exception) {
+                                    storeReviewIntent.onFailure("network")
                                     failure = "network"
                                 }
                             }

@@ -79,12 +79,13 @@ suspend fun AzmnApi.recentlyViewedItems(): RecentlyViewed = withContext(Dispatch
     unwrapCatalog(recentlyViewed.getRecentlyViewedWithHttpInfo())
 }
 
-suspend fun AzmnApi.recordRecentlyViewed(productId: UUID): RecentlyViewed = withContext(Dispatchers.IO) {
-    unwrapCatalog(recentlyViewed.recordRecentlyViewedWithHttpInfo(productId, UUID.randomUUID().toString()))
-}
+suspend fun AzmnApi.recordRecentlyViewed(productId: UUID, idempotencyKey: String): RecentlyViewed =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog(recentlyViewed.recordRecentlyViewedWithHttpInfo(productId, idempotencyKey))
+    }
 
-suspend fun AzmnApi.clearRecentlyViewed(): RecentlyViewed = withContext(Dispatchers.IO) {
-    unwrapCatalog(recentlyViewed.clearRecentlyViewedWithHttpInfo(UUID.randomUUID().toString()))
+suspend fun AzmnApi.clearRecentlyViewed(idempotencyKey: String): RecentlyViewed = withContext(Dispatchers.IO) {
+    unwrapCatalog(recentlyViewed.clearRecentlyViewedWithHttpInfo(idempotencyKey))
 }
 
 /** The anonymous view ping the Flutter product page sends. The answer is not used, and a failure is never shown. */
