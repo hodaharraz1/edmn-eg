@@ -29,9 +29,14 @@ class IdempotencyTest {
     @Test
     fun `different intents get different keys`() {
         val keys = IdempotencyKeys()
-        assertNotEquals(keys.key("safety.start:r1"), keys.key("safety.start:r2"))
-        assertNotEquals(keys.key("dispute.note:d1:a"), keys.key("dispute.note:d1:b"))
-        assertEquals(2, keys.pendingIntents)
+        val minted = listOf(
+            keys.key("safety.start:r1"),
+            keys.key("safety.start:r2"),
+            keys.key("dispute.note:d1:a"),
+            keys.key("dispute.note:d1:b"),
+        )
+        assertEquals(4, minted.toSet().size)
+        assertEquals(4, keys.pendingIntents)
     }
 
     @Test

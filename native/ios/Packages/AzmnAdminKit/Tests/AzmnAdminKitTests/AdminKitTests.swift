@@ -230,9 +230,14 @@ final class AdminIdempotencyTests: XCTestCase {
 
     func testDifferentIntentsGetDifferentKeys() {
         var keys = AdminIdempotency()
-        XCTAssertNotEqual(keys.key(for: "safety.start:r1"), keys.key(for: "safety.start:r2"))
-        XCTAssertNotEqual(keys.key(for: "dispute.note:d1:a"), keys.key(for: "dispute.note:d1:b"))
-        XCTAssertEqual(2, keys.pendingIntents)
+        let minted = [
+            keys.key(for: "safety.start:r1"),
+            keys.key(for: "safety.start:r2"),
+            keys.key(for: "dispute.note:d1:a"),
+            keys.key(for: "dispute.note:d1:b"),
+        ]
+        XCTAssertEqual(4, Set(minted).count)
+        XCTAssertEqual(4, keys.pendingIntents)
     }
 
     func testOnlyAFinalAnswerRetiresTheKey() {
