@@ -38,6 +38,7 @@ private struct ProductBody: View {
                 if product.variants.count > 1 { variantPicker }
                 addToCart
                 storeRow
+                SafetyMenu(model: model, target: .product(id: product.id, storeSlug: product.storeSlug))
                 section("productDescription", product.description)
                 section("conditionNotes", product.conditionNotes)
                 section("warranty", product.warrantyInfo)
