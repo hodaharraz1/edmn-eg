@@ -40,6 +40,60 @@ struct SellerHomeData: Sendable {
     let onTimeRate: Double?
 }
 
+/// One product the board says needs attention: views with no sales.
+struct SellerDashboardProductRow: Identifiable, Sendable {
+    let id: String
+    let title: String
+}
+
+/// One product the board says is nearly out of stock.
+struct SellerDashboardStockRow: Identifiable, Sendable {
+    let id: String
+    let title: String
+    let available: Int
+}
+
+/// One question that has waited too long for an answer.
+struct SellerDashboardQuestionRow: Identifiable, Sendable {
+    let id: String
+    let productTitle: String
+}
+
+struct SellerDashboardTopRow: Identifiable, Sendable {
+    let id: String
+    let title: String
+    let revenuePiastres: Int
+}
+
+struct SellerDashboardDayRow: Identifiable, Sendable {
+    let id: String
+    let grossSalesPiastres: Int
+}
+
+struct SellerDashboardConditionRow: Identifiable, Sendable {
+    let id: String
+    let grossSalesPiastres: Int
+}
+
+/// The board for one period. Every figure is the server's: the rates, the net payable and the deltas arrive ready and
+/// nothing here recomputes them.
+struct SellerDashboardData: Sendable {
+    let grossSalesPiastres: Int
+    let orderCount: Int
+    let avgOrderValuePiastres: Int
+    let netPayablePiastres: Int
+    let awaitingShipping: Int
+    let views: Int
+    let conversionRate: Double
+    let avgFirstResponseMinutes: Double?
+    let viewsNoSales: [SellerDashboardProductRow]
+    let lowStock: [SellerDashboardStockRow]
+    let staleQuestions: [SellerDashboardQuestionRow]
+    let topProducts: [SellerDashboardTopRow]
+    let daily: [SellerDashboardDayRow]
+    let byCondition: [SellerDashboardConditionRow]
+}
+
 struct SellerOrderRowData: Identifiable, Sendable {
     let id: String
     let number: String
@@ -146,6 +200,51 @@ extension GeneratedGateway {
                         )
                     },
                     onTimeRate: body.onTimeRate
+                )
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// The board for one period. `period` is the server's own key ("today", "7d", "30d", "90d"); nil asks for its
+    /// default. The rates, the net payable and the deltas are the server's figures, printed as they arrive.
+    func sellerDashboard(period: String?) async throws -> SellerDashboardData {
+        try await Problem.guarded {
+            let response = try await client.getSellerDashboard(.init(query: .init(
+                period: period.flatMap { .init(rawValue: $0) },
+                from: nil,
+                to: nil
+            )))
+            if case .ok(let ok) = response {
+                let body = try ok.body.json
+                let kpis = body.kpis
+                return SellerDashboardData(
+                    grossSalesPiastres: kpis.grossSales,
+                    orderCount: kpis.orderCount,
+                    avgOrderValuePiastres: kpis.avgOrderValue,
+                    netPayablePiastres: kpis.netPayable,
+                    awaitingShipping: kpis.awaitingShipping,
+                    views: kpis.views,
+                    conversionRate: kpis.conversionRate,
+                    avgFirstResponseMinutes: kpis.avgFirstResponseMinutes,
+                    viewsNoSales: body.attention.viewsNoSales.map {
+                        SellerDashboardProductRow(id: $0.productId, title: $0.title)
+                    },
+                    lowStock: body.attention.lowStock.map {
+                        SellerDashboardStockRow(id: $0.productId, title: $0.title, available: $0.available)
+                    },
+                    staleQuestions: body.attention.staleQuestions.map {
+                        SellerDashboardQuestionRow(id: $0.questionId, productTitle: $0.productTitle)
+                    },
+                    topProducts: body.topProducts.map {
+                        SellerDashboardTopRow(id: $0.productId, title: $0.title, revenuePiastres: $0.revenue)
+                    },
+                    daily: body.daily.map {
+                        SellerDashboardDayRow(id: $0.day, grossSalesPiastres: $0.grossSales)
+                    },
+                    byCondition: body.byCondition.map {
+                        SellerDashboardConditionRow(id: $0.condition.rawValue, grossSalesPiastres: $0.grossSales)
+                    }
                 )
             }
             throw Problem.failure(response)

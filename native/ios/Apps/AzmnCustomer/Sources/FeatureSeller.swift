@@ -8,6 +8,8 @@ struct SellerFeature: AzmnFeature {
         switch screen {
         case "root":
             return AnyView(SellerCenterView(model: env.model, router: env.router))
+        case "dashboard":
+            return AnyView(SellerDashboardView(model: env.model))
         case "apply":
             return AnyView(SellerApplicationView(model: env.model))
         case "identity":
