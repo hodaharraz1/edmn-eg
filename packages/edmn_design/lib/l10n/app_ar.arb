@@ -2125,5 +2125,7 @@
   "recipientDetailsTitle": "بيانات المستلم",
   "recipientDetailsHint": "اسم المستلم ورقمه بنطلبهم هنا بس، وقت تأكيد الطلب — مش محتاجينهم عشان تعرف الشحن.",
   "checkoutExtraDetails": "تفاصيل إضافية (اختياري)",
-  "checkoutHideExtra": "إخفاء التفاصيل"
+  "checkoutHideExtra": "إخفاء التفاصيل",
+  "maintenanceTitle": "صيانة مؤقتة",
+  "maintenanceBody": "المنصة في صيانة مؤقتة دلوقتي. جرّب تاني بعد شوية."
 }

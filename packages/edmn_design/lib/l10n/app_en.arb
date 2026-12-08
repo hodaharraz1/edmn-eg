@@ -1899,5 +1899,7 @@
   "recipientDetailsTitle": "Recipient details",
   "recipientDetailsHint": "We ask for the recipient's name and phone here, at confirmation only — never to see a shipping cost.",
   "checkoutExtraDetails": "More details (optional)",
-  "checkoutHideExtra": "Hide details"
+  "checkoutHideExtra": "Hide details",
+  "maintenanceTitle": "Temporary maintenance",
+  "maintenanceBody": "The platform is under temporary maintenance right now. Try again in a little while."
 }
