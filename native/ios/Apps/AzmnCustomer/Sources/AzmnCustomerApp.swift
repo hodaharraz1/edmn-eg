@@ -45,14 +45,48 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if !model.ready {
+            if let reason = model.blockReason {
+                BlockedView(model: model, reason: reason)
+            } else if !model.ready {
                 ProgressView()
             } else {
                 AppShell(model: model)
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
-        .task { await model.restore() }
+        .task {
+            await model.restore()
+            // The gate is read on the first frame, before anyone signs in: the server decides, the app only obeys.
+            await model.loadAppConfig()
+        }
         .onOpenURL { url in ShellHooks.shared.open(url: url) }
+    }
+}
+
+/// The whole app, replaced by one sentence: the store needs an update, or the platform is under maintenance. The update
+/// case has no retry - nothing on the phone can make the store carry a newer build - and maintenance does, because it is
+/// the only way out of that screen without restarting the app.
+struct BlockedView: View {
+    @ObservedObject var model: AppModel
+    let reason: String
+
+    var body: some View {
+        VStack(spacing: AzmnSpacing.sm) {
+            Text(LocalizedStringKey(reason == "update" ? "updateRequiredTitle" : "maintenanceTitle"))
+                .font(.title3.weight(.bold))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(AzmnColors.textPrimary)
+            Text(LocalizedStringKey(reason == "update" ? "updateRequiredBody" : "maintenanceBody"))
+                .font(.body)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(AzmnColors.textSecondary)
+            if reason != "update" {
+                AzmnSecondaryButton(key: "retry") {
+                    Task { await model.loadAppConfig() }
+                }
+                .padding(.top, AzmnSpacing.md)
+            }
+        }
+        .padding(AzmnSpacing.screen)
     }
 }

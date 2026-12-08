@@ -13,6 +13,16 @@ final class AppModel: ObservableObject {
     @Published private(set) var busy = false
     @Published private(set) var errorCode: String?
     @Published private(set) var ready = false
+    /// The server's configuration. Nil until it arrives, and nil when the read failed: a network blip is not a product
+    /// decision, so a missing answer never blocks the app.
+    @Published private(set) var config: AppConfigData?
+
+    /// Why the app must not go any further: "update", "maintenance", or nil.
+    var blockReason: String? {
+        guard let config else { return nil }
+        guard isVersionSupported(appVersion, config.minCustomerVersion) else { return "update" }
+        return config.maintenance ? "maintenance" : nil
+    }
 
     private let sessions: SessionManager
     let gateway: GeneratedGateway
@@ -26,6 +36,11 @@ final class AppModel: ObservableObject {
         self.gateway = gateway
         self.appVersion = appVersion
         self.cart = CartStore(gateway: gateway)
+    }
+
+    /// Read on the first frame, signed in or not: the gate is the server's, not the session's.
+    func loadAppConfig() async {
+        config = try? await gateway.appConfig(installationId: await sessions.installationId())
     }
 
     /// First frame: use the stored session when it is still good, then ask the server who this is.

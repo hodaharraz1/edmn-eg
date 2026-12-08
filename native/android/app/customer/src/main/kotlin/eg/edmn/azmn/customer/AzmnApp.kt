@@ -2,17 +2,30 @@ package eg.edmn.azmn.customer
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnSecondaryButton
+import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnTheme
+import eg.edmn.azmn.core.design.AzmnType
+import eg.edmn.azmn.core.design.toTextStyle
+import kotlinx.coroutines.launch
 import eg.edmn.azmn.core.network.AzmnApi
 import eg.edmn.azmn.core.session.SessionManager
 
@@ -26,7 +39,10 @@ import eg.edmn.azmn.core.session.SessionManager
 @Composable
 fun AzmnApp(sessions: SessionManager, api: AzmnApi, appVersion: String) {
     val state = remember { AppState(sessions, api, appVersion) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(state) { state.restore() }
+    // The gate is read on the first frame, before anyone signs in: the server decides, the app only obeys.
+    LaunchedEffect(state) { state.loadAppConfig() }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         AzmnTheme {
@@ -36,8 +52,45 @@ fun AzmnApp(sessions: SessionManager, api: AzmnApi, appVersion: String) {
                         CircularProgressIndicator()
                     }
 
+                    state.blockReason != null -> BlockedSurface(
+                        reason = state.blockReason.orEmpty(),
+                        onRetry = { scope.launch { state.loadAppConfig() } },
+                    )
+
                     else -> AppShell(state)
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The whole app, replaced by one sentence: the store needs an update, or the platform is under maintenance. The update
+ * case has no retry - nothing on the phone can make the store carry a newer build - and maintenance does, because it is
+ * the only way out of that screen without restarting the app.
+ */
+@Composable
+private fun BlockedSurface(reason: String, onRetry: () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            modifier = Modifier.padding(AzmnSpacing.screen),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+        ) {
+            Text(
+                text = stringResource(if (reason == "update") R.string.update_required_title else R.string.maintenance_title),
+                style = AzmnType.pageTitle.toTextStyle(),
+                color = AzmnColors.textPrimary,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(if (reason == "update") R.string.update_required_body else R.string.maintenance_body),
+                style = AzmnType.body.toTextStyle(),
+                color = AzmnColors.textSecondary,
+                textAlign = TextAlign.Center,
+            )
+            if (reason != "update") {
+                AzmnSecondaryButton(label = stringResource(R.string.retry), modifier = Modifier.fillMaxWidth(), onClick = onRetry)
             }
         }
     }

@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import eg.edmn.azmn.core.network.AzmnApi
+import eg.edmn.azmn.core.network.api.models.AppConfig
+import eg.edmn.azmn.core.network.appConfig
 import eg.edmn.azmn.core.network.confirmVerificationCode
 import eg.edmn.azmn.core.network.forgotPassword
 import eg.edmn.azmn.core.network.resetPassword
@@ -44,6 +46,28 @@ class AppState(
         private set
     var ready: Boolean by mutableStateOf(false)
         private set
+
+    /** The server's configuration: which versions it still supports, and whether it is under maintenance. */
+    var config: AppConfig? by mutableStateOf(null)
+        private set
+
+    /**
+     * Why the app must not go any further: the store needs an update, or the platform is under maintenance.
+     *
+     * Null while the config has not arrived, and null when the read failed: a network blip is not a product decision, so
+     * a missing answer never blocks the app.
+     */
+    val blockReason: String?
+        get() {
+            val current = config ?: return null
+            if (!isVersionSupported(appVersion, current.minSupportedVersion.customer)) return "update"
+            return if (current.maintenanceMode) "maintenance" else null
+        }
+
+    /** Read on the first frame, signed in or not: the gate is the server's, not the session's. */
+    suspend fun loadAppConfig() {
+        config = runCatching { api.appConfig(installationId()) }.getOrNull()
+    }
 
     /** First frame: use the stored session if it is still good, and fetch /me so the app shows the server's answer. */
     suspend fun restore() {

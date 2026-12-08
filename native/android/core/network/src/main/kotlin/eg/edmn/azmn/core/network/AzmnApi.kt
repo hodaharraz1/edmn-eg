@@ -2,6 +2,7 @@ package eg.edmn.azmn.core.network
 
 import eg.edmn.azmn.core.network.api.apis.AccountApi
 import eg.edmn.azmn.core.network.api.apis.CatalogApi
+import eg.edmn.azmn.core.network.api.apis.AppApi
 import eg.edmn.azmn.core.network.api.apis.ContentApi
 import eg.edmn.azmn.core.network.api.apis.WalletApi
 import eg.edmn.azmn.core.network.api.apis.OrdersApi
@@ -82,6 +83,7 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
     val safety: SafetyApi = SafetyApi(baseUrl, http)
     val support: SupportApi = SupportApi(baseUrl, http)
     val content: ContentApi = ContentApi(baseUrl, http)
+    val app: AppApi = AppApi(baseUrl, http)
 
     suspend fun me(): Profile = withContext(Dispatchers.IO) {
         when (val response = account.getMeWithHttpInfo()) {
