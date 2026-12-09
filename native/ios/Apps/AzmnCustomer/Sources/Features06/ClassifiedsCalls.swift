@@ -187,4 +187,32 @@ extension GeneratedGateway: ClassifiedsCalling {
             }
         }
     }
+
+    func reportReasons() async throws -> [ClassifiedsReportReason] {
+        try await Problem.guarded {
+            let response = try await client.listReportReasons(.init())
+            switch response {
+            case .ok(let ok):
+                let body = try ok.body.json
+                return body.items.map { item in
+                    // The generated reason is an enum: its case name is the code the report body takes.
+                    ClassifiedsReportReason(code: String(describing: item.code).uppercased(), label: item.label)
+                }
+            default:
+                throw Problem.failure(response)
+            }
+        }
+    }
+
+    func report(id: String, reason: String, note: String?, idempotencyKey: String) async throws {
+        try await Problem.guarded {
+            let response = try await client.reportClassifiedListing(.init(
+                path: .init(listingId: id),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                body: .json(.init(reason: reason, note: note))
+            ))
+            if case .ok = response { return }
+            throw Problem.failure(response)
+        }
+    }
 }

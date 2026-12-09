@@ -282,19 +282,22 @@ public struct ClassifiedListingView: View {
     private let onFavorite: () -> Void
     private let onRequestPhone: () -> Void
     private let onMessage: () -> Void
+    private let onReport: () -> Void
 
     public init(
         listing: ClassifiedListing,
         busy: Bool,
         onFavorite: @escaping () -> Void,
         onRequestPhone: @escaping () -> Void,
-        onMessage: @escaping () -> Void
+        onMessage: @escaping () -> Void,
+        onReport: @escaping () -> Void = {}
     ) {
         self.listing = listing
         self.busy = busy
         self.onFavorite = onFavorite
         self.onRequestPhone = onRequestPhone
         self.onMessage = onMessage
+        self.onReport = onReport
     }
 
     public var body: some View {
@@ -379,6 +382,15 @@ public struct ClassifiedListingView: View {
                         .disabled(busy)
                         phoneButton
                     }
+                    Button(action: onReport) {
+                        Text("classifiedsReport")
+                            .font(AzmnType.button.font)
+                            .foregroundStyle(AzmnColors.primary)
+                            .frame(maxWidth: .infinity, minHeight: AzmnSizes.secondaryButtonHeight)
+                            .overlay(Capsule().stroke(AzmnColors.primary, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(busy)
                 }
             }
             .padding(.horizontal, AzmnSpacing.screen)
@@ -415,5 +427,111 @@ public struct ClassifiedListingView: View {
             .buttonStyle(.plain)
             .disabled(busy)
         }
+    }
+}
+
+/// The report sheet: the server's reasons, one optional note, and a send button that stays off until a reason is picked.
+///
+/// The reasons arrive from the app (which loads them from the server); this view only draws them and reports the pick as
+/// the server's own code.
+public struct ClassifiedsReportSheet: View {
+    private let reasons: [ClassifiedsReportReason]
+    private let loading: Bool
+    private let failed: Bool
+    private let busy: Bool
+    private let onRetry: () -> Void
+    private let onCancel: () -> Void
+    private let onSubmit: (String, String?) -> Void
+
+    @State private var picked: String?
+    @State private var note = ""
+
+    public init(
+        reasons: [ClassifiedsReportReason],
+        loading: Bool,
+        failed: Bool,
+        busy: Bool,
+        onRetry: @escaping () -> Void,
+        onCancel: @escaping () -> Void,
+        onSubmit: @escaping (String, String?) -> Void
+    ) {
+        self.reasons = reasons
+        self.loading = loading
+        self.failed = failed
+        self.busy = busy
+        self.onRetry = onRetry
+        self.onCancel = onCancel
+        self.onSubmit = onSubmit
+    }
+
+    public var body: some View {
+        NavigationStack {
+            Group {
+                if loading {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if failed {
+                    VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                        Text("reportReasonLoadFailed")
+                            .font(AzmnType.secondary.font)
+                            .foregroundStyle(AzmnColors.textSecondary)
+                        Button(action: onRetry) {
+                            Text("retry")
+                                .font(AzmnType.button.font)
+                                .foregroundStyle(AzmnColors.primary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(AzmnSpacing.screen)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                            Text("classifiedsReportPickReason")
+                                .font(AzmnType.secondary.font)
+                                .foregroundStyle(AzmnColors.textSecondary)
+                            ForEach(reasons) { reason in
+                                Button {
+                                    picked = reason.code
+                                } label: {
+                                    HStack(spacing: AzmnSpacing.sm) {
+                                        Text(reason.label)
+                                            .font(AzmnType.body.font)
+                                            .foregroundStyle(picked == reason.code ? AzmnColors.primary : AzmnColors.textPrimary)
+                                        Spacer()
+                                        if picked == reason.code {
+                                            Image(systemName: "checkmark")
+                                                .foregroundStyle(AzmnColors.primary)
+                                        }
+                                    }
+                                    .frame(maxWidth: .infinity, minHeight: AzmnSizes.minTouch, alignment: .leading)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            TextField("classifiedsReportNote", text: $note)
+                                .font(AzmnType.body.font)
+                                .textFieldStyle(.roundedBorder)
+                        }
+                        .padding(AzmnSpacing.screen)
+                    }
+                }
+            }
+            .background(AzmnColors.background)
+            .navigationTitle(Text("classifiedsReport"))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(action: onCancel) { Text("cancel") }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(action: send) { Text("classifiedsReport") }
+                        .disabled(picked == nil || busy)
+                }
+            }
+        }
+    }
+
+    private func send() {
+        guard let picked else { return }
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        onSubmit(picked, trimmed.isEmpty ? nil : trimmed)
     }
 }

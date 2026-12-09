@@ -189,6 +189,21 @@ public struct ClassifiedsFilters: Hashable, Sendable {
     }
 }
 
+/// One reason the server accepts for a report, in the server's own words and order.
+///
+/// The code is what the report body carries and the label is what the picker shows: the app never invents a code the
+/// server would refuse, and never sends a label where a code belongs.
+public struct ClassifiedsReportReason: Identifiable, Hashable, Sendable {
+    public let code: String
+    public let label: String
+    public var id: String { code }
+
+    public init(code: String, label: String) {
+        self.code = code
+        self.label = label
+    }
+}
+
 /// The call surface the app implements. Every method returns the kit's own types, so no generated payload type ever
 /// reaches a view.
 public protocol ClassifiedsCalling: Sendable {
@@ -202,4 +217,8 @@ public protocol ClassifiedsCalling: Sendable {
     func setSaved(id: String, saved: Bool, idempotencyKey: String) async throws
     func requestPhone(id: String, idempotencyKey: String) async throws
     func messageAdvertiser(id: String, idempotencyKey: String) async throws -> String
+    /// The reasons the server accepts, straight from the server, so the picker cannot offer a code it would refuse.
+    func reportReasons() async throws -> [ClassifiedsReportReason]
+    /// `reason` is one of the codes `reportReasons()` returned, never a label.
+    func report(id: String, reason: String, note: String?, idempotencyKey: String) async throws
 }

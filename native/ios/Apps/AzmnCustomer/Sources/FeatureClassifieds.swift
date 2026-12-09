@@ -193,6 +193,13 @@ private struct ClassifiedsListingScreen: View {
     @State private var savedIntent = IdempotencyIntent()
     @State private var phoneIntent = IdempotencyIntent()
     @State private var messageIntent = IdempotencyIntent()
+    @State private var reportIntent = IdempotencyIntent()
+    @State private var reportShown = false
+    @State private var reportReasons: [ClassifiedsReportReason] = []
+    @State private var reasonsLoading = false
+    @State private var reasonsFailed = false
+    @State private var reporting = false
+    @State private var notice: (key: LocalizedStringKey, tone: AzmnStatusChip.Tone)?
 
     var body: some View {
         Group {
@@ -234,6 +241,10 @@ private struct ClassifiedsListingScreen: View {
                                 messageIntent.onFailure(code: Problem.code(error))
                             }
                         }
+                    },
+                    onReport: {
+                        reportShown = true
+                        loadReportReasons()
                     }
                 )
             }
@@ -244,6 +255,59 @@ private struct ClassifiedsListingScreen: View {
                 listing = .ready(try await env.model.gateway.listing(id: listingId))
             } catch {
                 listing = .failed(Problem.code(error))
+            }
+        }
+        .overlay(alignment: .top) {
+            if let notice {
+                AzmnNotice(key: notice.key, tone: notice.tone)
+                    .padding(.horizontal, AzmnSpacing.screen)
+                    .padding(.top, AzmnSpacing.sm)
+            }
+        }
+        .sheet(isPresented: $reportShown) {
+            ClassifiedsReportSheet(
+                reasons: reportReasons,
+                loading: reasonsLoading,
+                failed: reasonsFailed,
+                busy: reporting,
+                onRetry: { loadReportReasons() },
+                onCancel: { reportShown = false },
+                onSubmit: { code, note in submitReport(code: code, note: note) }
+            )
+        }
+    }
+
+    private func loadReportReasons() {
+        reasonsLoading = true
+        reasonsFailed = false
+        Task {
+            do {
+                reportReasons = try await env.model.gateway.reportReasons()
+            } catch {
+                reasonsFailed = true
+            }
+            reasonsLoading = false
+        }
+    }
+
+    private func submitReport(code: String, note: String?) {
+        reporting = true
+        Task {
+            defer { reporting = false }
+            do {
+                try await env.model.gateway.report(
+                    id: listingId,
+                    reason: code,
+                    note: note,
+                    idempotencyKey: reportIntent.key
+                )
+                reportIntent.onSuccess()
+                reportShown = false
+                notice = ("classifiedsReportDone", .success)
+            } catch {
+                let failure = Problem.code(error)
+                reportIntent.onFailure(code: failure)
+                notice = (problemKey(failure), .danger)
             }
         }
     }
