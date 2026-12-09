@@ -21,8 +21,13 @@ object AdminLimits {
     const val MESSAGE_MIN = 2
     const val LONG_TEXT_MAX = 4000
 
-    /** `adminMfaVerify` and `adminStepUp` take `^\d{6}$`; anything else is refused before it leaves the app. */
-    fun isMfaCode(code: String): Boolean = code.length == MFA_CODE_LENGTH && code.all { it.isDigit() }
+    /**
+     * `adminMfaVerify` and `adminStepUp` take `^\d{6}$`; anything else is refused before it leaves the app.
+     *
+     * The check is ASCII on purpose: `Char.isDigit()` is true for every Unicode digit, so an Arabic-Indic code (the
+     * digits at U+0660 to U+0669) passed the guard and came back 422. The server's `\d` is ASCII-only.
+     */
+    fun isMfaCode(code: String): Boolean = code.length == MFA_CODE_LENGTH && code.all { it in '0'..'9' }
 
     /** The server trims before it measures, so the guard does too. */
     fun longEnough(text: String, min: Int): Boolean = text.trim().length >= min
