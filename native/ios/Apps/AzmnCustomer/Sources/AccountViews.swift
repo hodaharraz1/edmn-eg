@@ -14,6 +14,7 @@ struct AccountBookView: View {
     }
 
     private let rows = [
+        Row(id: "profile", key: "personalInfo"),
         Row(id: "wishlist", key: "wishlistTitle"),
         Row(id: "addresses", key: "addressesTitle"),
         Row(id: "blocks", key: "blockedListTitle"),

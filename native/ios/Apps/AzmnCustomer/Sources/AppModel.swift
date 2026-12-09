@@ -126,6 +126,17 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Saves the name, and the marketing choice when the screen passes one. Answers the problem code, or nil when the
+    /// server took it and `profile` now holds the server's copy.
+    func updateMe(fullName: String, marketingOptIn: Bool? = nil) async -> String? {
+        await attempt {
+            self.profile = try await self.gateway.updateMe(
+                fullName: fullName.trimmingCharacters(in: .whitespacesAndNewlines),
+                marketingOptIn: marketingOptIn
+            )
+        }
+    }
+
     private func attempt(_ block: () async throws -> Void) async -> String? {
         busy = true
         errorCode = nil
