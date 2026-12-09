@@ -124,7 +124,13 @@ private fun Screen(route: Route, state: AppState, nav: AzmnNavigator) {
             onForgot = { nav.push(Route.ForgotPassword) },
             onGuest = { nav.pop() },
         )
-        Route.Register -> RegisterScreen(state, onDone = { nav.closeOverlay() }, onBack = { nav.pop() })
+        Route.Register -> RegisterScreen(
+            state,
+            onDone = { nav.closeOverlay() },
+            onBack = { nav.pop() },
+            // The terms the register screen says you accept, on the account feature's own legal screen.
+            onLegal = { nav.push(Route.Feature("account", "legal", mapOf("slug" to "terms"))) },
+        )
         Route.ForgotPassword -> ForgotPasswordScreen(state, onBack = { nav.pop() }, onHaveLink = { nav.push(Route.ResetPassword(null)) })
         is Route.ResetPassword -> ResetPasswordScreen(state, token = route.token, onBack = { nav.pop() }, onDone = { nav.closeOverlay() })
         is Route.Verify -> VerifyScreen(state, route.channel, onBack = { nav.pop() }, onVerified = { nav.pop() })

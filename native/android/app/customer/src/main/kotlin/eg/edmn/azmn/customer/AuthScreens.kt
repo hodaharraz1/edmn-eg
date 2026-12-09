@@ -41,7 +41,7 @@ import androidx.compose.material3.TextButton
 
 /** The registration form: name, email, phone, password twice, the marketing choice, then the account is created. */
 @Composable
-fun RegisterScreen(state: AppState, onDone: () -> Unit, onBack: () -> Unit) {
+fun RegisterScreen(state: AppState, onDone: () -> Unit, onBack: () -> Unit, onLegal: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -117,6 +117,14 @@ fun RegisterScreen(state: AppState, onDone: () -> Unit, onBack: () -> Unit) {
             label = stringResource(R.string.marketing_consent_label),
         )
         AzmnNotice(message = stringResource(R.string.accept_terms), tone = AzmnTone.Info)
+        // The terms themselves, read from the server: the notice above only says that continuing accepts them.
+        TextButton(onClick = onLegal) {
+            Text(
+                stringResource(R.string.legal),
+                style = AzmnType.body.toTextStyle(),
+                color = AzmnColors.primary,
+            )
+        }
         val shown = failure ?: state.error
         if (shown != null) {
             AzmnNotice(message = stringResource(errorText(shown)), tone = AzmnTone.Danger)
