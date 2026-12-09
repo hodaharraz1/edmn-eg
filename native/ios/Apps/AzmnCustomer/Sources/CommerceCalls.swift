@@ -74,6 +74,19 @@ struct OrderSummaryData: Identifiable, Sendable {
     let itemCount: Int
 }
 
+/// One store's part of an order: the unit a return, a review or a problem is filed against, and the actions the server
+/// says this buyer may take on it right now. The list is the server's answer, never a guess from the order's status.
+struct BuyerSellerOrderRowData: Identifiable, Sendable {
+    let id: UUID
+    let number: String
+    let status: String
+    let storeName: String
+    let storeSlug: String
+    let allowedActions: [String]
+
+    func allows(_ action: String) -> Bool { allowedActions.contains(action) }
+}
+
 struct OrderData: Sendable {
     let id: UUID
     let number: String
@@ -86,6 +99,8 @@ struct OrderData: Sendable {
     let canCancelUnpaid: Bool
     /// The manual payment behind the order: what is still due and whether a receipt may be uploaded now.
     let payment: PaymentSummaryData?
+    /// The order split by store, with each store's own allowed actions.
+    let sellerOrders: [BuyerSellerOrderRowData]
 }
 
 struct WalletActivityData: Identifiable, Sendable {
@@ -289,6 +304,16 @@ extension GeneratedGateway {
                             canSubmitProof: payment.allowedActions.contains {
                                 enumWord($0).contains("SUBMIT_PROOF")
                             }
+                        )
+                    },
+                    sellerOrders: try body.sellerOrders.map { row in
+                        BuyerSellerOrderRowData(
+                            id: try parsedId(row.id),
+                            number: row.number,
+                            status: row.status,
+                            storeName: row.store.name,
+                            storeSlug: row.store.slug,
+                            allowedActions: row.allowedActions.map { enumWord($0) }
                         )
                     }
                 )
