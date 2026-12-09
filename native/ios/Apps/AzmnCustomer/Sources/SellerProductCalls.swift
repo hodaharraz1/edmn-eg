@@ -137,6 +137,30 @@ extension GeneratedGateway {
         }
     }
 
+    /// The first write of a listing: the server opens it as a draft with the name, the category and the condition, and
+    /// answers with the editor the product screen works from.
+    func createSellerProduct(
+        categoryId: UUID,
+        titleAr: String,
+        condition: String,
+        idempotencyKey: String
+    ) async throws -> SellerProductEditorData {
+        try await Problem.guarded {
+            let response = try await client.createSellerProduct(.init(
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                body: .json(.init(
+                    categoryId: categoryId.uuidString,
+                    titleAr: titleAr,
+                    condition: .init(rawValue: condition) ?? .init(rawValue: "NEW")!
+                ))
+            ))
+            if case .created(let created) = response {
+                return Self.productEditor(try created.body.json)
+            }
+            throw Problem.failure(response)
+        }
+    }
+
     func sellerProduct(_ productId: UUID) async throws -> SellerProductEditorData {
         try await Problem.guarded {
             let response = try await client.getSellerProduct(.init(path: .init(productId: productId.uuidString)))
