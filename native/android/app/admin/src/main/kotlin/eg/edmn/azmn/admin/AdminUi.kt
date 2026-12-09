@@ -474,7 +474,7 @@ fun StepUpGate(model: AdminModel, pending: (() -> Unit)?, onDone: () -> Unit) {
             Spacer(Modifier.height(AzmnSpacing.xs))
             AdminButton(
                 textRes = R.string.verify,
-                enabled = code.value.isNotBlank() && !model.busy,
+                enabled = AdminLimits.isMfaCode(code.value) && !model.busy,
                 onClick = {
                     scope.launch {
                         if (model.stepUp(code.value)) {

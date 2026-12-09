@@ -1,0 +1,29 @@
+package eg.edmn.azmn.admin
+
+/**
+ * The limits the admin API itself declares, so a screen cannot build a request the server always rejects.
+ *
+ * Every number is copied from `openapi/admin.v1.json`, and two of them are stricter on the server than the document
+ * says: rejecting a classified ad needs a reason of at least three characters (`decideListing` in the classifieds
+ * service) and deciding a safety report needs a note of at least three (`decideReport`). The buttons used to be
+ * enabled on "not blank", so a one-letter note went out and came back 422 every time, which is a dead end for the
+ * reviewer rather than an error they can fix.
+ */
+object AdminLimits {
+    const val MFA_CODE_LENGTH = 6
+    const val IDENTIFIER_MIN = 3
+    const val SAFETY_NOTE_MIN = 3
+    const val SAFETY_NOTE_MAX = 500
+    const val CLASSIFIED_REASON_MIN = 3
+    const val CLASSIFIED_REASON_MAX = 500
+    const val REVOKE_REASON_MIN = 5
+    const val REVOKE_REASON_MAX = 500
+    const val MESSAGE_MIN = 2
+    const val LONG_TEXT_MAX = 4000
+
+    /** `adminMfaVerify` and `adminStepUp` take `^\d{6}$`; anything else is refused before it leaves the app. */
+    fun isMfaCode(code: String): Boolean = code.length == MFA_CODE_LENGTH && code.all { it.isDigit() }
+
+    /** The server trims before it measures, so the guard does too. */
+    fun longEnough(text: String, min: Int): Boolean = text.trim().length >= min
+}

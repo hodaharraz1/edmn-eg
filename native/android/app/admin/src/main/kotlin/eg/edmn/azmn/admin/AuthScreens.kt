@@ -75,7 +75,7 @@ fun LoginScreen(model: AdminModel) {
             AdminButton(
                 textRes = R.string.sign_in,
                 onClick = { scope.launch { model.signIn(identifier.value, password.value) } },
-                enabled = identifier.value.isNotBlank() && password.value.isNotBlank(),
+                enabled = AdminLimits.longEnough(identifier.value, AdminLimits.IDENTIFIER_MIN) && password.value.isNotEmpty(),
             )
         }
         // The terms are public, so they are readable before signing in: the store review asks for the privacy policy
@@ -140,7 +140,7 @@ fun MfaScreen(model: AdminModel) {
             AdminButton(
                 textRes = R.string.verify,
                 onClick = { scope.launch { model.verify(code.value) } },
-                enabled = code.value.isNotBlank(),
+                enabled = AdminLimits.isMfaCode(code.value),
             )
             Spacer(Modifier.height(AzmnSpacing.sm))
             AdminButton(

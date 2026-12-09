@@ -117,7 +117,7 @@ fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
                                         if (openForReason.value == row.id) {
                                             AdminTextField(
                                                 value = reason.value,
-                                                onValueChange = { reason.value = it },
+                                                onValueChange = { reason.value = it.take(AdminLimits.CLASSIFIED_REASON_MAX) },
                                                 labelRes = R.string.classifieds_review_note,
                                                 singleLine = false,
                                             )
@@ -136,7 +136,7 @@ fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
                                                 AdminButton(
                                                     textRes = R.string.classifieds_decline,
                                                     primary = false,
-                                                    enabled = reason.value.isNotBlank(),
+                                                    enabled = AdminLimits.longEnough(reason.value, AdminLimits.CLASSIFIED_REASON_MIN),
                                                     onClick = {
                                                         val text = reason.value.trim()
                                                         perform(R.string.classifieds_decision_done) {

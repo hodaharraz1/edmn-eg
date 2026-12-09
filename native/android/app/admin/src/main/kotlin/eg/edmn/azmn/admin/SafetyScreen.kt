@@ -125,7 +125,7 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
                                         if (openForNote.value == row.id) {
                                             AdminTextField(
                                                 value = note.value,
-                                                onValueChange = { note.value = it },
+                                                onValueChange = { note.value = it.take(AdminLimits.SAFETY_NOTE_MAX) },
                                                 labelRes = R.string.admin_safety_note_hint,
                                                 singleLine = false,
                                             )
@@ -133,7 +133,7 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
                                             Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
                                                 AdminButton(
                                                     textRes = R.string.admin_safety_remove,
-                                                    enabled = note.value.isNotBlank(),
+                                                    enabled = AdminLimits.longEnough(note.value, AdminLimits.SAFETY_NOTE_MIN),
                                                     onClick = {
                                                         val body = note.value.trim()
                                                         perform(R.string.admin_safety_decided) {
@@ -146,7 +146,7 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
                                                 AdminButton(
                                                     textRes = R.string.admin_safety_reject,
                                                     primary = false,
-                                                    enabled = note.value.isNotBlank(),
+                                                    enabled = AdminLimits.longEnough(note.value, AdminLimits.SAFETY_NOTE_MIN),
                                                     onClick = {
                                                         val body = note.value.trim()
                                                         perform(R.string.admin_safety_decided) {

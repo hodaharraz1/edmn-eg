@@ -64,11 +64,11 @@ fun RevokeSessionsScreen(model: AdminModel, onBack: () -> Unit) {
         ) {
             AdminTextField(value = userId.value, onValueChange = { userId.value = it }, labelRes = R.string.admin_field_customer, ltr = true)
             Spacer(Modifier.height(AzmnSpacing.sm))
-            AdminTextField(value = reason.value, onValueChange = { reason.value = it }, labelRes = R.string.admin_field_reason, singleLine = false)
+            AdminTextField(value = reason.value, onValueChange = { reason.value = it.take(AdminLimits.REVOKE_REASON_MAX) }, labelRes = R.string.admin_field_reason, singleLine = false)
             Spacer(Modifier.height(AzmnSpacing.md))
             AdminButton(
                 textRes = R.string.sign_out_other_devices,
-                enabled = userId.value.isNotBlank() && reason.value.isNotBlank() && !model.busy,
+                enabled = userId.value.isNotBlank() && AdminLimits.longEnough(reason.value, AdminLimits.REVOKE_REASON_MIN) && !model.busy,
                 onClick = { submit() },
             )
             val count = revoked.value

@@ -142,7 +142,7 @@ private fun DisputeActions(model: AdminModel, disputeId: String, perform: (Int, 
                 Spacer(Modifier.height(AzmnSpacing.md))
                 AdminTextField(
                     value = note.value,
-                    onValueChange = { note.value = it },
+                    onValueChange = { note.value = it.take(AdminLimits.LONG_TEXT_MAX) },
                     labelRes = R.string.admin_note_hint,
                     singleLine = false,
                 )
@@ -150,7 +150,7 @@ private fun DisputeActions(model: AdminModel, disputeId: String, perform: (Int, 
                 AdminButton(
                     textRes = R.string.admin_add_note,
                     primary = false,
-                    enabled = note.value.isNotBlank(),
+                    enabled = AdminLimits.longEnough(note.value, AdminLimits.MESSAGE_MIN),
                     onClick = {
                         val body = note.value.trim()
                         perform(R.string.admin_note_added) {
@@ -176,14 +176,14 @@ private fun SupportReply(model: AdminModel, ticketId: String, perform: (Int, sus
             Spacer(Modifier.height(AzmnSpacing.xs))
             AdminTextField(
                 value = body.value,
-                onValueChange = { body.value = it },
+                onValueChange = { body.value = it.take(AdminLimits.LONG_TEXT_MAX) },
                 labelRes = R.string.admin_reply_hint,
                 singleLine = false,
             )
             Spacer(Modifier.height(AzmnSpacing.xs))
             AdminButton(
                 textRes = R.string.admin_reply_send,
-                enabled = body.value.isNotBlank(),
+                enabled = AdminLimits.longEnough(body.value, AdminLimits.MESSAGE_MIN),
                 onClick = {
                     val text = body.value.trim()
                     perform(R.string.admin_reply_sent) {

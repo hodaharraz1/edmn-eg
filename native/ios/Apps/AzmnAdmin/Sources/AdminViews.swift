@@ -132,7 +132,7 @@ private struct LoginView: View {
                 AdminText(key: "signIn").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(busy || identifier.isEmpty || password.isEmpty)
+            .disabled(busy || !AdminLimits.longEnough(identifier, AdminLimits.identifierMin) || password.isEmpty)
             // The terms are public, so they are readable before signing in.
             Button { model.showLegal() } label: { AdminText(key: "legal") }
             Spacer()
@@ -175,7 +175,7 @@ private struct MfaView: View {
                 AdminText(key: "verify").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(busy || code.isEmpty)
+            .disabled(busy || !AdminLimits.isMfaCode(code))
             Button {
                 Task { await model.signOut() }
             } label: {
@@ -631,6 +631,9 @@ private struct RevokeSessionsView: View {
             TextField("", text: $userId, prompt: AdminText(key: "adminFieldCustomer").text)
                 .environment(\.layoutDirection, .leftToRight)
             TextField("", text: $reason, prompt: AdminText(key: "adminFieldReason").text, axis: .vertical)
+                .onChange(of: reason) { _, value in
+                    if value.count > AdminLimits.revokeReasonMax { reason = String(value.prefix(AdminLimits.revokeReasonMax)) }
+                }
             Button {
                 Task {
                     do {
@@ -641,7 +644,7 @@ private struct RevokeSessionsView: View {
                     catch { failure = AdminFailure(nil) }
                 }
             } label: { AdminText(key: "signOutOtherDevices") }
-            .disabled(userId.isEmpty || reason.isEmpty)
+            .disabled(userId.isEmpty || !AdminLimits.longEnough(reason, AdminLimits.revokeReasonMin))
             if let revoked {
                 HStack { AdminText(key: "signedOutOthers"); Spacer(); Text("\(revoked)") }
             }
@@ -716,6 +719,8 @@ private struct ClassifiedsView: View {
     @State private var failure: AdminFailure?
     @State private var loading = true
     @State private var done: String?
+    @State private var rejecting: ClassifiedRow?
+    @State private var rejectReason = ""
 
     private static let filters: [(String?, String)] = [(nil, "adminActorAll"), ("PENDING", "classifiedsStatusPENDING"),
                                                        ("ACTIVE", "classifiedsStatusACTIVE"), ("REJECTED", "classifiedsStatusREJECTED")]
@@ -748,7 +753,7 @@ private struct ClassifiedsView: View {
                             if row.status == "PENDING" {
                                 HStack {
                                     Button { Task { await decide(row.id, "PUBLISH", nil) } } label: { AdminText(key: "classifiedsApprove") }
-                                    Button { Task { await decide(row.id, "REJECT", "") } } label: { AdminText(key: "classifiedsDecline") }
+                                    Button { rejecting = row; rejectReason = "" } label: { AdminText(key: "classifiedsDecline") }
                                 }
                             }
                         }
@@ -760,6 +765,28 @@ private struct ClassifiedsView: View {
         .padding(.horizontal, AzmnSpacing.screen)
         .navigationTitle(Text(LocalizedStringKey("classifieds")))
         .task(id: status) { await load() }
+        .sheet(item: $rejecting) { row in
+            NavigationStack {
+                Form {
+                    TextField("", text: $rejectReason, prompt: AdminText(key: "rejectReasonHint").text, axis: .vertical)
+                        .onChange(of: rejectReason) { _, value in
+                            if value.count > AdminLimits.classifiedReasonMax { rejectReason = String(value.prefix(AdminLimits.classifiedReasonMax)) }
+                        }
+                    Section {
+                        Button {
+                            let reason = rejectReason
+                            rejecting = nil
+                            Task { await decide(row.id, "REJECT", reason) }
+                        } label: {
+                            AdminText(key: "classifiedsDecline")
+                        }
+                        .disabled(!AdminLimits.longEnough(rejectReason, AdminLimits.classifiedReasonMin))
+                        Button { rejecting = nil } label: { AdminText(key: "cancel") }
+                    }
+                }
+                .navigationTitle(Text(LocalizedStringKey("adminFieldReason")))
+            }
+        }
     }
 
     private func load() async {
