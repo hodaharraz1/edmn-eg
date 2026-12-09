@@ -414,6 +414,8 @@ struct CheckoutView: View {
 /// end for a buyer who has no address yet.
 struct AddressFormView: View {
     @ObservedObject var model: AppModel
+    /// The saved address this form is editing, or nil for a new one. Checkout passes nothing.
+    var editing: AccountAddressData? = nil
     @Environment(\.dismiss) private var dismiss
 
     @State private var provinces: [GovernorateData] = []
@@ -485,9 +487,23 @@ struct AddressFormView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("addAddress")
+        .navigationTitle(editing == nil ? LocalizedStringKey("addAddress") : LocalizedStringKey("edit"))
         .task {
             provinces = (try? await model.gateway.governorates(installationId: await model.installationId())) ?? []
+            if let editing {
+                label = editing.rawLabel
+                recipient = editing.recipientName
+                phone = editing.phone
+                provinceId = editing.governorateId
+                city = editing.city
+                district = editing.district
+                street = editing.street
+                building = editing.building
+                floor = editing.floor
+                apartment = editing.apartment
+                landmark = editing.landmark
+                isDefault = editing.isDefault
+            }
         }
     }
 
@@ -498,21 +514,50 @@ struct AddressFormView: View {
         saving = true
         failure = nil
         do {
-            AddressHandoff.createdId = try await model.gateway.createAddress(
-                recipientName: recipient.trimmingCharacters(in: .whitespaces),
-                phone: phone.trimmingCharacters(in: .whitespaces),
-                governorateId: provinceId,
-                city: city.trimmingCharacters(in: .whitespaces),
-                street: street.trimmingCharacters(in: .whitespaces),
-                label: label.isEmpty ? nil : label,
-                district: district.isEmpty ? nil : district,
-                building: building,
-                floor: floor.isEmpty ? nil : floor,
-                apartment: apartment.isEmpty ? nil : apartment,
-                landmark: landmark.isEmpty ? nil : landmark,
-                isDefault: isDefault,
-                idempotencyKey: addressIntent.key
-            )
+            let name = recipient.trimmingCharacters(in: .whitespaces)
+            let number = phone.trimmingCharacters(in: .whitespaces)
+            let town = city.trimmingCharacters(in: .whitespaces)
+            let line = street.trimmingCharacters(in: .whitespaces)
+            if let editing {
+                // A saved address always carries a uuid; if it does not, say so instead of quietly creating a second one.
+                guard let addressId = UUID(uuidString: editing.id) else {
+                    saving = false
+                    failure = "validation"
+                    return
+                }
+                try await model.gateway.updateAddress(
+                    addressId,
+                    recipientName: name,
+                    phone: number,
+                    governorateId: provinceId,
+                    city: town,
+                    street: line,
+                    label: label.isEmpty ? nil : label,
+                    district: district.isEmpty ? nil : district,
+                    building: building,
+                    floor: floor.isEmpty ? nil : floor,
+                    apartment: apartment.isEmpty ? nil : apartment,
+                    landmark: landmark.isEmpty ? nil : landmark,
+                    isDefault: isDefault,
+                    idempotencyKey: addressIntent.key
+                )
+            } else {
+                AddressHandoff.createdId = try await model.gateway.createAddress(
+                    recipientName: name,
+                    phone: number,
+                    governorateId: provinceId,
+                    city: town,
+                    street: line,
+                    label: label.isEmpty ? nil : label,
+                    district: district.isEmpty ? nil : district,
+                    building: building,
+                    floor: floor.isEmpty ? nil : floor,
+                    apartment: apartment.isEmpty ? nil : apartment,
+                    landmark: landmark.isEmpty ? nil : landmark,
+                    isDefault: isDefault,
+                    idempotencyKey: addressIntent.key
+                )
+            }
             addressIntent.onSuccess()
             dismiss()
         } catch let failureCode as AuthFailure {

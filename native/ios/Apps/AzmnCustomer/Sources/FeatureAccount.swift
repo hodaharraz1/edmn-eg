@@ -10,7 +10,9 @@ struct AccountFeature: AzmnFeature {
         case "wishlist":
             return AnyView(WishlistView(model: env.model, router: env.router))
         case "addresses":
-            return AnyView(AddressBookView(model: env.model))
+            return AnyView(AddressBookView(model: env.model, router: env.router))
+        case "addressEdit":
+            return AnyView(AddressEditView(model: env.model))
         case "blocks":
             return AnyView(BlocksView(model: env.model))
         case "sessions":

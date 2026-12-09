@@ -18,6 +18,16 @@ struct AccountAddressData: Identifiable, Sendable {
     let phone: String
     let line: String
     let isDefault: Bool
+    /// The fields the edit form puts back in the boxes. `label` above falls back to the recipient's name for display,
+    /// so the raw one is kept apart: an address saved without a label must not gain one on the way back.
+    let rawLabel: String
+    let governorateId: Int
+    let city: String
+    let district: String
+    let building: String
+    let floor: String
+    let apartment: String
+    let landmark: String
 }
 
 struct BlockedTargetData: Identifiable, Sendable {
@@ -125,10 +135,60 @@ extension GeneratedGateway {
                             .compactMap { $0 }
                             .filter { !$0.isEmpty }
                             .joined(separator: ", "),
-                        isDefault: address.isDefault
+                        isDefault: address.isDefault,
+                        rawLabel: address.label ?? "",
+                        governorateId: address.governorateId,
+                        city: address.city,
+                        district: address.district ?? "",
+                        building: address.building ?? "",
+                        floor: address.floor ?? "",
+                        apartment: address.apartment ?? "",
+                        landmark: address.landmark ?? ""
                     )
                 }
             }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// Edits a saved address. The server answers with the address id and nothing else, so the screen reloads the list
+    /// rather than trusting a local copy.
+    func updateAddress(
+        _ addressId: UUID,
+        recipientName: String,
+        phone: String,
+        governorateId: Int,
+        city: String,
+        street: String,
+        label: String?,
+        district: String?,
+        building: String,
+        floor: String?,
+        apartment: String?,
+        landmark: String?,
+        isDefault: Bool, idempotencyKey: String
+    ) async throws {
+        try await Problem.guarded {
+            let response = try await client.updateAddress(.init(
+                path: .init(addressId: addressId.uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                body: .json(.init(
+                    label: label,
+                    recipientName: recipientName,
+                    phone: phone,
+                    governorateId: governorateId,
+                    city: city,
+                    district: district,
+                    street: street,
+                    building: building,
+                    floor: floor,
+                    apartment: apartment,
+                    landmark: landmark,
+                    location: nil,
+                    isDefault: isDefault
+                ))
+            ))
+            if case .ok = response { return }
             throw Problem.failure(response)
         }
     }

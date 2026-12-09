@@ -151,10 +151,18 @@ struct WishlistView: View {
     }
 }
 
-/// The address book: every saved address with the default marked, and a delete. Editing an address reuses the create
-/// form's body, which the checkout package owns, so this page only reads and deletes.
+/// The address the book asked to edit. The route's args are strings, so the address itself is handed over here rather
+/// than rebuilt from an id the API cannot resolve on its own (there is no single-address read).
+@MainActor
+enum AddressEditHandoff {
+    static var address: AccountAddressData?
+}
+
+/// The address book: every saved address with the default marked, an edit and a delete. Editing reuses the create form
+/// that checkout owns, in its edit mode, so the two can never drift apart.
 struct AddressBookView: View {
     @ObservedObject var model: AppModel
+    let router: AzmnRouter
 
     @State private var items: [AccountAddressData]?
     @State private var failure: String?
@@ -195,8 +203,14 @@ struct AddressBookView: View {
                                     Text(address.phone)
                                         .font(.caption)
                                         .foregroundStyle(AzmnColors.textSecondary)
-                                    AzmnSecondaryButton(key: "delete") {
-                                        Task { await remove(address) }
+                                    HStack(spacing: AzmnSpacing.xs) {
+                                        AzmnSecondaryButton(key: "edit") {
+                                            AddressEditHandoff.address = address
+                                            router.push(.feature(feature: "account", screen: "addressEdit", args: [:]))
+                                        }
+                                        AzmnSecondaryButton(key: "delete") {
+                                            Task { await remove(address) }
+                                        }
                                     }
                                     .disabled(busy)
                                 }
@@ -242,6 +256,23 @@ struct AddressBookView: View {
             notice = "errorNetwork"
         }
         busy = false
+    }
+}
+
+/// One saved address in the form's edit mode. Reached without a handoff (a link naming the screen), it says the address
+/// is not there instead of drawing an empty form that would save a second address.
+struct AddressEditView: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        Group {
+            if let address = AddressEditHandoff.address {
+                AddressFormView(model: model, editing: address)
+            } else {
+                AzmnMessageState(titleKey: "stateNotFoundTitle", bodyKey: "errorNotFound")
+            }
+        }
+        .background(AzmnColors.background)
     }
 }
 
