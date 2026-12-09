@@ -438,8 +438,14 @@ struct SellerOrderView: View {
                     // lands on the real thread instead of a screen that has to guess it.
                     AzmnSecondaryButton(key: "messageBuyer") {
                         Task {
+                            // The gateway takes the order's uuid; `order.id` is the server's text id. The view already
+                            // parses the uuid once (`id`), so a malformed id stops here instead of at the gateway.
+                            guard let orderId = id else {
+                                failure = "not_found"
+                                return
+                            }
                             do {
-                                let threadId = try await model.gateway.openStoreOrderConversation(order.id)
+                                let threadId = try await model.gateway.openStoreOrderConversation(orderId)
                                 router.push(.feature(
                                     feature: "messaging",
                                     screen: "thread",
