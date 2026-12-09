@@ -78,6 +78,7 @@ import eg.edmn.azmn.core.network.productReviews
 import eg.edmn.azmn.core.network.recordRecentlyViewed
 import eg.edmn.azmn.core.network.store
 import eg.edmn.azmn.core.session.AuthFailure
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 /**
@@ -113,9 +114,10 @@ fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String) {
             // there is nothing to block.
             val storeSlug = loaded?.store?.slug
             if (state.session != null && storeSlug != null) {
-                ListingSafetyMenu(
+                SafetyMenu(
                     state = state,
                     storeSlug = storeSlug,
+                    reportLabel = R.string.report_listing,
                     onReport = { reporting = true },
                     onBlocked = { nav.pop() },
                 )
@@ -132,9 +134,11 @@ fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String) {
             ProductBody(product, reviews.value, state, nav)
         }
         if (reporting && loaded != null) {
-            ReportListingDialog(
+            ReportTargetDialog(
                 state = state,
-                product = loaded,
+                title = stringResource(R.string.report_listing),
+                targetType = CreateReportRequest.TargetType.PRODUCT,
+                targetId = loaded.id,
                 onClose = { reporting = false },
                 onSent = {
                     reporting = false
@@ -387,32 +391,87 @@ fun QuestionsScreen(state: AppState, nav: AzmnNavigator, route: Route.Questions)
     }
 }
 
-/** A store page: name, rating, description and the store's own product list underneath. */
+/**
+ * A store page: name, rating, description and the store's own product list underneath, with the store's safety menu
+ * in the header.
+ */
 @Composable
 fun StoreScreen(state: AppState, nav: AzmnNavigator, slug: String) {
     val (store, _) = rememberLoad("store:$slug") { state.api.store(slug, state.installationId()) }
     val name = (store.value as? Load.Ready)?.value?.name.orEmpty()
-    ProductListScreen(state, nav, title = name, base = ProductQuery(storeSlug = slug))
+    var reporting by remember(slug) { mutableStateOf(false) }
+    var reported by remember(slug) { mutableStateOf(false) }
+    // A report belongs to the account that files it, so the menu is not drawn signed out: it could only fail.
+    val actions: (@Composable () -> Unit)? = if (state.session != null) {
+        {
+            SafetyMenu(
+                state = state,
+                storeSlug = slug,
+                reportLabel = R.string.report_store,
+                onReport = { reporting = true },
+                onBlocked = { nav.pop() },
+            )
+        }
+    } else {
+        null
+    }
+    val banner: (@Composable () -> Unit)? = if (reported) {
+        {
+            AzmnNotice(
+                message = stringResource(R.string.report_sent),
+                tone = AzmnTone.Success,
+                modifier = Modifier.padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xs),
+            )
+        }
+    } else {
+        null
+    }
+    ProductListScreen(
+        state = state,
+        nav = nav,
+        title = name,
+        base = ProductQuery(storeSlug = slug),
+        actions = actions,
+        banner = banner,
+    )
+    if (reporting) {
+        ReportTargetDialog(
+            state = state,
+            title = stringResource(R.string.report_store),
+            targetType = CreateReportRequest.TargetType.SELLER,
+            storeSlug = slug,
+            onClose = { reporting = false },
+            onSent = {
+                reporting = false
+                reported = true
+            },
+        )
+    }
 }
 
 @Composable
 fun Gap(height: Int = 8) = Spacer(Modifier.height(height.dp).fillMaxWidth())
 
 /**
- * The overflow menu on a listing: block the store that sells it.
+ * The overflow menu for the safety actions on a product or a store: report the target, or block the store behind it.
  *
  * A block hides the store's listings from this customer and stops messages in both directions; it never touches an
  * order, a deal or money already in flight. The store is named by its public slug, so the page does not need the
- * seller id. After a block the page pops: the listing is gone from every list by then.
+ * seller id. After a block the page pops: what it showed is gone from every list by then.
+ *
+ * Flutter draws one menu for the same three targets (`SafetyTarget` in safety_screens.dart), with the report label
+ * chosen by the target kind; this is that menu for the two the customer app can reach.
  */
 @Composable
-private fun ListingSafetyMenu(state: AppState, storeSlug: String, onReport: () -> Unit, onBlocked: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val intent = remember(storeSlug) { MoneyIntent() }
+private fun SafetyMenu(
+    state: AppState,
+    storeSlug: String,
+    reportLabel: Int,
+    onReport: () -> Unit,
+    onBlocked: () -> Unit,
+) {
     var open by remember(storeSlug) { mutableStateOf(false) }
     var confirming by remember(storeSlug) { mutableStateOf(false) }
-    var busy by remember(storeSlug) { mutableStateOf(false) }
-    var failure by remember(storeSlug) { mutableStateOf<String?>(null) }
 
     Box {
         IconButton(onClick = { open = true }) {
@@ -424,7 +483,7 @@ private fun ListingSafetyMenu(state: AppState, storeSlug: String, onReport: () -
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.report_listing)) },
+                text = { Text(stringResource(reportLabel)) },
                 onClick = {
                     open = false
                     onReport()
@@ -434,7 +493,6 @@ private fun ListingSafetyMenu(state: AppState, storeSlug: String, onReport: () -
                 text = { Text(stringResource(R.string.block_store)) },
                 onClick = {
                     open = false
-                    failure = null
                     confirming = true
                 },
             )
@@ -442,75 +500,106 @@ private fun ListingSafetyMenu(state: AppState, storeSlug: String, onReport: () -
     }
 
     if (confirming) {
-        AlertDialog(
-            onDismissRequest = { if (!busy) confirming = false },
-            title = { Text(stringResource(R.string.block_store)) },
-            text = {
-                Text(
-                    if (failure == null) stringResource(R.string.block_confirm_body)
-                    else stringResource(errorText(failure)),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = !busy,
-                    onClick = {
-                        busy = true
-                        scope.launch {
-                            try {
-                                state.api.addBlock(
-                                    AddBlockRequest(AddBlockRequest.TargetType.SELLER, storeSlug = storeSlug),
-                                    intent.key,
-                                )
-                                intent.onSuccess()
-                                confirming = false
-                                onBlocked()
-                            } catch (refused: AuthFailure) {
-                                failure = refused.code ?: "network"
-                                intent.onFailure(refused.code)
-                            } catch (_: Exception) {
-                                failure = "network"
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    },
-                ) { Text(stringResource(R.string.block_store)) }
-            },
-            dismissButton = {
-                TextButton(enabled = !busy, onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) }
-            },
+        BlockStoreDialog(
+            state = state,
+            storeSlug = storeSlug,
+            onDismiss = { confirming = false },
+            onBlocked = onBlocked,
         )
     }
 }
 
 /**
- * Report the listing.
+ * Block the store named by its public slug, after the customer confirms.
  *
- * The reasons come from the server, so the list is exactly what the code accepts: the chosen code travels, never the
- * label the screen shows. The note is optional and capped at 500 characters, like the Flutter form. After a send the
- * page stays open and shows the confirmation.
+ * The dialog holds its own busy and failure state, so a refused block shows the server's reason in place and the
+ * customer can retry or close without losing the page underneath.
  */
 @Composable
-private fun ReportListingDialog(
+private fun BlockStoreDialog(
     state: AppState,
-    product: ProductDetail,
+    storeSlug: String,
+    onDismiss: () -> Unit,
+    onBlocked: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val intent = remember(storeSlug) { MoneyIntent() }
+    var busy by remember(storeSlug) { mutableStateOf(false) }
+    var failure by remember(storeSlug) { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.block_store)) },
+        text = {
+            Text(
+                if (failure == null) stringResource(R.string.block_confirm_body)
+                else stringResource(errorText(failure)),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        try {
+                            state.api.addBlock(
+                                AddBlockRequest(AddBlockRequest.TargetType.SELLER, storeSlug = storeSlug),
+                                intent.key,
+                            )
+                            intent.onSuccess()
+                            onBlocked()
+                        } catch (refused: AuthFailure) {
+                            failure = refused.code ?: "network"
+                            intent.onFailure(refused.code)
+                        } catch (_: Exception) {
+                            failure = "network"
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            ) { Text(stringResource(R.string.block_store)) }
+        },
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+/**
+ * Report a product or a store.
+ *
+ * The target is a product id or a store's public slug, which is what the safety API accepts when the app does not
+ * hold the seller id. The reasons come from the server, so the list is exactly what the code accepts: the chosen code
+ * travels, never the label the screen shows. The note is optional and capped at 500 characters, like the Flutter
+ * form. After a send the page stays open and shows the confirmation.
+ */
+@Composable
+private fun ReportTargetDialog(
+    state: AppState,
+    title: String,
+    targetType: CreateReportRequest.TargetType,
+    targetId: UUID? = null,
+    storeSlug: String? = null,
     onClose: () -> Unit,
     onSent: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val intent = remember(product.id) { MoneyIntent() }
-    var options by remember(product.id) {
+    // One dialog state per target: a second target must not inherit the first one's reason, note or key.
+    val targetKey = targetId?.toString() ?: storeSlug.orEmpty()
+    val intent = remember(targetKey) { MoneyIntent() }
+    var options by remember(targetKey) {
         mutableStateOf<List<Pair<ListReportReasons200ResponseItemsInner, CreateReportRequest.Reason>>?>(null)
     }
-    var reasonsFailed by remember(product.id) { mutableStateOf(false) }
-    var attempt by remember(product.id) { mutableStateOf(0) }
-    var selected by remember(product.id) { mutableStateOf<CreateReportRequest.Reason?>(null) }
-    var note by remember(product.id) { mutableStateOf("") }
-    var busy by remember(product.id) { mutableStateOf(false) }
-    var failure by remember(product.id) { mutableStateOf<String?>(null) }
+    var reasonsFailed by remember(targetKey) { mutableStateOf(false) }
+    var attempt by remember(targetKey) { mutableStateOf(0) }
+    var selected by remember(targetKey) { mutableStateOf<CreateReportRequest.Reason?>(null) }
+    var note by remember(targetKey) { mutableStateOf("") }
+    var busy by remember(targetKey) { mutableStateOf(false) }
+    var failure by remember(targetKey) { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(product.id, attempt) {
+    LaunchedEffect(targetKey, attempt) {
         reasonsFailed = false
         options = null
         try {
@@ -527,7 +616,7 @@ private fun ReportListingDialog(
 
     AlertDialog(
         onDismissRequest = { if (!busy) onClose() },
-        title = { Text(stringResource(R.string.report_listing)) },
+        title = { Text(title) },
         text = {
             Column(
                 Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
@@ -592,9 +681,10 @@ private fun ReportListingDialog(
                         try {
                             state.api.createReport(
                                 CreateReportRequest(
-                                    CreateReportRequest.TargetType.PRODUCT,
+                                    targetType,
                                     reason,
-                                    targetId = product.id,
+                                    targetId = targetId,
+                                    storeSlug = storeSlug,
                                     note = note.trim().ifEmpty { null },
                                 ),
                                 intent.key,

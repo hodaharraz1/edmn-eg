@@ -227,6 +227,8 @@ fun ProductListScreen(
     title: String,
     base: ProductQuery,
     searchable: Boolean = false,
+    actions: (@Composable () -> Unit)? = null,
+    banner: (@Composable () -> Unit)? = null,
 ) {
     val installation = state.installationId()
     val items = remember(base) { mutableStateListOf<ProductCard>() }
@@ -278,7 +280,12 @@ fun ProductListScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
             ScreenTitle(title)
+            if (actions != null) {
+                Spacer(Modifier.weight(1f))
+                actions()
+            }
         }
+        if (banner != null) banner()
         if (searchable) {
             SearchBar(initial = base.q.orEmpty(), hint = stringResource(R.string.search_products_hint), onSubmit = { nav.push(Route.Search(it)) })
         }
