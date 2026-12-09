@@ -499,7 +499,6 @@ private fun ReportListingDialog(
     onSent: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val installation = state.installationId()
     val intent = remember(product.id) { MoneyIntent() }
     var options by remember(product.id) {
         mutableStateOf<List<Pair<ListReportReasons200ResponseItemsInner, CreateReportRequest.Reason>>?>(null)
@@ -515,7 +514,7 @@ private fun ReportListingDialog(
         reasonsFailed = false
         options = null
         try {
-            val loaded = state.api.reportReasons(installation).mapNotNull { reason ->
+            val loaded = state.api.reportReasons().items.mapNotNull { reason ->
                 runCatching { CreateReportRequest.Reason.valueOf(reason.code.name) }.getOrNull()
                     ?.let { reason to it }
             }
