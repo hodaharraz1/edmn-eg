@@ -18,6 +18,12 @@ struct OrdersFeature: AzmnFeature {
             return AnyView(OrderActionView(model: env.model, sellerOrderId: args["sellerOrderId"] ?? "", action: .cancel))
         case "confirmReceipt":
             return AnyView(OrderActionView(model: env.model, sellerOrderId: args["sellerOrderId"] ?? "", action: .confirm))
+        case "openDispute":
+            return AnyView(OpenDisputeView(
+                model: env.model,
+                router: env.router,
+                sellerOrderId: args["sellerOrderId"] ?? ""
+            ))
         case "returnRequest":
             return AnyView(ReturnRequestView(
                 model: env.model,

@@ -230,6 +230,15 @@ struct OrderDetailView: View {
                         ))
                     }
                 }
+                if row.allows("OPEN_DISPUTE") {
+                    AzmnSecondaryButton(key: "openDispute") {
+                        router.push(.feature(
+                            feature: "orders",
+                            screen: "openDispute",
+                            args: ["sellerOrderId": row.id.uuidString]
+                        ))
+                    }
+                }
                 if row.allows("REPORT_PROBLEM") {
                     AzmnSecondaryButton(key: "reportProblem") {
                         router.push(.feature(

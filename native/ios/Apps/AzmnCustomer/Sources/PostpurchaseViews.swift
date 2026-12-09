@@ -309,6 +309,14 @@ struct DisputeDetailView: View {
     @State private var current: DisputeData?
     @State private var loading = true
     @State private var failure: String?
+    @State private var reply = ""
+    @State private var sending = false
+    @State private var replyFailure: String?
+    @State private var replyIntent = IdempotencyIntent()
+
+    private var canReply: Bool {
+        !sending && reply.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
+    }
 
     var body: some View {
         ScrollView {
@@ -365,6 +373,15 @@ struct DisputeDetailView: View {
                     if current.allowedActions.contains("ADD_EVIDENCE") {
                         AzmnNotice(key: "addEvidenceFile", tone: .info)
                     }
+                    if current.status != "RESOLVED" && current.status != "CLOSED" {
+                        AzmnField(key: "disputeDescriptionHint", text: $reply)
+                        if let replyFailure {
+                            AzmnNotice(key: problemKey(replyFailure), tone: .danger)
+                        }
+                        AzmnPrimaryButton(key: "send", loading: sending, enabled: canReply) {
+                            Task { await sendReply() }
+                        }
+                    }
                 } else if loading {
                     ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 } else if let failure {
@@ -378,6 +395,29 @@ struct DisputeDetailView: View {
         .background(AzmnColors.background)
         .navigationTitle("disputeLabel")
         .task(id: disputeId) { await load() }
+    }
+
+    /// One reply in the conversation. The server answers with the case as it stands, so the thread redraws from it and
+    /// the box empties only after the server took the words.
+    private func sendReply() async {
+        sending = true
+        replyFailure = nil
+        do {
+            current = try await model.gateway.replyDispute(
+                disputeId: routeUUID(disputeId),
+                body: reply.trimmingCharacters(in: .whitespacesAndNewlines),
+                idempotencyKey: replyIntent.key
+            )
+            replyIntent.onSuccess()
+            reply = ""
+        } catch let code as AuthFailure {
+            replyIntent.onFailure(code: AppModel.problemCode(code))
+            replyFailure = AppModel.problemCode(code)
+        } catch {
+            replyIntent.onFailure(code: nil)
+            replyFailure = "network"
+        }
+        sending = false
     }
 
     private func load() async {
