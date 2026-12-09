@@ -459,6 +459,15 @@ private struct DetailView: View {
     @State private var detail: AdminDetail?
     @State private var failure: AdminFailure?
     @State private var loading = true
+    @State private var assigning = false
+    @State private var assignees: [Assignee] = []
+    @State private var pickedAssignee: String?
+    @State private var noteOpen = false
+    @State private var noteBody = ""
+    @State private var replyOpen = false
+    @State private var replyBody = ""
+    @State private var actionDone: String?
+    @State private var actionFailure: AdminFailure?
 
     var body: some View {
         ScrollView {
@@ -470,6 +479,21 @@ private struct DetailView: View {
                 } else if let detail {
                     HStack { Spacer(); AdminStatusChip(code: detail.status) }
                     if let notice = detail.noticeKey { noticeRow(notice) }
+                    if kind == "disputes" {
+                        card {
+                            HStack(spacing: AzmnSpacing.xs) {
+                                Button { Task { await openAssign() } } label: { AdminText(key: "adminAssign") }
+                                Button { noteBody = ""; noteOpen = true } label: { AdminText(key: "adminAddNote") }
+                            }
+                        }
+                    }
+                    if kind == "support" {
+                        card {
+                            Button { replyBody = ""; replyOpen = true } label: { AdminText(key: "adminReply") }
+                        }
+                    }
+                    if let actionDone { AdminText(key: actionDone).foregroundStyle(AzmnColors.success) }
+                    if let actionFailure { Text(adminErrorKey(actionFailure.code)).foregroundStyle(AzmnColors.error) }
                     ForEach(detail.sections) { section in
                         card {
                             if let title = section.title { Text(title).font(AzmnType.section.font) }
@@ -505,6 +529,9 @@ private struct DetailView: View {
         }
         .navigationTitle("")
         .task(id: id) { await load() }
+        .sheet(isPresented: $assigning) { assignSheet }
+        .sheet(isPresented: $noteOpen) { noteSheet }
+        .sheet(isPresented: $replyOpen) { replySheet }
     }
 
     private func load() async {
@@ -530,6 +557,130 @@ private struct DetailView: View {
         }
     }
 
+    /// The id the write goes to: the detail's own action id when it has one, else the id it was opened with.
+    private var entityId: String { detail?.actionId ?? id }
+
+    private var assignSheet: some View {
+        NavigationStack {
+            Form {
+                ForEach(assignees) { assignee in
+                    Button {
+                        pickedAssignee = assignee.id
+                    } label: {
+                        HStack {
+                            Text(assignee.name ?? "-").font(AzmnType.body.font)
+                            Spacer()
+                            if pickedAssignee == assignee.id { Image(systemName: "checkmark") }
+                        }
+                    }
+                }
+                Section {
+                    Button {
+                        guard let picked = pickedAssignee else { return }
+                        assigning = false
+                        Task { await assign(picked) }
+                    } label: { AdminText(key: "adminAssign") }
+                    .disabled(pickedAssignee == nil)
+                    Button { assigning = false } label: { AdminText(key: "cancel") }
+                }
+            }
+            .navigationTitle(Text(LocalizedStringKey("adminAssign")))
+        }
+    }
+
+    private var noteSheet: some View {
+        NavigationStack {
+            Form {
+                TextField("", text: $noteBody, prompt: AdminText(key: "adminNoteHint").text, axis: .vertical)
+                    .onChange(of: noteBody) { _, value in
+                        if value.count > AdminLimits.longTextMax { noteBody = String(value.prefix(AdminLimits.longTextMax)) }
+                    }
+                Section {
+                    Button {
+                        let body = noteBody
+                        noteOpen = false
+                        Task { await addNote(body) }
+                    } label: { AdminText(key: "adminSave") }
+                    .disabled(!AdminLimits.longEnough(noteBody, AdminLimits.messageMin))
+                    Button { noteOpen = false } label: { AdminText(key: "cancel") }
+                }
+            }
+            .navigationTitle(Text(LocalizedStringKey("adminAddNote")))
+        }
+    }
+
+    private var replySheet: some View {
+        NavigationStack {
+            Form {
+                AdminText(key: "replyReopensTicket").font(AzmnType.secondary.font)
+                TextField("", text: $replyBody, prompt: AdminText(key: "adminReplyHint").text, axis: .vertical)
+                    .onChange(of: replyBody) { _, value in
+                        if value.count > AdminLimits.longTextMax { replyBody = String(value.prefix(AdminLimits.longTextMax)) }
+                    }
+                Section {
+                    Button {
+                        let body = replyBody
+                        replyOpen = false
+                        Task { await reply(body) }
+                    } label: { AdminText(key: "adminReplySend") }
+                    .disabled(!AdminLimits.longEnough(replyBody, AdminLimits.messageMin))
+                    Button { replyOpen = false } label: { AdminText(key: "cancel") }
+                }
+            }
+            .navigationTitle(Text(LocalizedStringKey("adminReply")))
+        }
+    }
+
+    private func openAssign() async {
+        pickedAssignee = nil
+        do {
+            assignees = try await model.gateway.assignees()
+            assigning = true
+        } catch let refusal as AdminFailure {
+            actionFailure = refusal
+            model.onRefusal(refusal)
+        } catch {
+            actionFailure = AdminFailure(nil)
+        }
+    }
+
+    private func assign(_ assigneeId: String) async {
+        await perform("adminAssigned") {
+            try await model.write("dispute.assign:\(entityId):\(assigneeId)") { key in
+                try await model.gateway.assignDispute(disputeId: entityId, assigneeId: assigneeId, idempotencyKey: key)
+            }
+        }
+    }
+
+    private func addNote(_ body: String) async {
+        await perform("adminNoteAdded") {
+            try await model.write("dispute.note:\(entityId):\(body)") { key in
+                try await model.gateway.addDisputeNote(disputeId: entityId, body: body, idempotencyKey: key)
+            }
+        }
+    }
+
+    private func reply(_ body: String) async {
+        await perform("adminReplySent") {
+            try await model.write("support.reply:\(entityId):\(body)") { key in
+                try await model.gateway.replySupportTicket(ticketId: entityId, body: body, idempotencyKey: key)
+            }
+        }
+    }
+
+    private func perform(_ doneKey: String, _ action: @escaping () async throws -> Void) async {
+        do {
+            try await action()
+            actionDone = doneKey
+            await load()
+        } catch let refusal as AdminFailure {
+            actionFailure = refusal
+            model.onRefusal(refusal)
+        } catch {
+            actionFailure = AdminFailure(nil)
+        }
+    }
+
     private func noticeRow(_ key: String) -> some View {
         AdminText(key: key)
             .font(AzmnType.secondary.font)
@@ -546,6 +697,9 @@ private struct SafetyView: View {
     @State private var failure: AdminFailure?
     @State private var loading = true
     @State private var done: String?
+    @State private var deciding: SafetyReportRow?
+    @State private var decision = "REMOVED"
+    @State private var decideNote = ""
 
     private static let filters: [(String?, String)] = [(nil, "adminActorAll"), ("NEW", "adminSafetyStatusNew"),
                                                        ("UNDER_REVIEW", "adminSafetyStatusReview"),
@@ -579,6 +733,12 @@ private struct SafetyView: View {
                             if row.status == "NEW" {
                                 Button { Task { await startReview(row.id) } } label: { AdminText(key: "adminSafetyStartReview") }
                             }
+                            if row.status == "UNDER_REVIEW" {
+                                HStack(spacing: AzmnSpacing.xs) {
+                                    Button { openDecision(row, "REMOVED") } label: { AdminText(key: "adminSafetyRemove") }
+                                    Button { openDecision(row, "REJECTED") } label: { AdminText(key: "adminSafetyReject") }
+                                }
+                            }
                         }
                     }
                 }
@@ -588,6 +748,42 @@ private struct SafetyView: View {
         .padding(.horizontal, AzmnSpacing.screen)
         .navigationTitle(Text(LocalizedStringKey("adminSafetyReports")))
         .task(id: status) { await load() }
+        .sheet(item: $deciding) { row in
+            NavigationStack {
+                Form {
+                    TextField("", text: $decideNote, prompt: AdminText(key: "adminSafetyNoteHint").text, axis: .vertical)
+                        .onChange(of: decideNote) { _, value in
+                            if value.count > AdminLimits.safetyNoteMax { decideNote = String(value.prefix(AdminLimits.safetyNoteMax)) }
+                        }
+                    Section {
+                        Button {
+                            let note = decideNote
+                            deciding = nil
+                            Task { await decide(row, decision, note) }
+                        } label: {
+                            AdminText(key: decision == "REMOVED" ? "adminSafetyRemove" : "adminSafetyReject")
+                        }
+                        .disabled(!AdminLimits.longEnough(decideNote, AdminLimits.safetyNoteMin))
+                        Button { deciding = nil } label: { AdminText(key: "cancel") }
+                    }
+                }
+                .navigationTitle(Text(LocalizedStringKey("adminSafetyNoteHint")))
+            }
+        }
+    }
+
+    private func openDecision(_ row: SafetyReportRow, _ choice: String) {
+        decision = choice
+        decideNote = ""
+        deciding = row
+    }
+
+    private func decide(_ row: SafetyReportRow, _ choice: String, _ note: String) async {
+        await run("adminSafetyDecided") {
+            try await model.write("safety.decide:\(row.id):\(choice):\(note)") { key in
+                try await model.gateway.decideSafetyReport(reportId: row.id, decision: choice, note: note, idempotencyKey: key)
+            }
+        }
     }
 
     private func startReview(_ id: String) async {
