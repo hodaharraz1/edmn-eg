@@ -5,7 +5,9 @@ Catches the errors that broke CI on this branch:
   1. an import of a generated model or api class that the generator does not produce;
   2. a generated model used as a type with no import at all (unresolved reference);
   3. a call to a `*WithHttpInfo` operation that does not exist;
-  4. a Compose symbol used without its import.
+  4. a Compose symbol used without its import;
+  5. the same public function declared twice in one package (a `Conflicting overloads` compile error, which is how
+     NATIVE-ANDREPORT-1 broke the Android build: it re-declared `AzmnApi.createReport` that AzmnApiSupport.kt already had).
 
 No Gradle and no compiler: Python 3 standard library only, a few seconds per tree.
 
@@ -132,6 +134,138 @@ def check(pkg, models, apis, infra, ops, src_roots, check_models):
     return problems
 
 
+DECL = re.compile(r'^\s*(?:(private|internal|public|protected)\s+)?(?:suspend\s+)?fun\s+(?:<[^>]*>\s*)?([\w.]+)\s*\(', re.M)
+
+
+def _param_types(params: str) -> tuple:
+    """The parameter types of a declaration, in order, with names, defaults and annotations dropped.
+
+    Overloads that differ only by name are legal, so only the types decide whether two declarations collide.
+    """
+    depth = 0
+    part = ''
+    parts = []
+    for ch in params:
+        if ch in '(<[':
+            depth += 1
+        elif ch in ')>]':
+            depth -= 1
+        if ch == ',' and depth == 0:
+            parts.append(part)
+            part = ''
+        else:
+            part += ch
+    parts.append(part)
+    types = []
+    for raw in parts:
+        text = raw.strip()
+        if not text:
+            continue
+        text = re.sub(r'@\w+(?:\([^)]*\))?\s*', '', text)  # annotations
+        text = text.split('=')[0]  # default value
+        if ':' not in text:
+            continue
+        text = text.split(':', 1)[1].strip()
+        types.append(re.sub(r'\s+', '', text))
+    return tuple(types)
+
+
+def _code_only(text: str) -> str:
+    """The file with comment bodies and string contents blanked out, keeping every offset.
+
+    A brace inside a comment or a string must not move the nesting depth.
+    """
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        if text.startswith('//', i):
+            while i < n and text[i] != '\n':
+                out[i] = ' '
+                i += 1
+        elif text.startswith('/*', i):
+            while i < n and not text.startswith('*/', i):
+                if text[i] != '\n':
+                    out[i] = ' '
+                i += 1
+            for _ in range(2):
+                if i < n:
+                    out[i] = ' '
+                    i += 1
+        elif text.startswith('"""', i):
+            i += 3
+            while i < n and not text.startswith('"""', i):
+                if text[i] != '\n':
+                    out[i] = ' '
+                i += 1
+            i += 3
+        elif text[i] == '"' or text[i] == "'":
+            quote = text[i]
+            i += 1
+            while i < n and text[i] != quote:
+                if text[i] == '\\':
+                    out[i] = ' '
+                    i += 1
+                if i < n and text[i] != '\n':
+                    out[i] = ' '
+                i += 1
+            i += 1
+        else:
+            i += 1
+    return ''.join(out)
+
+
+def check_duplicate_declarations(src_roots):
+    """Two public top-level functions with the same name and parameter types in one package cannot compile.
+
+    Kotlin reports it as `Conflicting overloads`. A function declared inside a class or object belongs to that
+    class, so the same name in two classes is legal; a private top-level function is file-scoped, so it is
+    skipped too.
+    """
+    seen = {}
+    problems = []
+    for root in src_roots:
+        for dirpath, _, files in os.walk(root):
+            for name in files:
+                if not name.endswith('.kt'):
+                    continue
+                path = os.path.join(dirpath, name)
+                text = open(path, encoding='utf-8', errors='replace').read()
+                code = _code_only(text)
+                pkg = re.search(r'^package\s+([\w.]+)', code, re.M)
+                package = pkg.group(1) if pkg else ''
+                depth_at = [0] * (len(code) + 1)
+                running = 0
+                for idx, ch in enumerate(code):
+                    if ch == '{':
+                        running += 1
+                    elif ch == '}':
+                        running -= 1
+                    depth_at[idx] = running
+                for m in DECL.finditer(code):
+                    if depth_at[m.start()] != 0:
+                        continue  # a member of a class or object, not a top-level declaration
+                    visibility, fname = m.group(1), m.group(2)
+                    if visibility == 'private':
+                        continue
+                    tail = code[m.end():]
+                    depth, buf = 1, ''
+                    for ch in tail:
+                        if ch == '(':
+                            depth += 1
+                        elif ch == ')':
+                            depth -= 1
+                            if depth == 0:
+                                break
+                        buf += ch
+                    key = (package, fname, _param_types(buf))
+                    seen.setdefault(key, []).append(path)
+    for (package, fname, _), paths in seen.items():
+        if len(paths) > 1:
+            for path in paths[1:]:
+                problems.append((path, 'duplicate-declaration', fname))
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--gen')
@@ -156,9 +290,10 @@ def main():
         print('note: --spec mode checks operations and imports only; model names are not checked', file=sys.stderr)
 
     problems = sorted(set(check(args.package, models, apis, infra, ops, args.src, check_models)))
+    problems = sorted(set(problems) | set(check_duplicate_declarations(args.src)))
     if not problems:
         scope = 'types, operations' if check_models else 'operations'
-        print('OK: no missing generated %s or Compose imports' % scope)
+        print('OK: no missing generated %s, Compose imports or duplicate declarations' % scope)
         return 0
     for path, kind, name in problems:
         print('%s:%s:%s' % (path, kind, name))
