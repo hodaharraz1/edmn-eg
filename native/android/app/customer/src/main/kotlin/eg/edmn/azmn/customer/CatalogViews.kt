@@ -20,6 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,7 +41,38 @@ import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
+import eg.edmn.azmn.core.network.api.models.MyBlocksItemsInner
 import eg.edmn.azmn.core.network.api.models.ProductCard
+import eg.edmn.azmn.core.network.blocks
+
+/**
+ * The stores this customer blocked, as public slugs.
+ *
+ * A blocked store never shows in a product list: the Flutter grid applies the same rule from `myBlocks`, and the card
+ * carries the store slug for exactly this. Signed out, or a failed call, gives an empty set so lists keep working.
+ */
+@Composable
+fun rememberBlockedStoreSlugs(state: AppState): Set<String> {
+    var slugs by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val signedIn = state.session != null
+    LaunchedEffect(signedIn) {
+        slugs = if (!signedIn) {
+            emptySet()
+        } else {
+            runCatching { state.api.blocks() }.getOrNull()
+                ?.items
+                ?.filter { it.type == MyBlocksItemsInner.Type.SELLER && it.storeSlug != null }
+                ?.mapNotNull { it.storeSlug }
+                ?.toSet()
+                ?: emptySet()
+        }
+    }
+    return slugs
+}
+
+/** The list without the blocked stores' products; an empty set returns it untouched. */
+fun List<ProductCard>.withoutBlockedStores(blocked: Set<String>): List<ProductCard> =
+    if (blocked.isEmpty()) this else filterNot { it.store.slug in blocked }
 
 /** Every load a screen shows goes through here: spinner, the failure with a retry, or the content. */
 @Composable

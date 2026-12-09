@@ -3,6 +3,7 @@ package eg.edmn.azmn.customer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,7 +18,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +56,8 @@ import eg.edmn.azmn.core.design.AzmnTone
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.ProductQuery
+import eg.edmn.azmn.core.network.addBlock
+import eg.edmn.azmn.core.network.api.models.AddBlockRequest
 import eg.edmn.azmn.core.network.api.models.ProductDetail
 import eg.edmn.azmn.core.network.pingProductView
 import eg.edmn.azmn.core.network.product
@@ -54,6 +65,7 @@ import eg.edmn.azmn.core.network.productQuestions
 import eg.edmn.azmn.core.network.productReviews
 import eg.edmn.azmn.core.network.recordRecentlyViewed
 import eg.edmn.azmn.core.network.store
+import eg.edmn.azmn.core.session.AuthFailure
 import kotlinx.coroutines.launch
 
 /**
@@ -82,6 +94,13 @@ fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
             ScreenTitle(stringResource(R.string.product_title))
+            Spacer(Modifier.weight(1f))
+            // The safety menu acts on the store behind this listing, so it waits for the listing to load. Signed out
+            // there is nothing to block.
+            val storeSlug = loaded?.store?.slug
+            if (state.session != null && storeSlug != null) {
+                ListingSafetyMenu(state, storeSlug, onBlocked = { nav.pop() })
+            }
         }
         LoadView(detail.value, retry) { product ->
             ProductBody(product, reviews.value, state, nav)
@@ -341,3 +360,82 @@ fun StoreScreen(state: AppState, nav: AzmnNavigator, slug: String) {
 
 @Composable
 fun Gap(height: Int = 8) = Spacer(Modifier.height(height.dp).fillMaxWidth())
+
+/**
+ * The overflow menu on a listing: block the store that sells it.
+ *
+ * A block hides the store's listings from this customer and stops messages in both directions; it never touches an
+ * order, a deal or money already in flight. The store is named by its public slug, so the page does not need the
+ * seller id. After a block the page pops: the listing is gone from every list by then.
+ */
+@Composable
+private fun ListingSafetyMenu(state: AppState, storeSlug: String, onBlocked: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val intent = remember(storeSlug) { MoneyIntent() }
+    var open by remember(storeSlug) { mutableStateOf(false) }
+    var confirming by remember(storeSlug) { mutableStateOf(false) }
+    var busy by remember(storeSlug) { mutableStateOf(false) }
+    var failure by remember(storeSlug) { mutableStateOf<String?>(null) }
+
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(
+                Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.safety_menu),
+                tint = AzmnColors.textSecondary,
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.block_store)) },
+                onClick = {
+                    open = false
+                    failure = null
+                    confirming = true
+                },
+            )
+        }
+    }
+
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) confirming = false },
+            title = { Text(stringResource(R.string.block_store)) },
+            text = {
+                Text(
+                    if (failure == null) stringResource(R.string.block_confirm_body)
+                    else stringResource(errorText(failure)),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        busy = true
+                        scope.launch {
+                            try {
+                                state.api.addBlock(
+                                    AddBlockRequest(AddBlockRequest.TargetType.SELLER, storeSlug = storeSlug),
+                                    intent.key,
+                                )
+                                intent.onSuccess()
+                                confirming = false
+                                onBlocked()
+                            } catch (refused: AuthFailure) {
+                                failure = refused.code ?: "network"
+                                intent.onFailure(refused.code)
+                            } catch (_: Exception) {
+                                failure = "network"
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.block_store)) }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}

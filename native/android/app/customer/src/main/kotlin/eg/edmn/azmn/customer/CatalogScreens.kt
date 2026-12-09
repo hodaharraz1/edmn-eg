@@ -94,6 +94,7 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
     val (viewed, _) = rememberLoad(state.session?.accessToken) {
         if (state.session == null) emptyList() else state.api.recentlyViewedItems().items
     }
+    val blocked = rememberBlockedStoreSlugs(state)
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = AzmnSpacing.md), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md)) {
         item {
@@ -125,7 +126,7 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
             when (val f = featured.value) {
                 is Load.Ready -> ProductRail(
                     title = stringResource(R.string.featured_products),
-                    items = f.value,
+                    items = f.value.withoutBlockedStores(blocked),
                     onOpen = { nav.push(Route.Product(it.slug)) },
                 )
                 is Load.Failed -> AzmnMessageState(
@@ -140,7 +141,7 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
             when (val l = latest.value) {
                 is Load.Ready -> ProductRail(
                     title = stringResource(R.string.latest_products),
-                    items = l.value,
+                    items = l.value.withoutBlockedStores(blocked),
                     onOpen = { nav.push(Route.Product(it.slug)) },
                 )
                 is Load.Failed -> AzmnMessageState(
@@ -156,7 +157,7 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
             if (v is Load.Ready) {
                 ProductRail(
                     title = stringResource(R.string.recently_viewed_title),
-                    items = v.value,
+                    items = v.value.withoutBlockedStores(blocked),
                     onOpen = { nav.push(Route.Product(it.slug)) },
                     onSeeAll = { nav.push(Route.RecentlyViewed) },
                 )
@@ -237,6 +238,7 @@ fun ProductListScreen(
     var condition by remember(base) { mutableStateOf<CatalogApi.ConditionSearchProducts?>(null) }
     var suggestion by remember(base) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val blocked = rememberBlockedStoreSlugs(state)
 
     fun loadNext(reset: Boolean) {
         if (loading) return
@@ -286,7 +288,8 @@ fun ProductListScreen(
             condition = condition,
             onCondition = { condition = it },
         )
-        if (items.isEmpty() && !loading && failure == null) {
+        val shown = items.withoutBlockedStores(blocked)
+        if (shown.isEmpty() && !loading && failure == null) {
             AzmnMessageState(
                 title = stringResource(R.string.no_products_title),
                 body = stringResource(R.string.no_products_body),
@@ -299,7 +302,7 @@ fun ProductListScreen(
                 verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(items, key = { it.id.toString() }) { card ->
+                items(shown, key = { it.id.toString() }) { card ->
                     ProductTile(card, onClick = { nav.push(Route.Product(card.slug)) })
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -381,13 +384,15 @@ fun CategoryScreen(state: AppState, nav: AzmnNavigator, route: Route.Category) {
 @Composable
 fun RecentlyViewedScreen(state: AppState, nav: AzmnNavigator) {
     val (viewed, retry) = rememberLoad("viewed") { state.api.recentlyViewedItems().items }
+    val blocked = rememberBlockedStoreSlugs(state)
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
             ScreenTitle(stringResource(R.string.recently_viewed_title))
         }
         LoadView(viewed.value, retry) { list ->
-            if (list.isEmpty()) {
+            val shown = list.withoutBlockedStores(blocked)
+            if (shown.isEmpty()) {
                 AzmnMessageState(title = stringResource(R.string.empty_recently_viewed))
             } else {
                 LazyVerticalGrid(
@@ -396,7 +401,7 @@ fun RecentlyViewedScreen(state: AppState, nav: AzmnNavigator) {
                     horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
                 ) {
-                    items(list, key = { it.id.toString() }) { card ->
+                    items(shown, key = { it.id.toString() }) { card ->
                         ProductTile(card, onClick = { nav.push(Route.Product(card.slug)) })
                     }
                 }
