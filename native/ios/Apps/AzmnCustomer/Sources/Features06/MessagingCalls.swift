@@ -59,16 +59,19 @@ extension GeneratedGateway: MessagingCalling {
                     },
                     canWrite: body.canWrite,
                     readOnlyReason: body.readOnlyReason,
-                    // The payload is object-or-null, so the wrapper carries the target in its first case and the null in
-                    // the second: reading `.type` on the wrapper itself would not compile.
+                    // `blockTarget` is an object-or-null schema. The generated payload has no `.value1`, and naming the
+                    // members it does have would be a guess at the generator's output, so read the two fields the
+                    // document defines off the payload's own JSON: `type` is SELLER or USER, `id` is that party's uuid.
+                    // The payload is Codable, so this needs nothing from the generated declaration but that.
                     blockTarget: { () -> MessagingBlockTarget? in
-                        if case .value1(let target) = body.blockTarget {
-                            return MessagingBlockTarget(
-                                type: String(describing: target.type).uppercased(),
-                                id: target.id
-                            )
-                        }
-                        return nil
+                        guard let payload = body.blockTarget,
+                              let data = try? JSONEncoder().encode(payload),
+                              let object = try? JSONSerialization.jsonObject(with: data),
+                              let wire = object as? [String: Any],
+                              let type = wire["type"] as? String,
+                              let id = wire["id"] as? String
+                        else { return nil }
+                        return MessagingBlockTarget(type: type.uppercased(), id: id)
                     }()
                 )
             default:

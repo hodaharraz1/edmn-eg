@@ -282,7 +282,7 @@ private struct ClassifiedsListingScreen: View {
         reasonsFailed = false
         Task {
             do {
-                reportReasons = try await env.model.gateway.reportReasons()
+                reportReasons = try await env.model.gateway.classifiedReportReasons()
             } catch {
                 reasonsFailed = true
             }

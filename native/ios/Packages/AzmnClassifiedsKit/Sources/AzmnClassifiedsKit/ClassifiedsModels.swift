@@ -218,7 +218,10 @@ public protocol ClassifiedsCalling: Sendable {
     func requestPhone(id: String, idempotencyKey: String) async throws
     func messageAdvertiser(id: String, idempotencyKey: String) async throws -> String
     /// The reasons the server accepts, straight from the server, so the picker cannot offer a code it would refuse.
-    func reportReasons() async throws -> [ClassifiedsReportReason]
+    ///
+    /// Named apart from `SafetyCalls.reportReasons()`: both live on `GeneratedGateway` and differ only in return type,
+    /// so a plain `reportReasons()` call site cannot pick one.
+    func classifiedReportReasons() async throws -> [ClassifiedsReportReason]
     /// `reason` is one of the codes `reportReasons()` returned, never a label.
     func report(id: String, reason: String, note: String?, idempotencyKey: String) async throws
 }

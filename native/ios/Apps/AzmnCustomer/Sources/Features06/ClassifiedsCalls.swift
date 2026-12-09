@@ -188,7 +188,7 @@ extension GeneratedGateway: ClassifiedsCalling {
         }
     }
 
-    func reportReasons() async throws -> [ClassifiedsReportReason] {
+    func classifiedReportReasons() async throws -> [ClassifiedsReportReason] {
         try await Problem.guarded {
             let response = try await client.listReportReasons(.init())
             switch response {
