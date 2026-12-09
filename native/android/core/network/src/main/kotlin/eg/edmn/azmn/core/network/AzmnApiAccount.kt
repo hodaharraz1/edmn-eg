@@ -8,8 +8,12 @@ import eg.edmn.azmn.core.network.api.apis.WishlistApi
 import eg.edmn.azmn.core.network.api.models.AddBlockRequest
 import eg.edmn.azmn.core.network.api.models.CancelAccountDeletionRequest200Response
 import eg.edmn.azmn.core.network.api.models.CreateAddressRequest
+import eg.edmn.azmn.core.network.api.models.CreateReport200Response
+import eg.edmn.azmn.core.network.api.models.CreateReportRequest
 import eg.edmn.azmn.core.network.api.models.GetAccountDeletionRequest200Response
 import eg.edmn.azmn.core.network.api.models.ListAddresses200Response
+import eg.edmn.azmn.core.network.api.models.ListReportReasons200Response
+import eg.edmn.azmn.core.network.api.models.ListReportReasons200ResponseItemsInner
 import eg.edmn.azmn.core.network.api.models.ListMySessions200Response
 import eg.edmn.azmn.core.network.api.models.MyBlocks
 import eg.edmn.azmn.core.network.api.models.Ok
@@ -105,6 +109,24 @@ suspend fun AzmnApi.removeBlock(
     idempotencyKey: String,
 ): MyBlocks = withContext(Dispatchers.IO) {
     unwrapCatalog(safety.removeBlockWithHttpInfo(targetType, targetId, idempotencyKey))
+}
+
+// MARK: reporting a listing, a store or a person
+
+/**
+ * The reasons the server accepts, each with its own label. The code is what travels in a report; the label is only what
+ * the screen shows, so a reworded label can never make a report fail.
+ */
+suspend fun AzmnApi.reportReasons(installation: String?): List<ListReportReasons200ResponseItemsInner> =
+    withContext(Dispatchers.IO) {
+        unwrapCatalog<ListReportReasons200Response>(safety.listReportReasonsWithHttpInfo(installation)).items
+    }
+
+suspend fun AzmnApi.createReport(
+    request: CreateReportRequest,
+    idempotencyKey: String,
+): CreateReport200Response = withContext(Dispatchers.IO) {
+    unwrapCatalog(safety.createReportWithHttpInfo(idempotencyKey, request))
 }
 
 // MARK: the signed-in devices

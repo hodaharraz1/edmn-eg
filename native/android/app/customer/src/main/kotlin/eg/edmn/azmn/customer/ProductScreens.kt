@@ -12,12 +12,15 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -25,6 +28,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,11 +48,15 @@ import eg.edmn.azmn.core.design.AzmnBody
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnChevronRow
 import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnField
 import eg.edmn.azmn.core.design.AzmnKeyValue
+import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
+import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnRadii
+import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnStatusChip
@@ -57,11 +65,15 @@ import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.ProductQuery
 import eg.edmn.azmn.core.network.addBlock
+import eg.edmn.azmn.core.network.createReport
 import eg.edmn.azmn.core.network.api.models.AddBlockRequest
+import eg.edmn.azmn.core.network.api.models.CreateReportRequest
+import eg.edmn.azmn.core.network.api.models.ListReportReasons200ResponseItemsInner
 import eg.edmn.azmn.core.network.api.models.ProductDetail
 import eg.edmn.azmn.core.network.pingProductView
 import eg.edmn.azmn.core.network.product
 import eg.edmn.azmn.core.network.productQuestions
+import eg.edmn.azmn.core.network.reportReasons
 import eg.edmn.azmn.core.network.productReviews
 import eg.edmn.azmn.core.network.recordRecentlyViewed
 import eg.edmn.azmn.core.network.store
@@ -79,6 +91,8 @@ fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String) {
     val (reviews, _) = rememberLoad("reviews:$slug") { state.api.productReviews(slug, 5, installation).items }
 
     val loaded = (detail.value as? Load.Ready)?.value
+    var reporting by remember(slug) { mutableStateOf(false) }
+    var reported by remember(slug) { mutableStateOf(false) }
     // One key per product view: a retry after a lost response must not record the same view twice.
     val recentlyViewedIntent = remember(loaded?.id) { MoneyIntent() }
     LaunchedEffect(loaded?.id) {
@@ -99,11 +113,34 @@ fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String) {
             // there is nothing to block.
             val storeSlug = loaded?.store?.slug
             if (state.session != null && storeSlug != null) {
-                ListingSafetyMenu(state, storeSlug, onBlocked = { nav.pop() })
+                ListingSafetyMenu(
+                    state = state,
+                    storeSlug = storeSlug,
+                    onReport = { reporting = true },
+                    onBlocked = { nav.pop() },
+                )
             }
+        }
+        if (reported) {
+            AzmnNotice(
+                message = stringResource(R.string.report_sent),
+                tone = AzmnTone.Success,
+                modifier = Modifier.padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xs),
+            )
         }
         LoadView(detail.value, retry) { product ->
             ProductBody(product, reviews.value, state, nav)
+        }
+        if (reporting && loaded != null) {
+            ReportListingDialog(
+                state = state,
+                product = loaded,
+                onClose = { reporting = false },
+                onSent = {
+                    reporting = false
+                    reported = true
+                },
+            )
         }
     }
 }
@@ -369,7 +406,7 @@ fun Gap(height: Int = 8) = Spacer(Modifier.height(height.dp).fillMaxWidth())
  * seller id. After a block the page pops: the listing is gone from every list by then.
  */
 @Composable
-private fun ListingSafetyMenu(state: AppState, storeSlug: String, onBlocked: () -> Unit) {
+private fun ListingSafetyMenu(state: AppState, storeSlug: String, onReport: () -> Unit, onBlocked: () -> Unit) {
     val scope = rememberCoroutineScope()
     val intent = remember(storeSlug) { MoneyIntent() }
     var open by remember(storeSlug) { mutableStateOf(false) }
@@ -386,6 +423,13 @@ private fun ListingSafetyMenu(state: AppState, storeSlug: String, onBlocked: () 
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.report_listing)) },
+                onClick = {
+                    open = false
+                    onReport()
+                },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.block_store)) },
                 onClick = {
@@ -438,4 +482,140 @@ private fun ListingSafetyMenu(state: AppState, storeSlug: String, onBlocked: () 
             },
         )
     }
+}
+
+/**
+ * Report the listing.
+ *
+ * The reasons come from the server, so the list is exactly what the code accepts: the chosen code travels, never the
+ * label the screen shows. The note is optional and capped at 500 characters, like the Flutter form. After a send the
+ * page stays open and shows the confirmation.
+ */
+@Composable
+private fun ReportListingDialog(
+    state: AppState,
+    product: ProductDetail,
+    onClose: () -> Unit,
+    onSent: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val installation = state.installationId()
+    val intent = remember(product.id) { MoneyIntent() }
+    var options by remember(product.id) {
+        mutableStateOf<List<Pair<ListReportReasons200ResponseItemsInner, CreateReportRequest.Reason>>?>(null)
+    }
+    var reasonsFailed by remember(product.id) { mutableStateOf(false) }
+    var attempt by remember(product.id) { mutableStateOf(0) }
+    var selected by remember(product.id) { mutableStateOf<CreateReportRequest.Reason?>(null) }
+    var note by remember(product.id) { mutableStateOf("") }
+    var busy by remember(product.id) { mutableStateOf(false) }
+    var failure by remember(product.id) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(product.id, attempt) {
+        reasonsFailed = false
+        options = null
+        try {
+            val loaded = state.api.reportReasons(installation).mapNotNull { reason ->
+                runCatching { CreateReportRequest.Reason.valueOf(reason.code.name) }.getOrNull()
+                    ?.let { reason to it }
+            }
+            options = loaded
+            if (selected == null) selected = loaded.firstOrNull()?.second
+        } catch (_: Exception) {
+            reasonsFailed = true
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onClose() },
+        title = { Text(stringResource(R.string.report_listing)) },
+        text = {
+            Column(
+                Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+            ) {
+                val loaded = options
+                when {
+                    reasonsFailed -> {
+                        Text(
+                            stringResource(R.string.report_reason_load_failed),
+                            style = AzmnType.body.toTextStyle(),
+                            color = AzmnColors.textPrimary,
+                        )
+                        AzmnSecondaryButton(label = stringResource(R.string.retry), onClick = { attempt++ })
+                    }
+                    loaded == null -> Box(
+                        Modifier.fillMaxWidth().padding(AzmnSpacing.md),
+                        contentAlignment = Alignment.Center,
+                    ) { AzmnLoading() }
+                    else -> {
+                        Text(
+                            stringResource(R.string.report_content_body),
+                            style = AzmnType.secondary.toTextStyle(),
+                            color = AzmnColors.textSecondary,
+                        )
+                        loaded.forEach { (reason, code) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = selected == code, onClick = { selected = code })
+                                Text(
+                                    reason.label,
+                                    style = AzmnType.body.toTextStyle(),
+                                    color = AzmnColors.textPrimary,
+                                )
+                            }
+                        }
+                        AzmnField(
+                            value = note,
+                            onValueChange = { note = it },
+                            label = stringResource(R.string.report_note_hint),
+                            singleLine = false,
+                            maxLength = 500,
+                        )
+                        if (failure != null) {
+                            Text(
+                                stringResource(errorText(failure)),
+                                style = AzmnType.secondary.toTextStyle(),
+                                color = AzmnColors.error,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = selected != null && !busy,
+                onClick = {
+                    val reason = selected ?: return@TextButton
+                    busy = true
+                    failure = null
+                    scope.launch {
+                        try {
+                            state.api.createReport(
+                                CreateReportRequest(
+                                    CreateReportRequest.TargetType.PRODUCT,
+                                    reason,
+                                    targetId = product.id,
+                                    note = note.trim().ifEmpty { null },
+                                ),
+                                intent.key,
+                            )
+                            intent.onSuccess()
+                            onSent()
+                        } catch (refused: AuthFailure) {
+                            failure = refused.code ?: "network"
+                            intent.onFailure(refused.code)
+                        } catch (_: Exception) {
+                            failure = "network"
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            ) { Text(stringResource(R.string.send_report)) }
+        },
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = onClose) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
