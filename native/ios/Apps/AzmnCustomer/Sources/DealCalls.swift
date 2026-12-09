@@ -323,30 +323,32 @@ extension GeneratedGateway {
         returnWindowDays: Int?,
         idempotencyKey: String
     ) async throws -> DealData {
-        // Each member of this body is typed by the document, so each one is built as its own generated payload: the two
-        // free-form money/location maps take string-or-number values (`case1` text, `case2` number), the payout map takes
-        // text, and the return policy stays a free-form container. The contents are unchanged from the Flutter form.
+        // Each member of this body is typed by the document, so each one is built as its own generated payload. The
+        // generator types the free-form `offer` and `location` maps as [String: String] (the document allows
+        // string-or-number and it keeps String), so the day counts and the governorate id travel as their decimal text.
+        // The server coerces them straight back: `z.coerce.number()` on the offer's day counts (deals/service.ts) and on
+        // `governorateId` (locations.ts), so the stored terms are unchanged. Everything else is the Flutter form's.
         typealias Body = Operations.submitDealOffer.Input.Body.jsonPayload
-        var offerFields: [(String, Body.offerPayload.AdditionalPropertiesPayload)] = [
-            ("shippingFee", .case1(shippingFee)),
-            ("deliveryMethod", .case1(deliveryMethod)),
-            ("processingDays", .case2(1)),
-            ("deliveryMinDays", .case2(Double(deliveryMinDays))),
-            ("deliveryMaxDays", .case2(Double(deliveryMaxDays))),
-            ("defects", .case1(defects)),
+        var offerFields: [(String, String)] = [
+            ("shippingFee", shippingFee),
+            ("deliveryMethod", deliveryMethod),
+            ("processingDays", "1"),
+            ("deliveryMinDays", String(deliveryMinDays)),
+            ("deliveryMaxDays", String(deliveryMaxDays)),
+            ("defects", defects),
         ]
         let price = unitPrice.trimmingCharacters(in: .whitespaces)
-        if !price.isEmpty { offerFields.append(("unitPrice", .case1(price))) }
+        if !price.isEmpty { offerFields.append(("unitPrice", price)) }
         let offer = Body.offerPayload(additionalProperties: Dictionary(uniqueKeysWithValues: offerFields))
         let returnPolicy = returnWindowDays.map {
             Body.returnPolicyPayload(additionalProperties: ["type": "VOLUNTARY", "windowDays": .init(integerLiteral: $0)])
         } ?? Body.returnPolicyPayload(additionalProperties: ["type": "NONE"])
         let location: Body.locationPayload? = governorateId.map { id in
             Body.locationPayload(additionalProperties: [
-                "governorateId": .case2(Double(id)),
-                "city": .case1(city),
-                "street": .case1(street),
-                "building": .case1(building),
+                "governorateId": String(id),
+                "city": city,
+                "street": street,
+                "building": building,
             ])
         }
         let payout: Body.payoutPayload? = payoutHolderName.map { holder in
