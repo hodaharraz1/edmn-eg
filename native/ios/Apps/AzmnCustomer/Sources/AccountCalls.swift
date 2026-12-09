@@ -89,6 +89,28 @@ extension GeneratedGateway {
         }
     }
 
+    /// The heart's save. The server answers with the list as it stands, so the row appears on the server's word and a
+    /// refused save never shows as saved.
+    func addWishlistItem(_ productId: UUID, idempotencyKey: String) async throws -> [WishItemData] {
+        try await Problem.guarded {
+            let response = try await client.addWishlistItem(.init(
+                path: .init(productId: productId.uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
+            ))
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map {
+                    WishItemData(
+                        id: $0.id,
+                        slug: $0.slug,
+                        titleAr: $0.titleAr,
+                        minPricePiastres: $0.minPricePiastres
+                    )
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
     func addresses() async throws -> [AccountAddressData] {
         try await Problem.guarded {
             let response = try await client.listAddresses(.init())

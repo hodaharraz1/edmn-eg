@@ -31,11 +31,15 @@ final class AppModel: ObservableObject {
     /// The cart is shared by the product page, the cart tab and checkout, so it hangs off the app model.
     let cart: CartStore
 
+    /// The saved products, shared by the product page heart and the wishlist screen for the same reason.
+    let wishlist: WishlistStore
+
     init(sessions: SessionManager, gateway: GeneratedGateway, appVersion: String) {
         self.sessions = sessions
         self.gateway = gateway
         self.appVersion = appVersion
         self.cart = CartStore(gateway: gateway)
+        self.wishlist = WishlistStore(gateway: gateway)
     }
 
     /// Read on the first frame, signed in or not: the gate is the server's, not the session's.
@@ -156,6 +160,7 @@ final class AppModel: ObservableObject {
 
     func signOut() async {
         cart.reset()
+        wishlist.reset()
         await sessions.signOut()
         session = nil
         profile = nil
@@ -165,6 +170,8 @@ final class AppModel: ObservableObject {
     private func loadProfile() async {
         do {
             profile = try await gateway.me()
+            // A session that reads its profile can read its wishlist: one place, so no screen has to ask.
+            await wishlist.refresh()
         } catch let failure as AuthFailure {
             // A refused /me means the token is no longer good: drop the session instead of showing a stale name.
             if case .refused(let code) = failure, code == "unauthenticated" {
