@@ -131,20 +131,36 @@ jobs:
           simulator=$(xcrun simctl list devices available | sed -n 's/^ *iPhone[^(]*(\([0-9A-F-]\{36\}\)) (.*/\1/p' | head -1)
           test -n "$simulator"
           xcodebuild test -scheme AzmnAdminKit -destination "id=$simulator"
-      - name: Build both apps for the simulator
+      # One step per app. A single `set -e` loop stopped at the first app that failed, so when the customer app did not
+      # compile the admin app was never compiled by CI at all. Two steps, both `if: always()`, mean each app always
+      # reports its own result and neither can hide the other.
+      - name: Build AzmnCustomer for the simulator
+        if: always()
         run: |
           set -euo pipefail
-          for app in AzmnCustomer AzmnAdmin; do
-            cd "native/ios/Apps/$app"
-            xcodegen generate
-            xcodebuild \
-              -skipPackagePluginValidation \
-              -project "$app.xcodeproj" \
-              -scheme "$app" \
-              -configuration Debug \
-              -destination 'generic/platform=iOS Simulator' \
-              CODE_SIGNING_ALLOWED=NO \
-              CURRENT_PROJECT_VERSION=100001 \
-              build
-            cd -
-          done
+          cd native/ios/Apps/AzmnCustomer
+          xcodegen generate
+          xcodebuild \
+            -skipPackagePluginValidation \
+            -project AzmnCustomer.xcodeproj \
+            -scheme AzmnCustomer \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION=100001 \
+            build
+      - name: Build AzmnAdmin for the simulator
+        if: always()
+        run: |
+          set -euo pipefail
+          cd native/ios/Apps/AzmnAdmin
+          xcodegen generate
+          xcodebuild \
+            -skipPackagePluginValidation \
+            -project AzmnAdmin.xcodeproj \
+            -scheme AzmnAdmin \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION=100001 \
+            build

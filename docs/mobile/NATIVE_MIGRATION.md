@@ -105,7 +105,7 @@ ARB files or the workflow itself. It never runs on a Flutter-only change.
 |---|---|---|
 | `generators` | ubuntu-latest | runs all three scripts with `--check` |
 | `android` | ubuntu-latest | JDK 17, Gradle 9.6.0, SDK 36, then `:core:design:testDebugUnitTest`, `:app:customer:assembleDebug`, `:app:admin:assembleDebug`, `:app:customer:lintDebug` |
-| `ios` | macos-15, Xcode 26.2 | `swift test` for AzmnCore, then `xcodegen generate` + `xcodebuild build` for both apps on the simulator |
+| `ios` | macos-15, Xcode 26.2 | `swift test` for AzmnCore, then one `xcodegen generate` + `xcodebuild build` step per app on the simulator (both `if: always()`, so a failure in one app never hides the other) |
 
 Every action in the workflow is pinned to a commit SHA, like `ci.yml` and the store workflows. A pin that moves by
 itself is a build that changes without a commit.
