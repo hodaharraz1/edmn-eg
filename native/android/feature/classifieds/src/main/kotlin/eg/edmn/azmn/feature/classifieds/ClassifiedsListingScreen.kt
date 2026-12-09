@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -51,10 +50,28 @@ fun ClassifiedsListing(env: ClassifiedsEnv, listingId: String) {
     var noticeTone by remember(id) { mutableStateOf(AzmnTone.Success) }
     var busy by remember(id) { mutableStateOf(false) }
     var showReport by remember(id) { mutableStateOf(false) }
+    // The reasons come from the server (code + label): the report body takes one of its seven codes, not display text.
+    var reportReasons by remember(id) { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var reasonsLoading by remember(id) { mutableStateOf(false) }
+    var reasonsFailed by remember(id) { mutableStateOf(false) }
     var favoriteKey by remember(id) { mutableStateOf(UUID.randomUUID().toString()) }
     var phoneKey by remember(id) { mutableStateOf(UUID.randomUUID().toString()) }
     var messageKey by remember(id) { mutableStateOf(UUID.randomUUID().toString()) }
     val scope = rememberCoroutineScope()
+    val loadReportReasons: () -> Unit = {
+        if (!reasonsLoading) {
+            reasonsLoading = true
+            reasonsFailed = false
+            scope.launch {
+                try {
+                    reportReasons = env.api.reportReasons().items.map { it.code.value to it.label }
+                } catch (failed: Exception) {
+                    reasonsFailed = true
+                }
+                reasonsLoading = false
+            }
+        }
+    }
 
     LaunchedEffect(state.value) {
         val ready = state.value
@@ -66,7 +83,12 @@ fun ClassifiedsListing(env: ClassifiedsEnv, listingId: String) {
         ClassifiedsHeader(
             title = shown?.categoryLabel ?: stringResource(R.string.classifieds),
             onBack = env.nav::back,
-            actions = listOf(Icons.Filled.MoreVert to { showReport = true }),
+            actions = listOf(
+                Icons.Filled.MoreVert to {
+                    showReport = true
+                    loadReportReasons()
+                },
+            ),
         )
         TransientNotice(notice, noticeTone) { notice = null }
         when {
@@ -234,6 +256,10 @@ fun ClassifiedsListing(env: ClassifiedsEnv, listingId: String) {
     }
     if (showReport && shown != null) {
         ReportDialog(
+            reasons = reportReasons,
+            loading = reasonsLoading,
+            failed = reasonsFailed,
+            onRetry = loadReportReasons,
             onDismiss = { showReport = false },
             onReport = { reason, note ->
                 showReport = false
@@ -298,14 +324,14 @@ private fun ListingActions(
 }
 
 @Composable
-private fun ReportDialog(onDismiss: () -> Unit, onReport: (reason: String, note: String?) -> Unit) {
-    val reasons = listOf(
-        stringResource(R.string.report_reason_scam),
-        stringResource(R.string.report_reason_wrong_price),
-        stringResource(R.string.report_reason_duplicate),
-        stringResource(R.string.report_reason_not_found),
-        stringResource(R.string.report_reason_other),
-    )
+private fun ReportDialog(
+    reasons: List<Pair<String, String>>,
+    loading: Boolean,
+    failed: Boolean,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+    onReport: (reason: String, note: String?) -> Unit,
+) {
     var picked by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf("") }
     AlertDialog(
@@ -313,26 +339,39 @@ private fun ReportDialog(onDismiss: () -> Unit, onReport: (reason: String, note:
         title = { Text(stringResource(R.string.classifieds_report), style = AzmnType.section.toTextStyle()) },
         text = {
             Column {
-                Text(stringResource(R.string.classifieds_report_pick_reason), style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
-                for (reason in reasons) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { picked = reason }
-                            .padding(vertical = AzmnSpacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(reason, style = AzmnType.body.toTextStyle(), color = if (picked == reason) AzmnColors.primary else AzmnColors.textPrimary, modifier = Modifier.weight(1f))
-                        if (picked == reason) {
-                            Icon(Icons.Filled.Check, contentDescription = null, tint = AzmnColors.primary, modifier = Modifier.size(AzmnSizes.iconSm))
+                when {
+                    loading -> AzmnLoading()
+                    failed -> {
+                        Text(
+                            stringResource(R.string.report_reason_load_failed),
+                            style = AzmnType.secondary.toTextStyle(),
+                            color = AzmnColors.textSecondary,
+                        )
+                        AzmnSecondaryButton(label = stringResource(R.string.retry), enabled = true, onClick = onRetry)
+                    }
+                    else -> {
+                        Text(stringResource(R.string.classifieds_report_pick_reason), style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
+                        for (reason in reasons) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { picked = reason.first }
+                                    .padding(vertical = AzmnSpacing.xs),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(reason.second, style = AzmnType.body.toTextStyle(), color = if (picked == reason.first) AzmnColors.primary else AzmnColors.textPrimary, modifier = Modifier.weight(1f))
+                                if (picked == reason.first) {
+                                    Icon(Icons.Filled.Check, contentDescription = null, tint = AzmnColors.primary, modifier = Modifier.size(AzmnSizes.iconSm))
+                                }
+                            }
                         }
+                        AzmnField(value = note, onValueChange = { if (it.length <= 500) note = it }, label = stringResource(R.string.classifieds_report_note))
                     }
                 }
-                AzmnField(value = note, onValueChange = { if (it.length <= 500) note = it }, label = stringResource(R.string.classifieds_report_note))
             }
         },
         confirmButton = {
-            TextButton(onClick = { picked?.let { onReport(it, note.trim().ifEmpty { null }) } }, enabled = picked != null) {
+            TextButton(onClick = { picked?.let { onReport(it, note.trim().ifEmpty { null }) } }, enabled = picked != null && !loading && !failed) {
                 Text(stringResource(R.string.classifieds_report))
             }
         },
