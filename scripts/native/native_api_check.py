@@ -29,11 +29,17 @@ pre-flight, not a build.
 """
 import argparse, json, os, re, sys
 
-# Only symbols imported as top-level functions. `weight` and friends are RowScope/ColumnScope members, so they never
-# need an import and are left out on purpose.
+# Only symbols imported as top-level functions, each with the package that declares it, so a wildcard import from that
+# package counts as covering it. `weight` and friends are RowScope/ColumnScope members, so they never need an import
+# and are left out on purpose.
+LAYOUT = 'androidx.compose.foundation.layout'
 COMPOSE_SYMBOLS = {
-    'fillMaxWidth', 'fillMaxHeight', 'fillMaxSize', 'padding', 'size', 'width',
-    'height', 'background', 'clip', 'border', 'aspectRatio', 'offset',
+    'fillMaxWidth': LAYOUT, 'fillMaxHeight': LAYOUT, 'fillMaxSize': LAYOUT,
+    'padding': LAYOUT, 'size': LAYOUT, 'width': LAYOUT, 'height': LAYOUT,
+    'offset': LAYOUT, 'aspectRatio': LAYOUT,
+    'background': 'androidx.compose.foundation',
+    'border': 'androidx.compose.foundation',
+    'clip': 'androidx.compose.ui.draw',
 }
 
 DEFAULT_PACKAGE = 'eg.edmn.azmn.core.network.api'
@@ -117,8 +123,11 @@ def check(pkg, models, apis, infra, ops, src_roots, check_models):
                     if re.search(r'(?<![\w.])' + name + r'\s*[(<.:]', src):
                         problems.append((path, 'unimported-model', name))
 
-            for symbol in COMPOSE_SYMBOLS:
-                if re.search(r'\b' + symbol + r'\s*\(', src) and symbol not in imported:
+            star_imports = set(re.findall(r'import\s+([\w.]+)\.\*\s*$', src, re.M))
+            for symbol, package in COMPOSE_SYMBOLS.items():
+                if symbol in imported or package in star_imports:
+                    continue
+                if re.search(r'\b' + symbol + r'\s*\(', src):
                     problems.append((path, 'missing-import', symbol))
     return problems
 
