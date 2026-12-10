@@ -1,6 +1,7 @@
 import AzmnAPIMobile
 import AzmnCore
 import AzmnSessionKit
+import Foundation
 import OpenAPIURLSession
 import SwiftUI
 
@@ -9,6 +10,8 @@ struct AzmnCustomerApp: App {
     @StateObject private var model: AppModel
 
     init() {
+        // Before any string is read: a phone set to English must still start Arabic (AppLanguage explains why).
+        AppLanguage.applyStored()
         // The object graph, built once: Keychain store, generated client, session manager, model. The server comes from
         // the AZMN_API_BASE_URL build setting (copied into Info.plist); a build that sets nothing gets staging, which is
         // what the store builds use today.
@@ -46,10 +49,12 @@ struct AzmnCustomerApp: App {
     }
 }
 
-/// Arabic is the default and RTL is forced here, not left to the device language: the Flutter app is Arabic-first and
-/// the generated catalog's source language is Arabic (D1: same structure, native idiom).
+/// Arabic is the default and both the language and the layout direction are set here, not left to the device: the
+/// Flutter app is Arabic-first and the generated catalog's source language is Arabic (D1: same structure, native
+/// idiom). The language comes from `AppLanguage`, so the account screen's row changes this screen at once.
 struct RootView: View {
     @ObservedObject var model: AppModel
+    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.fallback
 
     var body: some View {
         Group {
@@ -61,7 +66,8 @@ struct RootView: View {
                 AppShell(model: model)
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.layoutDirection, languageCode == AppLanguage.english ? .leftToRight : .rightToLeft)
+        .environment(\.locale, Locale(identifier: languageCode))
         .task {
             await model.restore()
             // The gate is read on the first frame, before anyone signs in: the server decides, the app only obeys.

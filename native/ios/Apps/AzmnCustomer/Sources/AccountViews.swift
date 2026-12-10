@@ -23,9 +23,38 @@ struct AccountBookView: View {
         Row(id: "deletion", key: "accountDeletion"),
     ]
 
+    /// The stored language: Arabic unless the user picked English here.
+    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.fallback
+
+    /// The language row, first in the list and the same shape as the rest. It does not navigate: it flips the app's
+    /// language, and the stored answer is what the next launch starts with.
+    private var languageRow: some View {
+        Button {
+            AppLanguage.select(languageCode == AppLanguage.english ? AppLanguage.fallback : AppLanguage.english)
+        } label: {
+            HStack {
+                Text("language")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(AzmnColors.textPrimary)
+                Spacer()
+                Text(verbatim: AppLanguage.displayName(languageCode))
+                    .font(.body)
+                    .foregroundStyle(AzmnColors.textSecondary)
+                Image(systemName: "chevron.forward")
+                    .font(.footnote)
+                    .foregroundStyle(AzmnColors.textSecondary)
+            }
+            .padding(AzmnSpacing.md)
+            .frame(maxWidth: .infinity)
+            .background(AzmnColors.surface)
+            .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                languageRow
                 ForEach(rows) { row in
                     Button {
                         router.push(.feature(feature: "account", screen: row.id, args: [:]))
