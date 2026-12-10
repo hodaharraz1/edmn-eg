@@ -58,7 +58,17 @@ class AzmnNavBarScrollTest {
         assertTrue(state.hidden)
         state.end(0f, 0f)
         assertFalse(state.hidden)
-        assertEquals(0f, state.accumulated, 0f)
+        // Flutter leaves `_travel` alone when the top shows the bar.
+        assertEquals(60f, state.accumulated, 0f)
+    }
+
+    @Test
+    fun showsWhenTheTopIsReachedWithoutAScrollEnd() {
+        val state = AzmnNavBarScroll()
+        state.scroll(60f)
+        state.topReached()
+        assertFalse(state.hidden)
+        assertEquals(60f, state.accumulated, 0f)
     }
 
     @Test
@@ -75,6 +85,29 @@ class AzmnNavBarScrollTest {
         state.scroll(60f)
         state.tabChanged()
         assertFalse(state.hidden)
-        assertEquals(0f, state.accumulated, 0f)
+        assertEquals(60f, state.accumulated, 0f)
+    }
+
+    @Test
+    fun keepsTheCountSoOnePixelHidesItAgainAfterATabChange() {
+        // Flutter does not reset `_travel` in `didUpdateWidget`: hidden at +60, a tab change shows the bar, and the next
+        // single pixel downward is over 48 again, so the bar hides at once.
+        val state = AzmnNavBarScroll()
+        state.scroll(60f)
+        assertTrue(state.hidden)
+        state.tabChanged()
+        assertFalse(state.hidden)
+        state.scroll(1f)
+        assertTrue(state.hidden)
+    }
+
+    @Test
+    fun keepsTheCountSoOnePixelHidesItAgainAfterTheTop() {
+        val state = AzmnNavBarScroll()
+        state.scroll(60f)
+        state.end(0f, 0f)
+        assertFalse(state.hidden)
+        state.scroll(1f)
+        assertTrue(state.hidden)
     }
 }

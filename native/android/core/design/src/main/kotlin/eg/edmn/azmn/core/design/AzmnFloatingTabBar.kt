@@ -1,5 +1,6 @@
 package eg.edmn.azmn.core.design
 
+import android.provider.Settings
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -30,6 +31,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
@@ -62,6 +65,9 @@ val AzmnFloatingTabBarHeight = 64.dp
  *
  * One difference from Flutter is a platform one: Compose has no backdrop blur that samples what is behind a composable,
  * so the pill's 82% surface sits over the screen background instead of over blurred content. Nothing else changes.
+ *
+ * `hidden` is the hide-on-scroll state from `AzmnNavBarScroll`: while it is hidden the bar slides away by 1.6 times its
+ * own height and fades out over 550ms, and it takes no taps, as `EdmnFloatingNavShell` does in Flutter.
  */
 @Composable
 fun AzmnFloatingTabBar(
@@ -69,16 +75,41 @@ fun AzmnFloatingTabBar(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    hidden: Boolean = false,
 ) {
     val travel by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
         animationSpec = tween(durationMillis = 460, easing = CubicBezierEasing(0.45f, 0.05f, 0.25f, 1f)),
         label = "navCircle",
     )
+    // 550ms on the two Flutter curves, and no animation at all when the system's animator duration scale is 0, which is
+    // what `MediaQuery.disableAnimationsOf` reports in Flutter.
+    val context = LocalContext.current
+    val animatorScale = remember(context) {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+    }
+    val durationMillis = if (animatorScale == 0f) 0 else 550
+    // easeInOutCubic = cubic(0.645, 0.045, 0.355, 1) for the slide, easeInOut = cubic(0.42, 0, 0.58, 1) for the fade.
+    val slide by animateFloatAsState(
+        targetValue = if (hidden) 1f else 0f,
+        animationSpec = tween(durationMillis = durationMillis, easing = CubicBezierEasing(0.645f, 0.045f, 0.355f, 1f)),
+        label = "navSlide",
+    )
+    val fade by animateFloatAsState(
+        targetValue = if (hidden) 0f else 1f,
+        animationSpec = tween(durationMillis = durationMillis, easing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)),
+        label = "navFade",
+    )
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
+            // 1.6 x the bar's own height, as Flutter's AnimatedSlide(offset = Offset(0, 1.6)). The layer sits first in the
+            // chain, so `size` is the bar with its own margins and system-bar inset, which is what Flutter's 1.6 covers.
+            .graphicsLayer {
+                translationY = slide * size.height * 1.6f
+                alpha = fade
+            }
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = AzmnSpacing.md, end = AzmnSpacing.md, bottom = AzmnSpacing.sm)
             .height(AzmnFloatingTabBarHeight)
@@ -112,6 +143,8 @@ fun AzmnFloatingTabBar(
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
+                                // Flutter's IgnorePointer(ignoring: !_visible): a hidden bar takes no taps.
+                                enabled = !hidden,
                             ) { onSelect(index) }
                             .semantics {
                                 this.selected = selected

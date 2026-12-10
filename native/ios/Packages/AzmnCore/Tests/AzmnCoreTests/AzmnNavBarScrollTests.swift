@@ -48,7 +48,16 @@ import Testing
     #expect(state.hidden == true)
     state.end(pixels: 0, minExtent: 0)
     #expect(state.hidden == false)
-    #expect(state.accumulated == 0)
+    // Flutter leaves `_travel` alone when the top shows the bar.
+    #expect(state.accumulated == 60)
+}
+
+@Test func navBarShowsWhenTheTopIsReachedWithoutAScrollEnd() {
+    var state = AzmnNavBarScroll()
+    state.scroll(delta: 60)
+    state.topReached()
+    #expect(state.hidden == false)
+    #expect(state.accumulated == 60)
 }
 
 @Test func navBarStaysHiddenWhenTheScrollEndsPartWayDown() {
@@ -63,5 +72,26 @@ import Testing
     state.scroll(delta: 60)
     state.tabChanged()
     #expect(state.hidden == false)
-    #expect(state.accumulated == 0)
+    #expect(state.accumulated == 60)
+}
+
+@Test func navBarKeepsTheCountSoOnePixelHidesItAgainAfterATabChange() {
+    // Flutter does not reset `_travel` in `didUpdateWidget`: hidden at +60, a tab change shows the bar, and the next
+    // single pixel downward is over 48 again, so the bar hides at once.
+    var state = AzmnNavBarScroll()
+    state.scroll(delta: 60)
+    #expect(state.hidden == true)
+    state.tabChanged()
+    #expect(state.hidden == false)
+    state.scroll(delta: 1)
+    #expect(state.hidden == true)
+}
+
+@Test func navBarKeepsTheCountSoOnePixelHidesItAgainAfterTheTop() {
+    var state = AzmnNavBarScroll()
+    state.scroll(delta: 60)
+    state.end(pixels: 0, minExtent: 0)
+    #expect(state.hidden == false)
+    state.scroll(delta: 1)
+    #expect(state.hidden == true)
 }

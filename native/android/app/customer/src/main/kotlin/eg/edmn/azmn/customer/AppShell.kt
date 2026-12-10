@@ -9,12 +9,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import eg.edmn.azmn.core.design.AzmnFloatingTabBar
 import eg.edmn.azmn.core.design.AzmnFloatingTabItem
 import eg.edmn.azmn.core.design.AzmnIcons
+import eg.edmn.azmn.core.design.AzmnNavBarScroll
 import eg.edmn.azmn.core.network.ProductQuery
 
 private data class TabSpec(val tab: Tab, val glyph: Int, val activeGlyph: Int, val label: Int)
@@ -59,6 +67,35 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
         if (route == Route.Home) nav.openHome() else nav.push(route)
     }
 
+    // The floating bar's hide-on-scroll state. Compose's answer to Flutter's `NotificationListener<ScrollNotification>`
+    // above the tab body (floating_nav.dart:166-240) is one nested-scroll connection here: every scrollable below it
+    // reports what it consumed, so the five tabs and every pushed screen are covered and no screen knows the bar exists.
+    val barScroll = remember { AzmnNavBarScroll() }
+    var barHidden by remember { mutableStateOf(false) }
+    val barConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                // Flutter's scrollDelta is positive when the page moves down; the delta a Compose scrollable consumes is
+                // negative then, so the sign is flipped here. A horizontal rail consumes x only, which is this same
+                // vertical-only filter.
+                val delta = -consumed.y
+                if (delta != 0f) barScroll.scroll(delta)
+                // Flutter also shows the bar when the scroll ends at the very top. There is no scroll-end callback at
+                // this level, so the top edge is read from a downward drag the scrollable could not take: a downward
+                // delta it left unconsumed means it is already at its top.
+                if (available.y > 0f && consumed.y < available.y) barScroll.topReached()
+                if (barScroll.hidden != barHidden) barHidden = barScroll.hidden
+                return Offset.Zero
+            }
+        }
+    }
+
+    // A tab change always brings the bar back, as `didUpdateWidget` does in Flutter.
+    LaunchedEffect(nav.tab) {
+        barScroll.tabChanged()
+        barHidden = barScroll.hidden
+    }
+
     Scaffold(
         bottomBar = {
             if (!nav.inOverlay()) {
@@ -74,6 +111,7 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
                         )
                     },
                     selectedIndex = tabs.indexOfFirst { it.tab == nav.tab },
+                    hidden = barHidden,
                     onSelect = { index ->
                         tabs.getOrNull(index)?.let { spec ->
                             if (spec.tab.needsAccount() && state.session == null) {
@@ -87,7 +125,7 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize().padding(padding).nestedScroll(barConnection)) {
             val route = nav.current()
             if (route != null) Screen(route, state, nav) else TabRoot(nav.tab, state, nav)
         }

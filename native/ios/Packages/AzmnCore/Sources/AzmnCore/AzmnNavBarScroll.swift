@@ -5,6 +5,9 @@ import CoreGraphics
 /// `packages/edmn_design/lib/src/components/floating_nav.dart:166-240` (`EdmnFloatingNavShell`): only vertical travel
 /// counts, the bar hides after 48 of accumulated downward travel and comes back after 24 upward, a change of direction
 /// starts the count again, and the bar is always shown at the top of the scroll and on a tab change.
+///
+/// Showing the bar never touches the count. Flutter sets `_visible = true` in `didUpdateWidget` and at the top and leaves
+/// `_travel` where it is, so a bar hidden with a large count hides again on the next small downward scroll.
 public struct AzmnNavBarScroll: Equatable {
     /// Downward travel that hides the bar.
     public static let hideAfter: CGFloat = 48
@@ -33,17 +36,16 @@ public struct AzmnNavBarScroll: Equatable {
     /// The scroll stopped: at the top the bar is always shown.
     public mutating func end(pixels: CGFloat, minExtent: CGFloat) {
         guard pixels <= minExtent else { return }
-        show()
+        topReached()
     }
 
-    /// A tab change always shows the bar.
-    public mutating func tabChanged() {
-        show()
-    }
-
-    /// Shows the bar and starts the count again.
-    public mutating func show() {
+    /// The scroll reached its top edge: the bar is shown, and the count stays where it is.
+    public mutating func topReached() {
         hidden = false
-        accumulated = 0
+    }
+
+    /// A tab change always shows the bar, and the count stays where it is.
+    public mutating func tabChanged() {
+        hidden = false
     }
 }
