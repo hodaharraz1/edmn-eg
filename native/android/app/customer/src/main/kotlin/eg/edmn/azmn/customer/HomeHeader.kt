@@ -52,6 +52,8 @@ import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.azmnCardShadow
 import eg.edmn.azmn.core.design.toTextStyle
+import eg.edmn.azmn.core.network.addresses
+import eg.edmn.azmn.core.network.governorates
 import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
