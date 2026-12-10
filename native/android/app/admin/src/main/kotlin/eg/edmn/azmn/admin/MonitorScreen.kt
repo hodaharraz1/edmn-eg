@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,7 +71,10 @@ fun MonitorScreen(model: AdminModel, spec: MonitorSpec?, onBack: () -> Unit) {
     AdminScreen(title = stringResource(spec.titleRes), onBack = onBack) {
         Column(Modifier.fillMaxSize()) {
             if (spec.tabs.size > 1) {
-                Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+                ) {
                     for (choice in spec.tabs) {
                         AdminChip(
                             labelRes = choice.labelRes,
@@ -96,44 +101,51 @@ fun MonitorScreen(model: AdminModel, spec: MonitorSpec?, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(AzmnSpacing.xs))
             }
-            when {
-                loading.value -> AdminLoading()
-                failure.value != null -> AdminError(failure.value) { attempt.value += 1 }
-                rows.value.isEmpty() -> AdminEmpty()
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
-                    contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
-                ) {
-                    items(rows.value, key = { it.id }) { row ->
-                        MonitorRowCard(row, opensDetail = spec.hasDetail) {
-                            model.push(AdminRoute.Detail(kind = spec.id, id = row.detailId ?: row.id))
+            // The notice, the states and the rows all live in the one scrolling list, the way the Flutter screen draws
+            // them inside its ListView: the notice scrolls away with the rows instead of staying pinned above them.
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+                contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
+            ) {
+                item { AdminNotice(R.string.admin_decisions_on_web, Tone.info) }
+                when {
+                    loading.value -> item { AdminLoading() }
+                    // A failed next page keeps the rows already on screen, exactly like the Flutter screen: the error
+                    // is only drawn when there is nothing to show.
+                    failure.value != null && rows.value.isEmpty() -> item { AdminError(failure.value) { attempt.value += 1 } }
+                    rows.value.isEmpty() -> item { AdminEmpty() }
+                    else -> {
+                        items(rows.value, key = { it.id }) { row ->
+                            MonitorRowCard(row, opensDetail = spec.hasDetail) {
+                                model.push(AdminRoute.Detail(kind = spec.id, id = row.detailId ?: row.id))
+                            }
                         }
-                    }
-                    if (nextPage.value != null) {
-                        item {
-                            AdminButton(
-                                textRes = R.string.admin_load_more,
-                                primary = false,
-                                enabled = !loadingMore.value,
-                                onClick = {
-                                    val page = nextPage.value
-                                    if (page != null) {
-                                    loadingMore.value = true
-                                    scope.launch {
-                                        try {
-                                            val more = model.gateway.monitor(spec.id, tab.value, query.value.trim(), page)
-                                            rows.value = rows.value + more.rows
-                                            nextPage.value = more.nextPage
-                                        } catch (e: AdminFailure) {
-                                            failure.value = e
-                                        } finally {
-                                            loadingMore.value = false
+                        if (nextPage.value != null) {
+                            item {
+                                AdminButton(
+                                    textRes = R.string.admin_load_more,
+                                    primary = false,
+                                    enabled = !loadingMore.value,
+                                    onClick = {
+                                        val page = nextPage.value
+                                        if (page != null) {
+                                            loadingMore.value = true
+                                            scope.launch {
+                                                try {
+                                                    val more = model.gateway.monitor(spec.id, tab.value, query.value.trim(), page)
+                                                    rows.value = rows.value + more.rows
+                                                    nextPage.value = more.nextPage
+                                                } catch (e: AdminFailure) {
+                                                    failure.value = e
+                                                } finally {
+                                                    loadingMore.value = false
+                                                }
+                                            }
                                         }
-                                    }
-                                    }
-                                },
-                            )
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -149,7 +161,7 @@ private fun MonitorRowCard(row: MonitorRow, opensDetail: Boolean, onClick: () ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = row.title,
-                    style = AzmnType.cardTitle.textStyle(),
+                    style = AzmnType.bodyStrong.textStyle(),
                     color = AzmnColors.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
@@ -160,17 +172,17 @@ private fun MonitorRowCard(row: MonitorRow, opensDetail: Boolean, onClick: () ->
                 Text(subtitle, style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                row.amount?.let { AdminEgp(it, style = AzmnType.bodyStrong.textStyle()) }
+                val at = row.at
+                if (at != null) {
+                    Text(formatDate(at), style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
+                }
                 val badge = row.badge
                 if (badge != null) {
                     Spacer(Modifier.width(AzmnSpacing.xs))
-                    Text(badgeLabel(badge), style = AzmnType.caption.textStyle(), color = AzmnColors.textSecondary)
+                    Text(badgeLabel(badge), style = AzmnType.secondary.textStyle(), color = AzmnColors.primaryDark)
                 }
                 Spacer(Modifier.weight(1f))
-                val at = row.at
-                if (at != null) {
-                    Text(formatDate(at), style = AzmnType.caption.textStyle(), color = AzmnColors.textSecondary)
-                }
+                row.amount?.let { AdminEgp(it, style = AzmnType.bodyStrong.textStyle()) }
             }
         }
     }

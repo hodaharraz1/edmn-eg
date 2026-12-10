@@ -36,8 +36,16 @@ public protocol AdminGateway: Sendable {
 /// so this package keeps no dependency on the session storage or the generated client.
 public protocol AdminSessionPort: AnyObject, Sendable {
     var installationId: String { get }
-    func signIn(identifier: String, password: String, appVersion: String) async throws
+    /// [captchaToken] is the answer to a login captcha (SEC-194), or nil when the screen had none to solve.
+    func signIn(identifier: String, password: String, appVersion: String, captchaToken: String?) async throws
     func signOut() async
+}
+
+public extension AdminSessionPort {
+    /// The sign-in every screen that knows nothing about a captcha makes.
+    func signIn(identifier: String, password: String, appVersion: String) async throws {
+        try await signIn(identifier: identifier, password: password, appVersion: appVersion, captchaToken: nil)
+    }
 }
 
 /// The auth calls beyond the session port: whether the account already has an authenticator, the enrolment secret, and the

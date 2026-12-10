@@ -1,0 +1,420 @@
+package eg.edmn.azmn.customer
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnIcons
+import eg.edmn.azmn.core.design.AzmnRadii
+import eg.edmn.azmn.core.design.AzmnSizes
+import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnType
+import eg.edmn.azmn.core.design.azmnCardShadow
+import eg.edmn.azmn.core.design.toTextStyle
+import eg.edmn.azmn.core.network.addresses
+import eg.edmn.azmn.core.network.governorates
+import kotlinx.coroutines.delay
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * `EdmnSunburstBackground` (`packages/edmn_design/lib/src/components/sunburst.dart`): a radial gradient whose centre
+ * sits above the top edge, plus nine white wedges fanning out of a point higher still. Every number is Flutter's:
+ * `Alignment(0, -1.6)` puts the centre at y = -0.3 of the box, `radius: 1.8` is 1.8 of the shorter side, the stops are
+ * 0 / 0.55 / 1, and each wedge runs from `(w/2, -0.6h)` at `pi*(i/18)*1.15 - pi*0.075` to
+ * `pi*((i+0.7)/18)*1.15 - pi*0.075`, three heights long.
+ */
+@Composable
+fun AzmnSunburstBackground(modifier: Modifier = Modifier) {
+    val stops = arrayOf(
+        0f to AzmnColors.sunburstCore,
+        0.55f to AzmnColors.sunburst,
+        1f to AzmnColors.sunburstDeep,
+    )
+    Box(
+        modifier.drawBehind {
+            drawRect(
+                Brush.radialGradient(
+                    *stops,
+                    center = Offset(size.width / 2f, -0.3f * size.height),
+                    radius = 1.8f * minOf(size.width, size.height),
+                    tileMode = TileMode.Clamp,
+                )
+            )
+        }
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            val origin = Offset(size.width / 2f, -0.6f * size.height)
+            val reach = size.height * 3f
+            val rays = 18
+            var index = 0
+            while (index < rays) {
+                val first = Math.PI * (index.toDouble() / rays) * 1.15 - Math.PI * 0.075
+                val second = Math.PI * ((index + 0.7) / rays) * 1.15 - Math.PI * 0.075
+                val wedge = Path().apply {
+                    moveTo(origin.x, origin.y)
+                    lineTo(origin.x + (cos(first) * reach).toFloat(), origin.y + (sin(first) * reach).toFloat())
+                    lineTo(origin.x + (cos(second) * reach).toFloat(), origin.y + (sin(second) * reach).toFloat())
+                    close()
+                }
+                drawPath(wedge, AzmnColors.rayOverlay)
+                index += 2
+            }
+        }
+    }
+}
+
+/**
+ * The guest's governorate, kept on the device the way Flutter's `quickLocationProvider` keeps it. It is not a secret, so
+ * it sits in `SharedPreferences` beside the app's other preferences (`AppLanguage` stores its language the same way).
+ */
+data class QuickGovernorate(val id: Int, val name: String) {
+    companion object {
+        private const val PREFS = "azmn.quicklocation"
+        private const val ID_KEY = "edmn.customer.pref.quickGovernorate.id"
+        private const val NAME_KEY = "edmn.customer.pref.quickGovernorate.name"
+
+        fun read(context: android.content.Context): QuickGovernorate? {
+            val base = context.applicationContext
+            val prefs = base.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            val id = prefs.getInt(ID_KEY, -1)
+            if (id < 0) return null
+            return QuickGovernorate(id, prefs.getString(NAME_KEY, "") ?: "")
+        }
+
+        fun save(context: android.content.Context, governorate: QuickGovernorate) {
+            val base = context.applicationContext
+            base.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit()
+                .putInt(ID_KEY, governorate.id)
+                .putString(NAME_KEY, governorate.name)
+                .apply()
+        }
+    }
+}
+
+/**
+ * The pinned home header: Flutter's `_SunburstHeader`. The sunburst runs under the status bar and the column inside it
+ * holds the delivery pill, the account button, the wishlist button and the search pill, in that order.
+ */
+@Composable
+fun HomeHeader(state: AppState, nav: AzmnNavigator) {
+    val context = LocalContext.current
+    val signedIn = state.session != null
+    // Flutter shows `label ?? homeLabel` for an address saved without one.
+    val homeLabel = stringResource(R.string.home_label)
+    var defaultTitle by remember(signedIn) { mutableStateOf<String?>(null) }
+    var quick by remember { mutableStateOf(QuickGovernorate.read(context)) }
+    var picking by remember { mutableStateOf(false) }
+
+    LaunchedEffect(signedIn) {
+        defaultTitle = if (!signedIn) {
+            null
+        } else {
+            runCatching {
+                val items = state.api.addresses().items
+                val current = items.firstOrNull { it.isDefault } ?: items.firstOrNull()
+                current?.let { "${it.label ?: homeLabel} - ${it.street}" }
+            }.getOrNull()
+        }
+    }
+
+    Box(Modifier.fillMaxWidth()) {
+        AzmnSunburstBackground(Modifier.matchParentSize())
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(
+                    start = AzmnSpacing.screen,
+                    end = AzmnSpacing.screen,
+                    top = AzmnSpacing.xs,
+                    bottom = AzmnSpacing.md,
+                ),
+            verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LocationPill(
+                    title = defaultTitle ?: quick?.name?.takeIf { it.isNotEmpty() }
+                        ?: stringResource(R.string.select_governorate),
+                    modifier = Modifier.weight(1f),
+                    onTap = {
+                        if (signedIn) nav.push(Route.Feature("account", "addresses")) else picking = true
+                    },
+                )
+                CircleIcon(AzmnIcons.PersonOutlineRounded, AzmnColors.primary) { nav.push(Route.Account) }
+                // The wishlist heart is red, as Flutter's `filled: true` draws it.
+                CircleIcon(AzmnIcons.FavoriteRounded, AzmnColors.brandRed) {
+                    nav.push(Route.Feature("account", "wishlist"))
+                }
+            }
+            HomeSearchPill { nav.push(Route.Search("")) }
+        }
+    }
+
+    if (picking) {
+        GovernorateSheet(
+            state = state,
+            onPick = { chosen ->
+                QuickGovernorate.save(context, chosen)
+                quick = chosen
+                picking = false
+            },
+            onDismiss = { picking = false },
+        )
+    }
+}
+
+@Composable
+private fun LocationPill(title: String, modifier: Modifier = Modifier, onTap: () -> Unit) {
+    Row(
+        modifier
+            .height(44.dp)
+            .azmnCardShadow()
+            .clip(RoundedCornerShape(AzmnRadii.chip))
+            .background(AzmnColors.surface)
+            .clickable { onTap() }
+            .padding(horizontal = AzmnSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs),
+    ) {
+        Glyph(AzmnIcons.HomeRounded, AzmnSizes.icon, AzmnColors.sunburstText)
+        Text(
+            text = title,
+            style = TextStyle(fontFamily = AzmnIcons.fontFamily, fontSize = 12.sp, fontWeight = FontWeight.W700),
+            color = AzmnColors.sunburstText,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        Glyph(AzmnIcons.KeyboardArrowDownRounded, AzmnSizes.iconSm, AzmnColors.sunburstText)
+    }
+}
+
+@Composable
+private fun CircleIcon(codepoint: Int, tint: androidx.compose.ui.graphics.Color, onTap: () -> Unit) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .azmnCardShadow()
+            .clip(CircleShape)
+            .background(AzmnColors.surface)
+            .clickable { onTap() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Glyph(codepoint, AzmnSizes.icon, tint)
+    }
+}
+
+@Composable
+private fun Glyph(codepoint: Int, size: androidx.compose.ui.unit.Dp, color: androidx.compose.ui.graphics.Color) {
+    Text(
+        text = AzmnIcons.glyph(codepoint),
+        style = TextStyle(
+            fontFamily = AzmnIcons.fontFamily,
+            fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { size.toSp() },
+            color = color,
+        ),
+    )
+}
+
+/**
+ * The white search pill: a search icon and a hint that cycles through four example searches every 2.8 seconds, as
+ * Flutter's `_SearchPill` does with its `Timer.periodic`.
+ */
+@Composable
+private fun HomeSearchPill(onTap: () -> Unit) {
+    val hints = listOf(
+        R.string.search_hint_phones,
+        R.string.search_hint_watches,
+        R.string.search_hint_consoles,
+        R.string.search_hint_appliances,
+    )
+    var index by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(2_800)
+            index += 1
+        }
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .azmnCardShadow()
+            .clip(RoundedCornerShape(AzmnRadii.chip))
+            .background(AzmnColors.surface)
+            .clickable { onTap() }
+            .padding(horizontal = AzmnSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Glyph(AzmnIcons.SearchRounded, AzmnSizes.icon, AzmnColors.textSecondary)
+        Spacer(Modifier.width(AzmnSpacing.xs))
+        Text(
+            text = stringResource(hints[index % hints.size]),
+            style = AzmnType.body.toTextStyle(),
+            color = AzmnColors.textSecondary,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * Flutter's `_DealBanner`: a brand message, not data, on the header gradient with the emblem at 70 on the trailing side.
+ */
+@Composable
+fun HomeDealBanner(modifier: Modifier = Modifier, onTap: () -> Unit) {
+    val rightToLeft = androidx.compose.ui.platform.LocalLayoutDirection.current ==
+        androidx.compose.ui.unit.LayoutDirection.Rtl
+    Box(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = AzmnSpacing.screen)
+            .heightIn(min = 150.dp)
+            .azmnCardShadow(radius = AzmnRadii.card)
+            .clip(RoundedCornerShape(AzmnRadii.card))
+            .drawBehind {
+                drawRect(
+                    Brush.linearGradient(
+                        colors = listOf(AzmnColors.primaryDeep, AzmnColors.primaryDark, AzmnColors.primary),
+                        start = if (rightToLeft) Offset(size.width, 0f) else Offset.Zero,
+                        end = if (rightToLeft) Offset(0f, size.height) else Offset(size.width, size.height),
+                    )
+                )
+            }
+            .clickable { onTap() }
+            .padding(AzmnSpacing.md),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+            ) {
+                Text(
+                    text = stringResource(R.string.protected_deal_banner_title),
+                    style = AzmnType.section.toTextStyle().copy(fontWeight = FontWeight.W800),
+                    color = AzmnColors.onAccent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(AzmnRadii.small))
+                        .background(AzmnColors.accent)
+                        .padding(horizontal = AzmnSpacing.sm, vertical = AzmnSpacing.xxs),
+                )
+                Text(
+                    text = stringResource(R.string.protected_deal_banner_body),
+                    style = AzmnType.bodyStrong.toTextStyle(),
+                    color = AzmnColors.onPrimary,
+                )
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(AzmnRadii.chip))
+                        .background(AzmnColors.surface)
+                        .padding(horizontal = AzmnSpacing.sm, vertical = AzmnSpacing.xxs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.shop_now),
+                        style = AzmnType.secondary.toTextStyle().copy(fontWeight = FontWeight.W800),
+                        color = AzmnColors.primaryDark,
+                    )
+                    // `chevron_right` declares matchTextDirection, so Flutter mirrors it in Arabic.
+                    Box(
+                        Modifier
+                            .size(AzmnSizes.iconSm)
+                            .graphicsLayer { scaleX = if (rightToLeft) -1f else 1f }
+                    ) {
+                        Glyph(AzmnIcons.ChevronRightRounded, AzmnSizes.iconSm, AzmnColors.primaryDark)
+                    }
+                }
+            }
+            AzmnLogo(variant = AzmnLogoVariant.Emblem, height = 70.dp)
+        }
+    }
+}
+
+/** The governorate list the guest picks from: the same 27 names the address form and the shipping price use. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GovernorateSheet(state: AppState, onPick: (QuickGovernorate) -> Unit, onDismiss: () -> Unit) {
+    val installation = state.installationId()
+    var rows by remember { mutableStateOf<List<Pair<Int, String>>?>(null) }
+
+    LaunchedEffect(Unit) {
+        rows = runCatching {
+            state.api.governorates(installation).items.map { it.id to it.nameAr }
+        }.getOrElse { emptyList() }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Text(
+            text = stringResource(R.string.select_governorate),
+            style = AzmnType.headerTitle.toTextStyle(),
+            color = AzmnColors.primaryDark,
+            modifier = Modifier.padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.sm),
+        )
+        val list = rows
+        if (list == null) {
+            Box(Modifier.fillMaxWidth().padding(AzmnSpacing.md), contentAlignment = Alignment.Center) {
+                eg.edmn.azmn.core.design.AzmnLoading()
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = AzmnSpacing.md)) {
+                items(list.size) { position ->
+                    val (id, name) = list[position]
+                    Text(
+                        text = name,
+                        style = AzmnType.body.toTextStyle(),
+                        color = AzmnColors.textPrimary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPick(QuickGovernorate(id, name)) }
+                            .padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.sm),
+                    )
+                }
+            }
+        }
+    }
+}

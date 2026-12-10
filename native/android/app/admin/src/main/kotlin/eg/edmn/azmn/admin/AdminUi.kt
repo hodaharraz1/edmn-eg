@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,15 +29,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnIconGlyph
+import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
@@ -96,15 +105,30 @@ fun AdminScreen(
 }
 
 @Composable
-fun AdminCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+fun AdminCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    padding: Dp = AzmnSpacing.md,
+    content: @Composable () -> Unit,
+) {
     val shape = RoundedCornerShape(AzmnRadii.card)
+    val clickable = if (onClick != null) modifier.fillMaxWidth().clickable { onClick() } else modifier.fillMaxWidth()
+    // Flutter's EdmnCard lifts every card with `Material(elevation: 1.5, shadowColor: textPrimary at 12%)`, which the
+    // engine paints as a Material elevation shadow. This is the platform's own elevation shadow at the same height and
+    // colour; Android only honours the two colours from API 28, and below that it paints its default shadow colour.
+    val lift = clickable.shadow(
+        elevation = 1.5.dp,
+        shape = shape,
+        ambientColor = AzmnColors.textPrimary.copy(alpha = 0.12f),
+        spotColor = AzmnColors.textPrimary.copy(alpha = 0.12f),
+    )
     Surface(
-        modifier = if (onClick != null) modifier.fillMaxWidth().clickable { onClick() } else modifier.fillMaxWidth(),
+        modifier = lift,
         shape = shape,
         color = AzmnColors.surface,
         border = BorderStroke(1.dp, AzmnColors.border),
     ) {
-        Box(Modifier.padding(AzmnSpacing.md)) { content() }
+        Box(Modifier.padding(padding)) { content() }
     }
 }
 
@@ -136,34 +160,103 @@ fun AdminNotice(messageRes: Int, tone: Tone = Tone.neutral) {
         Tone.warning -> AzmnColors.warningLight to AzmnColors.warning
         Tone.danger -> AzmnColors.errorLight to AzmnColors.error
         Tone.success -> AzmnColors.successLight to AzmnColors.success
-        else -> AzmnColors.infoLight to AzmnColors.primary
+        else -> AzmnColors.primaryLight to AzmnColors.primaryDark
     }
+    val glyph = noticeGlyph(tone)
+    val iconSize = with(LocalDensity.current) { AzmnSizes.icon.toSp() }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(AzmnRadii.small),
         color = background,
     ) {
-        Text(
-            text = stringResource(messageRes),
-            style = AzmnType.secondary.textStyle(),
-            color = foreground,
+        // The glyph in front of the sentence, the way Flutter's EdmnNotice draws it: a Row aligned to the top, the icon
+        // at EdmnSizes.icon (22dp), then the message taking the rest of the width.
+        Row(
             modifier = Modifier.padding(AzmnSpacing.sm),
-        )
+            verticalAlignment = Alignment.Top,
+        ) {
+            Text(
+                text = AzmnIcons.glyph(glyph),
+                style = TextStyle(fontFamily = AzmnIcons.fontFamily, fontSize = iconSize),
+                color = foreground,
+            )
+            Spacer(Modifier.width(AzmnSpacing.xs))
+            Text(
+                text = stringResource(messageRes),
+                style = AzmnType.secondary.textStyle(),
+                color = foreground,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
+/**
+ * The glyph Flutter's `EdmnNotice` picks for each tone, by the name the Material icon face gives it. The codepoints are
+ * read from that face - the same artifact Flutter ships, already linked by both apps as `AzmnIcons` - not from memory.
+ */
+private fun noticeGlyph(tone: Tone): Int = when (tone) {
+    Tone.success -> 0xF634 // check_circle_outline_rounded
+    Tone.warning -> 0xF800 // hourglass_top_rounded
+    Tone.danger -> 0xF712 // error_outline_rounded
+    else -> 0xF815 // info_outline_rounded
+}
+
+/**
+ * Flutter's `EdmnStatTile` (`packages/edmn_design/lib/src/components/cards.dart:461`): the card padded at `sm`, the tone's
+ * glyph at `AzmnSizes.icon` inside a 40dp circle filled with the tone at 10%, then the label at `secondary`/textSecondary
+ * and the value at `section`/textPrimary on one line, shrunk when it does not fit.
+ */
 @Composable
-fun AdminStatTile(labelRes: Int, value: String, valueRes: Int = 0, tint: Color = AzmnColors.textPrimary, modifier: Modifier = Modifier) {
-    AdminCard(modifier) {
-        Column {
-            Text(stringResource(labelRes), style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
-            Spacer(Modifier.height(AzmnSpacing.xxs))
-            Text(
-                text = if (valueRes != 0) stringResource(valueRes) else value,
-                style = AzmnType.price.textStyle(),
-                color = tint,
-            )
+fun AdminStatTile(
+    labelRes: Int,
+    value: String,
+    glyph: Int,
+    tint: Color = AzmnColors.primary,
+    modifier: Modifier = Modifier,
+) {
+    AdminCard(modifier = modifier, padding = AzmnSpacing.sm) {
+        Row(verticalAlignment = Alignment.Top) {
+            Box(
+                modifier = Modifier.size(40.dp).background(tint.copy(alpha = 0.1f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                AzmnIconGlyph(glyph, AzmnSizes.icon, tint)
+            }
+            Spacer(Modifier.width(AzmnSpacing.xs))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(labelRes),
+                    style = AzmnType.secondary.textStyle(),
+                    color = AzmnColors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                FittedStatValue(value)
+            }
         }
+    }
+}
+
+/**
+ * The tile's value at `section`/textPrimary, scaled down to the column it has: Flutter wraps the same text in
+ * `FittedBox(fit: BoxFit.scaleDown)`, so a long amount shrinks instead of truncating.
+ */
+@Composable
+private fun FittedStatValue(value: String) {
+    val style = AzmnType.section.textStyle()
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints {
+        val room = constraints.maxWidth
+        val natural = measurer.measure(AnnotatedString(value), style = style, maxLines = 1).size.width
+        val size = if (natural > room && natural > 0) style.fontSize * (room.toFloat() / natural) else style.fontSize
+        Text(
+            text = value,
+            style = style.copy(fontSize = size),
+            color = AzmnColors.textPrimary,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 

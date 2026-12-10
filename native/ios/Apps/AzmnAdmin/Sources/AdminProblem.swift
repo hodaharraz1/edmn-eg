@@ -29,7 +29,27 @@ enum AdminProblem {
 
     static func failure(_ response: Any, body: String? = nil) -> AdminFailure {
         let code = code(response, body: body)
-        return AdminFailure(code, message: nil, transient: isTransient(code))
+        return AdminFailure(code, message: nil, transient: isTransient(code), fieldErrors: fieldErrors(body))
+    }
+
+    /// The same failure, with the body the middleware kept for this operation (`AdminProblemBody`). Only the calls that
+    /// read a field error need it: the spec declares no content on the error answers, so the body never reaches here by
+    /// any other route.
+    static func failure(_ response: Any, operationID: String) -> AdminFailure {
+        failure(response, body: AdminProblemBody.shared.lastBody(operationID: operationID))
+    }
+
+    /// The problem document's `fieldErrors`: field name to the server's reasons for it, empty when the body has none.
+    static func fieldErrors(_ body: String?) -> [String: [String]] {
+        guard let body, let data = body.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let fields = object["fieldErrors"] as? [String: Any]
+        else { return [:] }
+        var out: [String: [String]] = [:]
+        for (name, reasons) in fields {
+            if let list = reasons as? [String] { out[name] = list }
+        }
+        return out
     }
 
     /// The server's problem body: `{"code": "...", ...}`. Read leniently - a body that is not a problem is not an error.

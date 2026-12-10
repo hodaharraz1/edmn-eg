@@ -55,13 +55,17 @@ public final class AdminModel {
     /// The keys the write calls keep, one per intent. See `AdminIdempotency`.
     private(set) var idempotency = AdminIdempotency()
 
+    /// The challenge page for a login captcha (SEC-194), resolved once from the API origin the app talks to.
+    public let captchaPageURL: URL?
+
     public init(session: AdminSessionPort, gateway: AdminGateway, auth: AdminAuthFlow, appVersion: String,
-                configSource: AdminConfigSource? = nil) {
+                configSource: AdminConfigSource? = nil, apiBase: String = "") {
         self.session = session
         self.gateway = gateway
         self.auth = auth
         self.appVersion = appVersion
         self.configSource = configSource
+        self.captchaPageURL = apiBase.isEmpty ? nil : AdminCaptcha.pageURL(apiBase: apiBase)
     }
 
     /// The server-driven config for this launch; nil until it arrives, and a failure leaves it as it was.
@@ -121,14 +125,16 @@ public final class AdminModel {
 
     public func hideLegal() { legalVisible = false }
 
-    public func signIn(identifier: String, password: String) async {
+    /// [captchaToken] is set only by the retry that follows a `captchaRequired` refusal (SEC-194).
+    public func signIn(identifier: String, password: String, captchaToken: String? = nil) async {
         busy = true
         failure = nil
         defer { busy = false }
         do {
             try await session.signIn(identifier: identifier.trimmingCharacters(in: .whitespacesAndNewlines),
                                      password: password,
-                                     appVersion: appVersion)
+                                     appVersion: appVersion,
+                                     captchaToken: captchaToken)
             mfaEnrolled = auth.lastMfaEnrolled
             totpSecret = nil
             phase = .needsMfa

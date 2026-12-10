@@ -77,8 +77,8 @@ struct AzmnFloatingTabBar: View {
         }
         .clipShape(Capsule())
         .overlay(Capsule().stroke(AzmnColors.surface.opacity(0.9), lineWidth: 1))
-        // EdmnShadows.floating: 0x1F0B1340, blur 20, offset (0, 6). SwiftUI's radius is half the Flutter blur.
-        .shadow(color: AzmnHex(0x1F0B1340), radius: 10, x: 0, y: 6)
+        // EdmnShadows.floating: 0x1F0B1340, blur 20, offset (0, 6), radius 12 after the sigma conversion.
+        .azmnFloatingShadow()
         .padding(.horizontal, AzmnSpacing.md)
         .padding(.bottom, AzmnSpacing.sm)
         .onAppear { from = selected }

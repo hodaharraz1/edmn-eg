@@ -1,39 +1,41 @@
 import Foundation
+import SwiftUI
 
 /// The language the app speaks, and the only place that decides it.
 ///
 /// Arabic is the default whatever the phone is set to: the Flutter admin app is Arabic-first
-/// (`apps/admin_mobile/lib/src/providers.dart:57` builds `EdmnLocales.fallback`), so a phone set to English must not
-/// turn the app English by itself. English is reachable only from the button in the home screen's app bar, the place the
-/// Flutter app puts it, and the answer is stored under the same key the two native apps already use (`locale`), so all
-/// three agree on where the choice lives.
+/// (`apps/admin_mobile/lib/src/providers.dart:57` builds `EdmnLocales.fallback`), so a phone set to English must not turn
+/// the app English by itself. English is reachable only from the button in the home screen's app bar, the place the
+/// Flutter app puts it, and it lasts until the app closes.
 ///
-/// Two mechanisms, because the app resolves strings two ways: `AppleLanguages` decides what the bundle answers for
-/// `String(localized:)`, and the SwiftUI `locale` environment decides what `Text("key")` answers. `AppleLanguages` is
-/// read once per launch, so a switch reaches the bundle on the next launch and reaches SwiftUI immediately.
-enum AppLanguage {
-    /// The stored preference key, the one NATIVE-LANG-1 and NATIVE-LANG-2 write.
-    static let storageKey = "locale"
+/// It is NOT stored. The Flutter admin app never stored a language: `SecureAppPrefs` exists only in the customer app
+/// (`apps/customer_mobile/lib/src/providers.dart:128-142`) and the admin providers build the fallback locale directly, so
+/// a choice made in the admin app is gone on the next launch there too. NATIVE-ADMIN-LANG-1 wrote it to UserDefaults;
+/// this replaces that, because a native app that keeps a choice Flutter drops is a visible difference.
+///
+/// The SwiftUI `locale` environment is what resolves every `AdminText` key, so publishing the code is enough to turn the
+/// whole tree: no bundle-level `AppleLanguages` override and nothing on disk.
+@MainActor
+final class AppLanguage: ObservableObject {
+    /// One instance for the app: the root view observes it, so a switch redraws everything at once.
+    static let shared = AppLanguage()
+
     /// Arabic: the language the app speaks unless the user says otherwise.
     static let fallback = "ar"
     /// The other language the generated catalog carries.
     static let english = "en"
 
-    /// The language in force: the stored answer, or Arabic when nothing usable is stored.
-    static var current: String {
-        UserDefaults.standard.string(forKey: storageKey) == english ? english : fallback
+    /// The language in force in this process.
+    @Published private(set) var code: String = AppLanguage.fallback
+
+    /// Puts the choice in force for this session only: the next launch starts Arabic again.
+    func select(_ next: String) {
+        code = next == AppLanguage.english ? AppLanguage.english : AppLanguage.fallback
     }
 
-    /// Records the user's choice and points the bundle at it.
-    static func select(_ code: String) {
-        let next = code == english ? english : fallback
-        UserDefaults.standard.set(next, forKey: storageKey)
-        UserDefaults.standard.set([next], forKey: "AppleLanguages")
-    }
-
-    /// Called once at launch, before anything reads a string: a phone set to English still starts Arabic.
-    static func applyStored() {
-        UserDefaults.standard.set([current], forKey: "AppleLanguages")
+    /// The other language, which is what the home screen's button asks for.
+    func toggle() {
+        select(code == AppLanguage.english ? AppLanguage.fallback : AppLanguage.english)
     }
 
     /// The language's own name, so the button never carries a hard-coded word.

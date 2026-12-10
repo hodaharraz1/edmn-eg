@@ -34,7 +34,13 @@ struct AdminAuthCalls: Sendable {
         let mfaEnrolled: Bool
     }
 
-    func login(identifier: String, password: String, installationId: String, appVersion: String) async throws -> SignedIn {
+    /// The operation id of the generated login call, which is the key the problem body is kept under.
+    private static let loginOperationID = "adminLogin"
+
+    /// [captchaToken] is set only on the retry that follows a `captchaRequired` refusal (SEC-194): the first attempt sends
+    /// nothing, exactly like the Flutter screen, so an operator is never shown a challenge the server did not ask for.
+    func login(identifier: String, password: String, installationId: String, appVersion: String,
+               captchaToken: String? = nil) async throws -> SignedIn {
         try await AdminProblem.guardCall {
             let response = try await client.adminLogin(
                 headers: .init(X_hyphen_EDMN_hyphen_Installation: installationId),
@@ -47,7 +53,7 @@ struct AdminAuthCalls: Sendable {
                         deviceName: nil,
                         appVersion: appVersion
                     ),
-                    captchaToken: nil
+                    captchaToken: captchaToken
                 ))
             )
             switch response {
@@ -63,7 +69,9 @@ struct AdminAuthCalls: Sendable {
                     mfaRequired: wire.mfa.required,
                     mfaEnrolled: wire.mfa.enrolled
                 )
-            default: throw AdminProblem.failure(response)
+            // The 422's body carries `fieldErrors.captcha` (SEC-194); the middleware kept it because the spec declares
+            // no content on this answer.
+            default: throw AdminProblem.failure(response, operationID: Self.loginOperationID)
             }
         }
     }

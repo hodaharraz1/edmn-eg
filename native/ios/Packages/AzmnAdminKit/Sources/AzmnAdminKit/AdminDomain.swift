@@ -353,12 +353,22 @@ public struct AdminFailure: Error, Equatable, Sendable {
     public let code: String?
     public let message: String?
     public let transient: Bool
+    /// The server's per-field reasons from a `validation_failed` problem (`fieldErrors` of the problem document), empty
+    /// on every other refusal. This is the one field SEC-194 needs and the only thing the shared type gained for it.
+    public let fieldErrors: [String: [String]]
 
-    public init(_ code: String?, message: String? = nil, transient: Bool = false) {
+    public init(_ code: String?, message: String? = nil, transient: Bool = false, fieldErrors: [String: [String]] = [:]) {
         self.code = code
         self.message = message
         self.transient = transient
+        self.fieldErrors = fieldErrors
     }
+
+    /// SEC-194: the server wants a CAPTCHA answer with this sign-in. It answers `validation_failed` with a `captcha`
+    /// field error both when the token is missing and when it did not verify, so the app shows the challenge and retries
+    /// the same request once with the token. Twin of Flutter's `ApiFailure.captchaRequired` and Android's
+    /// `AdminFailure.captchaRequired`.
+    public var captchaRequired: Bool { code == "validation_failed" && fieldErrors["captcha"] != nil }
 }
 
 /// One key per intent: a retry after a dropped response replays instead of acting twice.

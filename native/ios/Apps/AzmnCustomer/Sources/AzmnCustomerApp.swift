@@ -34,7 +34,12 @@ struct AzmnCustomerApp: App {
     }
 
     var body: some Scene {
-        WindowGroup { RootView(model: model) }
+        WindowGroup {
+            RootView(model: model)
+                // Flutter clamps the reader's text scale to 0.85-1.35 for the whole app; the native root holds the same
+                // range instead of letting an accessibility size stretch a layout the product never designed for.
+                .dynamicTypeSize(AzmnTextScale.dynamicTypeRange)
+        }
     }
 
     /// The address the build was pointed at, or staging when the key is absent or unusable: a missing setting must not

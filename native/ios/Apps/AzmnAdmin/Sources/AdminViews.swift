@@ -7,9 +7,9 @@ import AzmnCore
 struct AdminRootView: View {
     @State private var model: AdminModel
 
-    /// The stored language: Arabic unless the user picked English on the home screen. Reading it here is what turns the
-    /// whole tree the moment the button flips it, and it is also what the next launch starts with.
-    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.fallback
+    /// The language in force: Arabic unless the operator picked English on the home screen, and back to Arabic on the next
+    /// launch. Observing it here is what turns the whole tree the moment the button flips it.
+    @StateObject private var language = AppLanguage.shared
 
     init(model: AdminModel) {
         _model = State(initialValue: model)
@@ -44,8 +44,8 @@ struct AdminRootView: View {
             }
         }
         // The language, not the device, decides both: the Flutter admin app always starts Arabic and switches in place.
-        .environment(\.layoutDirection, languageCode == AppLanguage.english ? .leftToRight : .rightToLeft)
-        .environment(\.locale, Locale(identifier: languageCode))
+        .environment(\.layoutDirection, language.code == AppLanguage.english ? .leftToRight : .rightToLeft)
+        .environment(\.locale, Locale(identifier: language.code))
         .background(AzmnColors.background)
         // One sheet above the gate: the terms are public, so the screen opens from the sign-in screen too, and a reviewer
         // with no admin account can read the privacy policy the store listing points at.
@@ -118,6 +118,10 @@ private struct LoginView: View {
     /// Set by the first submit. From then on an empty field carries the sentence the Flutter form's validator shows
     /// under it, and the button is never greyed for a reason the screen does not say.
     @State private var attempted = false
+    /// SEC-194: the challenge is offered once per sign-in, and only when the server asks for one.
+    @State private var captchaAttempt = AdminCaptchaAttempt()
+    @State private var captchaPage: URL?
+    @State private var captchaShown = false
 
     private var trimmedIdentifier: String {
         identifier.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -152,6 +156,21 @@ private struct LoginView: View {
             // over the form as body text.
             .navigationTitle(Text(LocalizedStringKey("appNameAdmin")))
             .navigationBarTitleDisplayMode(.inline)
+            // The challenge the server asked for, and the one retry that carries its token. Closing it leaves the
+            // server's refusal on the form instead of opening another challenge.
+            .sheet(isPresented: $captchaShown) {
+                if let page = captchaPage {
+                    CaptchaSheet(pageURL: page) { token in
+                        captchaShown = false
+                        guard let token else { return }
+                        busy = true
+                        Task {
+                            await model.signIn(identifier: trimmedIdentifier, password: password, captchaToken: token)
+                            busy = false
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -171,6 +190,12 @@ private struct LoginView: View {
         Task {
             await model.signIn(identifier: trimmedIdentifier, password: password)
             busy = false
+            // SEC-194: the server wants a captcha answer. Show the challenge and retry the same sign-in once with the
+            // token; a second refusal, or a closed challenge, leaves the error on the form instead of looping.
+            if model.failure?.captchaRequired == true, captchaAttempt.begin(), let page = model.captchaPageURL {
+                captchaPage = page
+                captchaShown = true
+            }
         }
     }
 }
@@ -228,55 +253,110 @@ private struct HomeView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                    Text(model.profile?.fullName ?? "").font(AzmnType.cardTitle.font)
-                    if let email = model.profile?.email { Text(email).font(AzmnType.secondary.font) }
+                    // Material's titleLarge, the style Flutter's ListTile gives this line: 22pt at weight 400. Literal
+                    // numbers on purpose (HOME-2): no design-system token sits at 22, and the Flutter line is the spec.
+                    Text(model.profile?.fullName ?? "").font(AzmnCairo.font(size: 22, weight: .regular))
+                    if let email = model.profile?.email {
+                        Text(email).font(AzmnType.body.font).foregroundStyle(AzmnColors.textSecondary)
+                    }
                 }
             }
             Section {
-                entry("adminDashboard") { model.push(.dashboard) }
+                entry("adminDashboard", glyph: 0xEFA1) { model.push(.dashboard) }
+                countEntry("permissions", count: (model.profile?.permissions ?? []).count, glyph: 0xE69A)
                 ForEach(monitorSpecs.filter { $0.allowedFor(model.profile?.permissions ?? []) }) { spec in
-                    entry(spec.titleKey) { model.push(.monitor(spec.id)) }
+                    entry(spec.titleKey, glyph: monitorGlyph(spec.id)) { model.push(.monitor(spec.id)) }
                 }
+                entry("adminSafetyReports", glyph: 0xF07B) { model.push(.safety) }
+                // Flutter's last row, and the only one it draws without a chevron.
+                entry("signOutOtherDevices", glyph: 0xE4AF, chevron: false) { model.push(.revokeSessions) }
             }
+            // The three admin-only screens have no Flutter twin, so they keep plain rows until the owner decides on them.
             Section {
-                entry("adminSafetyReports") { model.push(.safety) }
-                entry("signOutOtherDevices") { model.push(.revokeSessions) }
-                entry("devices") { model.push(.sessions) }
-                entry("classifieds") { model.push(.classifieds) }
-                entry("legal") { model.showLegal() }
-            }
-            Section {
-                Button { Task {
-                    await AdminPushRegistration.shared.unregister()
-                    await model.signOut()
-                } } label: { AdminText(key: "signOut") }
+                entry("devices", glyph: nil) { model.push(.sessions) }
+                entry("classifieds", glyph: nil) { model.push(.classifieds) }
+                entry("legal", glyph: nil) { model.showLegal() }
             }
         }
         .navigationTitle(Text(LocalizedStringKey("appNameAdmin")))
-        // The button Flutter puts first in this screen's app bar: it flips the app's language, and the stored answer is
-        // what the next launch starts with. The glyph is `Icons.translate` (codepoint 0xE67B, `translate_baseline`) from
-        // the Material icon face the app already links, so the two apps draw the same icon in the same place.
+        // The two buttons Flutter puts in this screen's app bar, in its order: language, then sign out. The glyphs are
+        // `Icons.translate` (0xE67B, `translate_baseline`) and `Icons.logout` (0xE3B3, `logout_baseline`) from the
+        // Material icon face the app already links, so the two apps draw the same icons in the same places.
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    AppLanguage.select(AppLanguage.current == AppLanguage.english
-                                       ? AppLanguage.fallback : AppLanguage.english)
+                    AppLanguage.shared.toggle()
                 } label: {
-                    AzmnIcons.glyph(0xE67B, size: AzmnSizes.icon)
+                    AzmnIcons.glyph(0xE67B, size: 24)
                 }
                 .accessibilityLabel(Text("language"))
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Task {
+                        await AdminPushRegistration.shared.unregister()
+                        await model.signOut()
+                    }
+                } label: {
+                    AzmnIcons.glyph(0xE3B3, size: 24)
+                }
+                .accessibilityLabel(Text("signOut"))
             }
         }
     }
 
-    private func entry(_ key: String, action: @escaping () -> Void) -> some View {
+    /// One row of the menu: the leading glyph, the title, then the chevron, in the order Flutter's ListTile draws them.
+    /// The glyph is nil for a row that has no Flutter twin to copy.
+    private func entry(_ key: String, glyph: UInt32?, chevron: Bool = true,
+                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack {
-                AdminText(key: key).foregroundStyle(AzmnColors.textPrimary)
+            HStack(spacing: AzmnSpacing.md) {
+                if let glyph {
+                    AzmnIcons.glyph(glyph, size: 24).foregroundStyle(AzmnColors.textSecondary)
+                }
+                AdminText(key: key)
+                    .font(AzmnType.cardTitle.font.weight(.regular))
+                    .foregroundStyle(AzmnColors.textPrimary)
                 Spacer()
-                Image(systemName: "chevron.backward").foregroundStyle(AzmnColors.disabled)
+                if chevron {
+                    AzmnIcons.glyph(0xE15F, size: 24).foregroundStyle(AzmnColors.textSecondary)
+                }
             }
         }
+    }
+
+    /// The permission row: the same row, with the count Flutter prints where the chevron would be.
+    private func countEntry(_ key: String, count: Int, glyph: UInt32) -> some View {
+        HStack(spacing: AzmnSpacing.md) {
+            AzmnIcons.glyph(glyph, size: 24).foregroundStyle(AzmnColors.textSecondary)
+            AdminText(key: key)
+                .font(AzmnType.cardTitle.font.weight(.regular))
+                .foregroundStyle(AzmnColors.textPrimary)
+            Spacer()
+            Text(String(count)).font(AzmnType.body.font).foregroundStyle(AzmnColors.textSecondary)
+        }
+    }
+}
+
+/// The glyph a monitoring row leads with, by the name the Material icon face gives it: the same icon Flutter's
+/// `monitorSpecs` carries for that queue, read from the face both apps link rather than copied by eye.
+private func monitorGlyph(_ id: String) -> UInt32 {
+    switch id {
+    case "coupons": return 0xF184 // local_offer_outlined
+    case "flash-deals": return 0xEEDD // bolt_outlined
+    case "sellers": return 0xF3EF // storefront_outlined
+    case "identity": return 0xEEB8 // badge_outlined
+    case "orders": return 0xF18E // local_shipping_outlined
+    case "deals": return 0xF06A4 // handshake_outlined
+    case "disputes": return 0xF0C0 // gavel_outlined
+    case "closures": return 0xF279 // person_off_outlined
+    case "audit": return 0xF7EF // history_rounded
+    case "returns": return 0xEE99 // assignment_return_outlined
+    case "cod": return 0xF18E // local_shipping_outlined
+    case "customers": return 0xF26A // people_alt_outlined
+    case "support": return 0xF403 // support_agent_outlined
+    case "alerts": return 0xF233 // notification_important_outlined
+    default: return 0xEFA1 // dashboard_outlined, the glyph Flutter's dashboard row uses
     }
 }
 
@@ -304,27 +384,44 @@ private struct DashboardView: View {
                     Button { Task { await load() } } label: { AdminText(key: "retry") }
                 } else if let data {
                     if !data.realMoney { notice("adminTestMoneyNotice") }
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: AzmnSpacing.sm) {
-                        tile("adminKpiGmv", AdminFormat.egp(data.kpis.gmv))
-                        tile("adminKpiRevenue", AdminFormat.egp(data.kpis.revenue))
-                        tile("adminKpiOrders", "\(data.kpis.ordersPaid ?? 0)/\(data.kpis.ordersTotal ?? 0)")
-                        tile("adminKpiDeals", "\(data.kpis.deals ?? 0)")
-                        tile("adminKpiBuyers", "\(data.kpis.activeBuyers ?? 0)")
-                        tile("adminKpiSellers", "\(data.kpis.activeSellers ?? 0)")
-                        tile("adminKpiReturnRate", rate(data.kpis.returnRate))
-                        tile("adminKpiDisputeRate", rate(data.kpis.disputeRate))
+                    StatGrid(tiles: [
+                        StatTileSpec(key: "adminKpiGmv", value: AdminFormat.egp(data.kpis.gmv), glyph: 0xF266,
+                                     tint: AzmnColors.primary),
+                        StatTileSpec(key: "adminKpiRevenue", value: AdminFormat.egp(data.kpis.revenue), glyph: 0xF47D,
+                                     tint: AzmnColors.success),
+                        StatTileSpec(key: "adminKpiOrders", value: "\(data.kpis.ordersPaid ?? 0)/\(data.kpis.ordersTotal ?? 0)",
+                                     glyph: 0xF37D, tint: AzmnColors.primary),
+                        StatTileSpec(key: "adminKpiDeals", value: "\(data.kpis.deals ?? 0)", glyph: 0xF06A4,
+                                     tint: AzmnColors.primary),
+                        StatTileSpec(key: "adminKpiBuyers", value: "\(data.kpis.activeBuyers ?? 0)", glyph: 0xE488,
+                                     tint: AzmnColors.primary),
+                        StatTileSpec(key: "adminKpiSellers", value: "\(data.kpis.activeSellers ?? 0)", glyph: 0xF3EF,
+                                     tint: AzmnColors.primary),
+                        StatTileSpec(key: "adminKpiReturnRate", value: rate(data.kpis.returnRate), glyph: 0xEE99,
+                                     tint: AzmnColors.primary),
+                        StatTileSpec(key: "adminKpiDisputeRate", value: rate(data.kpis.disputeRate), glyph: 0xF0C0,
+                                     tint: AzmnColors.primary),
+                    ])
+                    AdminText(key: "adminQueues").font(AzmnType.section.font).foregroundStyle(AzmnColors.textPrimary)
+                    StatGrid(tiles: [
+                        queueTile("adminQueueSellers", data.queues.pendingSellers, 0xF117),
+                        queueTile("adminQueueProducts", data.queues.pendingProducts, 0xF134),
+                        queueTile("adminQueuePayments", data.queues.pendingPayments, 0xE19F, danger: true),
+                        queueTile("adminQueueWithdrawals", data.queues.pendingWithdrawals, 0xEE33),
+                        queueTile("adminQueueRefunds", data.queues.pendingRefunds, 0xE556),
+                        queueTile("adminQueueDisputes", data.queues.openDisputes, 0xF0C0, danger: true),
+                        queueTile("adminQueueTickets", data.queues.openTickets, 0xE621),
+                        queueTile("adminQueueDeliveries", data.queues.unconfirmedDeliveries, 0xF18E),
+                    ])
+                    if data.queues.pendingWithdrawals > 0 {
+                        HStack(spacing: 0) {
+                            AdminText(key: "adminQueueWithdrawals").font(AzmnType.body.font)
+                            Text(": ").font(AzmnType.body.font)
+                            Text(AdminFormat.egp(data.queues.pendingWithdrawalsAmount)).font(AzmnType.body.font)
+                        }
+                        .foregroundStyle(AzmnColors.textPrimary)
                     }
-                    card {
-                        AdminText(key: "adminQueues").font(AzmnType.section.font)
-                        queue("adminQueueSellers", data.queues.pendingSellers)
-                        queue("adminQueueProducts", data.queues.pendingProducts)
-                        queue("adminQueuePayments", data.queues.pendingPayments)
-                        queue("adminQueueWithdrawals", data.queues.pendingWithdrawals)
-                        queue("adminQueueRefunds", data.queues.pendingRefunds)
-                        queue("adminQueueDisputes", data.queues.openDisputes)
-                        queue("adminQueueTickets", data.queues.openTickets)
-                        queue("adminQueueDeliveries", data.queues.unconfirmedDeliveries)
-                    }
+                    infoNotice("adminReadOnlyNotice")
                     ranks("adminTopCategories", data.topCategories)
                     ranks("adminTopSellers", data.topSellers)
                 }
@@ -344,19 +441,9 @@ private struct DashboardView: View {
 
     private func rate(_ value: Double) -> String { String(format: "%.1f%%", value * 100) }
 
-    private func tile(_ key: String, _ value: String) -> some View {
-        card {
-            AdminText(key: key).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.textSecondary)
-            Text(value).font(AzmnType.price.font)
-        }
-    }
-
-    private func queue(_ key: String, _ count: Int) -> some View {
-        HStack {
-            AdminText(key: key).font(AzmnType.body.font).foregroundStyle(AzmnColors.textSecondary)
-            Spacer()
-            Text("\(count)").font(AzmnType.bodyStrong.font)
-        }
+    private func queueTile(_ key: String, _ count: Int, _ glyph: UInt32, danger: Bool = false) -> StatTileSpec {
+        StatTileSpec(key: key, value: "\(count)", glyph: glyph,
+                     tint: count == 0 ? AzmnColors.textSecondary : (danger ? AzmnColors.error : AzmnColors.warning))
     }
 
     private func ranks(_ key: String, _ rows: [RankRow]) -> some View {
@@ -374,6 +461,84 @@ private struct DashboardView: View {
     }
 }
 
+/// One tile of a stat grid: Flutter's `EdmnStatTile` inputs, with the Material glyph and tone the dashboard gives it.
+private struct StatTileSpec {
+    let key: String
+    let value: String
+    let glyph: UInt32
+    let tint: Color
+}
+
+/**
+ Flutter's `EdmnStatTile` (`packages/edmn_design/lib/src/components/cards.dart:461`): the card padded at `sm`, the tone's
+ glyph at `AzmnSizes.icon` inside a 40pt circle filled with the tone at 10%, then the label at `secondary`/textSecondary
+ and the value at `section`/textPrimary on one line, shrunk when it does not fit the way `FittedBox(scaleDown)` shrinks it.
+ */
+private struct StatTile: View {
+    let spec: StatTileSpec
+
+    var body: some View {
+        HStack(alignment: .top, spacing: AzmnSpacing.xs) {
+            ZStack {
+                Circle().fill(spec.tint.opacity(0.1))
+                AzmnIcons.glyph(spec.glyph, size: AzmnSizes.icon).foregroundStyle(spec.tint)
+            }
+            .frame(width: 40, height: 40)
+            VStack(alignment: .leading, spacing: 0) {
+                AdminText(key: spec.key)
+                    .font(AzmnType.secondary.font)
+                    .foregroundStyle(AzmnColors.textSecondary)
+                    .lineLimit(1)
+                Text(spec.value)
+                    .font(AzmnType.section.font)
+                    .foregroundStyle(AzmnColors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(AzmnSpacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(adminCardFill())
+        .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).stroke(AzmnColors.border))
+    }
+}
+
+/**
+ Flutter's dashboard grid: a `LayoutBuilder` over a `Wrap` spaced at `xs`, two columns, four at 600 or wider
+ (`apps/admin_mobile/lib/src/features/dashboard/dashboard_screen.dart:78-83`). The four-column grid is only offered when
+ 600pt is available, which is how `ViewThatFits` reads the same break, and a short last row keeps the tile width instead
+ of stretching the tiles across the row.
+ */
+private struct StatGrid: View {
+    let tiles: [StatTileSpec]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            grid(columns: 4).frame(minWidth: 600, idealWidth: 600)
+            grid(columns: 2)
+        }
+    }
+
+    private func grid(columns: Int) -> some View {
+        let rows = (tiles.count + columns - 1) / columns
+        return VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+            ForEach(Array(0 ..< rows), id: \.self) { row in
+                HStack(alignment: .top, spacing: AzmnSpacing.xs) {
+                    ForEach(Array(0 ..< columns), id: \.self) { column in
+                        let index = row * columns + column
+                        if index < tiles.count {
+                            StatTile(spec: tiles[index]).frame(maxWidth: .infinity, alignment: .leading)
+                        } else {
+                            Color.clear.frame(maxWidth: .infinity)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 private struct MonitorListView: View {
     let model: AdminModel
     let spec: MonitorSpec?
@@ -383,6 +548,7 @@ private struct MonitorListView: View {
     @State private var nextPage: Int?
     @State private var failure: AdminFailure?
     @State private var loading = true
+    @State private var loadingMore = false
 
     var body: some View {
         VStack(spacing: AzmnSpacing.xs) {
@@ -413,26 +579,38 @@ private struct MonitorListView: View {
                     Button { Task { await load() } } label: { AdminText(key: "adminSearch") }
                 }
             }
-            if loading {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let failure {
-                VStack(spacing: AzmnSpacing.sm) {
-                    Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
-                    Button { Task { await load() } } label: { AdminText(key: "retry") }
-                }
-            } else if rows.isEmpty {
-                AdminText(key: "adminEmptyList").foregroundStyle(AzmnColors.textSecondary)
-            } else {
-                List {
-                    ForEach(rows) { row in
-                        rowView(row)
+            ScrollView {
+                LazyVStack(spacing: AzmnSpacing.xs) {
+                    infoNotice("adminDecisionsOnWeb")
+                    if loading {
+                        ProgressView().frame(maxWidth: .infinity).padding(.top, AzmnSpacing.xxl)
+                    } else if let failure, rows.isEmpty {
+                        VStack(spacing: AzmnSpacing.sm) {
+                            Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                            Button { Task { await load() } } label: { AdminText(key: "retry") }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, AzmnSpacing.xxl)
+                    } else if rows.isEmpty {
+                        AdminText(key: "adminEmptyList")
+                            .foregroundStyle(AzmnColors.textSecondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, AzmnSpacing.xxl)
+                    } else {
+                        ForEach(rows) { row in
+                            rowView(row)
+                        }
+                        if nextPage != nil {
+                            if loadingMore {
+                                ProgressView().padding(AzmnSpacing.sm)
+                            } else {
+                                Button { Task { await more() } } label: { AdminText(key: "adminLoadMore") }
+                            }
+                        }
                     }
-                    if nextPage != nil {
-                        Button { Task { await more() } } label: { AdminText(key: "adminLoadMore") }
-                    }
                 }
-                .listStyle(.plain)
             }
+            .refreshable { await load() }
         }
         .padding(.horizontal, AzmnSpacing.screen)
         .navigationTitle(spec.map { Text(LocalizedStringKey($0.titleKey)) } ?? Text(""))
@@ -443,26 +621,43 @@ private struct MonitorListView: View {
         .task(id: tab) { await load() }
     }
 
+    /// One row as the Flutter `_RowTile` draws it: a card, the title beside its status chip, the subtitle, then the day,
+    /// the badge and the amount on the trailing edge (the Flutter row's own order, so both apps read the same way under
+    /// Arabic as under English).
     @ViewBuilder
     private func rowView(_ row: MonitorRow) -> some View {
         let body = VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
             HStack {
-                Text(row.title).font(AzmnType.cardTitle.font)
+                Text(row.title).font(AzmnType.bodyStrong.font).lineLimit(2)
                 Spacer()
                 AdminStatusChip(code: row.status)
             }
-            if let subtitle = row.subtitle { Text(subtitle).font(AzmnType.secondary.font) }
+            if let subtitle = row.subtitle {
+                Text(subtitle).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.textSecondary).lineLimit(2)
+            }
             HStack {
-                if let amount = row.amount { Text(AdminFormat.egp(amount)).font(AzmnType.bodyStrong.font) }
-                if let badge = row.badge { Text(badgeKey(badge)).font(AzmnType.caption.font) }
+                if let at = row.at {
+                    Text(AdminFormat.date(at)).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.textSecondary)
+                }
+                if let badge = row.badge {
+                    Text(badgeKey(badge)).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.primaryDark)
+                }
                 Spacer()
-                if let at = row.at { Text(AdminFormat.date(at)).font(AzmnType.caption.font) }
+                if let amount = row.amount { Text(AdminFormat.egp(amount)).font(AzmnType.bodyStrong.font) }
             }
         }
-        if let spec, spec.hasDetail {
-            Button { model.push(.detail(kind: spec.id, id: row.detailId ?? row.id)) } label: { body }
-        } else {
-            body
+        card {
+            if let spec, spec.hasDetail {
+                Button {
+                    model.push(.detail(kind: spec.id, id: row.detailId ?? row.id))
+                } label: {
+                    body.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .contentShape(Rectangle())
+            } else {
+                body.frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 
@@ -486,7 +681,9 @@ private struct MonitorListView: View {
     }
 
     private func more() async {
-        guard let spec, let page = nextPage else { return }
+        guard let spec, let page = nextPage, !loadingMore else { return }
+        loadingMore = true
+        defer { loadingMore = false }
         do {
             let next = try await model.gateway.monitor(specId: spec.id, tab: tab, query: query, page: page)
             rows += next.rows
@@ -525,7 +722,7 @@ private struct DetailView: View {
                     Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                 } else if let detail {
                     HStack { Spacer(); AdminStatusChip(code: detail.status) }
-                    if let notice = detail.noticeKey { noticeRow(notice) }
+                    if let notice = detail.noticeKey { adminNotice(notice, tone: .warning) }
                     if kind == "disputes" {
                         card {
                             HStack(spacing: AzmnSpacing.xs) {
@@ -728,13 +925,6 @@ private struct DetailView: View {
         }
     }
 
-    private func noticeRow(_ key: String) -> some View {
-        AdminText(key: key)
-            .font(AzmnType.secondary.font)
-            .padding(AzmnSpacing.sm)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AzmnColors.warningLight, in: RoundedRectangle(cornerRadius: AzmnRadii.small))
-    }
 }
 
 private struct SafetyView: View {
@@ -1056,17 +1246,58 @@ private func card<Content: View>(@ViewBuilder content: () -> Content) -> some Vi
     VStack(alignment: .leading, spacing: AzmnSpacing.xs, content: content)
         .padding(AzmnSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AzmnColors.surface, in: RoundedRectangle(cornerRadius: AzmnRadii.card))
+        .background(adminCardFill())
         .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).stroke(AzmnColors.border))
 }
 
-private func notice(_ key: String) -> some View {
-    AdminText(key: key)
-        .font(AzmnType.secondary.font)
-        .padding(AzmnSpacing.sm)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AzmnColors.warningLight, in: RoundedRectangle(cornerRadius: AzmnRadii.small))
+/**
+ Flutter's `EdmnCard` lifts the card with `Material(elevation: 1.5, shadowColor: textPrimary at 12%)`, which the engine
+ paints as a Material elevation shadow on the card's own shape. SwiftUI has no elevation, so the fill carries the same
+ colour with the elevation as the blur radius and a 1pt downward offset, the direction Flutter's light puts it. The shadow
+ sits on the filled shape, never on the view that holds it, so the text inside a card casts nothing.
+ */
+private func adminCardFill() -> some View {
+    RoundedRectangle(cornerRadius: AzmnRadii.card)
+        .fill(AzmnColors.surface)
+        .shadow(color: AzmnColors.textPrimary.opacity(0.12), radius: 1.5, x: 0, y: 1)
 }
+
+/// One notice, drawn the way Flutter's `EdmnNotice` draws it: a tone-tinted panel with the tone's Material glyph in
+/// front of the sentence. The glyphs are the four `EdmnNotice` picks (`packages/edmn_design/lib/src/components/status.dart`),
+/// read from the Material icon face both apps already link as `AzmnIcons`, so it is the same picture, not a resemblance.
+/// This closes the difference NATIVE-ADMIN-PARITY-LIST-1 left open. The detail screens keep their warning tone
+/// (`adminNotice(notice, tone: .warning)`); what changes there is only that the icon is drawn too.
+private func adminNotice(_ key: String, tone: AdminTone) -> some View {
+    let colors: (background: Color, foreground: Color)
+    let glyph: UInt32
+    switch tone {
+    case .success:
+        colors = (AzmnColors.successLight, AzmnColors.success)
+        glyph = 0xF634 // check_circle_outline_rounded
+    case .warning:
+        colors = (AzmnColors.warningLight, AzmnColors.warning)
+        glyph = 0xF800 // hourglass_top_rounded
+    case .danger:
+        colors = (AzmnColors.errorLight, AzmnColors.error)
+        glyph = 0xF712 // error_outline_rounded
+    default:
+        colors = (AzmnColors.primaryLight, AzmnColors.primaryDark)
+        glyph = 0xF815 // info_outline_rounded
+    }
+    return HStack(alignment: .top, spacing: AzmnSpacing.xs) {
+        AzmnIcons.glyph(glyph, size: AzmnSizes.icon).foregroundStyle(colors.foreground)
+        AdminText(key: key)
+            .font(AzmnType.secondary.font)
+            .foregroundStyle(colors.foreground)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .padding(AzmnSpacing.sm)
+    .background(colors.background, in: RoundedRectangle(cornerRadius: AzmnRadii.small))
+}
+
+private func infoNotice(_ key: String) -> some View { adminNotice(key, tone: .info) }
+
+private func notice(_ key: String) -> some View { adminNotice(key, tone: .warning) }
 
 /**
  The terms and the privacy policy, read from the public content endpoint when the sheet opens.

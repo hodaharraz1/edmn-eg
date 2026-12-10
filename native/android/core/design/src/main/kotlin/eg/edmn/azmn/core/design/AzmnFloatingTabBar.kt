@@ -82,6 +82,7 @@ fun AzmnFloatingTabBar(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = AzmnSpacing.md, end = AzmnSpacing.md, bottom = AzmnSpacing.sm)
             .height(AzmnFloatingTabBarHeight)
+            .azmnFloatingShadow(radius = AzmnFloatingTabBarHeight / 2)
             .clip(CircleShape)
             .background(AzmnColors.surface.copy(alpha = 0.82f))
             .border(width = 1.dp, color = AzmnColors.surface.copy(alpha = 0.9f), shape = CircleShape),

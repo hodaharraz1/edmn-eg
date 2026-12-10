@@ -61,10 +61,8 @@ struct AzmnSplash: View {
             VStack(spacing: 0) {
                 AzmnMarketLockup(height: 150)
                 Spacer().frame(height: AzmnSpacing.xxl)
-                ProgressView()
-                    .progressViewStyle(.circular)
-                    .tint(AzmnColors.onPrimary)
-                    .frame(width: 24, height: 24)
+                // `splash_onboarding.dart:54`: 24 square, 2.5pt stroke, in the colour of the text on the brand.
+                AzmnSpinner(size: 24, stroke: 2.5, color: AzmnColors.onPrimary)
             }
         }
     }

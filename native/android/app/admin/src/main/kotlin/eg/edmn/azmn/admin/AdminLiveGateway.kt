@@ -25,6 +25,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
@@ -62,7 +63,17 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
 
     // == Auth (used by the MFA gate and by the session gateway)=
 
-    suspend fun login(identifier: String, password: String, installationId: String, appVersion: String): SessionResult =
+    /**
+     * [captchaToken] is set only on the retry that follows a `captchaRequired` refusal (SEC-194): the first attempt sends
+     * nothing, exactly like the Flutter screen, so an operator is never shown a challenge the server did not ask for.
+     */
+    suspend fun login(
+        identifier: String,
+        password: String,
+        installationId: String,
+        appVersion: String,
+        captchaToken: String? = null,
+    ): SessionResult =
         call {
             auth.adminLoginWithHttpInfo(
                 AdminLoginRequest(
@@ -74,7 +85,7 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                         deviceName = null,
                         appVersion = appVersion,
                     ),
-                    captchaToken = null,
+                    captchaToken = captchaToken,
                 ),
                 installationId,
             )
@@ -1106,7 +1117,9 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
             429 -> "rate_limited"
             else -> "http_$status"
         }
-        return AdminFailure(code, "http_$status", transient = status >= 500)
+        // The problem document's per-field reasons travel with the refusal so the sign-in can tell a CAPTCHA demand
+        // (`fieldErrors.captcha`, SEC-194) from any other validation failure. Empty on every other answer.
+        return AdminFailure(code, "http_$status", transient = status >= 500, fieldErrors = fieldErrorsOf(body))
     }
 
     // == Push token (the registration in AdminPush) ==
@@ -1148,6 +1161,17 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
             is ServerError<*> -> throw AdminFailure("server_error", response.message, transient = true)
             else -> throw AdminFailure("unexpected_response")
         }
+    }
+}
+
+/** The problem document's `fieldErrors`: field name to the server's reasons for it, empty when the body has none. */
+private fun fieldErrorsOf(body: String?): Map<String, List<String>> {
+    if (body.isNullOrBlank()) return emptyMap()
+    val fields = runCatching {
+        Json.parseToJsonElement(body).jsonObject["fieldErrors"]?.jsonObject
+    }.getOrNull() ?: return emptyMap()
+    return fields.mapValues { (_, reasons) ->
+        runCatching { reasons.jsonArray.mapNotNull { it.jsonPrimitive.contentOrNull } }.getOrDefault(emptyList())
     }
 }
 

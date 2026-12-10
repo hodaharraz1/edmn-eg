@@ -96,71 +96,72 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
     }
     val blocked = rememberBlockedStoreSlugs(state)
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = AzmnSpacing.md), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md)) {
-        item {
-            AccountEntry(state, nav)
-        }
-        item {
-            SearchBar(initial = "", hint = stringResource(R.string.search_products_hint), onSubmit = { nav.push(Route.Search(it)) })
-        }
-        item {
-            when (val c = cats.value) {
-                is Load.Ready -> LazyRow(
-                    contentPadding = PaddingValues(horizontal = AzmnSpacing.screen),
-                    horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
-                ) {
-                    items(c.value, key = { it.id.toString() }) { category ->
-                        CategoryChip(category, onClick = { nav.push(Route.Category(category.id.toString(), category.slug, category.nameAr)) })
+    Column(Modifier.fillMaxSize().background(AzmnColors.warmBackground)) {
+        // The header is pinned: it stays put while the content scrolls, as in the Flutter home.
+        HomeHeader(state, nav)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = AzmnSpacing.md), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md)) {
+            item {
+                when (val c = cats.value) {
+                    is Load.Ready -> LazyRow(
+                        contentPadding = PaddingValues(horizontal = AzmnSpacing.screen),
+                        horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+                    ) {
+                        items(c.value, key = { it.id.toString() }) { category ->
+                            CategoryChip(category, onClick = { nav.push(Route.Category(category.id.toString(), category.slug, category.nameAr)) })
+                        }
                     }
+                    is Load.Failed -> AzmnMessageState(
+                        title = stringResource(R.string.state_error_title),
+                        body = stringResource(errorText(c.code)),
+                        actionLabel = stringResource(R.string.retry),
+                        onAction = catsRetry.again,
+                    )
+                    Load.Loading -> Box(Modifier.fillMaxWidth().padding(AzmnSpacing.md), contentAlignment = Alignment.Center) { AzmnLoading() }
                 }
-                is Load.Failed -> AzmnMessageState(
-                    title = stringResource(R.string.state_error_title),
-                    body = stringResource(errorText(c.code)),
-                    actionLabel = stringResource(R.string.retry),
-                    onAction = catsRetry.again,
-                )
-                Load.Loading -> Box(Modifier.fillMaxWidth().padding(AzmnSpacing.md), contentAlignment = Alignment.Center) { AzmnLoading() }
             }
-        }
-        item {
-            when (val f = featured.value) {
-                is Load.Ready -> ProductRail(
-                    title = stringResource(R.string.featured_products),
-                    items = f.value.withoutBlockedStores(blocked),
-                    onOpen = { nav.push(Route.Product(it.slug)) },
-                )
-                is Load.Failed -> AzmnMessageState(
-                    title = stringResource(R.string.state_error_title),
-                    actionLabel = stringResource(R.string.retry),
-                    onAction = featuredRetry.again,
-                )
-                Load.Loading -> Unit
+            item {
+                HomeDealBanner { nav.push(Route.Feature("deals", "root")) }
             }
-        }
-        item {
-            when (val l = latest.value) {
-                is Load.Ready -> ProductRail(
-                    title = stringResource(R.string.latest_products),
-                    items = l.value.withoutBlockedStores(blocked),
-                    onOpen = { nav.push(Route.Product(it.slug)) },
-                )
-                is Load.Failed -> AzmnMessageState(
-                    title = stringResource(R.string.state_error_title),
-                    actionLabel = stringResource(R.string.retry),
-                    onAction = latestRetry.again,
-                )
-                Load.Loading -> Unit
+            item {
+                when (val f = featured.value) {
+                    is Load.Ready -> ProductRail(
+                        title = stringResource(R.string.featured_products),
+                        items = f.value.withoutBlockedStores(blocked),
+                        onOpen = { nav.push(Route.Product(it.slug)) },
+                    )
+                    is Load.Failed -> AzmnMessageState(
+                        title = stringResource(R.string.state_error_title),
+                        actionLabel = stringResource(R.string.retry),
+                        onAction = featuredRetry.again,
+                    )
+                    Load.Loading -> Unit
+                }
             }
-        }
-        item {
-            val v = viewed.value
-            if (v is Load.Ready) {
-                ProductRail(
-                    title = stringResource(R.string.recently_viewed_title),
-                    items = v.value.withoutBlockedStores(blocked),
-                    onOpen = { nav.push(Route.Product(it.slug)) },
-                    onSeeAll = { nav.push(Route.RecentlyViewed) },
-                )
+            item {
+                when (val l = latest.value) {
+                    is Load.Ready -> ProductRail(
+                        title = stringResource(R.string.latest_products),
+                        items = l.value.withoutBlockedStores(blocked),
+                        onOpen = { nav.push(Route.Product(it.slug)) },
+                    )
+                    is Load.Failed -> AzmnMessageState(
+                        title = stringResource(R.string.state_error_title),
+                        actionLabel = stringResource(R.string.retry),
+                        onAction = latestRetry.again,
+                    )
+                    Load.Loading -> Unit
+                }
+            }
+            item {
+                val v = viewed.value
+                if (v is Load.Ready) {
+                    ProductRail(
+                        title = stringResource(R.string.recently_viewed_title),
+                        items = v.value.withoutBlockedStores(blocked),
+                        onOpen = { nav.push(Route.Product(it.slug)) },
+                        onSeeAll = { nav.push(Route.RecentlyViewed) },
+                    )
+                }
             }
         }
     }

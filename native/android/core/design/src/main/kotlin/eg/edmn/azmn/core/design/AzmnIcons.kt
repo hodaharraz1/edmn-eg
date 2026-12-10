@@ -29,6 +29,14 @@ object AzmnIcons {
     const val BagOutlined = 0xF37D
     const val BagRounded = 0xF016F
 
+    // The home header, the deal banner and the account rows. Same source as the five above.
+    const val FavoriteRounded = 0xF738
+    const val KeyboardArrowDownRounded = 0xF82B
+    const val PersonOutlineRounded = 0xF006C
+    const val SearchRounded = 0xF013D
+    /** Declares `matchTextDirection` in Flutter, so a right-to-left layout mirrors it. */
+    const val ChevronRightRounded = 0xF63B
+
     /** The character a codepoint names. A private-use glyph only draws in the icon face, so the family is set with it. */
     fun glyph(codepoint: Int): String = String(Character.toChars(codepoint))
 }

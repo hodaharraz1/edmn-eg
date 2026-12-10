@@ -4,6 +4,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 
 /**
  * The app theme, built only from generated tokens (AzmnColors, AzmnType). No screen declares a colour or a text size:
@@ -44,5 +47,15 @@ private val AzmnTypography = Typography(
 
 @Composable
 fun AzmnTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = AzmnColorScheme, typography = AzmnTypography, content = content)
+    // Flutter clamps the reader's text scale to 0.85-1.35 for the whole app; Compose reads the system scale from
+    // `Density.fontScale`, so the same clamp goes here and every `sp` in the app inherits it.
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(
+            density = density.density,
+            fontScale = AzmnTextScale.clamp(density.fontScale),
+        ),
+    ) {
+        MaterialTheme(colorScheme = AzmnColorScheme, typography = AzmnTypography, content = content)
+    }
 }

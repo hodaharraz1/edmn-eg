@@ -36,6 +36,9 @@ fun LoginScreen(model: AdminModel) {
     // Set by the first submit. From then on an empty field carries the sentence the Flutter form's validator shows under
     // it, and the button is never greyed for a reason the screen does not say.
     val attempted = remember { mutableStateOf(false) }
+    // SEC-194: the challenge is offered once per sign-in, and only when the server asks for one.
+    val captchaAttempt = remember { AdminCaptchaAttempt() }
+    val captchaPage = remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -79,7 +82,15 @@ fun LoginScreen(model: AdminModel) {
             onClick = {
                 attempted.value = true
                 if (identifier.value.isNotBlank() && password.value.isNotEmpty()) {
-                    scope.launch { model.signIn(identifier.value, password.value) }
+                    scope.launch {
+                        model.signIn(identifier.value, password.value)
+                        // The server wants a captcha answer: show the challenge, then retry the same sign-in once with
+                        // the token. A second refusal, or a closed challenge, leaves the error on the form.
+                        val refusal = model.failure
+                        if (refusal != null && refusal.captchaRequired && captchaAttempt.begin()) {
+                            captchaPage.value = model.captchaPageUrl
+                        }
+                    }
                 }
             },
             enabled = !model.busy,
@@ -88,6 +99,14 @@ fun LoginScreen(model: AdminModel) {
         // inside the app, and a reviewer has no admin account.
         Spacer(Modifier.height(AzmnSpacing.sm))
         AdminButton(textRes = R.string.legal, onClick = { model.openLegal() }, primary = false)
+    }
+    captchaPage.value?.let { page ->
+        CaptchaSheet(pageUrl = page) { token ->
+            captchaPage.value = null
+            if (token != null) {
+                scope.launch { model.signIn(identifier.value, password.value, token) }
+            }
+        }
     }
 }
 

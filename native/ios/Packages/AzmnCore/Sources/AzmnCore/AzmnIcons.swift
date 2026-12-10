@@ -25,6 +25,14 @@ public enum AzmnIcons {
     public static let bagOutlined: UInt32 = 0xF37D
     public static let bagRounded: UInt32 = 0xF016F
 
+    // The home header, the deal banner and the account rows. Same source as the five above.
+    public static let favoriteRounded: UInt32 = 0xF738
+    public static let keyboardArrowDownRounded: UInt32 = 0xF82B
+    public static let personOutlineRounded: UInt32 = 0xF006C
+    public static let searchRounded: UInt32 = 0xF013D
+    /// Declares `matchTextDirection` in Flutter, so a right-to-left layout mirrors it.
+    public static let chevronRightRounded: UInt32 = 0xF63B
+
     /// Registers the bundled face once per process, the same way `AzmnCairo` registers the text face.
     public static func register() {
         _ = registered
