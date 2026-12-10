@@ -566,7 +566,7 @@ private struct MonitorListView: View {
     @State private var loadingMore = false
 
     var body: some View {
-        VStack(spacing: AzmnSpacing.xs) {
+        VStack(spacing: 0) {
             if let spec, spec.tabs.count > 1 {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: AzmnSpacing.xs) {
@@ -585,6 +585,10 @@ private struct MonitorListView: View {
                         }
                     }
                 }
+                // `monitoring_screens.dart:432` - the tab strip's `fromSTEB(sm, xs, sm, 0)`: the 12 goes on the
+                // scrolled content so the chips scroll to the edge, the 8 is the strip's own top.
+                .contentMargins(.horizontal, AzmnSpacing.sm, for: .scrollContent)
+                .padding(.top, AzmnSpacing.xs)
             }
             if let spec, let hint = spec.searchHintKey {
                 HStack {
@@ -593,6 +597,9 @@ private struct MonitorListView: View {
                         .onSubmit { Task { await load() } }
                     Button { Task { await load() } } label: { AdminText(key: "adminSearch") }
                 }
+                // `monitoring_screens.dart:452` - the search row's `fromSTEB(sm, xs, sm, 0)`.
+                .padding(.horizontal, AzmnSpacing.sm)
+                .padding(.top, AzmnSpacing.xs)
             }
             ScrollView {
                 LazyVStack(spacing: AzmnSpacing.xs) {
@@ -626,9 +633,10 @@ private struct MonitorListView: View {
                 }
             }
             .refreshable { await load() }
+            // `monitoring_screens.dart:470` - `ListView(padding: EdgeInsetsDirectional.all(EdmnSpacing.sm))`: the
+            // margin goes on the scrolled content, so the rows scroll under the header row the way Flutter's do.
+            .contentMargins(.all, AzmnSpacing.sm, for: .scrollContent)
         }
-        // `monitoring_screens.dart:470` - `ListView(padding: EdgeInsetsDirectional.all(EdmnSpacing.sm))`.
-        .padding(AzmnSpacing.sm)
         .navigationTitle(spec.map { Text(LocalizedStringKey($0.titleKey)) } ?? Text(""))
         .task(id: spec?.id) {
             tab = spec?.tabs.first?.key ?? ""
@@ -968,11 +976,20 @@ private struct SafetyView: View {
                 }
             }
             .pickerStyle(.segmented)
-            if let done { AdminText(key: done).foregroundStyle(AzmnColors.success) }
+            // `safety_reports_screen.dart:85` - the chip strip is `symmetric(horizontal: 12, vertical: 8)`: the 12 on
+            // the strip, the 8 above it here and the 8 below it from the stack's own spacing.
+            .padding(.horizontal, AzmnSpacing.sm)
+            .padding(.top, AzmnSpacing.xs)
+            if let done { AdminText(key: done).padding(.horizontal, AzmnSpacing.sm).foregroundStyle(AzmnColors.success) }
             if loading { ProgressView().frame(maxHeight: .infinity) }
-            else if let failure { Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
+            else if let failure {
+                Text(adminErrorKey(failure.code)).padding(.horizontal, AzmnSpacing.sm).foregroundStyle(AzmnColors.error)
+            }
             else if let page {
-                if page.rows.isEmpty { AdminText(key: "adminSafetyEmpty").foregroundStyle(AzmnColors.textSecondary) }
+                if page.rows.isEmpty {
+                    AdminText(key: "adminSafetyEmpty").padding(.horizontal, AzmnSpacing.sm)
+                        .foregroundStyle(AzmnColors.textSecondary)
+                }
                 List {
                     ForEach(page.rows) { row in
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
@@ -997,11 +1014,13 @@ private struct SafetyView: View {
                     }
                 }
                 .listStyle(.plain)
+                // `safety_reports_screen.dart:103` - the list carries no padding; its cards carry
+                // `margin: EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 6)` (`:117`). Those margins go on
+                // the scrolled content, so the rows scroll under the strip instead of clipping inside the frame.
+                .contentMargins(.horizontal, AzmnSpacing.sm, for: .scrollContent)
+                .contentMargins(.top, 6, for: .scrollContent)
             }
         }
-        // `safety_reports_screen.dart:103` - the list carries no padding; its cards carry
-        // `margin: EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 6)` (`:117`), so the 12 belongs here.
-        .padding(AzmnSpacing.sm)
         .navigationTitle(Text(LocalizedStringKey("adminSafetyReports")))
         .task(id: status) { await load() }
         .sheet(item: $deciding) { row in

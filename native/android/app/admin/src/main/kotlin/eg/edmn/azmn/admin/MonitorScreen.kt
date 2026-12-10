@@ -95,7 +95,6 @@ fun MonitorScreen(model: AdminModel, spec: MonitorSpec?, onBack: () -> Unit) {
                         )
                     }
                 }
-                Spacer(Modifier.height(AzmnSpacing.xs))
             }
             if (spec.searchHintRes != null) {
                 // `monitoring_screens.dart:452` - the same `fromSTEB(sm, xs, sm, 0)` on the search row.
@@ -114,7 +113,6 @@ fun MonitorScreen(model: AdminModel, spec: MonitorSpec?, onBack: () -> Unit) {
                     Spacer(Modifier.width(AzmnSpacing.xs))
                     AdminButton(R.string.admin_search, onClick = { attempt.value += 1 })
                 }
-                Spacer(Modifier.height(AzmnSpacing.xs))
             }
             // The notice, the states and the rows all live in the one scrolling list, the way the Flutter screen draws
             // them inside its ListView: the notice scrolls away with the rows instead of staying pinned above them.
