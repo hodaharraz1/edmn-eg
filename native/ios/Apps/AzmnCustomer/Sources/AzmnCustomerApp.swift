@@ -9,11 +9,12 @@ struct AzmnCustomerApp: App {
     @StateObject private var model: AppModel
 
     init() {
-        // The object graph, built once: Keychain store, generated client (staging until NATIVE-11 adds the flavour that
-        // switches it), session manager, model.
+        // The object graph, built once: Keychain store, generated client, session manager, model. The server comes from
+        // the AZMN_API_BASE_URL build setting (copied into Info.plist); a build that sets nothing gets staging, which is
+        // what the store builds use today.
         let store = KeychainSessionStore()
         let client = Client(
-            serverURL: URL(string: "https://edmn-staging.vercel.app")!,
+            serverURL: AzmnCustomerApp.serverURL,
             transport: URLSessionTransport(),
             middlewares: [
                 SessionHeaders(
@@ -31,6 +32,13 @@ struct AzmnCustomerApp: App {
 
     var body: some Scene {
         WindowGroup { RootView(model: model) }
+    }
+
+    /// The address the build was pointed at, or staging when the key is absent or unusable: a missing setting must not
+    /// stop the app from starting.
+    private static var serverURL: URL {
+        let raw = Bundle.main.object(forInfoDictionaryKey: "AZMN_API_BASE_URL") as? String ?? ""
+        return URL(string: raw) ?? URL(string: "https://edmn-staging.vercel.app")!
     }
 
     private static var version: String {
