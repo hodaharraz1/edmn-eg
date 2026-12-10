@@ -35,14 +35,19 @@ fun DashboardScreen(model: AdminModel, onBack: () -> Unit) {
     AdminScreen(
         title = stringResource(R.string.admin_dashboard),
         onBack = onBack,
-        // `dashboard_screen.dart:45` - `ListView(padding: EdgeInsetsDirectional.all(EdmnSpacing.sm))`: this screen's
-        // list is inset 12 on every side, top included, instead of the frame's 16 gutter with no top inset.
-        contentPadding = PaddingValues(AzmnSpacing.sm),
+        // `dashboard_screen.dart:45` - `ListView(padding: EdgeInsetsDirectional.all(EdmnSpacing.sm))`: the 12 goes
+        // into the list's own `contentPadding` below, so it sits inside the scroll instead of clipping at the frame.
+        contentPadding = PaddingValues(0.dp),
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
-            contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
+            contentPadding = PaddingValues(
+                start = AzmnSpacing.sm,
+                top = AzmnSpacing.sm,
+                end = AzmnSpacing.sm,
+                bottom = AzmnSpacing.xxl,
+            ),
         ) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {

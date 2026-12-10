@@ -49,6 +49,9 @@ fun HomeScreen(model: AdminModel) {
 
     AdminScreen(
         title = stringResource(R.string.app_name_admin),
+        // `home_screen.dart:45` - `ListView(children: ...)` with no padding: the rows carry ListTile's own 16
+        // (`HomeRow`, `HomeProfile`), so the frame adds none and the rows stay full-bleed the way Flutter's tiles do.
+        contentPadding = PaddingValues(0.dp),
         actions = {
             // The two buttons Flutter puts in this screen's app bar. The glyphs are `Icons.translate` (0xE67B,
             // `translate_baseline`) and `Icons.logout` (0xE3B3, `logout_baseline`) from the Material icon face the app

@@ -69,8 +69,9 @@ fun AdminScreen(
     actions: @Composable () -> Unit = {},
     // Flutter keeps each screen's inset inside its own list, and it is not the same number everywhere: the dashboard's
     // list is inset `EdmnSpacing.sm` on every side, top included (`dashboard_screen.dart:45`), while the sign-in, MFA
-    // and revoke-sessions lists use 16. So the frame takes the value and each screen passes the one its Flutter screen
-    // uses. The default is the 16 gutter with no top inset, which is what the screens not yet measured have today.
+    // and revoke-sessions lists use 16. A screen whose inset belongs inside its list passes `PaddingValues(0.dp)` here
+    // and puts the number in that list's own `contentPadding`, so it scrolls with the content the way Flutter's does.
+    // The default is the 16 gutter with no top inset, which is what the screens with no Flutter twin still use.
     contentPadding: PaddingValues = PaddingValues(horizontal = AzmnSpacing.screen),
     content: @Composable () -> Unit,
 ) {

@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
@@ -56,11 +57,18 @@ fun RevokeSessionsScreen(model: AdminModel, onBack: () -> Unit) {
         }
     }
 
-    AdminScreen(title = stringResource(R.string.sign_out_other_devices), onBack = onBack) {
+    AdminScreen(
+        title = stringResource(R.string.sign_out_other_devices),
+        onBack = onBack,
+        // `revoke_user_sessions_screen.dart:62` - `ListView(padding: EdgeInsetsDirectional.all(16))`, top included,
+        // so the 16 goes on the scrolling column below and scrolls with the fields.
+        contentPadding = PaddingValues(0.dp),
+    ) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(AzmnSpacing.md),
         ) {
             AdminTextField(value = userId.value, onValueChange = { userId.value = it }, labelRes = R.string.admin_field_customer, ltr = true)
             Spacer(Modifier.height(AzmnSpacing.sm))

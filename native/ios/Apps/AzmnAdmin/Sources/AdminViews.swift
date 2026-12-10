@@ -627,7 +627,8 @@ private struct MonitorListView: View {
             }
             .refreshable { await load() }
         }
-        .padding(.horizontal, AzmnSpacing.screen)
+        // `monitoring_screens.dart:470` - `ListView(padding: EdgeInsetsDirectional.all(EdmnSpacing.sm))`.
+        .padding(AzmnSpacing.sm)
         .navigationTitle(spec.map { Text(LocalizedStringKey($0.titleKey)) } ?? Text(""))
         .task(id: spec?.id) {
             tab = spec?.tabs.first?.key ?? ""
@@ -784,7 +785,8 @@ private struct DetailView: View {
                     }
                 }
             }
-            .padding(AzmnSpacing.screen)
+            // `detail_screens.dart:82,85` - both `ListView`s use `EdgeInsetsDirectional.all(EdmnSpacing.sm)`.
+            .padding(AzmnSpacing.sm)
         }
         .navigationTitle("")
         .task(id: id) { await load() }
@@ -997,7 +999,9 @@ private struct SafetyView: View {
                 .listStyle(.plain)
             }
         }
-        .padding(.horizontal, AzmnSpacing.screen)
+        // `safety_reports_screen.dart:103` - the list carries no padding; its cards carry
+        // `margin: EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 6)` (`:117`), so the 12 belongs here.
+        .padding(AzmnSpacing.sm)
         .navigationTitle(Text(LocalizedStringKey("adminSafetyReports")))
         .task(id: status) { await load() }
         .sheet(item: $deciding) { row in
