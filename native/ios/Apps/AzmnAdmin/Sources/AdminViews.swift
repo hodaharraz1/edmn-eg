@@ -253,34 +253,35 @@ private struct HomeView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                    Text(model.profile?.fullName ?? "").font(AzmnType.cardTitle.font)
-                    if let email = model.profile?.email { Text(email).font(AzmnType.secondary.font) }
+                    // Material's titleLarge is 22/400; the design system's nearest token is section at 20, so the size is
+                    // 2pt under the Flutter line and the weight is the regular one Flutter draws.
+                    Text(model.profile?.fullName ?? "").font(AzmnType.section.font.weight(.regular))
+                    if let email = model.profile?.email {
+                        Text(email).font(AzmnType.body.font).foregroundStyle(AzmnColors.textSecondary)
+                    }
                 }
             }
             Section {
-                entry("adminDashboard") { model.push(.dashboard) }
+                entry("adminDashboard", glyph: 0xEFA1) { model.push(.dashboard) }
+                countEntry("permissions", count: (model.profile?.permissions ?? []).count, glyph: 0xE69A)
                 ForEach(monitorSpecs.filter { $0.allowedFor(model.profile?.permissions ?? []) }) { spec in
-                    entry(spec.titleKey) { model.push(.monitor(spec.id)) }
+                    entry(spec.titleKey, glyph: monitorGlyph(spec.id)) { model.push(.monitor(spec.id)) }
                 }
+                entry("adminSafetyReports", glyph: 0xF07B) { model.push(.safety) }
+                // Flutter's last row, and the only one it draws without a chevron.
+                entry("signOutOtherDevices", glyph: 0xE4AF, chevron: false) { model.push(.revokeSessions) }
             }
+            // The three admin-only screens have no Flutter twin, so they keep plain rows until the owner decides on them.
             Section {
-                entry("adminSafetyReports") { model.push(.safety) }
-                entry("signOutOtherDevices") { model.push(.revokeSessions) }
-                entry("devices") { model.push(.sessions) }
-                entry("classifieds") { model.push(.classifieds) }
-                entry("legal") { model.showLegal() }
-            }
-            Section {
-                Button { Task {
-                    await AdminPushRegistration.shared.unregister()
-                    await model.signOut()
-                } } label: { AdminText(key: "signOut") }
+                entry("devices", glyph: nil) { model.push(.sessions) }
+                entry("classifieds", glyph: nil) { model.push(.classifieds) }
+                entry("legal", glyph: nil) { model.showLegal() }
             }
         }
         .navigationTitle(Text(LocalizedStringKey("appNameAdmin")))
-        // The button Flutter puts first in this screen's app bar: it flips the app's language for this session, exactly
-        // as long as Flutter keeps it. The glyph is `Icons.translate` (codepoint 0xE67B, `translate_baseline`) from the
-        // Material icon face the app already links, so the two apps draw the same icon in the same place.
+        // The two buttons Flutter puts in this screen's app bar, in its order: language, then sign out. The glyphs are
+        // `Icons.translate` (0xE67B, `translate_baseline`) and `Icons.logout` (0xE3B3, `logout_baseline`) from the
+        // Material icon face the app already links, so the two apps draw the same icons in the same places.
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -290,17 +291,72 @@ private struct HomeView: View {
                 }
                 .accessibilityLabel(Text("language"))
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Task {
+                        await AdminPushRegistration.shared.unregister()
+                        await model.signOut()
+                    }
+                } label: {
+                    AzmnIcons.glyph(0xE3B3, size: AzmnSizes.icon)
+                }
+                .accessibilityLabel(Text("signOut"))
+            }
         }
     }
 
-    private func entry(_ key: String, action: @escaping () -> Void) -> some View {
+    /// One row of the menu: the leading glyph, the title, then the chevron, in the order Flutter's ListTile draws them.
+    /// The glyph is nil for a row that has no Flutter twin to copy.
+    private func entry(_ key: String, glyph: UInt32?, chevron: Bool = true,
+                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack {
-                AdminText(key: key).foregroundStyle(AzmnColors.textPrimary)
+            HStack(spacing: AzmnSpacing.md) {
+                if let glyph {
+                    AzmnIcons.glyph(glyph, size: AzmnSizes.icon).foregroundStyle(AzmnColors.textSecondary)
+                }
+                AdminText(key: key)
+                    .font(AzmnType.cardTitle.font.weight(.regular))
+                    .foregroundStyle(AzmnColors.textPrimary)
                 Spacer()
-                Image(systemName: "chevron.backward").foregroundStyle(AzmnColors.disabled)
+                if chevron {
+                    AzmnIcons.glyph(0xE15F, size: AzmnSizes.icon).foregroundStyle(AzmnColors.textSecondary)
+                }
             }
         }
+    }
+
+    /// The permission row: the same row, with the count Flutter prints where the chevron would be.
+    private func countEntry(_ key: String, count: Int, glyph: UInt32) -> some View {
+        HStack(spacing: AzmnSpacing.md) {
+            AzmnIcons.glyph(glyph, size: AzmnSizes.icon).foregroundStyle(AzmnColors.textSecondary)
+            AdminText(key: key)
+                .font(AzmnType.cardTitle.font.weight(.regular))
+                .foregroundStyle(AzmnColors.textPrimary)
+            Spacer()
+            Text(String(count)).font(AzmnType.body.font).foregroundStyle(AzmnColors.textSecondary)
+        }
+    }
+}
+
+/// The glyph a monitoring row leads with, by the name the Material icon face gives it: the same icon Flutter's
+/// `monitorSpecs` carries for that queue, read from the face both apps link rather than copied by eye.
+private func monitorGlyph(_ id: String) -> UInt32 {
+    switch id {
+    case "coupons": return 0xF184 // local_offer_outlined
+    case "flash-deals": return 0xEEDD // bolt_outlined
+    case "sellers": return 0xF3EF // storefront_outlined
+    case "identity": return 0xEEB8 // badge_outlined
+    case "orders": return 0xF18E // local_shipping_outlined
+    case "deals": return 0xF06A4 // handshake_outlined
+    case "disputes": return 0xF0C0 // gavel_outlined
+    case "closures": return 0xF279 // person_off_outlined
+    case "audit": return 0xF7EF // history_rounded
+    case "returns": return 0xEE99 // assignment_return_outlined
+    case "cod": return 0xF18E // local_shipping_outlined
+    case "customers": return 0xF26A // people_alt_outlined
+    case "support": return 0xF403 // support_agent_outlined
+    case "alerts": return 0xF233 // notification_important_outlined
+    default: return 0xEFA1 // dashboard_outlined, the glyph Flutter's dashboard row uses
     }
 }
 

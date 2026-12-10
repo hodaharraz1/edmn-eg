@@ -59,7 +59,12 @@ struct AzmnAdminApp: App {
     }
 
     var body: some Scene {
-        WindowGroup { AdminRootView(model: model) }
+        WindowGroup {
+            // TEXTSCALE-1's clamp, the iOS half. Android gets 0.85-1.35 from AzmnTheme's density; SwiftUI has no such
+            // density hook, so the same range is declared here, on the root view every screen is built inside.
+            AdminRootView(model: model)
+                .dynamicTypeSize(.xSmall ... .xxxLarge)
+        }
     }
 
     private static var version: String {
