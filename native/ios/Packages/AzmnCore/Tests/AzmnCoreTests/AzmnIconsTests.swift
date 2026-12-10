@@ -37,6 +37,9 @@ import Testing
         let units = Array(String(Character(scalar)).utf16)
         var glyphs = [CGGlyph](repeating: 0, count: units.count)
         let found = CTFontGetGlyphsForCharacters(font, units, &glyphs, units.count)
-        #expect(found && glyphs.allSatisfy { $0 != 0 }, "no glyph at U+\(String(codepoint, radix: 16))")
+        // A codepoint above U+FFFF arrives as two UTF-16 units, and CoreText answers one glyph for the scalar in the
+        // first slot and leaves the second at 0. So the glyph to check is glyphs[0]: requiring every slot to be
+        // non-zero can never pass for a supplementary codepoint, which is what the tab bar's icons are.
+        #expect(found && glyphs[0] != 0, "no glyph at U+\(String(codepoint, radix: 16))")
     }
 }
