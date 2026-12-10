@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 import AzmnAdminKit
 import AzmnCore
@@ -5,6 +6,10 @@ import AzmnCore
 /// The app's root: the gate, then the route stack. The model owns the state; the views only draw it.
 struct AdminRootView: View {
     @State private var model: AdminModel
+
+    /// The stored language: Arabic unless the user picked English on the home screen. Reading it here is what turns the
+    /// whole tree the moment the button flips it, and it is also what the next launch starts with.
+    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.fallback
 
     init(model: AdminModel) {
         _model = State(initialValue: model)
@@ -38,7 +43,9 @@ struct AdminRootView: View {
                 }
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
+        // The language, not the device, decides both: the Flutter admin app always starts Arabic and switches in place.
+        .environment(\.layoutDirection, languageCode == AppLanguage.english ? .leftToRight : .rightToLeft)
+        .environment(\.locale, Locale(identifier: languageCode))
         .background(AzmnColors.background)
         // One sheet above the gate: the terms are public, so the screen opens from the sign-in screen too, and a reviewer
         // with no admin account can read the privacy policy the store listing points at.
@@ -219,7 +226,20 @@ private struct HomeView: View {
             }
         }
         .navigationTitle(Text(LocalizedStringKey("appNameAdmin")))
-        .environment(\.layoutDirection, .rightToLeft)
+        // The button Flutter puts first in this screen's app bar: it flips the app's language, and the stored answer is
+        // what the next launch starts with. The glyph is `Icons.translate` (codepoint 0xE67B, `translate_baseline`) from
+        // the Material icon face the app already links, so the two apps draw the same icon in the same place.
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    AppLanguage.select(AppLanguage.current == AppLanguage.english
+                                       ? AppLanguage.fallback : AppLanguage.english)
+                } label: {
+                    AzmnIcons.glyph(0xE67B, size: AzmnSizes.icon)
+                }
+                .accessibilityLabel(Text("language"))
+            }
+        }
     }
 
     private func entry(_ key: String, action: @escaping () -> Void) -> some View {
@@ -1071,7 +1091,6 @@ private struct AdminLegalView: View {
             }
             .task { await load() }
         }
-        .environment(\.layoutDirection, .rightToLeft)
     }
 
     private func load() async {

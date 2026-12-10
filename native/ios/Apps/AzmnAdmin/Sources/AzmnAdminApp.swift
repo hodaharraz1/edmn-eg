@@ -27,6 +27,8 @@ struct AzmnAdminApp: App {
     private let model: AdminModel
 
     init() {
+        // Before any string is read: a phone set to English must still start Arabic (AppLanguage explains why).
+        AppLanguage.applyStored()
         let session = CertificatePinning.session(pins: CertificatePinning.configuredPins)
         let store = KeychainSessionStore(service: "com.edmneg.azmn.admin.session")
         let baseURL = URL(string: "https://edmn-staging.vercel.app")!

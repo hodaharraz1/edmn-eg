@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -17,7 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnTheme
@@ -41,34 +45,45 @@ fun AdminRoot(model: AdminModel) {
     val version = revision.value
     val scope = rememberCoroutineScope()
 
+    // The language in force, and the context every screen below reads its strings from: the home screen's button flips
+    // it and this tree redraws in the new language without a restart (AppLanguage explains why not recreate()).
+    val language = AppLanguage.current
+    val baseContext = LocalContext.current
+    val localizedContext = remember(language) { AppLanguage.wrap(baseContext, language) }
+
     // One read per launch, before any screen: the server decides whether this build may run at all, and whether the
     // platform is in maintenance. A failed read blocks nothing and the app carries on.
     LaunchedEffect(model) { model.loadAppConfig() }
 
-    AzmnTheme {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(AzmnColors.background),
-        ) {
-            when (model.block) {
-                AdminBlock.UpdateRequired -> BlockedScreen(
-                    titleRes = R.string.update_required_title,
-                    bodyRes = R.string.update_required_body,
-                )
-                AdminBlock.Maintenance -> BlockedScreen(
-                    titleRes = R.string.maintenance_title,
-                    bodyRes = R.string.maintenance_body,
-                    onRetry = { scope.launch { model.loadAppConfig() } },
-                )
-                AdminBlock.None -> if (model.legalVisible) {
-                    // Above the gate on purpose: the terms are public, and Back leaves this screen first.
-                    BackHandler { model.closeLegal() }
-                    LegalScreen(model, onBack = { model.closeLegal() })
-                } else when (model.phase) {
-                    AdminPhase.signedOut -> LoginScreen(model)
-                    AdminPhase.needsMfa -> MfaScreen(model)
-                    AdminPhase.ready -> AdminShell(model)
+    CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalLayoutDirection provides if (language == AppLanguage.ENGLISH) LayoutDirection.Ltr else LayoutDirection.Rtl,
+    ) {
+        AzmnTheme {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(AzmnColors.background),
+            ) {
+                when (model.block) {
+                    AdminBlock.UpdateRequired -> BlockedScreen(
+                        titleRes = R.string.update_required_title,
+                        bodyRes = R.string.update_required_body,
+                    )
+                    AdminBlock.Maintenance -> BlockedScreen(
+                        titleRes = R.string.maintenance_title,
+                        bodyRes = R.string.maintenance_body,
+                        onRetry = { scope.launch { model.loadAppConfig() } },
+                    )
+                    AdminBlock.None -> if (model.legalVisible) {
+                        // Above the gate on purpose: the terms are public, and Back leaves this screen first.
+                        BackHandler { model.closeLegal() }
+                        LegalScreen(model, onBack = { model.closeLegal() })
+                    } else when (model.phase) {
+                        AdminPhase.signedOut -> LoginScreen(model)
+                        AdminPhase.needsMfa -> MfaScreen(model)
+                        AdminPhase.ready -> AdminShell(model)
+                    }
                 }
             }
         }

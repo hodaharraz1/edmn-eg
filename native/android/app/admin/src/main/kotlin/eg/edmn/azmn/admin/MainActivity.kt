@@ -1,5 +1,6 @@
 package eg.edmn.azmn.admin
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -19,6 +20,15 @@ import okhttp3.OkHttpClient
  * Staging is the default target while the native app is not shipped; NATIVE-11 adds the flavour that switches it (D7).
  */
 class MainActivity : ComponentActivity() {
+    /**
+     * The stored language is applied before anything is laid out: a phone set to English still starts Arabic, which is
+     * the language the Flutter app always started in (`AppLanguage` explains the rest).
+     */
+    override fun attachBaseContext(newBase: Context) {
+        AppLanguage.load(newBase)
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
