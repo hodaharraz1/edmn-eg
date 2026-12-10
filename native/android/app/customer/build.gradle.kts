@@ -40,6 +40,12 @@ android {
         versionName = (project.findProperty("azmnVersionName") as String?) ?: "1.0.0"
         // Read by PushRegistration: false whenever the build carries no google-services.json.
         buildConfigField("boolean", "PUSH_ENABLED", googleServicesJson.exists().toString())
+        // NATIVE-ENV-1: which server the build talks to, chosen at build time (-PazmnApiFlavor=production) instead of by
+        // editing MainActivity. A property rather than a product flavour on purpose: flavours rename every Gradle task
+        // (assembleDebug becomes assembleStagingDebug) and the CI and Play workflows call the plain names. Anything the
+        // enum does not recognise falls back to LOCAL, so a typo cannot point a build at production.
+        val apiFlavor = (project.findProperty("azmnApiFlavor") as String?) ?: "staging"
+        buildConfigField("String", "API_FLAVOR", "\"$apiFlavor\"")
     }
 
     signingConfigs {

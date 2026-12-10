@@ -309,6 +309,14 @@ struct DisputeDetailView: View {
     @State private var current: DisputeData?
     @State private var loading = true
     @State private var failure: String?
+    @State private var reply = ""
+    @State private var sending = false
+    @State private var replyFailure: String?
+    @State private var replyIntent = IdempotencyIntent()
+
+    private var canReply: Bool {
+        !sending && reply.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
+    }
 
     var body: some View {
         ScrollView {
@@ -365,6 +373,15 @@ struct DisputeDetailView: View {
                     if current.allowedActions.contains("ADD_EVIDENCE") {
                         AzmnNotice(key: "addEvidenceFile", tone: .info)
                     }
+                    if current.status != "RESOLVED" && current.status != "CLOSED" {
+                        AzmnField(key: "disputeDescriptionHint", text: $reply)
+                        if let replyFailure {
+                            AzmnNotice(key: problemKey(replyFailure), tone: .danger)
+                        }
+                        AzmnPrimaryButton(key: "send", loading: sending, enabled: canReply) {
+                            Task { await sendReply() }
+                        }
+                    }
                 } else if loading {
                     ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 } else if let failure {
@@ -378,6 +395,29 @@ struct DisputeDetailView: View {
         .background(AzmnColors.background)
         .navigationTitle("disputeLabel")
         .task(id: disputeId) { await load() }
+    }
+
+    /// One reply in the conversation. The server answers with the case as it stands, so the thread redraws from it and
+    /// the box empties only after the server took the words.
+    private func sendReply() async {
+        sending = true
+        replyFailure = nil
+        do {
+            current = try await model.gateway.replyDispute(
+                disputeId: routeUUID(disputeId),
+                body: reply.trimmingCharacters(in: .whitespacesAndNewlines),
+                idempotencyKey: replyIntent.key
+            )
+            replyIntent.onSuccess()
+            reply = ""
+        } catch let code as AuthFailure {
+            replyIntent.onFailure(code: AppModel.problemCode(code))
+            replyFailure = AppModel.problemCode(code)
+        } catch {
+            replyIntent.onFailure(code: nil)
+            replyFailure = "network"
+        }
+        sending = false
     }
 
     private func load() async {
@@ -530,8 +570,9 @@ private struct TogglePill: View {
     }
 }
 
-/// The reviews one order earns: the store's, from this account. The item reviews are a multipart write and land with the
-/// photo picker.
+/// The reviews one order earns: the store's, from this account, and one review per item. An item that is not reviewed
+/// yet opens a sheet; the server's answer replaces the options, so the row turns "reviewed" on the server's word.
+/// Photos are the one part left out: the picker is a package of its own, and the field is optional.
 struct WriteReviewView: View {
     @ObservedObject var model: AppModel
     let sellerOrderId: String
@@ -543,6 +584,7 @@ struct WriteReviewView: View {
     @State private var body_ = ""
     @State private var busy = false
     @State private var reviewIntent = IdempotencyIntent()
+    @State private var reviewing: ReviewItemData?
 
     var body: some View {
         ScrollView {
@@ -575,13 +617,19 @@ struct WriteReviewView: View {
                         if !options.items.isEmpty {
                             AzmnSectionHeader(key: "rateProducts")
                             ForEach(options.items) { item in
-                                AzmnCard {
-                                    HStack {
-                                        Text(item.title).font(.body.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
-                                        Spacer()
-                                        AzmnStatusChip(key: item.reviewed ? "reviewed" : "writeReview", tone: item.reviewed ? .success : .info)
+                                Button {
+                                    guard !item.reviewed else { return }
+                                    reviewing = item
+                                } label: {
+                                    AzmnCard {
+                                        HStack {
+                                            Text(item.title).font(.body.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                                            Spacer()
+                                            AzmnStatusChip(key: item.reviewed ? "reviewed" : "writeReview", tone: item.reviewed ? .success : .info)
+                                        }
                                     }
                                 }
+                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -597,6 +645,14 @@ struct WriteReviewView: View {
         }
         .background(AzmnColors.background)
         .navigationTitle("writeReview")
+        .sheet(item: $reviewing) { item in
+            NavigationStack {
+                ItemReviewSheet(model: model, item: item) { updated in
+                    options = updated
+                    reviewing = nil
+                }
+            }
+        }
         .task(id: sellerOrderId) { await load() }
     }
 
@@ -629,6 +685,72 @@ struct WriteReviewView: View {
             failure = "network"
         }
         busy = false
+    }
+}
+
+/// One item's review: stars, an optional title and an optional body. The publish button is dead until a rating is
+/// picked, because the server requires one and a dead button says so before the request does.
+private struct ItemReviewSheet: View {
+    @ObservedObject var model: AppModel
+    let item: ReviewItemData
+    let onPublished: (ReviewOptionsData) -> Void
+
+    @State private var stars = 0
+    @State private var title = ""
+    @State private var text = ""
+    @State private var saving = false
+    @State private var failure: String?
+    @State private var notice: LocalizedStringKey?
+    @State private var intent = IdempotencyIntent()
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                Text(item.title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(AzmnColors.textPrimary)
+                StarRow(stars: stars) { stars = $0 }
+                AzmnField(key: "reviewTitleHint", text: $title)
+                AzmnField(key: "reviewBodyHint", text: $text)
+                if let failure {
+                    AzmnNotice(key: problemKey(failure), tone: .danger)
+                }
+                if let notice {
+                    AzmnNotice(key: notice, tone: .success)
+                }
+                AzmnPrimaryButton(key: "publishReview", loading: saving, enabled: stars > 0) {
+                    Task { await publish() }
+                }
+            }
+            .padding(AzmnSpacing.screen)
+        }
+        .background(AzmnColors.background)
+        .navigationTitle("writeReview")
+    }
+
+    private func publish() async {
+        saving = true
+        failure = nil
+        notice = nil
+        do {
+            let updated = try await model.gateway.reviewProduct(
+                orderItemId: item.orderItemId,
+                rating: stars,
+                title: title.trimmingCharacters(in: .whitespaces).isEmpty ? nil : title,
+                body: text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : text,
+                idempotencyKey: intent.key
+            )
+            intent.onSuccess()
+            notice = "reviewPublished"
+            onPublished(updated)
+        } catch let code as AuthFailure {
+            intent.onFailure(code: AppModel.problemCode(code))
+            failure = AppModel.problemCode(code)
+        } catch {
+            intent.onFailure(code: nil)
+            failure = "network"
+        }
+        saving = false
     }
 }
 

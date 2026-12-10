@@ -1,6 +1,7 @@
 import AzmnAPIMobile
 import AzmnSessionKit
 import Foundation
+import OpenAPIRuntime
 
 // MARK: - The shapes the post-purchase screens draw
 
@@ -317,6 +318,48 @@ extension GeneratedGateway {
             }
             throw Problem.failure(response)
         }
+    }
+
+    /// One item's review. The body is multipart on the server; the photos are an optional part and the picker is not in
+    /// this package, so the parts are the item, the rating and the two texts. The answer is the order's review options
+    /// as they stand after the write, which is what the screen redraws from.
+    func reviewProduct(
+        orderItemId: UUID,
+        rating: Int,
+        title: String?,
+        body: String?,
+        idempotencyKey: String
+    ) async throws -> ReviewOptionsData {
+        try await Problem.guarded {
+            var parts: [Operations.reviewProduct.Input.Body.multipartFormPayload] = [
+                .orderItemId(.init(payload: .init(body: HTTPBody(orderItemId.uuidString)))),
+                .rating(.init(payload: .init(body: HTTPBody(String(rating))))),
+            ]
+            if let title, !title.isEmpty {
+                parts.append(.title(.init(payload: .init(body: HTTPBody(title)))))
+            }
+            if let body, !body.isEmpty {
+                parts.append(.body(.init(payload: .init(body: HTTPBody(body)))))
+            }
+            let response = try await client.reviewProduct(.init(
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                body: .multipartForm(MultipartBody(parts))
+            ))
+            if case .ok(let ok) = response { return try Self.reviewOptionsData(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// The one mapping of the review options, for the writes that answer with them.
+    static func reviewOptionsData(_ body: Components.Schemas.ReviewOptions) throws -> ReviewOptionsData {
+        ReviewOptionsData(
+            eligible: body.eligible,
+            storeName: body.storeName,
+            sellerReviewed: body.sellerReviewed,
+            items: try body.items.map {
+                ReviewItemData(orderItemId: try parsedId($0.orderItemId), title: $0.title, reviewed: $0.reviewed)
+            }
+        )
     }
 
     func reviewSeller(sellerOrderId: UUID, rating: Int, body: String?, idempotencyKey: String) async throws -> ReviewOptionsData {

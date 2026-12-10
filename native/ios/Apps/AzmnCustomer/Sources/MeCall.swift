@@ -30,4 +30,17 @@ extension GeneratedGateway {
             throw AuthFailure.transient(reason: "\(error)")
         }
     }
+
+    /// PATCH /me: the name, and the marketing choice when the screen passes one (nil leaves it as the server has it).
+    /// The answer is the profile as saved, so the screen shows the server's copy rather than the text that was typed.
+    func updateMe(fullName: String, marketingOptIn: Bool?) async throws -> Components.Schemas.Profile {
+        try await Problem.guarded {
+            let response = try await client.updateMe(.init(body: .json(.init(
+                fullName: fullName,
+                marketingOptIn: marketingOptIn
+            ))))
+            if case .ok(let ok) = response { return try ok.body.json }
+            throw Problem.failure(response)
+        }
+    }
 }

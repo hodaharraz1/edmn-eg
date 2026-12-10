@@ -18,6 +18,19 @@ struct AccountAddressData: Identifiable, Sendable {
     let phone: String
     let line: String
     let isDefault: Bool
+    /// The fields the edit form puts back in the boxes. `label` above falls back to the recipient's name for display,
+    /// so the raw one is kept apart: an address saved without a label must not gain one on the way back.
+    let rawLabel: String
+    let governorateId: Int
+    let city: String
+    /// The street line on its own. `line` above joins it with the rest for display, and the edit form needs the part
+    /// back in its own box.
+    let street: String
+    let district: String
+    let building: String
+    let floor: String
+    let apartment: String
+    let landmark: String
 }
 
 struct BlockedTargetData: Identifiable, Sendable {
@@ -89,6 +102,28 @@ extension GeneratedGateway {
         }
     }
 
+    /// The heart's save. The server answers with the list as it stands, so the row appears on the server's word and a
+    /// refused save never shows as saved.
+    func addWishlistItem(_ productId: UUID, idempotencyKey: String) async throws -> [WishItemData] {
+        try await Problem.guarded {
+            let response = try await client.addWishlistItem(.init(
+                path: .init(productId: productId.uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey)
+            ))
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map {
+                    WishItemData(
+                        id: $0.id,
+                        slug: $0.slug,
+                        titleAr: $0.titleAr,
+                        minPricePiastres: $0.minPricePiastres
+                    )
+                }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
     func addresses() async throws -> [AccountAddressData] {
         try await Problem.guarded {
             let response = try await client.listAddresses(.init())
@@ -103,10 +138,61 @@ extension GeneratedGateway {
                             .compactMap { $0 }
                             .filter { !$0.isEmpty }
                             .joined(separator: ", "),
-                        isDefault: address.isDefault
+                        isDefault: address.isDefault,
+                        rawLabel: address.label ?? "",
+                        governorateId: address.governorateId,
+                        city: address.city,
+                        street: address.street,
+                        district: address.district ?? "",
+                        building: address.building ?? "",
+                        floor: address.floor ?? "",
+                        apartment: address.apartment ?? "",
+                        landmark: address.landmark ?? ""
                     )
                 }
             }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// Edits a saved address. The server answers with the address id and nothing else, so the screen reloads the list
+    /// rather than trusting a local copy. The route carries no `Idempotency-Key`: it is a PUT on one address id, so a
+    /// repeated save sets the same address to the same values instead of creating a second one.
+    func updateAddress(
+        _ addressId: UUID,
+        recipientName: String,
+        phone: String,
+        governorateId: Int,
+        city: String,
+        street: String,
+        label: String?,
+        district: String?,
+        building: String,
+        floor: String?,
+        apartment: String?,
+        landmark: String?,
+        isDefault: Bool
+    ) async throws {
+        try await Problem.guarded {
+            let response = try await client.updateAddress(.init(
+                path: .init(addressId: addressId.uuidString),
+                body: .json(.init(
+                    label: label,
+                    recipientName: recipientName,
+                    phone: phone,
+                    governorateId: governorateId,
+                    city: city,
+                    district: district,
+                    street: street,
+                    building: building,
+                    floor: floor,
+                    apartment: apartment,
+                    landmark: landmark,
+                    location: nil,
+                    isDefault: isDefault
+                ))
+            ))
+            if case .ok = response { return }
             throw Problem.failure(response)
         }
     }

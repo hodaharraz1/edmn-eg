@@ -12,6 +12,10 @@ settings:
     MARKETING_VERSION: "1.0.0"
     # D4: 100000 + the CI run number. CI overrides both with CURRENT_PROJECT_VERSION / MARKETING_VERSION.
     CURRENT_PROJECT_VERSION: "100001"
+    # NATIVE-ENV-1: the one place the server address lives. A build overrides it without touching code:
+    #   xcodebuild ... AZMN_API_BASE_URL=https://edmneg.com
+    # The default stays staging, so a build that says nothing talks to the same server it always did.
+    AZMN_API_BASE_URL: https://edmn-staging.vercel.app
 packages:
   AzmnCore:
     path: ../../Packages/AzmnCore
@@ -51,16 +55,21 @@ targets:
       # project that ships them.
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
+      # App Store Connect rejects an upload without an app icon: the asset catalog carries the set the Flutter app
+      # already shipped, and the setting below is what makes Xcode write CFBundleIconName into the bundle.
+      - path: Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.edmneg.edmnCustomer
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: "أضمن"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         # The photo picker uses the camera; the photo picker itself needs no library prompt.
         INFOPLIST_KEY_NSCameraUsageDescription: "Camera capture for product and evidence photos."
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_AZMN_API_BASE_URL: "$(AZMN_API_BASE_URL)"
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_STRICT_CONCURRENCY: complete
         # NATIVE-11: same answer the Flutter apps gave (ITSAppUsesNonExemptEncryption = false) so TestFlight does

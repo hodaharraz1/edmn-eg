@@ -36,6 +36,9 @@ struct SellerProductsView: View {
                     }
                 }
             }
+            AzmnPrimaryButton(key: "addProduct") {
+                router.push(.feature(feature: "seller", screen: "productNew", args: [:]))
+            }
             if loading && items.isEmpty {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let failure, items.isEmpty {

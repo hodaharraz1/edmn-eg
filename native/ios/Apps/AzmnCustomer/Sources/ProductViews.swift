@@ -11,7 +11,7 @@ struct ProductView: View {
 
     var body: some View {
         LoadView(key: slug, load: { [gateway = model.gateway, slug] in try await gateway.product(slug: slug) }) { product in
-            ProductBody(model: model, router: router, product: product)
+            ProductBody(model: model, router: router, wishlist: model.wishlist, product: product)
         }
         .background(AzmnColors.background)
     }
@@ -20,11 +20,15 @@ struct ProductView: View {
 private struct ProductBody: View {
     @ObservedObject var model: AppModel
     @ObservedObject var router: AzmnRouter
+    /// Observed on its own: a save changes the store, and AppModel does not republish for it.
+    @ObservedObject var wishlist: WishlistStore
     let product: ProductData
     @State private var variantIndex = 0
     @State private var added = false
     @State private var adding = false
     @State private var viewedIntent = IdempotencyIntent()
+    @State private var wishlistNotice: LocalizedStringKey?
+    @State private var savingWishlist = false
 
     private var variant: VariantData? {
         product.variants.indices.contains(variantIndex) ? product.variants[variantIndex] : nil
@@ -37,6 +41,7 @@ private struct ProductBody: View {
                 header
                 if product.variants.count > 1 { variantPicker }
                 addToCart
+                saveRow
                 storeRow
                 SafetyMenu(model: model, target: .product(id: product.id, storeSlug: product.storeSlug))
                 section("productDescription", product.description)
@@ -149,6 +154,38 @@ private struct ProductBody: View {
             }
             if added {
                 Text("addedToCart").font(.footnote).foregroundStyle(AzmnColors.success)
+            }
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+    }
+
+    /// The heart, in the same place Flutter puts it: one save per tap, the server's list is the answer, and a
+    /// signed-out tap opens sign-in the way the cart button does.
+    private var saveRow: some View {
+        VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+            AzmnSecondaryButton(key: wishlist.isSaved(product.id) ? "wishlistRemove" : "wishlistAdd") {
+                guard model.session != nil else {
+                    router.openLogin()
+                    return
+                }
+                Task {
+                    savingWishlist = true
+                    let nowSaved = await wishlist.toggle(productId: product.id)
+                    savingWishlist = false
+                    if let nowSaved {
+                        if nowSaved {
+                            wishlistNotice = "wishlistAdded"
+                        } else {
+                            wishlistNotice = "wishlistRemoved"
+                        }
+                    } else if let code = wishlist.errorCode {
+                        wishlistNotice = problemKey(code)
+                    }
+                }
+            }
+            .disabled(savingWishlist)
+            if let wishlistNotice {
+                AzmnNotice(key: wishlistNotice, tone: .info)
             }
         }
         .padding(.horizontal, AzmnSpacing.screen)

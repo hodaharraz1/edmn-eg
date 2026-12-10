@@ -181,6 +181,9 @@ struct OrderDetailView: View {
                             }
                         }
                     }
+                    ForEach(order.sellerOrders) { row in
+                        sellerOrderCard(row)
+                    }
                 } else if let failure {
                     AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
                         Task { await load() }
@@ -194,6 +197,68 @@ struct OrderDetailView: View {
         .background(AzmnColors.background)
         .navigationTitle("orderDetails")
         .task { await load() }
+    }
+
+    /// One store's part of the order and the actions the server allows on it. A button exists only when the server's
+    /// `allowedActions` names it, so the app never offers a step the order is not in.
+    private func sellerOrderCard(_ row: BuyerSellerOrderRowData) -> some View {
+        AzmnCard {
+            VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+                Text("sellerOrderLabel \(row.storeName)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AzmnColors.textPrimary)
+                if let key = orderStatusKey(row.status) {
+                    Text(key).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                } else {
+                    Text(row.status).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                }
+                if row.allows("REQUEST_RETURN") {
+                    AzmnSecondaryButton(key: "requestReturn") {
+                        router.push(.feature(
+                            feature: "orders",
+                            screen: "returnRequest",
+                            args: ["sellerOrderId": row.id.uuidString]
+                        ))
+                    }
+                }
+                if row.allows("WRITE_REVIEW") {
+                    AzmnSecondaryButton(key: "writeReview") {
+                        router.push(.feature(
+                            feature: "orders",
+                            screen: "review",
+                            args: ["sellerOrderId": row.id.uuidString]
+                        ))
+                    }
+                }
+                if row.allows("OPEN_DISPUTE") {
+                    AzmnSecondaryButton(key: "openDispute") {
+                        router.push(.feature(
+                            feature: "orders",
+                            screen: "openDispute",
+                            args: ["sellerOrderId": row.id.uuidString]
+                        ))
+                    }
+                }
+                if row.allows("REPORT_PROBLEM") {
+                    AzmnSecondaryButton(key: "reportProblem") {
+                        router.push(.feature(
+                            feature: "orders",
+                            screen: "problem",
+                            args: ["sellerOrderId": row.id.uuidString]
+                        ))
+                    }
+                }
+                if row.allows("CONFIRM_RECEIPT") {
+                    AzmnSecondaryButton(key: "confirmReceipt") {
+                        router.push(.feature(
+                            feature: "orders",
+                            screen: "confirmReceipt",
+                            args: ["sellerOrderId": row.id.uuidString]
+                        ))
+                    }
+                }
+            }
+        }
     }
 
     private func totalRow(_ key: LocalizedStringKey, _ piastres: Int, strong: Bool = false) -> some View {
