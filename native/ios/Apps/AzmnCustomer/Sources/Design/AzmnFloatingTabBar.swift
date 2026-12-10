@@ -13,7 +13,9 @@ import UIKit
 struct AzmnFloatingTabBar: View {
     struct Item: Identifiable {
         let id: Int
-        let symbol: String
+        /// The Material codepoints the Flutter tab uses: outlined when inactive, rounded when active.
+        let glyph: UInt32
+        let activeGlyph: UInt32
         let titleKey: LocalizedStringKey
         var badge: Int = 0
     }
@@ -105,8 +107,7 @@ struct AzmnFloatingTabBar: View {
         } label: {
             VStack(spacing: 2) {
                 ZStack(alignment: .topTrailing) {
-                    Image(systemName: item.symbol)
-                        .font(.system(size: AzmnSizes.icon, weight: .regular))
+                    AzmnIcons.glyph(isSelected ? item.activeGlyph : item.glyph, size: AzmnSizes.icon)
                         .foregroundStyle(isSelected ? AzmnColors.accent : AzmnColors.sunburstText)
                         .frame(width: Self.circle, height: Self.circle)
                         .scaleEffect(1 - 0.22 * sin(pop * .pi))

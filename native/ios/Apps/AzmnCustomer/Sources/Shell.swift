@@ -58,11 +58,37 @@ struct AppShell: View {
     /// The five tabs, in the Flutter router's order, with the cart badge the app already tracked.
     private var barItems: [AzmnFloatingTabBar.Item] {
         [
-            .init(id: AzmnTab.home.rawValue, symbol: "house", titleKey: "home"),
-            .init(id: AzmnTab.categories.rawValue, symbol: "square.grid.2x2", titleKey: "categories"),
-            .init(id: AzmnTab.wallet.rawValue, symbol: "creditcard", titleKey: "wallet"),
-            .init(id: AzmnTab.cart.rawValue, symbol: "cart", titleKey: "cartTitle", badge: model.cart.cart?.itemCount ?? 0),
-            .init(id: AzmnTab.orders.rawValue, symbol: "list.bullet", titleKey: "myOrders"),
+            .init(
+                id: AzmnTab.home.rawValue,
+                glyph: AzmnIcons.homeOutlined,
+                activeGlyph: AzmnIcons.homeRounded,
+                titleKey: "home"
+            ),
+            .init(
+                id: AzmnTab.categories.rawValue,
+                glyph: AzmnIcons.gridViewOutlined,
+                activeGlyph: AzmnIcons.gridViewRounded,
+                titleKey: "categories"
+            ),
+            .init(
+                id: AzmnTab.wallet.rawValue,
+                glyph: AzmnIcons.walletOutlined,
+                activeGlyph: AzmnIcons.walletRounded,
+                titleKey: "wallet"
+            ),
+            .init(
+                id: AzmnTab.cart.rawValue,
+                glyph: AzmnIcons.cartOutlined,
+                activeGlyph: AzmnIcons.cartRounded,
+                titleKey: "cartTitle",
+                badge: model.cart.cart?.itemCount ?? 0
+            ),
+            .init(
+                id: AzmnTab.orders.rawValue,
+                glyph: AzmnIcons.bagOutlined,
+                activeGlyph: AzmnIcons.bagRounded,
+                titleKey: "myOrders"
+            ),
         ]
     }
 

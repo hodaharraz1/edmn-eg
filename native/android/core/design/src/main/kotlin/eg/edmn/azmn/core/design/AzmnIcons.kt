@@ -1,0 +1,34 @@
+package eg.edmn.azmn.core.design
+
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+
+/**
+ * The Material icon face Flutter draws with.
+ *
+ * Flutter renders `Icons.home_outlined` and its siblings from the MaterialIcons font, so a native tab bar drawn with
+ * platform icons is a different picture, not a different style. The file under `res/font` is the one Flutter 3.47.8
+ * ships (pinned by `bin/internal/material_fonts.version`): 1,645,184 bytes,
+ * sha256 d9865b671a09d683d13a863089d8825e0f61a37696ce5d7d448bc8023aa62453. Its licence, CC BY 4.0, travels with it in
+ * `res/raw/material_icons_license.txt`.
+ *
+ * The codepoints are read from the `codepoints` file in the same artifact (8,825 names), not from memory.
+ */
+object AzmnIcons {
+    val fontFamily = FontFamily(Font(R.font.material_icons))
+
+    // Outlined is the inactive state, rounded the active one, exactly as the Flutter router picks them.
+    const val HomeOutlined = 0xF107
+    const val HomeRounded = 0xF7F5
+    const val GridViewOutlined = 0xF0D7
+    const val GridViewRounded = 0xF7C4
+    const val WalletOutlined = 0xEE33
+    const val WalletRounded = 0xF520
+    const val CartOutlined = 0xF37F
+    const val CartRounded = 0xF0171
+    const val BagOutlined = 0xF37D
+    const val BagRounded = 0xF016F
+
+    /** The character a codepoint names. A private-use glyph only draws in the icon face, so the family is set with it. */
+    fun glyph(codepoint: Int): String = String(Character.toChars(codepoint))
+}

@@ -5,30 +5,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.AccountBox
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import eg.edmn.azmn.core.design.AzmnFloatingTabBar
+import eg.edmn.azmn.core.design.AzmnFloatingTabItem
+import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.network.ProductQuery
 
-private data class TabSpec(val tab: Tab, val icon: ImageVector, val label: Int)
+private data class TabSpec(val tab: Tab, val glyph: Int, val activeGlyph: Int, val label: Int)
 
 private val tabs = listOf(
-    TabSpec(Tab.Home, Icons.Filled.Home, R.string.home),
-    TabSpec(Tab.Categories, Icons.Filled.Menu, R.string.categories),
-    TabSpec(Tab.Wallet, Icons.Filled.AccountBox, R.string.wallet),
-    TabSpec(Tab.Cart, Icons.Filled.ShoppingCart, R.string.cart_title),
-    TabSpec(Tab.Orders, Icons.AutoMirrored.Filled.List, R.string.my_orders),
+    TabSpec(Tab.Home, AzmnIcons.HomeOutlined, AzmnIcons.HomeRounded, R.string.home),
+    TabSpec(Tab.Categories, AzmnIcons.GridViewOutlined, AzmnIcons.GridViewRounded, R.string.categories),
+    TabSpec(Tab.Wallet, AzmnIcons.WalletOutlined, AzmnIcons.WalletRounded, R.string.wallet),
+    TabSpec(Tab.Cart, AzmnIcons.CartOutlined, AzmnIcons.CartRounded, R.string.cart_title),
+    TabSpec(Tab.Orders, AzmnIcons.BagOutlined, AzmnIcons.BagRounded, R.string.my_orders),
 )
 
 /** Wallet, cart and orders need an account, so a signed-out user is sent to sign-in first (the Flutter redirect). */
@@ -68,7 +64,8 @@ fun AppShell(state: AppState) {
                 AzmnFloatingTabBar(
                     items = tabs.map { spec ->
                         AzmnFloatingTabItem(
-                            icon = spec.icon,
+                            glyph = spec.glyph,
+                            activeGlyph = spec.activeGlyph,
                             label = stringResource(spec.label),
                             badge = if (spec.tab == Tab.Cart) state.cart.cart?.itemCount ?: 0 else 0,
                         )

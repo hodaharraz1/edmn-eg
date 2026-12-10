@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,11 +30,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -43,9 +43,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-/** One tab of the floating bar: the icon it draws and the string key it names. */
+/** One tab of the floating bar: the two Material codepoints it draws and the string it names. */
 data class AzmnFloatingTabItem(
-    val icon: ImageVector,
+    val glyph: Int,
+    val activeGlyph: Int,
     val label: String,
     val badge: Int = 0,
 )
@@ -119,11 +120,14 @@ fun AzmnFloatingTabBar(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = null,
-                                tint = if (selected) AzmnColors.accent else AzmnColors.sunburstText,
-                                modifier = Modifier.size(AzmnSizes.icon),
+                            val iconSize = with(LocalDensity.current) { AzmnSizes.icon.toSp() }
+                            Text(
+                                text = AzmnIcons.glyph(if (selected) item.activeGlyph else item.glyph),
+                                style = TextStyle(
+                                    fontFamily = AzmnIcons.fontFamily,
+                                    fontSize = iconSize,
+                                    color = if (selected) AzmnColors.accent else AzmnColors.sunburstText,
+                                ),
                             )
                             if (item.badge > 0) {
                                 Box(
