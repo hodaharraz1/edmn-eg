@@ -33,8 +33,8 @@ struct AzmnPrimaryButton: View {
         Button(action: action) {
             ZStack {
                 if loading {
-                    // The platform spinner, as before: its stroke is a recorded accepted difference on this Issue.
-                    ProgressView().tint(AzmnColors.onPrimary)
+                    // Flutter: 22 square, 2.4pt stroke, in the disabled colour (`controls.dart:41`).
+                    AzmnSpinner(size: 22, stroke: 2.4, color: AzmnColors.disabled)
                 } else {
                     HStack(spacing: AzmnSpacing.xs) {
                         if let icon {
@@ -75,7 +75,8 @@ struct AzmnSecondaryButton: View {
         Button(action: action) {
             ZStack {
                 if loading {
-                    ProgressView().tint(tint)
+                    // Flutter draws the outlined button's spinner at 18 with a 2pt stroke (`controls.dart:93`).
+                    AzmnSpinner(size: 18, stroke: 2, color: tint)
                 } else {
                     HStack(spacing: AzmnSpacing.xs) {
                         if let icon {
