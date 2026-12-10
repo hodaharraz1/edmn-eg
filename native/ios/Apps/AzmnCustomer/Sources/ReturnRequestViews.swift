@@ -45,7 +45,7 @@ struct ReturnRequestView: View {
                             supporting: !text.isEmpty && trimmedCount < 10 ? "describeMore" : nil
                         )
                         Text(shippingKey(options.returnShippingPayer))
-                            .font(.caption)
+                            .font(AzmnCairo.caption)
                             .foregroundStyle(AzmnColors.textSecondary)
                         AzmnNotice(key: "returnRefundNote", tone: .info)
                         if let notice {
@@ -93,9 +93,9 @@ struct ReturnRequestView: View {
         return AzmnCard {
             HStack {
                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                    Text(item.title).font(.body.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                    Text(item.title).font(AzmnCairo.body(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                     Text("returnableOf \(returnable) \(item.quantity)")
-                        .font(.caption)
+                        .font(AzmnCairo.caption)
                         .foregroundStyle(AzmnColors.textSecondary)
                 }
                 Spacer()
@@ -103,14 +103,14 @@ struct ReturnRequestView: View {
                     Button {
                         quantities[item.orderItemId] = max(0, picked - 1)
                     } label: {
-                        Text("-").font(.headline)
+                        Text("-").font(AzmnCairo.headline)
                     }
                     .disabled(picked == 0)
-                    Text("\(picked)").font(.body.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                    Text("\(picked)").font(AzmnCairo.body(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                     Button {
                         quantities[item.orderItemId] = min(returnable, picked + 1)
                     } label: {
-                        Text("+").font(.headline)
+                        Text("+").font(AzmnCairo.headline)
                     }
                     .disabled(picked >= returnable)
                 }
@@ -130,7 +130,7 @@ struct ReturnRequestView: View {
                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                     HStack {
                         Text(returnReasonLabel(option.code))
-                            .font(.body.weight(.semibold))
+                            .font(AzmnCairo.body(.semibold))
                             .foregroundStyle(usable ? AzmnColors.textPrimary : AzmnColors.disabled)
                         Spacer()
                         if reason == option.code {
@@ -138,9 +138,9 @@ struct ReturnRequestView: View {
                         }
                     }
                     if !option.available {
-                        Text("reasonWindowClosed").font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                        Text("reasonWindowClosed").font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                     } else if option.requiresEvidence {
-                        Text("photosRequired").font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                        Text("photosRequired").font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                     }
                 }
             }

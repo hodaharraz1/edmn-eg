@@ -32,10 +32,10 @@ struct ReturnsView: View {
                                 HStack {
                                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                         Text("\(String(localized: "returnLabel")) #\(entry.number)")
-                                            .font(.body.weight(.semibold))
+                                            .font(AzmnCairo.body(.semibold))
                                             .foregroundStyle(AzmnColors.textPrimary)
                                         Text("\(returnReasonLabel(entry.reason))  \(AzmnDate.date(entry.createdAt))")
-                                            .font(.caption)
+                                            .font(AzmnCairo.caption)
                                             .foregroundStyle(AzmnColors.textSecondary)
                                     }
                                     Spacer()
@@ -91,10 +91,10 @@ struct ReturnDetailView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                             Text("\(String(localized: "returnLabel")) #\(current.number)")
-                                .font(.title3.weight(.bold))
+                                .font(AzmnCairo.title3(.bold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Text("\(String(localized: "orderRefLabel")) #\(current.orderLabel)\(current.storeName.map { "  \($0)" } ?? "")")
-                                .font(.subheadline)
+                                .font(AzmnCairo.subheadline)
                                 .foregroundStyle(AzmnColors.textSecondary)
                         }
                         Spacer()
@@ -105,10 +105,10 @@ struct ReturnDetailView: View {
                             ForEach(Array(returnSteps.enumerated()), id: \.offset) { index, step in
                                 HStack(spacing: AzmnSpacing.xs) {
                                     Text("\(index + 1).")
-                                        .font(.caption)
+                                        .font(AzmnCairo.caption)
                                         .foregroundStyle(index <= returnStepReached(current.status) ? AzmnColors.primary : AzmnColors.textSecondary)
                                     Text(step)
-                                        .font(.body)
+                                        .font(AzmnCairo.body)
                                         .foregroundStyle(index <= returnStepReached(current.status) ? AzmnColors.textPrimary : AzmnColors.textSecondary)
                                 }
                             }
@@ -116,7 +116,7 @@ struct ReturnDetailView: View {
                     }
                     if let reason = current.decisionReason {
                         AzmnNotice(key: "storeDecision", tone: current.status.uppercased() == "REJECTED" ? .danger : .info)
-                        Text(reason).font(.body).foregroundStyle(AzmnColors.textSecondary)
+                        Text(reason).font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                     }
                     AzmnSectionHeader(key: "returnedItems")
                     AzmnCard {
@@ -124,16 +124,16 @@ struct ReturnDetailView: View {
                             ForEach(current.items) { item in
                                 HStack {
                                     Text("\(item.quantity) x \(item.title)")
-                                        .font(.body)
+                                        .font(AzmnCairo.body)
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
                                     Text(AzmnMoney.egp(item.unitPricePiastres * item.quantity))
-                                        .font(.body.weight(.semibold))
+                                        .font(AzmnCairo.body(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                 }
                             }
                             Text("\(returnReasonLabel(current.reason)) - \(current.description)")
-                                .font(.caption)
+                                .font(AzmnCairo.caption)
                                 .foregroundStyle(AzmnColors.textSecondary)
                         }
                     }
@@ -141,13 +141,13 @@ struct ReturnDetailView: View {
                         AzmnSectionHeader(key: "shipBackTitle")
                         AzmnCard {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                Text(address).font(.body).foregroundStyle(AzmnColors.textPrimary)
+                                Text(address).font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary)
                                 Text(current.shippingPayer?.uppercased() == "BUYER" ? String(localized: "returnShipBuyerPays") : String(localized: "returnShipSellerPays"))
-                                    .font(.caption)
+                                    .font(AzmnCairo.caption)
                                     .foregroundStyle(AzmnColors.textSecondary)
                                 if let carrier = current.returnCarrier {
                                     Text("\(carrier)\(current.returnTracking.map { " - \($0)" } ?? "")")
-                                        .font(.caption)
+                                        .font(AzmnCairo.caption)
                                         .foregroundStyle(AzmnColors.textSecondary)
                                 }
                             }
@@ -270,10 +270,10 @@ struct DisputesView: View {
                                 HStack {
                                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                         Text("\(String(localized: "disputeLabel")) #\(entry.number)")
-                                            .font(.body.weight(.semibold))
+                                            .font(AzmnCairo.body(.semibold))
                                             .foregroundStyle(AzmnColors.textPrimary)
                                         Text("\(returnReasonLabel(entry.reasonCode)) - \(entry.role == "CLAIMANT" ? String(localized: "youOpenedIt") : String(localized: "againstYou"))")
-                                            .font(.caption)
+                                            .font(AzmnCairo.caption)
                                             .foregroundStyle(AzmnColors.textSecondary)
                                     }
                                     Spacer()
@@ -325,10 +325,10 @@ struct DisputeDetailView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                             Text("\(String(localized: "disputeLabel")) #\(current.number)")
-                                .font(.title3.weight(.bold))
+                                .font(AzmnCairo.title3(.bold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Text("\(returnReasonLabel(current.reasonCode)) - \(current.ref)")
-                                .font(.subheadline)
+                                .font(AzmnCairo.subheadline)
                                 .foregroundStyle(AzmnColors.textSecondary)
                         }
                         Spacer()
@@ -339,7 +339,7 @@ struct DisputeDetailView: View {
                     }
                     AzmnCard {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                            Text(current.description).font(.body).foregroundStyle(AzmnColors.textPrimary)
+                            Text(current.description).font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary)
                             if let claimed = current.claimedAmountPiastres {
                                 AzmnKeyValue(name: String(localized: "claimedAmount"), value: AzmnMoney.egp(claimed))
                             }
@@ -348,12 +348,12 @@ struct DisputeDetailView: View {
                     if let code = current.decisionCode {
                         AzmnCard {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                Text("edmnDecision").font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                                Text("edmnDecision").font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                                 Text("\(decisionLabel(code))\(current.decisionAmountPiastres.map { " - \(AzmnMoney.egp($0))" } ?? "")")
-                                    .font(.body.weight(.semibold))
+                                    .font(AzmnCairo.body(.semibold))
                                     .foregroundStyle(AzmnColors.textPrimary)
                                 if let note = current.decisionNote {
-                                    Text(note).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                                    Text(note).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                                 }
                             }
                         }
@@ -363,10 +363,10 @@ struct DisputeDetailView: View {
                         AzmnCard {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                 Text(message.mine ? String(localized: "you") : String(localized: "edmnTeam"))
-                                    .font(.caption)
+                                    .font(AzmnCairo.caption)
                                     .foregroundStyle(AzmnColors.textSecondary)
-                                Text(message.body).font(.body).foregroundStyle(AzmnColors.textPrimary)
-                                Text(AzmnDate.date(message.createdAt)).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                                Text(message.body).font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary)
+                                Text(AzmnDate.date(message.createdAt)).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                             }
                         }
                     }
@@ -481,7 +481,7 @@ struct OrderActionView: View {
                         Task { await cancel() }
                     }
                 case .confirm:
-                    AzmnCard { Text("confirmReceiptConfirm").font(.body).foregroundStyle(AzmnColors.textPrimary) }
+                    AzmnCard { Text("confirmReceiptConfirm").font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary) }
                     AzmnPrimaryButton(key: "confirmReceipt", loading: busy) { Task { await confirm() } }
                 }
                 if let failure {
@@ -560,7 +560,7 @@ private struct TogglePill: View {
     var body: some View {
         Button(action: action) {
             Text(key)
-                .font(.subheadline.weight(.semibold))
+                .font(AzmnCairo.subheadline(.semibold))
                 .padding(.horizontal, AzmnSpacing.sm)
                 .padding(.vertical, AzmnSpacing.xxs)
         }
@@ -598,7 +598,7 @@ struct WriteReviewView: View {
                         if options.sellerReviewed {
                             AzmnCard {
                                 HStack {
-                                    Text(options.storeName ?? "").font(.body.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                                    Text(options.storeName ?? "").font(AzmnCairo.body(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
                                     AzmnStatusChip(key: "reviewed", tone: .success)
                                 }
@@ -623,7 +623,7 @@ struct WriteReviewView: View {
                                 } label: {
                                     AzmnCard {
                                         HStack {
-                                            Text(item.title).font(.body.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                                            Text(item.title).font(AzmnCairo.body(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                                             Spacer()
                                             AzmnStatusChip(key: item.reviewed ? "reviewed" : "writeReview", tone: item.reviewed ? .success : .info)
                                         }
@@ -707,7 +707,7 @@ private struct ItemReviewSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
                 Text(item.title)
-                    .font(.body.weight(.semibold))
+                    .font(AzmnCairo.body(.semibold))
                     .foregroundStyle(AzmnColors.textPrimary)
                 StarRow(stars: stars) { stars = $0 }
                 AzmnField(key: "reviewTitleHint", text: $title)
@@ -766,7 +766,7 @@ private struct StarRow: View {
             ForEach(1...5, id: \.self) { index in
                 Button { onPick(index) } label: {
                     Text(index <= stars ? Self.full : Self.empty)
-                        .font(.title2)
+                        .font(AzmnCairo.title2)
                         .foregroundStyle(index <= stars ? AzmnColors.warning : AzmnColors.textSecondary)
                 }
                 .buttonStyle(.plain)

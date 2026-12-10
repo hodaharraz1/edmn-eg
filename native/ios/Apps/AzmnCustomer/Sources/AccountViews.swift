@@ -34,14 +34,14 @@ struct AccountBookView: View {
         } label: {
             HStack {
                 Text("language")
-                    .font(.body.weight(.semibold))
+                    .font(AzmnCairo.body(.semibold))
                     .foregroundStyle(AzmnColors.textPrimary)
                 Spacer()
                 Text(verbatim: AppLanguage.displayName(languageCode))
-                    .font(.body)
+                    .font(AzmnCairo.body)
                     .foregroundStyle(AzmnColors.textSecondary)
                 Image(systemName: "chevron.forward")
-                    .font(.footnote)
+                    .font(AzmnCairo.footnote)
                     .foregroundStyle(AzmnColors.textSecondary)
             }
             .padding(AzmnSpacing.md)
@@ -61,11 +61,11 @@ struct AccountBookView: View {
                     } label: {
                         HStack {
                             Text(LocalizedStringKey(row.key))
-                                .font(.body.weight(.semibold))
+                                .font(AzmnCairo.body(.semibold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Spacer()
                             Image(systemName: "chevron.forward")
-                                .font(.footnote)
+                                .font(AzmnCairo.footnote)
                                 .foregroundStyle(AzmnColors.textSecondary)
                         }
                         .padding(AzmnSpacing.md)
@@ -121,11 +121,11 @@ struct WishlistView: View {
                                     } label: {
                                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                             Text(item.titleAr)
-                                                .font(.body.weight(.semibold))
+                                                .font(AzmnCairo.body(.semibold))
                                                 .foregroundStyle(AzmnColors.textPrimary)
                                             if let price = item.minPricePiastres {
                                                 Text(AzmnMoney.egp(price))
-                                                    .font(.caption)
+                                                    .font(AzmnCairo.caption)
                                                     .foregroundStyle(AzmnColors.textSecondary)
                                             }
                                         }
@@ -220,7 +220,7 @@ struct AddressBookView: View {
                                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                     HStack {
                                         Text(address.label)
-                                            .font(.body.weight(.semibold))
+                                            .font(AzmnCairo.body(.semibold))
                                             .foregroundStyle(AzmnColors.textPrimary)
                                         Spacer()
                                         if address.isDefault {
@@ -228,10 +228,10 @@ struct AddressBookView: View {
                                         }
                                     }
                                     Text(address.line)
-                                        .font(.body)
+                                        .font(AzmnCairo.body)
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Text(address.phone)
-                                        .font(.caption)
+                                        .font(AzmnCairo.caption)
                                         .foregroundStyle(AzmnColors.textSecondary)
                                     HStack(spacing: AzmnSpacing.xs) {
                                         AzmnSecondaryButton(key: "edit") {
@@ -337,10 +337,10 @@ struct BlocksView: View {
                             AzmnCard {
                                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                     Text(block.name)
-                                        .font(.body.weight(.semibold))
+                                        .font(AzmnCairo.body(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Text(LocalizedStringKey(block.kind == "SELLER" ? "blockedKindStore" : "blockedKindUser"))
-                                        .font(.caption)
+                                        .font(AzmnCairo.caption)
                                         .foregroundStyle(AzmnColors.textSecondary)
                                     AzmnSecondaryButton(key: "unblock") {
                                         Task { await unblock(block) }
@@ -424,7 +424,7 @@ struct SessionsView: View {
                                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                     HStack {
                                         Text(session.name)
-                                            .font(.body.weight(.semibold))
+                                            .font(AzmnCairo.body(.semibold))
                                             .foregroundStyle(AzmnColors.textPrimary)
                                         Spacer()
                                         if session.current {
@@ -432,7 +432,7 @@ struct SessionsView: View {
                                         }
                                     }
                                     Text(AzmnDate.dateTime(session.lastSeenAt))
-                                        .font(.caption)
+                                        .font(AzmnCairo.caption)
                                         .foregroundStyle(AzmnColors.textSecondary)
                                     if !session.current {
                                         AzmnSecondaryButton(key: "signOutDevice") {
@@ -549,11 +549,11 @@ struct AccountDeletionView: View {
                                     if !request.blockers.isEmpty {
                                         AzmnSectionHeader(key: "accountDeletionBlockedTitle")
                                         Text("accountDeletionBlockedBody")
-                                            .font(.body)
+                                            .font(AzmnCairo.body)
                                             .foregroundStyle(AzmnColors.textPrimary)
                                         ForEach(request.blockers) { blocker in
                                             Text(blocker.label + " (" + String(blocker.count) + ")")
-                                                .font(.caption)
+                                                .font(AzmnCairo.caption)
                                                 .foregroundStyle(AzmnColors.textSecondary)
                                         }
                                     }

@@ -55,24 +55,24 @@ struct SellerQuestionsView: View {
                 }
                 if items.isEmpty {
                     Text("sellerQaEmpty")
-                        .font(.body)
+                        .font(AzmnCairo.body)
                         .foregroundStyle(AzmnColors.textSecondary)
                 }
                 ForEach(items) { question in
                     AzmnCard {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                             Text(question.productTitle)
-                                .font(.caption)
+                                .font(AzmnCairo.caption)
                                 .foregroundStyle(AzmnColors.textSecondary)
                             Text(question.questionText)
-                                .font(.subheadline.weight(.semibold))
+                                .font(AzmnCairo.subheadline(.semibold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Text(AzmnDate.date(question.createdAt) + " - " + question.askerFirstName)
-                                .font(.caption)
+                                .font(AzmnCairo.caption)
                                 .foregroundStyle(AzmnColors.textSecondary)
                             ForEach(question.answers) { answer in
                                 Text(answer.answerText)
-                                    .font(.body)
+                                    .font(AzmnCairo.body)
                                     .foregroundStyle(AzmnColors.textPrimary)
                             }
                             if question.answered {
@@ -155,13 +155,13 @@ struct StoreReturnsView: View {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                 HStack {
                                     Text(item.number)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(AzmnCairo.subheadline(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
                                     AzmnStatusChip(key: LocalizedStringKey(item.status), tone: .info)
                                 }
                                 Text(item.reason)
-                                    .font(.body)
+                                    .font(AzmnCairo.body)
                                     .foregroundStyle(AzmnColors.textPrimary)
                                 AzmnPrimaryButton(key: "orderDetails") {
                                     router.push(.feature(
@@ -225,7 +225,7 @@ struct StoreReturnView: View {
                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                         HStack {
                             Text(item.number)
-                                .font(.title3.weight(.bold))
+                                .font(AzmnCairo.title3(.bold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Spacer()
                             AzmnStatusChip(key: LocalizedStringKey(item.status), tone: .info)
@@ -236,7 +236,7 @@ struct StoreReturnView: View {
                             AzmnKeyValue(name: String(localized: "refundsTotal"), value: AzmnMoney.egp(refund))
                         }
                         Text(item.description)
-                            .font(.body)
+                            .font(AzmnCairo.body)
                             .foregroundStyle(AzmnColors.textPrimary)
                     }
                 }
@@ -315,13 +315,13 @@ struct StoreDisputesView: View {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                 HStack {
                                     Text(item.number)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(AzmnCairo.subheadline(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
                                     AzmnStatusChip(key: LocalizedStringKey(item.status), tone: .warning)
                                 }
                                 Text(item.reasonCode)
-                                    .font(.body)
+                                    .font(AzmnCairo.body)
                                     .foregroundStyle(AzmnColors.textPrimary)
                                 AzmnPrimaryButton(key: "orderDetails") {
                                     router.push(.feature(
@@ -385,21 +385,21 @@ struct StoreDisputeView: View {
                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                         HStack {
                             Text(item.number)
-                                .font(.title3.weight(.bold))
+                                .font(AzmnCairo.title3(.bold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Spacer()
                             AzmnStatusChip(key: LocalizedStringKey(item.status), tone: .warning)
                         }
                         AzmnKeyValue(name: String(localized: "noteLabel"), value: item.reasonCode)
                         Text(item.description)
-                            .font(.body)
+                            .font(AzmnCairo.body)
                             .foregroundStyle(AzmnColors.textPrimary)
                     }
                 }
                 ForEach(item.messages) { message in
                     AzmnCard {
                         Text(message.body)
-                            .font(.body)
+                            .font(AzmnCairo.body)
                             .foregroundStyle(AzmnColors.textPrimary)
                     }
                 }

@@ -15,10 +15,10 @@ struct SellerFundsView: View {
                     AzmnCard {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                             Text("availableToWithdraw")
-                                .font(.subheadline)
+                                .font(AzmnCairo.subheadline)
                                 .foregroundStyle(AzmnColors.textSecondary)
                             Text(AzmnMoney.egp(funds.withdrawablePiastres))
-                                .font(.largeTitle.weight(.heavy))
+                                .font(AzmnCairo.largeTitle(.heavy))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             if funds.openPayoutRequests > 0 {
                                 AzmnKeyValue(
@@ -30,7 +30,7 @@ struct SellerFundsView: View {
                     }
                     if let reason = funds.blockReasonAr {
                         Text(reason)
-                            .font(.subheadline)
+                            .font(AzmnCairo.subheadline)
                             .foregroundStyle(AzmnColors.warning)
                     }
                     AzmnSectionHeader(key: "balanceBreakdown")
@@ -46,7 +46,7 @@ struct SellerFundsView: View {
                         }
                     }
                     Text("fundsNote")
-                        .font(.subheadline)
+                        .font(AzmnCairo.subheadline)
                         .foregroundStyle(AzmnColors.textSecondary)
                     AzmnPrimaryButton(key: "payoutRequests") {
                         router.push(.feature(feature: "seller", screen: "payouts", args: [:]))
@@ -119,11 +119,11 @@ struct SellerPayoutsView: View {
                             AzmnKeyValue(name: account.type, value: account.label)
                         } else {
                             Text("payoutBlockNoAccount")
-                                .font(.body)
+                                .font(AzmnCairo.body)
                                 .foregroundStyle(AzmnColors.textPrimary)
                         }
                         Text("payoutAccountNote")
-                            .font(.subheadline)
+                            .font(AzmnCairo.subheadline)
                             .foregroundStyle(AzmnColors.textSecondary)
                     }
                 }
@@ -145,16 +145,16 @@ struct SellerPayoutsView: View {
                             AzmnKeyValue(name: String(localized: "payoutNetAmount"), value: AzmnMoney.egp(preview.netPiastres))
                             ForEach(preview.warnings, id: \.self) { warning in
                                 Text(warning)
-                                    .font(.subheadline)
+                                    .font(AzmnCairo.subheadline)
                                     .foregroundStyle(AzmnColors.warning)
                             }
                             ForEach(preview.violations, id: \.self) { violation in
                                 Text(violation)
-                                    .font(.subheadline)
+                                    .font(AzmnCairo.subheadline)
                                     .foregroundStyle(AzmnColors.error)
                             }
                             Text("payoutPreviewNote")
-                                .font(.subheadline)
+                                .font(AzmnCairo.subheadline)
                                 .foregroundStyle(AzmnColors.textSecondary)
                         }
                         HStack(spacing: AzmnSpacing.sm) {
@@ -170,14 +170,14 @@ struct SellerPayoutsView: View {
                             }
                         }
                         Text("payoutRequestNote")
-                            .font(.subheadline)
+                            .font(AzmnCairo.subheadline)
                             .foregroundStyle(AzmnColors.textSecondary)
                     }
                 }
                 AzmnSectionHeader(key: "payoutHistory")
                 if items.isEmpty {
                     Text("noPayouts")
-                        .font(.body)
+                        .font(AzmnCairo.body)
                         .foregroundStyle(AzmnColors.textSecondary)
                 }
                 ForEach(items) { request in
@@ -185,22 +185,22 @@ struct SellerPayoutsView: View {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                             HStack {
                                 Text(AzmnMoney.egp(request.amountPiastres))
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(AzmnCairo.subheadline(.semibold))
                                     .foregroundStyle(AzmnColors.textPrimary)
                                 Spacer()
                                 AzmnStatusChip(key: payoutStatusText(request.status), tone: payoutStatusTone(request.status))
                             }
                             Text(AzmnDate.date(request.createdAt))
-                                .font(.caption)
+                                .font(AzmnCairo.caption)
                                 .foregroundStyle(AzmnColors.textSecondary)
                             if let reference = request.reference {
                                 Text(reference)
-                                    .font(.caption)
+                                    .font(AzmnCairo.caption)
                                     .foregroundStyle(AzmnColors.textSecondary)
                             }
                             if let reason = request.reasonAr {
                                 Text(reason)
-                                    .font(.subheadline)
+                                    .font(AzmnCairo.subheadline)
                                     .foregroundStyle(AzmnColors.textSecondary)
                             }
                             if request.cancellable {
@@ -313,19 +313,19 @@ struct SellerStatementView: View {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                 HStack {
                                     Text(row.description)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(AzmnCairo.subheadline(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
                                     Text(AzmnMoney.egp(row.netEffectPiastres))
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(AzmnCairo.subheadline(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                 }
                                 Text(AzmnDate.date(row.date))
-                                    .font(.caption)
+                                    .font(AzmnCairo.caption)
                                     .foregroundStyle(AzmnColors.textSecondary)
                                 if let orderRef = row.orderRef {
                                     Text(orderRef)
-                                        .font(.caption)
+                                        .font(AzmnCairo.caption)
                                         .foregroundStyle(AzmnColors.textSecondary)
                                 }
                             }

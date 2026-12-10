@@ -38,10 +38,10 @@ struct ProfileEditView: View {
                 }
                 AzmnSectionHeader(key: "marketingConsentTitle")
                 Text("marketingConsentSubtitle")
-                    .font(.subheadline)
+                    .font(AzmnCairo.subheadline)
                     .foregroundStyle(AzmnColors.textSecondary)
                 Toggle(isOn: $marketing) {
-                    Text("marketingConsentTitle").font(.subheadline).foregroundStyle(AzmnColors.textPrimary)
+                    Text("marketingConsentTitle").font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textPrimary)
                 }
                 .disabled(saving)
             }

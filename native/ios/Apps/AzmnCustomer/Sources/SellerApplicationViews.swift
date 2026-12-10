@@ -50,7 +50,7 @@ struct SellerApplicationView: View {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                             HStack {
                                 Text(application.type == "BUSINESS" ? "sellerBusiness" : "sellerIndividual")
-                                    .font(.title3.weight(.bold))
+                                    .font(AzmnCairo.title3(.bold))
                                     .foregroundStyle(AzmnColors.textPrimary)
                                 Spacer()
                                 AzmnStatusChip(
@@ -60,7 +60,7 @@ struct SellerApplicationView: View {
                             }
                             if let reason = application.statusReason {
                                 Text(reason)
-                                    .font(.subheadline)
+                                    .font(AzmnCairo.subheadline)
                                     .foregroundStyle(AzmnColors.textSecondary)
                             }
                         }
@@ -72,7 +72,7 @@ struct SellerApplicationView: View {
                             ForEach(application.checklist) { step in
                                 HStack {
                                     Text(step.label)
-                                        .font(.body)
+                                        .font(AzmnCairo.body)
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
                                     AzmnStatusChip(
@@ -346,7 +346,7 @@ private struct SellerAgreementRow: View {
                 Image(systemName: agreed ? "checkmark.square.fill" : "square")
                     .foregroundStyle(agreed ? AzmnColors.primary : AzmnColors.textSecondary)
                 Text("sellerTermsNote")
-                    .font(.subheadline)
+                    .font(AzmnCairo.subheadline)
                     .foregroundStyle(AzmnColors.textPrimary)
                     .multilineTextAlignment(.leading)
             }
@@ -368,7 +368,7 @@ struct GovernoratePicker: View {
                 ForEach(provinces) { province in
                     Button { onSelect(province.id) } label: {
                         Text(province.nameAr)
-                            .font(.subheadline.weight(.semibold))
+                            .font(AzmnCairo.subheadline(.semibold))
                             .foregroundStyle(province.id == selected ? AzmnColors.primary : AzmnColors.textSecondary)
                     }
                     .buttonStyle(.plain)
@@ -394,7 +394,7 @@ struct IdentityView: View {
                             }
                             if let last4 = identity.last4 {
                                 Text(String(localized: "identityLast4") + ": " + last4)
-                                    .font(.subheadline)
+                                    .font(AzmnCairo.subheadline)
                                     .foregroundStyle(AzmnColors.textSecondary)
                             }
                             if let reason = identity.reason {

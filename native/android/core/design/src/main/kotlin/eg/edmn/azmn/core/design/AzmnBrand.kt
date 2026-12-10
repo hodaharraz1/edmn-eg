@@ -11,11 +11,15 @@ import androidx.compose.ui.unit.sp
  * a size: those live in Tokens.generated.kt, generated from packages/edmn_design/lib/src/tokens.dart.
  */
 
-/** A generated token style as the Compose style the Material components take. */
+/**
+ * A generated token style as the Compose style the Material components take. The family is the brand face, so every
+ * style built from a token draws in Cairo and no screen has to name a font.
+ */
 fun AzmnTextStyle.toTextStyle(): TextStyle = TextStyle(
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
     fontWeight = weight,
+    fontFamily = AzmnCairo,
 )
 
 /**

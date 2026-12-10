@@ -87,11 +87,11 @@ struct BlockedView: View {
     var body: some View {
         VStack(spacing: AzmnSpacing.sm) {
             Text(LocalizedStringKey(reason == "update" ? "updateRequiredTitle" : "maintenanceTitle"))
-                .font(.title3.weight(.bold))
+                .font(AzmnCairo.title3(.bold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(AzmnColors.textPrimary)
             Text(LocalizedStringKey(reason == "update" ? "updateRequiredBody" : "maintenanceBody"))
-                .font(.body)
+                .font(AzmnCairo.body)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(AzmnColors.textSecondary)
             if reason != "update" {

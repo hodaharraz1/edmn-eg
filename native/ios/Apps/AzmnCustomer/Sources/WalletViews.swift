@@ -18,11 +18,11 @@ struct WalletView: View {
                 if let wallet {
                     AzmnCard {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                            Text("balanceAvailable").font(.subheadline).foregroundStyle(AzmnColors.textSecondary)
+                            Text("balanceAvailable").font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textSecondary)
                             Text(AzmnMoney.egp(wallet.buckets.availablePiastres))
-                                .font(.largeTitle.weight(.heavy))
+                                .font(AzmnCairo.largeTitle(.heavy))
                                 .foregroundStyle(AzmnColors.textPrimary)
-                            Text("balanceAvailableHint").font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                            Text("balanceAvailableHint").font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                             AzmnKeyValue(name: String(localized: "balancePending"), value: AzmnMoney.egp(wallet.buckets.pendingPiastres))
                             if wallet.buckets.heldPiastres != 0 {
                                 AzmnKeyValue(name: String(localized: "balanceHeld"), value: AzmnMoney.egp(wallet.buckets.heldPiastres))
@@ -44,7 +44,7 @@ struct WalletView: View {
                             AzmnCard {
                                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                     Text(source.storeName ?? sourceLabel(source.source))
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(AzmnCairo.subheadline(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     AzmnKeyValue(name: String(localized: "balanceAvailable"), value: AzmnMoney.egp(source.buckets.availablePiastres))
                                     AzmnKeyValue(name: String(localized: "balancePending"), value: AzmnMoney.egp(source.buckets.pendingPiastres))
@@ -89,12 +89,12 @@ struct WalletView: View {
                         ForEach(wallet.items.prefix(6)) { item in
                             HStack {
                                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                    Text(item.ref).font(.body).foregroundStyle(AzmnColors.textPrimary)
-                                    Text(item.bucket).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                                    Text(item.ref).font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary)
+                                    Text(item.bucket).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                                 }
                                 Spacer()
                                 Text(AzmnMoney.egp(item.amountPiastres))
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(AzmnCairo.subheadline(.semibold))
                                     .foregroundStyle(AzmnColors.textPrimary)
                             }
                             .padding(.vertical, AzmnSpacing.xxs)

@@ -14,18 +14,18 @@ struct MeView: View {
     var body: some View {
         VStack(spacing: AzmnSpacing.sm) {
             Text(name)
-                .font(.title2.weight(.bold))
+                .font(AzmnCairo.title2(.bold))
                 .foregroundStyle(AzmnColors.textPrimary)
             if let email = model.profile?.email, !email.isEmpty {
                 Text(email)
-                    .font(.body)
+                    .font(AzmnCairo.body)
                     .foregroundStyle(AzmnColors.textSecondary)
             }
             Button {
                 router.push(.feature(feature: "deals", screen: "root", args: [:]))
             } label: {
                 Text("protectedDeal")
-                    .font(.headline)
+                    .font(AzmnCairo.headline)
                     .frame(maxWidth: .infinity)
                     .frame(height: AzmnSizes.secondaryButtonHeight)
             }
@@ -36,7 +36,7 @@ struct MeView: View {
                 router.push(.feature(feature: "seller", screen: "root", args: [:]))
             } label: {
                 Text("sellerCenter")
-                    .font(.headline)
+                    .font(AzmnCairo.headline)
                     .frame(maxWidth: .infinity)
                     .frame(height: AzmnSizes.secondaryButtonHeight)
             }
@@ -47,7 +47,7 @@ struct MeView: View {
                 router.push(.feature(feature: "account", screen: "root", args: [:]))
             } label: {
                 Text("accountTitle")
-                    .font(.headline)
+                    .font(AzmnCairo.headline)
                     .frame(maxWidth: .infinity)
                     .frame(height: AzmnSizes.secondaryButtonHeight)
             }
@@ -58,7 +58,7 @@ struct MeView: View {
                 router.push(.feature(feature: "account", screen: "legal", args: ["slug": "terms"]))
             } label: {
                 Text("legal")
-                    .font(.headline)
+                    .font(AzmnCairo.headline)
                     .frame(maxWidth: .infinity)
                     .frame(height: AzmnSizes.secondaryButtonHeight)
             }
@@ -69,7 +69,7 @@ struct MeView: View {
                 router.push(.feature(feature: "account", screen: "legal", args: ["slug": "privacy"]))
             } label: {
                 Text("privacyPolicy")
-                    .font(.headline)
+                    .font(AzmnCairo.headline)
                     .frame(maxWidth: .infinity)
                     .frame(height: AzmnSizes.secondaryButtonHeight)
             }
@@ -80,7 +80,7 @@ struct MeView: View {
                 Task { await model.signOut() }
             } label: {
                 Text("signOut")
-                    .font(.headline)
+                    .font(AzmnCairo.headline)
                     .frame(maxWidth: .infinity)
                     .frame(height: AzmnSizes.secondaryButtonHeight)
             }

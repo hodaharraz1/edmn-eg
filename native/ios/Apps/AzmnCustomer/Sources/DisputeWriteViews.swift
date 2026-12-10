@@ -43,7 +43,7 @@ struct OpenDisputeView: View {
                         AzmnCard {
                             HStack {
                                 Text(returnReasonLabel(code))
-                                    .font(.body.weight(.semibold))
+                                    .font(AzmnCairo.body(.semibold))
                                     .foregroundStyle(AzmnColors.textPrimary)
                                 Spacer()
                                 if reason == code {

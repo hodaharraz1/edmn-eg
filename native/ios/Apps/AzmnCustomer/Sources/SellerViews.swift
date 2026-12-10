@@ -58,13 +58,13 @@ private struct SellerHome: View {
                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                         HStack {
                             Text(membership.storeName ?? String(localized: "sellerCenter"))
-                                .font(.headline)
+                                .font(AzmnCairo.headline)
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Spacer()
                             AzmnStatusChip(key: sellerStatusText(membership.status), tone: sellerStatusTone(membership.status))
                         }
                         (Text("sellerRole") + Text(": ") + Text(sellerRoleText(membership.role)))
-                            .font(.subheadline)
+                            .font(AzmnCairo.subheadline)
                             .foregroundStyle(AzmnColors.textSecondary)
                     }
                 }
@@ -160,11 +160,11 @@ private struct SellerMenuRow: View {
         Button(action: action) {
             HStack {
                 Text(key)
-                    .font(.body)
+                    .font(AzmnCairo.body)
                     .foregroundStyle(AzmnColors.textPrimary)
                 Spacer()
                 Image(systemName: "chevron.forward")
-                    .font(.caption)
+                    .font(AzmnCairo.caption)
                     .foregroundStyle(AzmnColors.textSecondary)
             }
             .padding(.vertical, AzmnSpacing.xs)
@@ -255,18 +255,18 @@ private struct SellerOrderRow: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                     Text(String(localized: "orderRef") + " " + order.number)
-                        .font(.subheadline.weight(.semibold))
+                        .font(AzmnCairo.subheadline(.semibold))
                         .foregroundStyle(AzmnColors.textPrimary)
                     Text(sellerStatusText(order.status))
-                        .font(.caption)
+                        .font(AzmnCairo.caption)
                         .foregroundStyle(AzmnColors.textSecondary)
                     Text(AzmnDate.dateTime(order.paidAt))
-                        .font(.caption)
+                        .font(AzmnCairo.caption)
                         .foregroundStyle(AzmnColors.textSecondary)
                 }
                 Spacer()
                 Text(AzmnMoney.egp(order.merchandiseSubtotalPiastres))
-                    .font(.subheadline.weight(.semibold))
+                    .font(AzmnCairo.subheadline(.semibold))
                     .foregroundStyle(AzmnColors.textPrimary)
             }
         }
@@ -319,7 +319,7 @@ struct SellerOrderView: View {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
                 HStack {
                     Text(String(localized: "orderRef") + " " + order.number)
-                        .font(.subheadline.weight(.semibold))
+                        .font(AzmnCairo.subheadline(.semibold))
                         .foregroundStyle(AzmnColors.textPrimary)
                     Spacer()
                     AzmnStatusChip(key: sellerStatusText(order.status), tone: .info)
@@ -333,7 +333,7 @@ struct SellerOrderView: View {
                         }
                         if let phone = order.phone {
                             Text(phone)
-                                .font(.subheadline.weight(.semibold))
+                                .font(AzmnCairo.subheadline(.semibold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                         }
                         if !order.place.isEmpty {
@@ -349,15 +349,15 @@ struct SellerOrderView: View {
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(line.title)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(AzmnCairo.subheadline(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Text(String(line.quantity) + " x " + line.variantLabel)
-                                        .font(.subheadline)
+                                        .font(AzmnCairo.subheadline)
                                         .foregroundStyle(AzmnColors.textSecondary)
                                 }
                                 Spacer()
                                 Text(AzmnMoney.egp(line.lineTotalPiastres))
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(AzmnCairo.subheadline(.semibold))
                                     .foregroundStyle(AzmnColors.textPrimary)
                             }
                         }
@@ -372,7 +372,7 @@ struct SellerOrderView: View {
                             AzmnKeyValue(name: String(localized: "commission"), value: AzmnMoney.egp(-commission))
                             AzmnKeyValue(name: String(localized: "sellerNet"), value: AzmnMoney.egp(net))
                             Text("sellerNetNote")
-                                .font(.subheadline)
+                                .font(AzmnCairo.subheadline)
                                 .foregroundStyle(AzmnColors.textSecondary)
                         }
                     }
@@ -381,7 +381,7 @@ struct SellerOrderView: View {
                 if let note = order.cancellationNote {
                     AzmnNotice(key: "cancellationRequested", tone: .warning)
                     Text(note)
-                        .font(.subheadline)
+                        .font(AzmnCairo.subheadline)
                         .foregroundStyle(AzmnColors.textSecondary)
                 }
                 if order.openDispute {
@@ -395,16 +395,16 @@ struct SellerOrderView: View {
                     AzmnCard {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                             Text(shipment.carrierName)
-                                .font(.subheadline.weight(.semibold))
+                                .font(AzmnCairo.subheadline(.semibold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             if let tracking = shipment.trackingNumber {
                                 Text(String(localized: "trackingNumber") + ": " + tracking)
-                                    .font(.subheadline)
+                                    .font(AzmnCairo.subheadline)
                                     .foregroundStyle(AzmnColors.textSecondary)
                             }
                             if shipment.hasWaybill {
                                 Text("waybillAttached")
-                                    .font(.subheadline)
+                                    .font(AzmnCairo.subheadline)
                                     .foregroundStyle(AzmnColors.success)
                             }
                         }

@@ -13,20 +13,20 @@ struct ProductTile: View {
                 .clipped()
             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                 Text(card.titleAr)
-                    .font(.subheadline.weight(.semibold))
+                    .font(AzmnCairo.subheadline(.semibold))
                     .foregroundStyle(AzmnColors.textPrimary)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 AzmnPrice(piastres: card.minPricePiastres)
                 if let compare = card.compareAtPricePiastres, compare > (card.minPricePiastres ?? 0) {
                     Text(AzmnMoney.egp(compare))
-                        .font(.caption)
+                        .font(AzmnCairo.caption)
                         .strikethrough()
                         .foregroundStyle(AzmnColors.textSecondary)
                 }
-                Text(card.storeName).font(.caption).foregroundStyle(AzmnColors.textSecondary).lineLimit(1)
+                Text(card.storeName).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary).lineLimit(1)
                 if !card.inStock {
-                    Text("outOfStock").font(.caption2.weight(.semibold)).foregroundStyle(AzmnColors.error)
+                    Text("outOfStock").font(AzmnCairo.caption2(.semibold)).foregroundStyle(AzmnColors.error)
                 }
             }
             .padding(AzmnSpacing.xs)
@@ -77,7 +77,7 @@ struct SearchBar: View {
     var body: some View {
         HStack {
             AzmnField(key: "searchProductsHint", text: $text)
-            Button { submit() } label: { Text("searchTitle").font(.subheadline.weight(.semibold)) }
+            Button { submit() } label: { Text("searchTitle").font(AzmnCairo.subheadline(.semibold)) }
                 .foregroundStyle(AzmnColors.primary)
         }
         .padding(.horizontal, AzmnSpacing.screen)
@@ -114,11 +114,11 @@ struct HomeView: View {
     private var accountEntry: some View {
         HStack {
             if model.session == nil {
-                Button { router.openLogin() } label: { Text("signIn").font(.subheadline.weight(.semibold)) }
+                Button { router.openLogin() } label: { Text("signIn").font(AzmnCairo.subheadline(.semibold)) }
                     .foregroundStyle(AzmnColors.primary)
             } else {
                 Button { router.push(.account) } label: {
-                    Text(model.profile?.fullName ?? model.session?.fullName ?? "").font(.subheadline.weight(.semibold))
+                    Text(model.profile?.fullName ?? model.session?.fullName ?? "").font(AzmnCairo.subheadline(.semibold))
                 }
                 .foregroundStyle(AzmnColors.textPrimary)
             }
@@ -141,7 +141,7 @@ private struct CategoryChips: View {
                             router.push(.category(id: category.id, slug: category.slug, name: category.nameAr))
                         } label: {
                             Text(category.nameAr)
-                                .font(.subheadline.weight(.semibold))
+                                .font(AzmnCairo.subheadline(.semibold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                                 .padding(.horizontal, AzmnSpacing.md)
                                 .padding(.vertical, AzmnSpacing.xs)
@@ -197,7 +197,7 @@ struct CategoriesView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text("categories").font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+            Text("categories").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
                 .padding(.horizontal, AzmnSpacing.screen)
             LoadView(key: 0, load: { [gateway = model.gateway] in try await gateway.categories() }) { categories in
                 ScrollView {
@@ -207,7 +207,7 @@ struct CategoriesView: View {
                                 router.push(.category(id: category.id, slug: category.slug, name: category.nameAr))
                             } label: {
                                 Text(category.nameAr)
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(AzmnCairo.subheadline(.semibold))
                                     .foregroundStyle(AzmnColors.textPrimary)
                                     .multilineTextAlignment(.center)
                                     .frame(maxWidth: .infinity)
@@ -250,7 +250,7 @@ struct ProductListView: View {
             Group {
                 if let titleKey { Text(titleKey) } else { Text(titleText ?? "") }
             }
-            .font(.title2.weight(.bold))
+            .font(AzmnCairo.title2(.bold))
             .foregroundStyle(AzmnColors.textPrimary)
             .padding(.horizontal, AzmnSpacing.screen)
             if searchable { SearchBar(initial: base.q ?? "") { router.push(.search($0)) } }
@@ -306,7 +306,7 @@ struct ProductListView: View {
     private func pill(_ key: LocalizedStringKey, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(key)
-                .font(.footnote)
+                .font(AzmnCairo.footnote)
                 .foregroundStyle(selected ? AzmnColors.onPrimary : AzmnColors.textPrimary)
                 .padding(.horizontal, AzmnSpacing.sm)
                 .padding(.vertical, AzmnSpacing.xxs)
@@ -350,7 +350,7 @@ struct RecentlyViewedView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text("recentlyViewedTitle").font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+            Text("recentlyViewedTitle").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
                 .padding(.horizontal, AzmnSpacing.screen)
             LoadView(key: 0, load: { [gateway = model.gateway] in try await gateway.recentlyViewed() }) { items in
                 if items.isEmpty {

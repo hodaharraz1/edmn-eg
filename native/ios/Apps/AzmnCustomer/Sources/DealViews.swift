@@ -48,15 +48,15 @@ struct DealsView: View {
                             AzmnCard {
                                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                     HStack {
-                                        Text(deal.title).font(.body.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                                        Text(deal.title).font(AzmnCairo.body(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                                         Spacer()
                                         AzmnStatusChip(key: dealStatusKey(deal.status, role: deal.role), tone: dealStatusTone(deal.status))
                                     }
                                     Text("\(deal.ref)  \(deal.role == "BUYER" ? String(localized: "dealRoleBuyer") : String(localized: "dealRoleSeller"))")
-                                        .font(.caption)
+                                        .font(AzmnCairo.caption)
                                         .foregroundStyle(AzmnColors.textSecondary)
                                     if let total = deal.totalPiastres {
-                                        Text(AzmnMoney.egp(total)).font(.body).foregroundStyle(AzmnColors.textPrimary)
+                                        Text(AzmnMoney.egp(total)).font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary)
                                     }
                                 }
                             }
@@ -96,7 +96,7 @@ private struct FilterButton: View {
     var body: some View {
         Button(action: action) {
             Text(key)
-                .font(.subheadline.weight(.semibold))
+                .font(AzmnCairo.subheadline(.semibold))
                 .padding(.horizontal, AzmnSpacing.sm)
                 .padding(.vertical, AzmnSpacing.xxs)
         }
@@ -142,13 +142,13 @@ struct DealDetailView: View {
                     AzmnCard {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                             HStack {
-                                Text(deal.title).font(.title3.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+                                Text(deal.title).font(AzmnCairo.title3(.bold)).foregroundStyle(AzmnColors.textPrimary)
                                 Spacer()
                                 AzmnStatusChip(key: dealStatusKey(deal.status, role: deal.role), tone: dealStatusTone(deal.status))
                             }
-                            Text(deal.ref).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                            Text(deal.ref).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                             if let description = deal.description {
-                                Text(description).font(.body).foregroundStyle(AzmnColors.textSecondary)
+                                Text(description).font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                             }
                             AzmnKeyValue(name: String(localized: "dealQuantity"), value: String(deal.quantity))
                             if let deadline = deal.deliveryDeadline {
@@ -166,12 +166,12 @@ struct DealDetailView: View {
                             AzmnCard {
                                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                     Text("v\(version.version) - \(String(localized: termsStatusKey(version.status)))")
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(AzmnCairo.subheadline(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     if let message = version.message {
-                                        Text(message).font(.body).foregroundStyle(AzmnColors.textSecondary)
+                                        Text(message).font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                                     }
-                                    Text(AzmnDate.date(version.createdAt)).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                                    Text(AzmnDate.date(version.createdAt)).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                                 }
                             }
                         }
@@ -214,7 +214,7 @@ struct DealDetailView: View {
                         name: deal.role == "BUYER" ? String(localized: "dealBuyerPays") : String(localized: "dealSellerReceives"),
                         value: AzmnMoney.egp(total)
                     )
-                    Text(moneyBasisKey(deal.money.basis)).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                    Text(moneyBasisKey(deal.money.basis)).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                 }
             }
         }
@@ -406,7 +406,7 @@ struct JoinDealView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
-                Text("joinDealBody").font(.body).foregroundStyle(AzmnColors.textSecondary)
+                Text("joinDealBody").font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                 AzmnField(key: "inviteLinkHint", text: $token)
                 if let failure {
                     AzmnNotice(key: problemKey(failure), tone: .danger)

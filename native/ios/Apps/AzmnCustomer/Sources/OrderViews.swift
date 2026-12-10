@@ -67,16 +67,16 @@ struct OrdersView: View {
     private func row(_ order: OrderSummaryData) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                Text("orderRef \(order.number)").font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                Text("orderRef \(order.number)").font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                 if let key = orderStatusKey(order.status) {
-                    Text(key).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                    Text(key).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                 } else {
-                    Text(order.status).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                    Text(order.status).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                 }
-                Text(AzmnDate.date(order.placedAt)).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                Text(AzmnDate.date(order.placedAt)).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
             }
             Spacer()
-            Text(AzmnMoney.egp(order.grandTotalPiastres)).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+            Text(AzmnMoney.egp(order.grandTotalPiastres)).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
         }
         .padding(AzmnSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -118,15 +118,15 @@ struct OrderDetailView: View {
                 if let order {
                     AzmnCard {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                            Text("orderRef \(order.number)").font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                            Text("orderRef \(order.number)").font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                             if let key = orderStatusKey(order.status) {
-                                Text(key).font(.body).foregroundStyle(AzmnColors.textSecondary)
+                                Text(key).font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                             } else {
-                                Text(order.status).font(.body).foregroundStyle(AzmnColors.textSecondary)
+                                Text(order.status).font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                             }
-                            Text(AzmnDate.date(order.placedAt)).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                            Text(AzmnDate.date(order.placedAt)).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                             if cancelled {
-                                Text("orderCancelled").font(.caption).foregroundStyle(AzmnColors.success)
+                                Text("orderCancelled").font(AzmnCairo.caption).foregroundStyle(AzmnColors.success)
                             }
                         }
                     }
@@ -148,9 +148,9 @@ struct OrderDetailView: View {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
                                 HStack {
                                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                        Text("amountDue").font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                                        Text("amountDue").font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                                         Text(AzmnMoney.egp(payment.amountDuePiastres))
-                                            .font(.title3.weight(.semibold))
+                                            .font(AzmnCairo.title3(.semibold))
                                             .foregroundStyle(AzmnColors.primary)
                                     }
                                     Spacer()
@@ -161,12 +161,12 @@ struct OrderDetailView: View {
                                 }
                                 if payment.isTest {
                                     Text("testPaymentNotice")
-                                        .font(.caption)
+                                        .font(AzmnCairo.caption)
                                         .foregroundStyle(AzmnColors.textSecondary)
                                 }
                                 if payment.status == "AWAITING_PAYMENT" || payment.status == "REJECTED" {
                                     Text("payBefore \(AzmnDate.dateTime(payment.dueAt))")
-                                        .font(.caption)
+                                        .font(AzmnCairo.caption)
                                         .foregroundStyle(AzmnColors.textSecondary)
                                 }
                                 if payment.canSubmitProof {
@@ -205,12 +205,12 @@ struct OrderDetailView: View {
         AzmnCard {
             VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
                 Text("sellerOrderLabel \(row.storeName)")
-                    .font(.subheadline.weight(.semibold))
+                    .font(AzmnCairo.subheadline(.semibold))
                     .foregroundStyle(AzmnColors.textPrimary)
                 if let key = orderStatusKey(row.status) {
-                    Text(key).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                    Text(key).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                 } else {
-                    Text(row.status).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                    Text(row.status).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                 }
                 if row.allows("REQUEST_RETURN") {
                     AzmnSecondaryButton(key: "requestReturn") {
@@ -263,9 +263,9 @@ struct OrderDetailView: View {
 
     private func totalRow(_ key: LocalizedStringKey, _ piastres: Int, strong: Bool = false) -> some View {
         HStack {
-            Text(key).font(strong ? .subheadline.weight(.semibold) : .footnote).foregroundStyle(AzmnColors.textPrimary)
+            Text(key).font(strong ? AzmnCairo.subheadline(.semibold) : AzmnCairo.footnote).foregroundStyle(AzmnColors.textPrimary)
             Spacer()
-            Text(AzmnMoney.egp(piastres)).font(strong ? .headline.weight(.bold) : .footnote).foregroundStyle(AzmnColors.textPrimary)
+            Text(AzmnMoney.egp(piastres)).font(strong ? AzmnCairo.headline(.bold) : AzmnCairo.footnote).foregroundStyle(AzmnColors.textPrimary)
         }
     }
 

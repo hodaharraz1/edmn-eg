@@ -42,7 +42,7 @@ struct SellerProductCreateView: View {
                                 ForEach(Self.flatten(categories), id: \.category.id) { row in
                                     Button { categoryId = row.category.id } label: {
                                         Text(row.category.nameAr)
-                                            .font(.subheadline.weight(row.depth == 0 ? .semibold : .regular))
+                                            .font(AzmnCairo.subheadline(row.depth == 0 ? .semibold : .regular))
                                             .foregroundStyle(
                                                 categoryId == row.category.id ? AzmnColors.primary : AzmnColors.textPrimary
                                             )
@@ -62,13 +62,13 @@ struct SellerProductCreateView: View {
                         HStack(spacing: AzmnSpacing.md) {
                             Button { used = false } label: {
                                 Text("dashConditionNew")
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(AzmnCairo.subheadline(.semibold))
                                     .foregroundStyle(used ? AzmnColors.textSecondary : AzmnColors.primary)
                             }
                             .buttonStyle(.plain)
                             Button { used = true } label: {
                                 Text("dashConditionUsed")
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(AzmnCairo.subheadline(.semibold))
                                     .foregroundStyle(used ? AzmnColors.primary : AzmnColors.textSecondary)
                             }
                             .buttonStyle(.plain)

@@ -89,9 +89,9 @@ private struct ProductBody: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
-            Text(product.titleAr).font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+            Text(product.titleAr).font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
             if let brand = product.brandName {
-                Text("brandLabel \(brand)").font(.footnote).foregroundStyle(AzmnColors.textSecondary)
+                Text("brandLabel \(brand)").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
             }
             HStack {
                 AzmnStatusChip(key: product.isNew ? "conditionNew" : "conditionUsed", tone: .info)
@@ -112,7 +112,7 @@ private struct ProductBody: View {
     }
 
     private func struck(_ piastres: Int) -> some View {
-        Text(AzmnMoney.egp(piastres)).font(.footnote).strikethrough().foregroundStyle(AzmnColors.textSecondary)
+        Text(AzmnMoney.egp(piastres)).font(AzmnCairo.footnote).strikethrough().foregroundStyle(AzmnColors.textSecondary)
     }
 
     private var variantPicker: some View {
@@ -123,7 +123,7 @@ private struct ProductBody: View {
                     ForEach(Array(product.variants.enumerated()), id: \.element.id) { index, v in
                         Button { variantIndex = index } label: {
                             Text(v.label)
-                                .font(.subheadline.weight(.semibold))
+                                .font(AzmnCairo.subheadline(.semibold))
                                 .foregroundStyle(index == variantIndex ? AzmnColors.onPrimary : (v.available ? AzmnColors.textPrimary : AzmnColors.disabled))
                                 .padding(.horizontal, AzmnSpacing.md)
                                 .padding(.vertical, AzmnSpacing.xs)
@@ -153,7 +153,7 @@ private struct ProductBody: View {
                 }
             }
             if added {
-                Text("addedToCart").font(.footnote).foregroundStyle(AzmnColors.success)
+                Text("addedToCart").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.success)
             }
         }
         .padding(.horizontal, AzmnSpacing.screen)
@@ -196,9 +196,9 @@ private struct ProductBody: View {
             AzmnCard {
                 HStack {
                     VStack(alignment: .leading) {
-                        Text(product.storeName).font(.headline).foregroundStyle(AzmnColors.textPrimary)
+                        Text(product.storeName).font(AzmnCairo.headline).foregroundStyle(AzmnColors.textPrimary)
                         if product.storeVerified {
-                            Text("verifiedSeller").font(.caption).foregroundStyle(AzmnColors.success)
+                            Text("verifiedSeller").font(AzmnCairo.caption).foregroundStyle(AzmnColors.success)
                         }
                     }
                     Spacer()
@@ -215,7 +215,7 @@ private struct ProductBody: View {
         if let text, !text.isEmpty {
             VStack(alignment: .leading) {
                 AzmnSectionHeader(key: key)
-                Text(text).font(.body).foregroundStyle(AzmnColors.textPrimary)
+                Text(text).font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary)
             }
             .padding(.horizontal, AzmnSpacing.screen)
         }
@@ -244,14 +244,14 @@ private struct ProductReviews: View {
             AzmnSectionHeader(key: "reviews")
             if let reviews {
                 if reviews.isEmpty {
-                    Text("noReviews").font(.body).foregroundStyle(AzmnColors.textSecondary)
+                    Text("noReviews").font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                 } else {
                     ForEach(reviews) { review in
                         AzmnCard {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                Text("\(review.author)  \(review.rating)/5").font(.subheadline.weight(.semibold))
-                                if let title = review.title, !title.isEmpty { Text(title).font(.body) }
-                                if let body = review.body, !body.isEmpty { Text(body).font(.body) }
+                                Text("\(review.author)  \(review.rating)/5").font(AzmnCairo.subheadline(.semibold))
+                                if let title = review.title, !title.isEmpty { Text(title).font(AzmnCairo.body) }
+                                if let body = review.body, !body.isEmpty { Text(body).font(AzmnCairo.body) }
                             }
                         }
                     }
@@ -274,10 +274,10 @@ private struct ProductQuestionsPreview: View {
             AzmnSectionHeader(key: "qaTitle")
             if let total {
                 if total == 0 {
-                    Text("qaEmpty").font(.body).foregroundStyle(AzmnColors.textSecondary)
+                    Text("qaEmpty").font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                 } else {
                     Button { router.push(.questions(productId: product.id, title: product.titleAr)) } label: {
-                        Text("qaSeeAll \(String(total))").font(.body)
+                        Text("qaSeeAll \(String(total))").font(AzmnCairo.body)
                     }
                     .foregroundStyle(AzmnColors.primary)
                 }
@@ -295,7 +295,7 @@ struct QuestionsView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text("qaTitle").font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+            Text("qaTitle").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
                 .padding(.horizontal, AzmnSpacing.screen)
             LoadView(key: productId, load: { [gateway = model.gateway, productId] in try await gateway.questions(productId: productId, page: 1) }) { page in
                 if page.questions.isEmpty {
@@ -306,9 +306,9 @@ struct QuestionsView: View {
                             ForEach(page.questions) { question in
                                 AzmnCard {
                                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                        Text(question.text).font(.subheadline.weight(.semibold))
+                                        Text(question.text).font(AzmnCairo.subheadline(.semibold))
                                         ForEach(question.answers) { answer in
-                                            Text(answer.text).font(.body).foregroundStyle(AzmnColors.textSecondary)
+                                            Text(answer.text).font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                                         }
                                     }
                                 }

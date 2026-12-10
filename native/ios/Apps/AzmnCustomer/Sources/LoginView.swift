@@ -24,12 +24,12 @@ struct LoginView: View {
         ScrollView {
             VStack(spacing: AzmnSpacing.sm) {
                 Text("welcomeTitle")
-                    .font(.title2.weight(.bold))
+                    .font(AzmnCairo.title2(.bold))
                     .foregroundStyle(AzmnColors.textPrimary)
                     .multilineTextAlignment(.center)
                     .padding(.top, AzmnSpacing.xxl)
                 Text("welcomeSubtitle")
-                    .font(.body)
+                    .font(AzmnCairo.body)
                     .foregroundStyle(AzmnColors.textSecondary)
                     .multilineTextAlignment(.center)
 
@@ -59,7 +59,7 @@ struct LoginView: View {
 
                 if let code = model.errorCode {
                     Text(errorKey(code))
-                        .font(.body)
+                        .font(AzmnCairo.body)
                         .foregroundStyle(AzmnColors.error)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -73,7 +73,7 @@ struct LoginView: View {
                         if model.busy {
                             ProgressView().tint(AzmnColors.onPrimary)
                         } else {
-                            Text("signIn").font(.headline)
+                            Text("signIn").font(AzmnCairo.headline)
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -86,15 +86,15 @@ struct LoginView: View {
                 .padding(.top, AzmnSpacing.lg)
 
                 Text("forgotPassword")
-                    .font(.body)
+                    .font(AzmnCairo.body)
                     .foregroundStyle(AzmnColors.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                     .onTapGesture { onForgot() }
 
                 HStack(spacing: AzmnSpacing.xxs) {
-                    Text("noAccount").font(.body).foregroundStyle(AzmnColors.textSecondary)
-                    Button { onRegister() } label: { Text("createAccount").font(.body) }
+                    Text("noAccount").font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
+                    Button { onRegister() } label: { Text("createAccount").font(AzmnCairo.body) }
                         .foregroundStyle(AzmnColors.primary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
