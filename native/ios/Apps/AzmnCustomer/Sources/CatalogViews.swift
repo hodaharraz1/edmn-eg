@@ -95,36 +95,21 @@ struct HomeView: View {
     @ObservedObject var router: AzmnRouter
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AzmnSpacing.md) {
-                accountEntry
-                SearchBar(initial: "") { router.push(.search($0)) }
-                CategoryChips(model: model, router: router)
-                HomeRail(model: model, router: router, titleKey: "featuredProducts", sort: "recommended", size: 10)
-                HomeRail(model: model, router: router, titleKey: "latestProducts", sort: "newest", size: 12)
-                RecentlyViewedRail(model: model, router: router)
-            }
-            .padding(.vertical, AzmnSpacing.md)
-        }
-        .background(AzmnColors.background)
-    }
-
-    /// Signed out: a sign-in button. Signed in: the name, which opens the account page (sign-out lives there).
-    @ViewBuilder
-    private var accountEntry: some View {
-        HStack {
-            if model.session == nil {
-                Button { router.openLogin() } label: { Text("signIn").font(AzmnCairo.subheadline(.semibold)) }
-                    .foregroundStyle(AzmnColors.primary)
-            } else {
-                Button { router.push(.account) } label: {
-                    Text(model.profile?.fullName ?? model.session?.fullName ?? "").font(AzmnCairo.subheadline(.semibold))
+        VStack(spacing: 0) {
+            // The header is pinned: it stays put while the content scrolls, as in the Flutter home.
+            HomeHeader(model: model, router: router)
+            ScrollView {
+                VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+                    CategoryChips(model: model, router: router)
+                    HomeDealBanner { router.push(.feature(feature: "deals", screen: "root", args: [:])) }
+                    HomeRail(model: model, router: router, titleKey: "featuredProducts", sort: "recommended", size: 10)
+                    HomeRail(model: model, router: router, titleKey: "latestProducts", sort: "newest", size: 12)
+                    RecentlyViewedRail(model: model, router: router)
                 }
-                .foregroundStyle(AzmnColors.textPrimary)
+                .padding(.vertical, AzmnSpacing.md)
             }
-            Spacer()
         }
-        .padding(.horizontal, AzmnSpacing.screen)
+        .background(AzmnColors.warmBackground)
     }
 }
 
