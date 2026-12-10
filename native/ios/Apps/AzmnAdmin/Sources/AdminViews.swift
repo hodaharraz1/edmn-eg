@@ -581,7 +581,7 @@ private struct DetailView: View {
                     Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                 } else if let detail {
                     HStack { Spacer(); AdminStatusChip(code: detail.status) }
-                    if let notice = detail.noticeKey { noticeRow(notice) }
+                    if let notice = detail.noticeKey { adminNotice(notice, tone: .warning) }
                     if kind == "disputes" {
                         card {
                             HStack(spacing: AzmnSpacing.xs) {
@@ -784,13 +784,6 @@ private struct DetailView: View {
         }
     }
 
-    private func noticeRow(_ key: String) -> some View {
-        AdminText(key: key)
-            .font(AzmnType.secondary.font)
-            .padding(AzmnSpacing.sm)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AzmnColors.warningLight, in: RoundedRectangle(cornerRadius: AzmnRadii.small))
-    }
 }
 
 private struct SafetyView: View {
@@ -1116,24 +1109,42 @@ private func card<Content: View>(@ViewBuilder content: () -> Content) -> some Vi
         .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).stroke(AzmnColors.border))
 }
 
-/// The notice the list screens carry at the top, in the tone Flutter's `EdmnNotice` defaults to (`info`). `notice` below
-/// stays warning-toned for the detail screens: that difference is its own item and is not changed here.
-private func infoNotice(_ key: String) -> some View {
-    AdminText(key: key)
-        .font(AzmnType.secondary.font)
-        .foregroundStyle(AzmnColors.primaryDark)
-        .padding(AzmnSpacing.sm)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AzmnColors.primaryLight, in: RoundedRectangle(cornerRadius: AzmnRadii.small))
+/// One notice, drawn the way Flutter's `EdmnNotice` draws it: a tone-tinted panel with the tone's Material glyph in
+/// front of the sentence. The glyphs are the four `EdmnNotice` picks (`packages/edmn_design/lib/src/components/status.dart`),
+/// read from the Material icon face both apps already link as `AzmnIcons`, so it is the same picture, not a resemblance.
+/// This closes the difference NATIVE-ADMIN-PARITY-LIST-1 left open. The detail screens keep their warning tone
+/// (`adminNotice(notice, tone: .warning)`); what changes there is only that the icon is drawn too.
+private func adminNotice(_ key: String, tone: AdminTone) -> some View {
+    let colors: (background: Color, foreground: Color)
+    let glyph: UInt32
+    switch tone {
+    case .success:
+        colors = (AzmnColors.successLight, AzmnColors.success)
+        glyph = 0xF634 // check_circle_outline_rounded
+    case .warning:
+        colors = (AzmnColors.warningLight, AzmnColors.warning)
+        glyph = 0xF800 // hourglass_top_rounded
+    case .danger:
+        colors = (AzmnColors.errorLight, AzmnColors.error)
+        glyph = 0xF712 // error_outline_rounded
+    default:
+        colors = (AzmnColors.primaryLight, AzmnColors.primaryDark)
+        glyph = 0xF815 // info_outline_rounded
+    }
+    return HStack(alignment: .top, spacing: AzmnSpacing.xs) {
+        AzmnIcons.glyph(glyph, size: AzmnSizes.icon).foregroundStyle(colors.foreground)
+        AdminText(key: key)
+            .font(AzmnType.secondary.font)
+            .foregroundStyle(colors.foreground)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .padding(AzmnSpacing.sm)
+    .background(colors.background, in: RoundedRectangle(cornerRadius: AzmnRadii.small))
 }
 
-private func notice(_ key: String) -> some View {
-    AdminText(key: key)
-        .font(AzmnType.secondary.font)
-        .padding(AzmnSpacing.sm)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AzmnColors.warningLight, in: RoundedRectangle(cornerRadius: AzmnRadii.small))
-}
+private func infoNotice(_ key: String) -> some View { adminNotice(key, tone: .info) }
+
+private func notice(_ key: String) -> some View { adminNotice(key, tone: .warning) }
 
 /**
  The terms and the privacy policy, read from the public content endpoint when the sheet opens.

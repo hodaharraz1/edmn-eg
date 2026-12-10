@@ -29,6 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
@@ -138,18 +140,44 @@ fun AdminNotice(messageRes: Int, tone: Tone = Tone.neutral) {
         Tone.success -> AzmnColors.successLight to AzmnColors.success
         else -> AzmnColors.primaryLight to AzmnColors.primaryDark
     }
+    val glyph = noticeGlyph(tone)
+    val iconSize = with(LocalDensity.current) { AzmnSizes.icon.toSp() }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(AzmnRadii.small),
         color = background,
     ) {
-        Text(
-            text = stringResource(messageRes),
-            style = AzmnType.secondary.textStyle(),
-            color = foreground,
+        // The glyph in front of the sentence, the way Flutter's EdmnNotice draws it: a Row aligned to the top, the icon
+        // at EdmnSizes.icon (22dp), then the message taking the rest of the width.
+        Row(
             modifier = Modifier.padding(AzmnSpacing.sm),
-        )
+            verticalAlignment = Alignment.Top,
+        ) {
+            Text(
+                text = AzmnIcons.glyph(glyph),
+                style = TextStyle(fontFamily = AzmnIcons.fontFamily, fontSize = iconSize),
+                color = foreground,
+            )
+            Spacer(Modifier.width(AzmnSpacing.xs))
+            Text(
+                text = stringResource(messageRes),
+                style = AzmnType.secondary.textStyle(),
+                color = foreground,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
+}
+
+/**
+ * The glyph Flutter's `EdmnNotice` picks for each tone, by the name the Material icon face gives it. The codepoints are
+ * read from that face - the same artifact Flutter ships, already linked by both apps as `AzmnIcons` - not from memory.
+ */
+private fun noticeGlyph(tone: Tone): Int = when (tone) {
+    Tone.success -> 0xF634 // check_circle_outline_rounded
+    Tone.warning -> 0xF800 // hourglass_top_rounded
+    Tone.danger -> 0xF712 // error_outline_rounded
+    else -> 0xF815 // info_outline_rounded
 }
 
 @Composable
