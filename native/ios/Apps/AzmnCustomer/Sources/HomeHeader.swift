@@ -98,7 +98,7 @@ struct HomeHeader: View {
         .background { AzmnSunburstBackground().ignoresSafeArea(edges: .top) }
         .task(id: model.session?.userId) { await loadDefaultAddress() }
         .sheet(isPresented: $picking) {
-            GovernoratePicker(model: model) { chosen in
+            HomeGovernoratePicker(model: model) { chosen in
                 chosen.save()
                 quick = chosen
                 picking = false
@@ -271,7 +271,7 @@ struct HomeDealBanner: View {
 }
 
 /// The governorate list the guest picks from: the same 27 names the address form and the shipping price use.
-struct GovernoratePicker: View {
+struct HomeGovernoratePicker: View {
     @ObservedObject var model: AppModel
     var onPick: (AzmnQuickGovernorate) -> Void
     @Environment(\.dismiss) private var dismiss
