@@ -38,6 +38,9 @@ struct WalletView: View {
                             }
                         }
                     }
+                    if !wallet.realMoney {
+                        AzmnNotice(key: "walletTestNotice", tone: .warning)
+                    }
                     if !wallet.sources.isEmpty {
                         AzmnSectionHeader(key: "balanceBySource")
                         ForEach(wallet.sources) { source in

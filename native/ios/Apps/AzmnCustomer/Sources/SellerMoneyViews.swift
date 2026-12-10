@@ -112,6 +112,9 @@ struct SellerPayoutsView: View {
                 if let notice {
                     AzmnNotice(key: notice, tone: .info)
                 }
+                if model.config?.realMoney == false {
+                    AzmnNotice(key: "payoutTestNotice", tone: .warning)
+                }
                 AzmnCard {
                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                         AzmnSectionHeader(key: "payoutAccount")

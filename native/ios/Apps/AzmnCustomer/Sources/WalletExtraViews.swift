@@ -27,6 +27,9 @@ struct PayoutView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                 if let wallet {
+                    if !wallet.realMoney {
+                        AzmnNotice(key: "payoutTestNotice", tone: .warning)
+                    }
                     if let blocked = wallet.payout.blockReason {
                         AzmnNotice(key: payoutBlockKey(blocked), tone: .warning)
                     }

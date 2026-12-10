@@ -42,6 +42,7 @@ import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnStatusChip
+import eg.edmn.azmn.core.design.AzmnTestMoneyNotice
 import eg.edmn.azmn.core.design.AzmnTone
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
@@ -134,6 +135,9 @@ fun PayoutScreen(state: AppState, nav: AzmnNavigator) {
                         style = AzmnType.bodyStrong.toTextStyle(),
                         color = AzmnColors.textPrimary,
                     )
+                }
+                if (!summary.realMoney) {
+                    item { AzmnTestMoneyNotice(stringResource(R.string.payout_test_notice)) }
                 }
                 val blockReason = summary.payout.blockReason
                 if (blockReason != null) {
