@@ -499,7 +499,7 @@ private struct StatTile: View {
         }
         .padding(AzmnSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AzmnColors.surface, in: RoundedRectangle(cornerRadius: AzmnRadii.card))
+        .background(adminCardFill())
         .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).stroke(AzmnColors.border))
     }
 }
@@ -1246,8 +1246,20 @@ private func card<Content: View>(@ViewBuilder content: () -> Content) -> some Vi
     VStack(alignment: .leading, spacing: AzmnSpacing.xs, content: content)
         .padding(AzmnSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AzmnColors.surface, in: RoundedRectangle(cornerRadius: AzmnRadii.card))
+        .background(adminCardFill())
         .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).stroke(AzmnColors.border))
+}
+
+/**
+ Flutter's `EdmnCard` lifts the card with `Material(elevation: 1.5, shadowColor: textPrimary at 12%)`, which the engine
+ paints as a Material elevation shadow on the card's own shape. SwiftUI has no elevation, so the fill carries the same
+ colour with the elevation as the blur radius and a 1pt downward offset, the direction Flutter's light puts it. The shadow
+ sits on the filled shape, never on the view that holds it, so the text inside a card casts nothing.
+ */
+private func adminCardFill() -> some View {
+    RoundedRectangle(cornerRadius: AzmnRadii.card)
+        .fill(AzmnColors.surface)
+        .shadow(color: AzmnColors.textPrimary.opacity(0.12), radius: 1.5, x: 0, y: 1)
 }
 
 /// One notice, drawn the way Flutter's `EdmnNotice` draws it: a tone-tinted panel with the tone's Material glyph in

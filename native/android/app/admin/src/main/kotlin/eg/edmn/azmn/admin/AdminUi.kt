@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -111,8 +112,18 @@ fun AdminCard(
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(AzmnRadii.card)
+    val clickable = if (onClick != null) modifier.fillMaxWidth().clickable { onClick() } else modifier.fillMaxWidth()
+    // Flutter's EdmnCard lifts every card with `Material(elevation: 1.5, shadowColor: textPrimary at 12%)`, which the
+    // engine paints as a Material elevation shadow. This is the platform's own elevation shadow at the same height and
+    // colour; Android only honours the two colours from API 28, and below that it paints its default shadow colour.
+    val lift = clickable.shadow(
+        elevation = 1.5.dp,
+        shape = shape,
+        ambientColor = AzmnColors.textPrimary.copy(alpha = 0.12f),
+        spotColor = AzmnColors.textPrimary.copy(alpha = 0.12f),
+    )
     Surface(
-        modifier = if (onClick != null) modifier.fillMaxWidth().clickable { onClick() } else modifier.fillMaxWidth(),
+        modifier = lift,
         shape = shape,
         color = AzmnColors.surface,
         border = BorderStroke(1.dp, AzmnColors.border),
