@@ -55,6 +55,10 @@ struct AzmnCustomerApp: App {
 struct RootView: View {
     @ObservedObject var model: AppModel
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.fallback
+    /// Flutter's `appPrefs` "onboarded": once the board's three pages are finished, they are not shown again.
+    @AppStorage("onboarded") private var onboarded = false
+    /// Set when the buyer left the onboarding through the sign-in link, so the shell opens the login on its first frame.
+    @State private var openLogin = false
 
     var body: some View {
         Group {
@@ -62,8 +66,15 @@ struct RootView: View {
                 BlockedView(model: model, reason: reason)
             } else if !model.ready {
                 AzmnSplash()
+            } else if !onboarded && model.session == nil {
+                // Flutter sends a buyer who has never finished the pages to /onboarding before the app; a signed-in
+                // buyer skips it, because the pages are an introduction, not a gate.
+                OnboardingView { wantsLogin in
+                    onboarded = true
+                    openLogin = wantsLogin
+                }
             } else {
-                AppShell(model: model)
+                AppShell(model: model, startAtLogin: openLogin)
             }
         }
         .environment(\.layoutDirection, languageCode == AppLanguage.english ? .leftToRight : .rightToLeft)

@@ -5,6 +5,8 @@ import SwiftUI
 /// account; only the three account tabs do. The sign-in screens sit above the tabs and close themselves on success.
 struct AppShell: View {
     @ObservedObject var model: AppModel
+    /// The onboarding's sign-in link hands over here: the app has no route of its own above the shell.
+    var startAtLogin = false
     @StateObject private var router = AzmnRouter()
     @ObservedObject private var hooks = ShellHooks.shared
 
@@ -53,6 +55,7 @@ struct AppShell: View {
                 Task { await model.cart.refresh() }
             }
         }
+        .task { if startAtLogin { router.openLogin() } }
     }
 
     /// The five tabs, in the Flutter router's order, with the cart badge the app already tracked.

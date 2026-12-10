@@ -82,12 +82,11 @@ fun AzmnMarketLockup(onDark: Boolean = true, height: Dp = 120.dp, modifier: Modi
 }
 
 /**
- * The splash: the brand gradient with the lockup and a spinner, shown until the session is restored. Flutter's
- * `SplashScreen` (`apps/customer_mobile/lib/src/features/auth/splash_onboarding.dart`) draws the same three things in the
- * same order, and neither has a fixed delay: the app leaves as soon as the restore answers.
+ * The board's background: `EdmnColors.headerGradient` (primaryDeep -> primaryDark -> primary). Flutter uses it for the
+ * splash, the onboarding pages and the wallet balance card, and so does this app.
  */
 @Composable
-fun AzmnSplash(modifier: Modifier = Modifier) {
+fun AzmnBrandBackground(modifier: Modifier = Modifier) {
     // Flutter's gradient is AlignmentDirectional.topStart to bottomEnd, so in Arabic it runs from the top right corner.
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(
@@ -99,9 +98,19 @@ fun AzmnSplash(modifier: Modifier = Modifier) {
                     start = if (rightToLeft) Offset(Float.POSITIVE_INFINITY, 0f) else Offset.Zero,
                     end = if (rightToLeft) Offset(0f, Float.POSITIVE_INFINITY) else Offset.Infinite,
                 )
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
+            )
+    )
+}
+
+/**
+ * The splash: the brand gradient with the lockup and a spinner, shown until the session is restored. Flutter's
+ * `SplashScreen` (`apps/customer_mobile/lib/src/features/auth/splash_onboarding.dart`) draws the same three things in the
+ * same order, and neither has a fixed delay: the app leaves as soon as the restore answers.
+ */
+@Composable
+fun AzmnSplash(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        AzmnBrandBackground()
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             AzmnMarketLockup(height = 150.dp)
             Spacer(Modifier.height(AzmnSpacing.xxl))

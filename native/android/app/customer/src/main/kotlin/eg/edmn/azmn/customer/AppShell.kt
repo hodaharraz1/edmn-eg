@@ -35,8 +35,11 @@ private fun Tab.needsAccount(): Boolean = this == Tab.Wallet || this == Tab.Cart
  * account; only the three account tabs do. The sign-in screens sit above the tabs and close themselves on success.
  */
 @Composable
-fun AppShell(state: AppState) {
+fun AppShell(state: AppState, startAtLogin: Boolean = false) {
     val nav = remember { AzmnNavigator() }
+
+    // The onboarding's sign-in link hands over here: the app has no route of its own above the shell.
+    LaunchedEffect(Unit) { if (startAtLogin) nav.push(Route.Login) }
 
     // Signing in (or registering) completes on whichever screen asked for it: close the overlay.
     LaunchedEffect(state.session) {

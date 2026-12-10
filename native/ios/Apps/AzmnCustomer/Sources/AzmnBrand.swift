@@ -55,16 +55,9 @@ struct AzmnMarketLockup: View {
 /// `SplashScreen` (`apps/customer_mobile/lib/src/features/auth/splash_onboarding.dart`) draws the same three things in
 /// the same order, and neither has a fixed delay: the app leaves as soon as the restore answers.
 struct AzmnSplash: View {
-    @Environment(\.layoutDirection) private var layoutDirection
-
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [AzmnColors.primaryDeep, AzmnColors.primaryDark, AzmnColors.primary],
-                startPoint: layoutDirection == .rightToLeft ? .topTrailing : .topLeading,
-                endPoint: layoutDirection == .rightToLeft ? .bottomLeading : .bottomTrailing
-            )
-            .ignoresSafeArea()
+            AzmnBrandBackground()
             VStack(spacing: 0) {
                 AzmnMarketLockup(height: 150)
                 Spacer().frame(height: AzmnSpacing.xxl)
@@ -74,5 +67,21 @@ struct AzmnSplash: View {
                     .frame(width: 24, height: 24)
             }
         }
+    }
+}
+
+/// The board's background: `EdmnColors.headerGradient` (primaryDeep, primaryDark, primary). Flutter uses it for the
+/// splash, the onboarding pages and the wallet balance card, and so does this app. The direction is directional:
+/// Flutter's `AlignmentDirectional.topStart` is the top right corner in Arabic.
+struct AzmnBrandBackground: View {
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    var body: some View {
+        LinearGradient(
+            colors: [AzmnColors.primaryDeep, AzmnColors.primaryDark, AzmnColors.primary],
+            startPoint: layoutDirection == .rightToLeft ? .topTrailing : .topLeading,
+            endPoint: layoutDirection == .rightToLeft ? .bottomLeading : .bottomTrailing
+        )
+        .ignoresSafeArea()
     }
 }

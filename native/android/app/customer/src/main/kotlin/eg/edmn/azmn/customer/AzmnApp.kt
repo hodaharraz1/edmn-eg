@@ -12,10 +12,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -41,6 +45,10 @@ import eg.edmn.azmn.core.session.SessionManager
 fun AzmnApp(sessions: SessionManager, api: AzmnApi, appVersion: String) {
     val state = remember { AppState(sessions, api, appVersion) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    // The onboarding flag is read once, at first composition, the way Flutter reads appPrefs at boot.
+    var onboarded by remember { mutableStateOf(AppOnboarding.isOnboarded(context)) }
+    var openLogin by remember { mutableStateOf(false) }
     LaunchedEffect(state) { state.restore() }
     // The gate is read on the first frame, before anyone signs in: the server decides, the app only obeys.
     LaunchedEffect(state) { state.loadAppConfig() }
@@ -51,12 +59,22 @@ fun AzmnApp(sessions: SessionManager, api: AzmnApi, appVersion: String) {
                 when {
                     !state.ready -> AzmnSplash()
 
+                    // Flutter sends a buyer who has never finished the board's pages to /onboarding before the app:
+                    // a signed-in buyer skips it, because the pages are an introduction, not a gate.
+                    !onboarded && state.session == null -> OnboardingScreen(
+                        onFinish = { wantsLogin ->
+                            AppOnboarding.finish(context)
+                            onboarded = true
+                            openLogin = wantsLogin
+                        }
+                    )
+
                     state.blockReason != null -> BlockedSurface(
                         reason = state.blockReason.orEmpty(),
                         onRetry = { scope.launch { state.loadAppConfig() } },
                     )
 
-                    else -> AppShell(state)
+                    else -> AppShell(state, startAtLogin = openLogin)
                 }
             }
         }

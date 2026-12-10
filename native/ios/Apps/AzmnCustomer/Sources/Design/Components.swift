@@ -8,7 +8,16 @@ struct AzmnPrimaryButton: View {
     let key: LocalizedStringKey
     var loading = false
     var enabled = true
+    /// Flutter's `EdmnPrimaryButton(color:)`: only the white "start now" on the splash and the Acid Lime buy button
+    /// override it, and each one names the colour of its own text with it.
+    var color: Color? = nil
+    var contentColor: Color? = nil
     let action: () -> Void
+
+    private var background: Color {
+        if let color { return color }
+        return enabled ? AzmnColors.primary : AzmnColors.disabled
+    }
 
     var body: some View {
         Button(action: action) {
@@ -22,8 +31,8 @@ struct AzmnPrimaryButton: View {
             .frame(maxWidth: .infinity)
             .frame(height: AzmnSizes.buttonHeight)
         }
-        .background(enabled ? AzmnColors.primary : AzmnColors.disabled)
-        .foregroundStyle(AzmnColors.onPrimary)
+        .background(background)
+        .foregroundStyle(contentColor ?? AzmnColors.onPrimary)
         .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.button))
         .disabled(loading || !enabled)
     }
