@@ -26,6 +26,17 @@ interface AuthGateway {
     suspend fun signIn(identifier: String, password: String, device: Device): TokenSet
 
     /**
+     * Sign in with the captcha answer the login screen collected. The token is optional: `null` means the screen had no
+     * captcha to solve, which is what every caller that knows nothing about captchas sends.
+     *
+     * The default delegates to the three-argument call, so a gateway that has not been taught to send the token keeps
+     * compiling and behaves exactly as before. [GeneratedAuthGateway] overrides it and puts the token in the request
+     * body; the admin gateway overrides it the same way when it collects one.
+     */
+    suspend fun signIn(identifier: String, password: String, device: Device, captchaToken: String?): TokenSet =
+        signIn(identifier, password, device)
+
+    /**
      * Create the account. The server answers with a full session, exactly as a sign-in does, so the caller does not
      * have to sign in again after registering.
      */

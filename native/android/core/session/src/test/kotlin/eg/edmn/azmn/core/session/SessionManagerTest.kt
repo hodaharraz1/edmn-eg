@@ -30,6 +30,26 @@ class SessionManagerTest {
     }
 
     @Test
+    fun `sign in carries the captcha answer to the gateway`() = runTest {
+        val gateway = FakeAuthGateway(refreshAnswer = { tokens("a", "r") })
+        val manager = SessionManager(FakeSessionStore(), gateway, clock = { 0 })
+
+        manager.signIn("mona@demo.edmn.local", "pw", device, captchaToken = "turnstile-1")
+
+        assertEquals("turnstile-1", gateway.lastCaptcha)
+    }
+
+    @Test
+    fun `sign in without a captcha sends null, not an empty string`() = runTest {
+        val gateway = FakeAuthGateway(refreshAnswer = { tokens("a", "r") })
+        val manager = SessionManager(FakeSessionStore(), gateway, clock = { 0 })
+
+        manager.signIn("mona@demo.edmn.local", "pw", device)
+
+        assertNull(gateway.lastCaptcha)
+    }
+
+    @Test
     fun `registration stores the session the server returned, with the installation id from the device`() = runTest {
         val store = FakeSessionStore()
         val manager = SessionManager(store, FakeAuthGateway(refreshAnswer = { tokens("a", "r") }), clock = { 0 })

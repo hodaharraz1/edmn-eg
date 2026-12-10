@@ -43,11 +43,23 @@ class FakeAuthGateway(
         private set
     var lastDevice: Device? = null
         private set
+    var lastCaptcha: String? = null
+        private set
 
     override suspend fun signIn(identifier: String, password: String, device: Device): TokenSet {
         signInCalls++
         lastDevice = device
         return signInAnswer()
+    }
+
+    override suspend fun signIn(
+        identifier: String,
+        password: String,
+        device: Device,
+        captchaToken: String?,
+    ): TokenSet {
+        lastCaptcha = captchaToken
+        return signIn(identifier, password, device)
     }
 
     override suspend fun register(

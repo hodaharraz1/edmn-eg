@@ -39,7 +39,7 @@ struct SellerDashboardView: View {
             ForEach(periods, id: \.self) { option in
                 Button { period = option } label: {
                     Text(dashboardPeriodKey(option))
-                        .font(.subheadline.weight(.semibold))
+                        .font(AzmnCairo.subheadline(.semibold))
                         .foregroundStyle(option == period ? AzmnColors.primary : AzmnColors.textSecondary)
                 }
                 .buttonStyle(.plain)
@@ -64,7 +64,7 @@ struct SellerDashboardView: View {
                 }
             }
         }
-        Text("dashNetPayableHint").font(.footnote).foregroundStyle(AzmnColors.textSecondary)
+        Text("dashNetPayableHint").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
 
         if !board.viewsNoSales.isEmpty || !board.lowStock.isEmpty || !board.staleQuestions.isEmpty {
             AzmnSectionHeader(key: "dashAttention")
@@ -143,7 +143,7 @@ private struct DashboardNotice: View {
 
     var body: some View {
         Text(text)
-            .font(.subheadline)
+            .font(AzmnCairo.subheadline)
             .foregroundStyle(tint)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(AzmnSpacing.sm)

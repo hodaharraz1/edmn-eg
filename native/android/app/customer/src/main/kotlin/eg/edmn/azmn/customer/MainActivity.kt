@@ -1,5 +1,6 @@
 package eg.edmn.azmn.customer
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -19,6 +20,14 @@ import okhttp3.OkHttpClient
  * builds use today.
  */
 class MainActivity : ComponentActivity() {
+    /**
+     * The stored language is applied before anything is laid out: a phone set to English still starts Arabic, which is
+     * the language the Flutter app always started in (`AppLanguage` explains the rest).
+     */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ShellHooks.openUri(intent?.data)

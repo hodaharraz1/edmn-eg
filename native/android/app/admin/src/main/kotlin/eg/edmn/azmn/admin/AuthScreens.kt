@@ -33,6 +33,9 @@ fun LoginScreen(model: AdminModel) {
     val scope = rememberCoroutineScope()
     val identifier = remember { mutableStateOf("") }
     val password = remember { mutableStateOf("") }
+    // Set by the first submit. From then on an empty field carries the sentence the Flutter form's validator shows under
+    // it, and the button is never greyed for a reason the screen does not say.
+    val attempted = remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -50,6 +53,7 @@ fun LoginScreen(model: AdminModel) {
             enabled = !model.busy,
             ltr = true,
         )
+        if (attempted.value && identifier.value.isBlank()) RequiredMessage()
         Spacer(Modifier.height(AzmnSpacing.sm))
         AdminTextField(
             value = password.value,
@@ -58,6 +62,7 @@ fun LoginScreen(model: AdminModel) {
             enabled = !model.busy,
             ltr = true,
         )
+        if (attempted.value && password.value.isEmpty()) RequiredMessage()
         model.failure?.let {
             Spacer(Modifier.height(AzmnSpacing.sm))
             Text(
@@ -67,22 +72,33 @@ fun LoginScreen(model: AdminModel) {
             )
         }
         Spacer(Modifier.height(AzmnSpacing.lg))
-        if (model.busy) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = AzmnColors.primary)
-            }
-        } else {
-            AdminButton(
-                textRes = R.string.sign_in,
-                onClick = { scope.launch { model.signIn(identifier.value, password.value) } },
-                enabled = AdminLimits.longEnough(identifier.value, AdminLimits.IDENTIFIER_MIN) && password.value.isNotEmpty(),
-            )
-        }
+        // Flutter's submit: validate, then send. The button stays enabled until the request starts (and is disabled while
+        // it runs), so an empty field is a sentence under it rather than a button that does nothing and says nothing.
+        AdminButton(
+            textRes = R.string.sign_in,
+            onClick = {
+                attempted.value = true
+                if (identifier.value.isNotBlank() && password.value.isNotEmpty()) {
+                    scope.launch { model.signIn(identifier.value, password.value) }
+                }
+            },
+            enabled = !model.busy,
+        )
         // The terms are public, so they are readable before signing in: the store review asks for the privacy policy
         // inside the app, and a reviewer has no admin account.
         Spacer(Modifier.height(AzmnSpacing.sm))
         AdminButton(textRes = R.string.legal, onClick = { model.openLegal() }, primary = false)
     }
+}
+
+/** The sentence the Flutter form's validator puts under an empty field, in the same place. */
+@Composable
+private fun RequiredMessage() {
+    Text(
+        text = stringResource(R.string.field_required),
+        style = AzmnType.secondary.textStyle(),
+        color = AzmnColors.error,
+    )
 }
 
 /**

@@ -17,8 +17,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnIcons
+import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
 import kotlinx.coroutines.launch
@@ -37,6 +44,27 @@ fun HomeScreen(model: AdminModel) {
     AdminScreen(
         title = stringResource(R.string.app_name_admin),
         actions = {
+            // The button Flutter puts first in this screen's app bar. Its glyph is `Icons.translate` (codepoint 0xE67B,
+            // `translate_baseline`) from the Material icon face the app already links, so the two apps draw the same icon
+            // in the same place, and a screen reader hears the same word the Flutter tooltip shows.
+            val context = LocalContext.current
+            val language = AppLanguage.current
+            val languageLabel = stringResource(R.string.language)
+            val iconSize = with(LocalDensity.current) { AzmnSizes.icon.toSp() }
+            Text(
+                text = AzmnIcons.glyph(0xE67B),
+                style = TextStyle(fontFamily = AzmnIcons.fontFamily, fontSize = iconSize),
+                color = AzmnColors.primary,
+                modifier = Modifier
+                    .clickable {
+                        AppLanguage.select(
+                            context,
+                            if (language == AppLanguage.ENGLISH) AppLanguage.FALLBACK else AppLanguage.ENGLISH,
+                        )
+                    }
+                    .padding(AzmnSpacing.xs)
+                    .semantics { contentDescription = languageLabel },
+            )
             Text(
                 text = stringResource(R.string.sign_out),
                 style = AzmnType.secondary.textStyle().copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700),

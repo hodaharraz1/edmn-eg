@@ -8,7 +8,16 @@ struct AzmnPrimaryButton: View {
     let key: LocalizedStringKey
     var loading = false
     var enabled = true
+    /// Flutter's `EdmnPrimaryButton(color:)`: only the white "start now" on the splash and the Acid Lime buy button
+    /// override it, and each one names the colour of its own text with it.
+    var color: Color? = nil
+    var contentColor: Color? = nil
     let action: () -> Void
+
+    private var background: Color {
+        if let color { return color }
+        return enabled ? AzmnColors.primary : AzmnColors.disabled
+    }
 
     var body: some View {
         Button(action: action) {
@@ -16,14 +25,14 @@ struct AzmnPrimaryButton: View {
                 if loading {
                     ProgressView().tint(AzmnColors.onPrimary)
                 } else {
-                    Text(key).font(.headline)
+                    Text(key).font(AzmnCairo.headline)
                 }
             }
             .frame(maxWidth: .infinity)
             .frame(height: AzmnSizes.buttonHeight)
         }
-        .background(enabled ? AzmnColors.primary : AzmnColors.disabled)
-        .foregroundStyle(AzmnColors.onPrimary)
+        .background(background)
+        .foregroundStyle(contentColor ?? AzmnColors.onPrimary)
         .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.button))
         .disabled(loading || !enabled)
     }
@@ -36,7 +45,7 @@ struct AzmnSecondaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(key)
-                .font(.headline)
+                .font(AzmnCairo.headline)
                 .frame(maxWidth: .infinity)
                 .frame(height: AzmnSizes.secondaryButtonHeight)
         }
@@ -73,7 +82,7 @@ struct AzmnField: View {
             .overlay(RoundedRectangle(cornerRadius: AzmnRadii.field).stroke(isError ? AzmnColors.error : AzmnColors.border))
             if let supporting {
                 Text(supporting)
-                    .font(.footnote)
+                    .font(AzmnCairo.footnote)
                     .foregroundStyle(isError ? AzmnColors.error : AzmnColors.textSecondary)
             }
         }
@@ -100,10 +109,10 @@ struct AzmnSectionHeader: View {
 
     var body: some View {
         HStack {
-            Text(key).font(.title3.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+            Text(key).font(AzmnCairo.title3(.bold)).foregroundStyle(AzmnColors.textPrimary)
             Spacer()
             if let actionKey, let action {
-                Button(action: action) { Text(actionKey).font(.subheadline) }
+                Button(action: action) { Text(actionKey).font(AzmnCairo.subheadline) }
                     .foregroundStyle(AzmnColors.primary)
             }
         }
@@ -120,12 +129,12 @@ struct AzmnMessageState: View {
 
     var body: some View {
         VStack(spacing: AzmnSpacing.sm) {
-            Text(titleKey).font(.headline).foregroundStyle(AzmnColors.textPrimary).multilineTextAlignment(.center)
+            Text(titleKey).font(AzmnCairo.headline).foregroundStyle(AzmnColors.textPrimary).multilineTextAlignment(.center)
             if let bodyKey {
-                Text(bodyKey).font(.body).foregroundStyle(AzmnColors.textSecondary).multilineTextAlignment(.center)
+                Text(bodyKey).font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary).multilineTextAlignment(.center)
             }
             if let actionKey, let action {
-                Button(action: action) { Text(actionKey).font(.headline) }
+                Button(action: action) { Text(actionKey).font(AzmnCairo.headline) }
                     .foregroundStyle(AzmnColors.primary)
             }
         }
@@ -150,7 +159,7 @@ struct AzmnStatusChip: View {
 
     var body: some View {
         Text(key)
-            .font(.caption.weight(.semibold))
+            .font(AzmnCairo.caption(.semibold))
             .foregroundStyle(tint)
             .padding(.horizontal, AzmnSpacing.xs)
             .padding(.vertical, AzmnSpacing.xxs)
@@ -162,7 +171,7 @@ struct AzmnStatusChip: View {
 struct AzmnPrice: View {
     let piastres: Int?
     var body: some View {
-        Text(AzmnMoney.egp(piastres)).font(.headline.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+        Text(AzmnMoney.egp(piastres)).font(AzmnCairo.headline(.bold)).foregroundStyle(AzmnColors.textPrimary)
     }
 }
 
@@ -171,9 +180,9 @@ struct AzmnKeyValue: View {
     let value: String
     var body: some View {
         HStack(alignment: .top) {
-            Text(name).font(.subheadline).foregroundStyle(AzmnColors.textSecondary)
+            Text(name).font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textSecondary)
             Spacer()
-            Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+            Text(value).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
         }
         .padding(.vertical, AzmnSpacing.xxs)
     }
@@ -213,7 +222,7 @@ struct AzmnNotice: View {
 
     var body: some View {
         Text(key)
-            .font(.subheadline)
+            .font(AzmnCairo.subheadline)
             .foregroundStyle(tint)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(AzmnSpacing.sm)

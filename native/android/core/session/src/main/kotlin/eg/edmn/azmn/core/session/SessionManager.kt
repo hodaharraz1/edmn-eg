@@ -24,8 +24,17 @@ class SessionManager(
     /** The stored session, without any network call. Used for the first frame, not for a decision. */
     fun current(): AzmnSession? = store.read()
 
-    suspend fun signIn(identifier: String, password: String, device: Device): AzmnSession {
-        val tokens = gateway.signIn(identifier, password, device)
+    /**
+     * [captchaToken] is the answer to the login captcha when the screen had one, and null when it did not: the server
+     * treats a missing token as "no captcha on this platform" and the call is otherwise unchanged.
+     */
+    suspend fun signIn(
+        identifier: String,
+        password: String,
+        device: Device,
+        captchaToken: String? = null,
+    ): AzmnSession {
+        val tokens = gateway.signIn(identifier, password, device, captchaToken)
         return persist(tokens, device.installationId)
     }
 

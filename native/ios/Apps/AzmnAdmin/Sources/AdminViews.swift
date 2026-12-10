@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 import AzmnAdminKit
 import AzmnCore
@@ -5,6 +6,10 @@ import AzmnCore
 /// The app's root: the gate, then the route stack. The model owns the state; the views only draw it.
 struct AdminRootView: View {
     @State private var model: AdminModel
+
+    /// The stored language: Arabic unless the user picked English on the home screen. Reading it here is what turns the
+    /// whole tree the moment the button flips it, and it is also what the next launch starts with.
+    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.fallback
 
     init(model: AdminModel) {
         _model = State(initialValue: model)
@@ -38,7 +43,9 @@ struct AdminRootView: View {
                 }
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
+        // The language, not the device, decides both: the Flutter admin app always starts Arabic and switches in place.
+        .environment(\.layoutDirection, languageCode == AppLanguage.english ? .leftToRight : .rightToLeft)
+        .environment(\.locale, Locale(identifier: languageCode))
         .background(AzmnColors.background)
         // One sheet above the gate: the terms are public, so the screen opens from the sign-in screen too, and a reviewer
         // with no admin account can read the privacy policy the store listing points at.
@@ -59,11 +66,11 @@ private struct AdminBlockedView: View {
     var body: some View {
         VStack(spacing: AzmnSpacing.sm) {
             if block == .updateRequired {
-                AdminText(key: "updateRequiredTitle").font(.title3.bold())
-                AdminText(key: "updateRequiredBody").font(.body)
+                AdminText(key: "updateRequiredTitle").font(AzmnCairo.title3(.bold))
+                AdminText(key: "updateRequiredBody").font(AzmnCairo.body)
             } else {
-                AdminText(key: "maintenanceTitle").font(.title3.bold())
-                AdminText(key: "maintenanceBody").font(.body)
+                AdminText(key: "maintenanceTitle").font(AzmnCairo.title3(.bold))
+                AdminText(key: "maintenanceBody").font(AzmnCairo.body)
                 if let retry {
                     Button { retry() } label: { AdminText(key: "retry") }
                 }
@@ -108,36 +115,63 @@ private struct LoginView: View {
     @State private var identifier = ""
     @State private var password = ""
     @State private var busy = false
+    /// Set by the first submit. From then on an empty field carries the sentence the Flutter form's validator shows
+    /// under it, and the button is never greyed for a reason the screen does not say.
+    @State private var attempted = false
+
+    private var trimmedIdentifier: String {
+        identifier.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AzmnSpacing.md) {
-            AdminText(key: "appNameAdmin").font(AzmnType.pageTitle.font)
-            TextField("", text: $identifier, prompt: AdminText(key: "identifierLabel").text)
-                .textFieldStyle(.roundedBorder)
-                .textInputAutocapitalization(.never)
-                .environment(\.layoutDirection, .leftToRight)
-            SecureField("", text: $password, prompt: AdminText(key: "passwordLabel").text)
-                .textFieldStyle(.roundedBorder)
-                .environment(\.layoutDirection, .leftToRight)
-            if let failure = model.failure {
-                Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
-            }
-            Button {
-                busy = true
-                Task {
-                    await model.signIn(identifier: identifier, password: password)
-                    busy = false
+        NavigationStack {
+            VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+                TextField("", text: $identifier, prompt: AdminText(key: "identifierLabel").text)
+                    .textFieldStyle(.roundedBorder)
+                    .textInputAutocapitalization(.never)
+                    .environment(\.layoutDirection, .leftToRight)
+                if attempted && trimmedIdentifier.isEmpty { requiredMessage }
+                SecureField("", text: $password, prompt: AdminText(key: "passwordLabel").text)
+                    .textFieldStyle(.roundedBorder)
+                    .environment(\.layoutDirection, .leftToRight)
+                if attempted && password.isEmpty { requiredMessage }
+                if let failure = model.failure {
+                    Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                 }
-            } label: {
-                AdminText(key: "signIn").frame(maxWidth: .infinity)
+                Button { submit() } label: {
+                    AdminText(key: "signIn").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(busy)
+                // The terms are public, so they are readable before signing in.
+                Button { model.showLegal() } label: { AdminText(key: "legal") }
+                Spacer()
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(busy || !AdminLimits.longEnough(identifier, AdminLimits.identifierMin) || password.isEmpty)
-            // The terms are public, so they are readable before signing in.
-            Button { model.showLegal() } label: { AdminText(key: "legal") }
-            Spacer()
+            .padding(AzmnSpacing.screen)
+            // Flutter puts this screen's title in its app bar, so the title sits in a bar here too instead of floating
+            // over the form as body text.
+            .navigationTitle(Text(LocalizedStringKey("appNameAdmin")))
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .padding(AzmnSpacing.screen)
+    }
+
+    /// What the Flutter form's validator puts under an empty field, in the same place.
+    private var requiredMessage: some View {
+        AdminText(key: "fieldRequired")
+            .font(AzmnType.secondary.font)
+            .foregroundStyle(AzmnColors.error)
+    }
+
+    /// Flutter's submit: validate, then send. The button stays enabled until the request starts, so an empty field is a
+    /// sentence under it rather than a button that does nothing and says nothing.
+    private func submit() {
+        attempted = true
+        guard !trimmedIdentifier.isEmpty, !password.isEmpty else { return }
+        busy = true
+        Task {
+            await model.signIn(identifier: trimmedIdentifier, password: password)
+            busy = false
+        }
     }
 }
 
@@ -219,7 +253,20 @@ private struct HomeView: View {
             }
         }
         .navigationTitle(Text(LocalizedStringKey("appNameAdmin")))
-        .environment(\.layoutDirection, .rightToLeft)
+        // The button Flutter puts first in this screen's app bar: it flips the app's language, and the stored answer is
+        // what the next launch starts with. The glyph is `Icons.translate` (codepoint 0xE67B, `translate_baseline`) from
+        // the Material icon face the app already links, so the two apps draw the same icon in the same place.
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    AppLanguage.select(AppLanguage.current == AppLanguage.english
+                                       ? AppLanguage.fallback : AppLanguage.english)
+                } label: {
+                    AzmnIcons.glyph(0xE67B, size: AzmnSizes.icon)
+                }
+                .accessibilityLabel(Text("language"))
+            }
+        }
     }
 
     private func entry(_ key: String, action: @escaping () -> Void) -> some View {
@@ -1071,7 +1118,6 @@ private struct AdminLegalView: View {
             }
             .task { await load() }
         }
-        .environment(\.layoutDirection, .rightToLeft)
     }
 
     private func load() async {

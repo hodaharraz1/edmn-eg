@@ -77,8 +77,8 @@ struct CartView: View {
                 confirmingClear = true
             } label: {
                 HStack(spacing: AzmnSpacing.xxs) {
-                    Image(systemName: "trash").font(.footnote.weight(.bold))
-                    Text("clearCart").font(.footnote.weight(.bold))
+                    Image(systemName: "trash").font(AzmnCairo.footnote(.bold))
+                    Text("clearCart").font(AzmnCairo.footnote(.bold))
                 }
                 .foregroundStyle(AzmnColors.error)
             }
@@ -88,9 +88,9 @@ struct CartView: View {
 
     private var header: some View {
         HStack(spacing: AzmnSpacing.xs) {
-            Text("cartTitle").font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+            Text("cartTitle").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
             if let count = store.cart?.itemCount, count > 0 {
-                Text("cartCount \(count)").font(.subheadline).foregroundStyle(AzmnColors.textSecondary)
+                Text("cartCount \(count)").font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textSecondary)
             }
             Spacer()
         }
@@ -99,7 +99,7 @@ struct CartView: View {
     private var issuesCard: some View {
         AzmnCard {
             VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
-                Text("priceChangedReview").font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.warning)
+                Text("priceChangedReview").font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.warning)
                 AzmnPrimaryButton(key: "acknowledgePrices") {
                     Task { await store.acknowledgePrices() }
                 }
@@ -110,21 +110,21 @@ struct CartView: View {
     private func groupCard(_ group: CartGroupData) -> some View {
         AzmnCard {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
-                Text(group.storeName).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                Text(group.storeName).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                 ForEach(group.lines) { line in
                     lineRow(line)
                 }
                 HStack {
                     if group.freeShippingApplied {
-                        Text("freeShipping").font(.footnote).foregroundStyle(AzmnColors.textSecondary)
+                        Text("freeShipping").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
                     } else {
                         HStack(spacing: AzmnSpacing.xxs) {
-                            Text("shippingFee").font(.footnote).foregroundStyle(AzmnColors.textSecondary)
-                            Text(AzmnMoney.egp(group.shippingFeePiastres)).font(.footnote).foregroundStyle(AzmnColors.textSecondary)
+                            Text("shippingFee").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
+                            Text(AzmnMoney.egp(group.shippingFeePiastres)).font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
                         }
                     }
                     Spacer()
-                    Text(AzmnMoney.egp(group.totalPiastres)).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                    Text(AzmnMoney.egp(group.totalPiastres)).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                 }
             }
         }
@@ -136,13 +136,13 @@ struct CartView: View {
                 .frame(width: 56, height: 56)
                 .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                Text(line.title).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary).lineLimit(2)
+                Text(line.title).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary).lineLimit(2)
                 if !line.variantLabel.isEmpty {
-                    Text(line.variantLabel).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                    Text(line.variantLabel).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                 }
-                Text(AzmnMoney.egp(line.lineTotalPiastres)).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                Text(AzmnMoney.egp(line.lineTotalPiastres)).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                 if let issue = line.issue {
-                    Text(issueKey(issue)).font(.caption).foregroundStyle(AzmnColors.error)
+                    Text(issueKey(issue)).font(AzmnCairo.caption).foregroundStyle(AzmnColors.error)
                 }
             }
             Spacer()
@@ -155,7 +155,7 @@ struct CartView: View {
             stepperButton("-") {
                 Task { await store.setQuantity(variantId: line.variantId, quantity: line.quantity > 1 ? line.quantity - 1 : 0) }
             }
-            Text(String(line.quantity)).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+            Text(String(line.quantity)).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
             stepperButton("+") {
                 Task { await store.setQuantity(variantId: line.variantId, quantity: line.quantity + 1) }
             }
@@ -165,7 +165,7 @@ struct CartView: View {
     private func stepperButton(_ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(symbol)
-                .font(.subheadline.weight(.semibold))
+                .font(AzmnCairo.subheadline(.semibold))
                 .foregroundStyle(AzmnColors.textPrimary)
                 .frame(width: 32, height: 32)
                 .background(AzmnColors.subtle)
@@ -187,7 +187,7 @@ struct CartView: View {
                 }
             }
             if let code = cart.couponCode {
-                Text("couponApplied \(code)").font(.footnote).foregroundStyle(AzmnColors.success)
+                Text("couponApplied \(code)").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.success)
             }
         }
     }
@@ -207,11 +207,11 @@ struct CartView: View {
     private func totalRow(_ key: LocalizedStringKey, _ piastres: Int, strong: Bool = false) -> some View {
         HStack {
             Text(key)
-                .font(strong ? .subheadline.weight(.semibold) : .footnote)
+                .font(strong ? AzmnCairo.subheadline(.semibold) : AzmnCairo.footnote)
                 .foregroundStyle(AzmnColors.textPrimary)
             Spacer()
             Text(AzmnMoney.egp(piastres))
-                .font(strong ? .headline.weight(.bold) : .footnote)
+                .font(strong ? AzmnCairo.headline(.bold) : AzmnCairo.footnote)
                 .foregroundStyle(AzmnColors.textPrimary)
         }
     }
@@ -282,7 +282,7 @@ struct CheckoutView: View {
         VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
             AzmnSectionHeader(key: "shippingAddress")
             if checkout.addresses.isEmpty {
-                Text("checkoutLocationMissing").font(.footnote).foregroundStyle(AzmnColors.error)
+                Text("checkoutLocationMissing").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.error)
             }
             ForEach(checkout.addresses) { address in
                 Button {
@@ -290,11 +290,11 @@ struct CheckoutView: View {
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                            Text(address.recipientName).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                            Text(address.recipientName).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                             Text([address.label, address.city, address.street].compactMap { $0 }.joined(separator: " - "))
-                                .font(.caption)
+                                .font(AzmnCairo.caption)
                                 .foregroundStyle(AzmnColors.textSecondary)
-                            Text(address.phone).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                            Text(address.phone).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                         }
                         Spacer()
                         if address.id == addressId {
@@ -322,9 +322,9 @@ struct CheckoutView: View {
                     method = option.code
                 } label: {
                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                        Text(option.nameAr).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                        Text(option.nameAr).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                         if let instructions = option.instructionsAr, !instructions.isEmpty {
-                            Text(instructions).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                            Text(instructions).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                         }
                     }
                     .padding(AzmnSpacing.sm)
@@ -342,9 +342,9 @@ struct CheckoutView: View {
             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                 if CheckoutMoney.showsCodFee(method: method, codFeePiastres: checkout.codFeePiastres) {
                     HStack {
-                        Text("codFee").font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                        Text("codFee").font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                         Spacer()
-                        Text(AzmnMoney.egp(checkout.codFeePiastres)).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                        Text(AzmnMoney.egp(checkout.codFeePiastres)).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                     }
                 }
                 Text(AzmnMoney.egp(CheckoutMoney.totalPiastres(
@@ -352,10 +352,10 @@ struct CheckoutView: View {
                     codFeePiastres: checkout.codFeePiastres,
                     method: method
                 )))
-                    .font(.title3.weight(.bold))
+                    .font(AzmnCairo.title3(.bold))
                     .foregroundStyle(AzmnColors.textPrimary)
                 Text("paymentWindow \(checkout.paymentWindowHours)")
-                    .font(.caption)
+                    .font(AzmnCairo.caption)
                     .foregroundStyle(AzmnColors.textSecondary)
             }
         }
@@ -454,7 +454,7 @@ struct AddressFormView: View {
                             provinceId = province.id
                         } label: {
                             Text(province.nameAr)
-                                .font(.subheadline)
+                                .font(AzmnCairo.subheadline)
                                 .foregroundStyle(AzmnColors.textPrimary)
                                 .padding(AzmnSpacing.sm)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -464,7 +464,7 @@ struct AddressFormView: View {
                         .buttonStyle(.plain)
                     }
                     if tried && provinceId == nil {
-                        Text("fieldRequired").font(.caption).foregroundStyle(AzmnColors.error)
+                        Text("fieldRequired").font(AzmnCairo.caption).foregroundStyle(AzmnColors.error)
                     }
                 }
                 AzmnField(key: "cityHint", text: $city, isError: tried && city.trimmingCharacters(in: .whitespaces).isEmpty, supporting: tried && city.trimmingCharacters(in: .whitespaces).isEmpty ? "fieldRequired" : nil)
@@ -475,7 +475,7 @@ struct AddressFormView: View {
                 AzmnField(key: "apartmentHint", text: $apartment)
                 AzmnField(key: "landmarkHint", text: $landmark)
                 Toggle(isOn: $isDefault) {
-                    Text("defaultAddress").font(.subheadline).foregroundStyle(AzmnColors.textPrimary)
+                    Text("defaultAddress").font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textPrimary)
                 }
                 if let failure {
                     AzmnNotice(key: problemKey(failure), tone: .danger)

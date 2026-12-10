@@ -45,6 +45,7 @@ actor FakeGateway: AuthGateway {
     private(set) var registerCalls = 0
     private(set) var refreshCalls = 0
     private(set) var signOutCalls = 0
+    private(set) var lastCaptcha: String?
 
     init(
         refreshAnswer: @escaping @Sendable () throws -> TokenSet,
@@ -69,6 +70,16 @@ actor FakeGateway: AuthGateway {
     func signIn(identifier: String, password: String, device: Device) async throws -> TokenSet {
         signInCalls += 1
         return try signInAnswer()
+    }
+
+    func signIn(
+        identifier: String,
+        password: String,
+        device: Device,
+        captchaToken: String?
+    ) async throws -> TokenSet {
+        lastCaptcha = captchaToken
+        return try await signIn(identifier: identifier, password: password, device: device)
     }
 
     func refresh(refreshToken: String, installationId: String) async throws -> TokenSet {

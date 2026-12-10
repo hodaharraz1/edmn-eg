@@ -51,7 +51,7 @@ struct DealOfferView: View {
                                 provinceId = province.id
                             } label: {
                                 Text(province.nameAr)
-                                    .font(.subheadline)
+                                    .font(AzmnCairo.subheadline)
                                     .foregroundStyle(AzmnColors.textPrimary)
                                     .padding(AzmnSpacing.sm)
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -76,12 +76,12 @@ struct DealOfferView: View {
                 }
                 AzmnField(key: "defects", text: $defects)
                 Toggle(isOn: $acceptsReturns) {
-                    Text("acceptsReturns").font(.subheadline).foregroundStyle(AzmnColors.textPrimary)
+                    Text("acceptsReturns").font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textPrimary)
                 }
                 if acceptsReturns {
                     AzmnField(key: "returnDaysHint", text: $returnDays, keyboard: .numberPad)
                 }
-                Text("dealTermsAccept").font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                Text("dealTermsAccept").font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                 if let failure {
                     AzmnNotice(key: problemKey(failure), tone: .danger)
                 }

@@ -152,6 +152,14 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
  */
 class GeneratedAuthGateway(private val api: AzmnApi) : AuthGateway {
     override suspend fun signIn(identifier: String, password: String, device: Device): TokenSet =
+        signIn(identifier, password, device, captchaToken = null)
+
+    override suspend fun signIn(
+        identifier: String,
+        password: String,
+        device: Device,
+        captchaToken: String?,
+    ): TokenSet =
         withContext(Dispatchers.IO) {
             val request = LoginRequest(
                 identifier = identifier,
@@ -162,7 +170,7 @@ class GeneratedAuthGateway(private val api: AzmnApi) : AuthGateway {
                     deviceName = device.deviceName,
                     appVersion = device.appVersion,
                 ),
-                captchaToken = null,
+                captchaToken = captchaToken,
             )
             when (val response = api.auth.loginWithHttpInfo(request, device.installationId)) {
                 is ClientError<*> -> throw AuthFailure(AzmnApi.codeFor(response.statusCode), response.message)

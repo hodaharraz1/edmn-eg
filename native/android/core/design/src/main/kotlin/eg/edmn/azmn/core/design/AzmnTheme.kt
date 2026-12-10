@@ -4,8 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.sp
 
 /**
  * The app theme, built only from generated tokens (AzmnColors, AzmnType). No screen declares a colour or a text size:
@@ -29,7 +27,9 @@ private val AzmnColorScheme = lightColorScheme(
     onError = AzmnColors.onPrimary,
 )
 
-private fun AzmnTextStyle.asCompose() = TextStyle(fontSize = size.sp, lineHeight = lineHeight.sp, fontWeight = weight)
+// One bridge, not two: the Material typography slots go through the same conversion the screens use, so the family and
+// the weight rule cannot drift between them.
+private fun AzmnTextStyle.asCompose() = toTextStyle()
 
 private val AzmnTypography = Typography(
     headlineMedium = AzmnType.pageTitle.asCompose(),

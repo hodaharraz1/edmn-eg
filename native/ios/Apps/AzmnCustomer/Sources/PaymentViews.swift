@@ -54,9 +54,9 @@ struct PaymentView: View {
             VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
                 HStack {
                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                        Text("amountDue").font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                        Text("amountDue").font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                         Text(AzmnMoney.egp(payment.amountDuePiastres))
-                            .font(.title3.weight(.semibold))
+                            .font(AzmnCairo.title3(.semibold))
                             .foregroundStyle(AzmnColors.primary)
                     }
                     Spacer()
@@ -67,7 +67,7 @@ struct PaymentView: View {
                 }
                 if payment.status == "AWAITING_PAYMENT" || payment.status == "REJECTED" {
                     Text("payBefore \(AzmnDate.dateTime(payment.dueAt))")
-                        .font(.caption)
+                        .font(AzmnCairo.caption)
                         .foregroundStyle(AzmnColors.textSecondary)
                 }
                 if let reason = payment.lastRejectionReasonAr {
@@ -82,7 +82,7 @@ struct PaymentView: View {
                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                         HStack {
                             Text(destination.label)
-                                .font(.subheadline.weight(.semibold))
+                                .font(AzmnCairo.subheadline(.semibold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Spacer()
                             if destination.isTest {
@@ -93,7 +93,7 @@ struct PaymentView: View {
                             AzmnKeyValue(name: row.key, value: row.value)
                         }
                         if let instructions = destination.instructionsAr {
-                            Text(instructions).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                            Text(instructions).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                         }
                     }
                 }
@@ -106,16 +106,16 @@ struct PaymentView: View {
                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                         HStack {
                             Text(AzmnMoney.egp(row.claimedAmountPiastres))
-                                .font(.subheadline.weight(.semibold))
+                                .font(AzmnCairo.subheadline(.semibold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Spacer()
                             AzmnStatusChip(key: submissionStatusKey(row.status), tone: submissionStatusTone(row.status))
                         }
                         Text(AzmnDate.dateTime(row.submittedAt))
-                            .font(.caption)
+                            .font(AzmnCairo.caption)
                             .foregroundStyle(AzmnColors.textSecondary)
                         if let reason = row.reviewReasonAr {
-                            Text("receiptRejected \(reason)").font(.caption).foregroundStyle(AzmnColors.error)
+                            Text("receiptRejected \(reason)").font(AzmnCairo.caption).foregroundStyle(AzmnColors.error)
                         }
                     }
                 }
@@ -158,7 +158,7 @@ private struct ReceiptFormView: View {
             AzmnCard {
                 VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
                     Text(file?.name ?? String(localized: "uploadReceiptHint"))
-                        .font(.subheadline)
+                        .font(AzmnCairo.subheadline)
                         .foregroundStyle(file == nil ? AzmnColors.textSecondary : AzmnColors.textPrimary)
                     AzmnSecondaryButton(key: "uploadReceipt") { picking = true }
                     AzmnField(

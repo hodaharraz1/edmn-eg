@@ -44,6 +44,8 @@ jobs:
         run: node --experimental-strip-types scripts/native/generate-native-tokens.ts --check
       - name: l10n sources are consistent and fully convertible
         run: node --experimental-strip-types scripts/native/generate-native-l10n.ts --check
+      - name: brand assets match native/brand-assets.lock
+        run: node --experimental-strip-types scripts/native/generate-native-brand.ts --check
       - name: OpenAPI specs match native/api-spec.lock
         run: node --experimental-strip-types scripts/native/generate-native-api.ts
 
@@ -80,6 +82,7 @@ jobs:
         run: |
           node --experimental-strip-types scripts/native/generate-native-tokens.ts
           node --experimental-strip-types scripts/native/generate-native-l10n.ts
+          node --experimental-strip-types scripts/native/generate-native-brand.ts
           node --experimental-strip-types scripts/native/generate-native-api.ts --stage
       - name: Build and test
         working-directory: native/android
@@ -110,6 +113,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
+      # The logo files are build inputs: they live in packages/edmn_design/assets/brand/ and are copied into the app's
+      # Resources before XcodeGen reads them, so the artwork has one source of truth in the repo.
+      - name: Generate the brand assets
+        run: node --experimental-strip-types scripts/native/generate-native-brand.ts
       - name: XcodeGen
         run: brew install xcodegen
       # swift-openapi-generator reads the spec from inside its own target, so the specs are staged before any build.

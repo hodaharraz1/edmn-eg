@@ -38,6 +38,7 @@ import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnStatusChip
+import eg.edmn.azmn.core.design.AzmnTestMoneyNotice
 import eg.edmn.azmn.core.design.AzmnTone
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
@@ -208,6 +209,9 @@ fun SellerPayoutsScreen(state: AppState, nav: AzmnNavigator) {
                 verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
             ) {
                 notice?.let { AzmnNotice(message = stringResource(it), tone = AzmnTone.Info) }
+                if (state.config?.realMoneyEnabled == false) {
+                    AzmnTestMoneyNotice(stringResource(R.string.payout_test_notice))
+                }
                 AzmnCard {
                     AzmnSectionHeader(stringResource(R.string.payout_account))
                     val current = account

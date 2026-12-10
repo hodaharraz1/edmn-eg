@@ -27,6 +27,9 @@ struct PayoutView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                 if let wallet {
+                    if !wallet.realMoney {
+                        AzmnNotice(key: "payoutTestNotice", tone: .warning)
+                    }
                     if let blocked = wallet.payout.blockReason {
                         AzmnNotice(key: payoutBlockKey(blocked), tone: .warning)
                     }
@@ -39,7 +42,7 @@ struct PayoutView: View {
                                 Task { await loadPreview() }
                             } label: {
                                 HStack {
-                                    Text(option.label).font(.body).foregroundStyle(AzmnColors.textPrimary)
+                                    Text(option.label).font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
                                     if destination == option.key {
                                         Image(systemName: "checkmark").foregroundStyle(AzmnColors.primary)
@@ -80,13 +83,13 @@ struct PayoutView: View {
                             AzmnCard {
                                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                     HStack {
-                                        Text(request.number).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                                        Text(request.number).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                                         Spacer()
-                                        Text(request.status).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                                        Text(request.status).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                                     }
                                     AzmnKeyValue(name: String(localized: "checkAmount"), value: AzmnMoney.egp(request.amountPiastres))
                                     if let reason = request.reasonAr, !request.cancellable {
-                                        Text(reason).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                                        Text(reason).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                                     }
                                     if request.cancellable {
                                         AzmnSecondaryButton(key: "cancel") {
@@ -189,13 +192,13 @@ struct ReceivingAccountsView: View {
                         AzmnCard {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                 HStack {
-                                    Text(account.label).font(.subheadline.weight(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+                                    Text(account.label).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
                                     AzmnStatusChip(key: receivingStatusKey(account.status), tone: account.status.uppercased() == "APPROVED" ? .success : .warning)
                                 }
-                                Text(account.holderName).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                                Text(account.holderName).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                                 if let note = account.reviewNote, !note.isEmpty {
-                                    Text(note).font(.caption).foregroundStyle(AzmnColors.textSecondary)
+                                    Text(note).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                                 }
                                 AzmnSecondaryButton(key: "removeAccount") {
                                     Task { await archive(account.id) }
@@ -256,14 +259,14 @@ struct WalletActivityView: View {
                     ForEach(entries) { entry in
                         HStack {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                Text(entry.ref).font(.body).foregroundStyle(AzmnColors.textPrimary)
+                                Text(entry.ref).font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary)
                                 Text("\(AzmnDate.date(entry.createdAt))  \(entry.status)")
-                                    .font(.caption)
+                                    .font(AzmnCairo.caption)
                                     .foregroundStyle(AzmnColors.textSecondary)
                             }
                             Spacer()
                             Text(AzmnMoney.egp(entry.inbound ? entry.amountPiastres : -entry.amountPiastres))
-                                .font(.subheadline.weight(.semibold))
+                                .font(AzmnCairo.subheadline(.semibold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                         }
                         .padding(.vertical, AzmnSpacing.xxs)

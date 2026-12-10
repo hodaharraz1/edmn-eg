@@ -33,7 +33,7 @@ struct RegisterView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
-                Text("registerTitle").font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+                Text("registerTitle").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
                 AzmnField(key: "fullNameHint", text: $fullName, isError: showRequired && blank(fullName),
                           supporting: showRequired && blank(fullName) ? "fieldRequired" : nil)
                 AzmnField(key: "emailHint", text: $email, isError: showRequired && blank(email),
@@ -44,7 +44,7 @@ struct RegisterView: View {
                           supporting: passwordSupport)
                 AzmnField(key: "confirmPasswordHint", text: $confirm, secure: true, isError: !confirm.isEmpty && mismatch,
                           supporting: !confirm.isEmpty && mismatch ? "passwordsDoNotMatch" : nil)
-                Toggle(isOn: $marketing) { Text("marketingConsentLabel").font(.subheadline) }
+                Toggle(isOn: $marketing) { Text("marketingConsentLabel").font(AzmnCairo.subheadline) }
                 AzmnNotice(key: "acceptTerms", tone: .info)
                 if let shown = failure ?? model.errorCode {
                     AzmnNotice(key: problemKey(shown), tone: .danger)
@@ -80,8 +80,8 @@ struct ForgotPasswordView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
-                Text("forgotTitle").font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
-                Text("forgotBody").font(.body).foregroundStyle(AzmnColors.textSecondary)
+                Text("forgotTitle").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
+                Text("forgotBody").font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                 if sent { AzmnNotice(key: "resetLinkSent", tone: .success) }
                 AzmnField(key: "phoneHint", text: $identifier, keyboard: .emailAddress)
                 if let failure { AzmnNotice(key: problemKey(failure), tone: .danger) }
@@ -96,7 +96,7 @@ struct ForgotPasswordView: View {
                     }
                 }
                 AzmnSecondaryButton(key: "haveResetLink", action: onHaveLink)
-                Button(action: onBack) { Text("signIn").font(.footnote) }
+                Button(action: onBack) { Text("signIn").font(AzmnCairo.footnote) }
                     .foregroundStyle(AzmnColors.primary)
             }
             .padding(AzmnSpacing.screen)
@@ -122,8 +122,8 @@ struct ResetPasswordView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
-                Text("resetPasswordTitle").font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
-                Text("resetPasswordBody").font(.body).foregroundStyle(AzmnColors.textSecondary)
+                Text("resetPasswordTitle").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
+                Text("resetPasswordBody").font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                 if !usable { AzmnNotice(key: "resetLinkInvalid", tone: .danger) }
                 if done { AzmnNotice(key: "passwordChanged", tone: .success) }
                 AzmnField(key: "newPasswordHint", text: $newPassword, secure: true, supporting: "passwordRules")
@@ -144,7 +144,7 @@ struct ResetPasswordView: View {
                         }
                     }
                 }
-                Button(action: onBack) { Text("signIn").font(.footnote) }
+                Button(action: onBack) { Text("signIn").font(AzmnCairo.footnote) }
                     .foregroundStyle(AzmnColors.primary)
             }
             .padding(AzmnSpacing.screen)
@@ -167,9 +167,9 @@ struct VerifyView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
-                Text("verifyTitle").font(.title2.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
+                Text("verifyTitle").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
                 Text(LocalizedStringKey(channel == "PHONE" ? "verifyPhoneBody" : "verifyEmailBody"))
-                    .font(.body).foregroundStyle(AzmnColors.textSecondary)
+                    .font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                 if sent { AzmnNotice(key: "codeSent", tone: .success) }
                 if verified { AzmnNotice(key: "verified", tone: .success) }
                 AzmnField(key: "codeHint", text: Binding(get: { code }, set: { code = String($0.prefix(6)) }), keyboard: .numberPad)
@@ -189,7 +189,7 @@ struct VerifyView: View {
                         sent = failure == nil
                     }
                 }
-                Button(action: onBack) { Text("continueLabel").font(.footnote) }
+                Button(action: onBack) { Text("continueLabel").font(AzmnCairo.footnote) }
                     .foregroundStyle(AzmnColors.primary)
             }
             .padding(AzmnSpacing.screen)

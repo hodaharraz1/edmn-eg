@@ -44,7 +44,7 @@ struct SellerPromotionsView: View {
                 AzmnSectionHeader(key: "myCoupons")
                 if coupons.isEmpty {
                     Text("noCouponsYet")
-                        .font(.body)
+                        .font(AzmnCairo.body)
                         .foregroundStyle(AzmnColors.textSecondary)
                 }
                 ForEach(coupons) { coupon in
@@ -52,7 +52,7 @@ struct SellerPromotionsView: View {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                             HStack {
                                 Text(coupon.code)
-                                    .font(.title3.weight(.bold))
+                                    .font(AzmnCairo.title3(.bold))
                                     .foregroundStyle(AzmnColors.textPrimary)
                                 Spacer()
                                 AzmnStatusChip(key: couponStatusText(coupon.status), tone: .info)
@@ -60,7 +60,7 @@ struct SellerPromotionsView: View {
                             AzmnKeyValue(name: String(localized: "couponType"), value: couponTypeWord(coupon))
                             AzmnKeyValue(name: String(localized: "minOrderLabel"), value: AzmnMoney.egp(coupon.minOrderPiastres))
                             Text(AzmnDate.date(coupon.startsAt) + " - " + AzmnDate.date(coupon.endsAt))
-                                .font(.caption)
+                                .font(AzmnCairo.caption)
                                 .foregroundStyle(AzmnColors.textSecondary)
                             AzmnPrimaryButton(
                                 key: coupon.status == "PAUSED" ? "resumeLabel" : "pauseLabel",
@@ -77,7 +77,7 @@ struct SellerPromotionsView: View {
                 AzmnNotice(key: "flashReviewNote", tone: .info)
                 if deals.isEmpty {
                     Text("noFlashDealsYet")
-                        .font(.body)
+                        .font(AzmnCairo.body)
                         .foregroundStyle(AzmnColors.textSecondary)
                 }
                 ForEach(deals) { deal in
@@ -85,7 +85,7 @@ struct SellerPromotionsView: View {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                             HStack {
                                 Text(deal.productTitleAr)
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(AzmnCairo.subheadline(.semibold))
                                     .foregroundStyle(AzmnColors.textPrimary)
                                 Spacer()
                                 AzmnStatusChip(key: flashStatusText(deal.status), tone: flashStatusTone(deal.status))
@@ -97,7 +97,7 @@ struct SellerPromotionsView: View {
                             )
                             if let note = deal.decisionNote {
                                 Text(note)
-                                    .font(.subheadline)
+                                    .font(AzmnCairo.subheadline)
                                     .foregroundStyle(AzmnColors.warning)
                             }
                         }
@@ -147,7 +147,7 @@ struct SellerCsvView: View {
             ScrollView {
                 AzmnCard {
                     Text(csv)
-                        .font(.caption)
+                        .font(AzmnCairo.caption)
                         .foregroundStyle(AzmnColors.textPrimary)
                         .textSelection(.enabled)
                 }

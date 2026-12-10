@@ -113,7 +113,7 @@ private struct StoreSettingsForm: View {
                             ForEach(Self.payers, id: \.self) { option in
                                 Button { payer = option } label: {
                                     Text(payerKey(option))
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(AzmnCairo.subheadline(.semibold))
                                         .foregroundStyle(payer == option ? AzmnColors.primary : AzmnColors.textSecondary)
                                 }
                                 .buttonStyle(.plain)
@@ -182,7 +182,7 @@ struct SellerToggleRow: View {
                 Image(systemName: on ? "checkmark.square.fill" : "square")
                     .foregroundStyle(on ? AzmnColors.primary : AzmnColors.textSecondary)
                 Text(key)
-                    .font(.subheadline)
+                    .font(AzmnCairo.subheadline)
                     .foregroundStyle(AzmnColors.textPrimary)
                     .multilineTextAlignment(.leading)
                 Spacer()
@@ -228,7 +228,7 @@ struct ShippingRatesView: View {
                                 VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
                                     HStack {
                                         Text(provinceName(row.governorateId))
-                                            .font(.subheadline.weight(.semibold))
+                                            .font(AzmnCairo.subheadline(.semibold))
                                             .foregroundStyle(AzmnColors.textPrimary)
                                         Spacer()
                                         SellerToggleRow(key: "shippingRates", on: enabled(row))

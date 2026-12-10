@@ -42,14 +42,14 @@ struct SafetyMenu: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis")
-                        .font(.body.weight(.semibold))
+                        .font(AzmnCairo.body(.semibold))
                         .foregroundStyle(AzmnColors.textSecondary)
                         .frame(width: 48, height: 48)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel(Text("safetyMenu"))
                 if blocked {
-                    Text("blockDone").font(.footnote).foregroundStyle(AzmnColors.success)
+                    Text("blockDone").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.success)
                 }
                 if let problem {
                     AzmnNotice(key: problemKey(problem), tone: .danger)
@@ -108,12 +108,12 @@ private struct ReportSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: AzmnSpacing.md) {
-                    Text("reportContentBody").font(.subheadline).foregroundStyle(AzmnColors.textSecondary)
+                    Text("reportContentBody").font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textSecondary)
                     switch reasons {
                     case .loading:
                         ProgressView().frame(maxWidth: .infinity)
                     case .failed:
-                        Text("reportReasonLoadFailed").font(.subheadline).foregroundStyle(AzmnColors.textSecondary)
+                        Text("reportReasonLoadFailed").font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textSecondary)
                         AzmnSecondaryButton(key: "retry") { attempt += 1 }
                     case .ready(let items):
                         AzmnCard {

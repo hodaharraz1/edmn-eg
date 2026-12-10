@@ -15,8 +15,8 @@ struct LegalView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
                 if let document {
-                    Text(document.title).font(.title3.weight(.bold)).foregroundStyle(AzmnColors.textPrimary)
-                    Text(document.body).font(.body).foregroundStyle(AzmnColors.textPrimary)
+                    Text(document.title).font(AzmnCairo.title3(.bold)).foregroundStyle(AzmnColors.textPrimary)
+                    Text(document.body).font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary)
                 } else if let failure {
                     AzmnNotice(key: problemKey(failure), tone: .danger)
                 } else {

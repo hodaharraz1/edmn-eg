@@ -1,6 +1,7 @@
 import AzmnAPIMobile
 import AzmnCore
 import AzmnSessionKit
+import Foundation
 import OpenAPIURLSession
 import SwiftUI
 
@@ -9,6 +10,8 @@ struct AzmnCustomerApp: App {
     @StateObject private var model: AppModel
 
     init() {
+        // Before any string is read: a phone set to English must still start Arabic (AppLanguage explains why).
+        AppLanguage.applyStored()
         // The object graph, built once: Keychain store, generated client, session manager, model. The server comes from
         // the AZMN_API_BASE_URL build setting (copied into Info.plist); a build that sets nothing gets staging, which is
         // what the store builds use today.
@@ -46,22 +49,36 @@ struct AzmnCustomerApp: App {
     }
 }
 
-/// Arabic is the default and RTL is forced here, not left to the device language: the Flutter app is Arabic-first and
-/// the generated catalog's source language is Arabic (D1: same structure, native idiom).
+/// Arabic is the default and both the language and the layout direction are set here, not left to the device: the
+/// Flutter app is Arabic-first and the generated catalog's source language is Arabic (D1: same structure, native
+/// idiom). The language comes from `AppLanguage`, so the account screen's row changes this screen at once.
 struct RootView: View {
     @ObservedObject var model: AppModel
+    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.fallback
+    /// Flutter's `appPrefs` "onboarded": once the board's three pages are finished, they are not shown again.
+    @AppStorage("onboarded") private var onboarded = false
+    /// Set when the buyer left the onboarding through the sign-in link, so the shell opens the login on its first frame.
+    @State private var openLogin = false
 
     var body: some View {
         Group {
             if let reason = model.blockReason {
                 BlockedView(model: model, reason: reason)
             } else if !model.ready {
-                ProgressView()
+                AzmnSplash()
+            } else if !onboarded && model.session == nil {
+                // Flutter sends a buyer who has never finished the pages to /onboarding before the app; a signed-in
+                // buyer skips it, because the pages are an introduction, not a gate.
+                OnboardingView { wantsLogin in
+                    onboarded = true
+                    openLogin = wantsLogin
+                }
             } else {
-                AppShell(model: model)
+                AppShell(model: model, startAtLogin: openLogin)
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.layoutDirection, languageCode == AppLanguage.english ? .leftToRight : .rightToLeft)
+        .environment(\.locale, Locale(identifier: languageCode))
         .task {
             await model.restore()
             // The gate is read on the first frame, before anyone signs in: the server decides, the app only obeys.
@@ -81,11 +98,11 @@ struct BlockedView: View {
     var body: some View {
         VStack(spacing: AzmnSpacing.sm) {
             Text(LocalizedStringKey(reason == "update" ? "updateRequiredTitle" : "maintenanceTitle"))
-                .font(.title3.weight(.bold))
+                .font(AzmnCairo.title3(.bold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(AzmnColors.textPrimary)
             Text(LocalizedStringKey(reason == "update" ? "updateRequiredBody" : "maintenanceBody"))
-                .font(.body)
+                .font(AzmnCairo.body)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(AzmnColors.textSecondary)
             if reason != "update" {

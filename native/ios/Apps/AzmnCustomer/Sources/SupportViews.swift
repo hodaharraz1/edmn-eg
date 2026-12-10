@@ -109,7 +109,7 @@ struct SupportTicketsView: View {
                         }
                         if items.isEmpty && !writing {
                             Text("noTickets")
-                                .font(.body)
+                                .font(AzmnCairo.body)
                                 .foregroundStyle(AzmnColors.textSecondary)
                         }
                         ForEach(items) { ticket in
@@ -120,10 +120,10 @@ struct SupportTicketsView: View {
                                     HStack {
                                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                             Text(ticket.subject)
-                                                .font(.body.weight(.semibold))
+                                                .font(AzmnCairo.body(.semibold))
                                                 .foregroundStyle(AzmnColors.textPrimary)
                                             Text(ticket.number + " - " + ticketTypeWord(ticket.type))
-                                                .font(.caption)
+                                                .font(AzmnCairo.caption)
                                                 .foregroundStyle(AzmnColors.textSecondary)
                                         }
                                         Spacer()
@@ -156,7 +156,7 @@ struct SupportTicketsView: View {
                                 type = option
                             } label: {
                                 Text(ticketTypeText(option))
-                                    .font(.caption.weight(type == option ? .bold : .regular))
+                                    .font(AzmnCairo.caption(type == option ? .bold : .regular))
                                     .foregroundStyle(type == option ? AzmnColors.primary : AzmnColors.textSecondary)
                             }
                         }
@@ -165,7 +165,7 @@ struct SupportTicketsView: View {
                 AzmnField(key: "ticketSubject", text: $subject)
                 AzmnField(key: "ticketBody", text: $messageBody)
                 Text("ticketPrivacyNote")
-                    .font(.caption)
+                    .font(AzmnCairo.caption)
                     .foregroundStyle(AzmnColors.textSecondary)
                 AzmnPrimaryButton(
                     key: "sendTicket",
@@ -248,7 +248,7 @@ struct SupportTicketView: View {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                 HStack {
                                     Text(ticket.subject)
-                                        .font(.headline)
+                                        .font(AzmnCairo.headline)
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
                                     AzmnStatusChip(key: ticketStatusText(ticket.status), tone: ticketStatusTone(ticket.status))
@@ -256,7 +256,7 @@ struct SupportTicketView: View {
                                 AzmnKeyValue(name: String(localized: "ticketType"), value: ticketTypeWord(ticket.type))
                                 AzmnKeyValue(name: String(localized: "ticketTitle"), value: ticket.number)
                                 Text(AzmnDate.dateTime(ticket.createdAt))
-                                    .font(.caption)
+                                    .font(AzmnCairo.caption)
                                     .foregroundStyle(AzmnColors.textSecondary)
                             }
                         }
@@ -264,10 +264,10 @@ struct SupportTicketView: View {
                             AzmnCard {
                                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                     Text(message.body)
-                                        .font(.body)
+                                        .font(AzmnCairo.body)
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Text(AzmnDate.dateTime(message.createdAt))
-                                        .font(.caption)
+                                        .font(AzmnCairo.caption)
                                         .foregroundStyle(AzmnColors.textSecondary)
                                 }
                             }
@@ -275,7 +275,7 @@ struct SupportTicketView: View {
                         if ticket.allowedActions.contains("REPLY") {
                             AzmnField(key: "writeReply", text: $reply)
                             Text("replyReopensTicket")
-                                .font(.caption)
+                                .font(AzmnCairo.caption)
                                 .foregroundStyle(AzmnColors.textSecondary)
                             AzmnPrimaryButton(
                                 key: "send",

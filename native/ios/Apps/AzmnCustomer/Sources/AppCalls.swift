@@ -8,6 +8,8 @@ import OpenAPIRuntime
 struct AppConfigData: Sendable {
     let minCustomerVersion: String
     let maintenance: Bool
+    /// The server's TEST-money switch, app-wide: while it is off every money step says so in the same words.
+    let realMoney: Bool
 }
 
 /// The server's rule, copied from the Flutter app's `version.dart` so both apps answer the same question the same way:
@@ -38,7 +40,8 @@ extension GeneratedGateway {
                 let config = try ok.body.json
                 return AppConfigData(
                     minCustomerVersion: config.minSupportedVersion.customer,
-                    maintenance: config.maintenanceMode
+                    maintenance: config.maintenanceMode,
+                    realMoney: config.realMoneyEnabled
                 )
             }
             throw Problem.failure(response)

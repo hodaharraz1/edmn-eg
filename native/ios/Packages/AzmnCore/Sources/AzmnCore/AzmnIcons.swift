@@ -1,0 +1,49 @@
+import CoreText
+import SwiftUI
+
+/// The Material icon face Flutter draws with.
+///
+/// Flutter renders `Icons.home_outlined` and its siblings from the MaterialIcons font, so a native tab bar drawn with
+/// SF Symbols is a different picture, not a different style. The file here is the one Flutter 3.47.8 ships
+/// (`bin/internal/material_fonts.version` pins the artifact; the bytes are the SDK's
+/// `bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf`, 1,645,184 bytes,
+/// sha256 d9865b671a09d683d13a863089d8825e0f61a37696ce5d7d448bc8023aa62453). Its licence, CC BY 4.0, travels with it.
+///
+/// The codepoints below are read from the `codepoints` file in the same artifact (8,825 names), not from memory.
+public enum AzmnIcons {
+    public static let fontName = "MaterialIcons-Regular"
+
+    // Outlined is the inactive state, rounded the active one, exactly as the Flutter router picks them.
+    public static let homeOutlined: UInt32 = 0xF107
+    public static let homeRounded: UInt32 = 0xF7F5
+    public static let gridViewOutlined: UInt32 = 0xF0D7
+    public static let gridViewRounded: UInt32 = 0xF7C4
+    public static let walletOutlined: UInt32 = 0xEE33
+    public static let walletRounded: UInt32 = 0xF520
+    public static let cartOutlined: UInt32 = 0xF37F
+    public static let cartRounded: UInt32 = 0xF0171
+    public static let bagOutlined: UInt32 = 0xF37D
+    public static let bagRounded: UInt32 = 0xF016F
+
+    /// Registers the bundled face once per process, the same way `AzmnCairo` registers the text face.
+    public static func register() {
+        _ = registered
+    }
+
+    private static let registered: Void = {
+        guard let url = resourceURL() else { return }
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    }()
+
+    /// Where the face sits in this package's resource bundle. Internal so the tests can assert it ships.
+    static func resourceURL() -> URL? {
+        Bundle.module.url(forResource: fontName, withExtension: "otf")
+    }
+
+    /// One glyph at one size. A private-use codepoint only draws in the icon face, so the family is always named here.
+    public static func glyph(_ codepoint: UInt32, size: CGFloat) -> Text {
+        register()
+        let scalar = UnicodeScalar(codepoint) ?? UnicodeScalar(0x3F)!
+        return Text(String(Character(scalar))).font(.custom(fontName, size: size))
+    }
+}

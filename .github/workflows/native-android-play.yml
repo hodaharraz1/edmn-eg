@@ -98,6 +98,7 @@ jobs:
         run: |
           node --experimental-strip-types scripts/native/generate-native-tokens.ts
           node --experimental-strip-types scripts/native/generate-native-l10n.ts
+          node --experimental-strip-types scripts/native/generate-native-brand.ts
           node --experimental-strip-types scripts/native/generate-native-api.ts --stage
       # Optional push, the same shape android-play.yml uses for Flutter: the secret becomes google-services.json on the
       # runner only, before Gradle configures the module (the module reads the file at configuration time), and it is

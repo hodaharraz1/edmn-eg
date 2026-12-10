@@ -114,16 +114,16 @@ private struct SellerProductRow: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                     Text(product.titleAr)
-                        .font(.subheadline.weight(.semibold))
+                        .font(AzmnCairo.subheadline(.semibold))
                         .foregroundStyle(AzmnColors.textPrimary)
                     Text(String(onHand))
-                        .font(.caption)
+                        .font(AzmnCairo.caption)
                         .foregroundStyle(AzmnColors.textSecondary)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: AzmnSpacing.xxs) {
                     Text(AzmnMoney.egp(cheapest))
-                        .font(.subheadline.weight(.semibold))
+                        .font(AzmnCairo.subheadline(.semibold))
                         .foregroundStyle(AzmnColors.textPrimary)
                     AzmnStatusChip(
                         key: productStatusText(product.status),
@@ -179,14 +179,14 @@ struct SellerProductEditorView: View {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
                 HStack {
                     Text(product.titleAr)
-                        .font(.title3.weight(.bold))
+                        .font(AzmnCairo.title3(.bold))
                         .foregroundStyle(AzmnColors.textPrimary)
                     Spacer()
                     AzmnStatusChip(key: productStatusText(product.status), tone: productStatusTone(product.status))
                 }
                 if let note = product.moderationNote {
                     Text(note)
-                        .font(.subheadline)
+                        .font(AzmnCairo.subheadline)
                         .foregroundStyle(AzmnColors.warning)
                 }
                 if product.pendingRevision {
@@ -194,7 +194,7 @@ struct SellerProductEditorView: View {
                 }
                 ForEach(product.submissionProblems, id: \.self) { problem in
                     Text(problem)
-                        .font(.subheadline)
+                        .font(AzmnCairo.subheadline)
                         .foregroundStyle(AzmnColors.warning)
                 }
                 if let notice {
@@ -328,13 +328,13 @@ private struct SellerDetailsForm: View {
                 HStack(spacing: AzmnSpacing.sm) {
                     Button { used = false } label: {
                         Text("dashConditionNew")
-                            .font(.subheadline.weight(.semibold))
+                            .font(AzmnCairo.subheadline(.semibold))
                             .foregroundStyle(used ? AzmnColors.textSecondary : AzmnColors.primary)
                     }
                     .buttonStyle(.plain)
                     Button { used = true } label: {
                         Text("dashConditionUsed")
-                            .font(.subheadline.weight(.semibold))
+                            .font(AzmnCairo.subheadline(.semibold))
                             .foregroundStyle(used ? AzmnColors.primary : AzmnColors.textSecondary)
                     }
                     .buttonStyle(.plain)
@@ -345,7 +345,7 @@ private struct SellerDetailsForm: View {
                             ForEach(Self.grades, id: \.self) { option in
                                 Button { grade = option } label: {
                                     Text(option)
-                                        .font(.caption)
+                                        .font(AzmnCairo.caption)
                                         .foregroundStyle(grade == option ? AzmnColors.primary : AzmnColors.textSecondary)
                                 }
                                 .buttonStyle(.plain)
@@ -414,10 +414,10 @@ private struct SellerVariantsForm: View {
                     HStack {
                         VStack(alignment: .leading) {
                             Text(variant.sku)
-                                .font(.subheadline.weight(.semibold))
+                                .font(AzmnCairo.subheadline(.semibold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Text(AzmnMoney.egp(variant.pricePiastres))
-                                .font(.subheadline)
+                                .font(AzmnCairo.subheadline)
                                 .foregroundStyle(AzmnColors.textSecondary)
                         }
                         Spacer()
