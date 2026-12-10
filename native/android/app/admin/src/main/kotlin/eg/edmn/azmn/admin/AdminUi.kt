@@ -136,7 +136,7 @@ fun AdminNotice(messageRes: Int, tone: Tone = Tone.neutral) {
         Tone.warning -> AzmnColors.warningLight to AzmnColors.warning
         Tone.danger -> AzmnColors.errorLight to AzmnColors.error
         Tone.success -> AzmnColors.successLight to AzmnColors.success
-        else -> AzmnColors.infoLight to AzmnColors.primary
+        else -> AzmnColors.primaryLight to AzmnColors.primaryDark
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),

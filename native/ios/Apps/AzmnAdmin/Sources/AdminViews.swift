@@ -407,6 +407,7 @@ private struct MonitorListView: View {
     @State private var nextPage: Int?
     @State private var failure: AdminFailure?
     @State private var loading = true
+    @State private var loadingMore = false
 
     var body: some View {
         VStack(spacing: AzmnSpacing.xs) {
@@ -437,26 +438,38 @@ private struct MonitorListView: View {
                     Button { Task { await load() } } label: { AdminText(key: "adminSearch") }
                 }
             }
-            if loading {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let failure {
-                VStack(spacing: AzmnSpacing.sm) {
-                    Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
-                    Button { Task { await load() } } label: { AdminText(key: "retry") }
-                }
-            } else if rows.isEmpty {
-                AdminText(key: "adminEmptyList").foregroundStyle(AzmnColors.textSecondary)
-            } else {
-                List {
-                    ForEach(rows) { row in
-                        rowView(row)
+            ScrollView {
+                LazyVStack(spacing: AzmnSpacing.xs) {
+                    infoNotice("adminDecisionsOnWeb")
+                    if loading {
+                        ProgressView().frame(maxWidth: .infinity).padding(.top, AzmnSpacing.xxl)
+                    } else if let failure, rows.isEmpty {
+                        VStack(spacing: AzmnSpacing.sm) {
+                            Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                            Button { Task { await load() } } label: { AdminText(key: "retry") }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, AzmnSpacing.xxl)
+                    } else if rows.isEmpty {
+                        AdminText(key: "adminEmptyList")
+                            .foregroundStyle(AzmnColors.textSecondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, AzmnSpacing.xxl)
+                    } else {
+                        ForEach(rows) { row in
+                            rowView(row)
+                        }
+                        if nextPage != nil {
+                            if loadingMore {
+                                ProgressView().padding(AzmnSpacing.sm)
+                            } else {
+                                Button { Task { await more() } } label: { AdminText(key: "adminLoadMore") }
+                            }
+                        }
                     }
-                    if nextPage != nil {
-                        Button { Task { await more() } } label: { AdminText(key: "adminLoadMore") }
-                    }
                 }
-                .listStyle(.plain)
             }
+            .refreshable { await load() }
         }
         .padding(.horizontal, AzmnSpacing.screen)
         .navigationTitle(spec.map { Text(LocalizedStringKey($0.titleKey)) } ?? Text(""))
@@ -467,26 +480,43 @@ private struct MonitorListView: View {
         .task(id: tab) { await load() }
     }
 
+    /// One row as the Flutter `_RowTile` draws it: a card, the title beside its status chip, the subtitle, then the day,
+    /// the badge and the amount on the trailing edge (the Flutter row's own order, so both apps read the same way under
+    /// Arabic as under English).
     @ViewBuilder
     private func rowView(_ row: MonitorRow) -> some View {
         let body = VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
             HStack {
-                Text(row.title).font(AzmnType.cardTitle.font)
+                Text(row.title).font(AzmnType.bodyStrong.font).lineLimit(2)
                 Spacer()
                 AdminStatusChip(code: row.status)
             }
-            if let subtitle = row.subtitle { Text(subtitle).font(AzmnType.secondary.font) }
+            if let subtitle = row.subtitle {
+                Text(subtitle).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.textSecondary).lineLimit(2)
+            }
             HStack {
-                if let amount = row.amount { Text(AdminFormat.egp(amount)).font(AzmnType.bodyStrong.font) }
-                if let badge = row.badge { Text(badgeKey(badge)).font(AzmnType.caption.font) }
+                if let at = row.at {
+                    Text(AdminFormat.date(at)).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.textSecondary)
+                }
+                if let badge = row.badge {
+                    Text(badgeKey(badge)).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.primaryDark)
+                }
                 Spacer()
-                if let at = row.at { Text(AdminFormat.date(at)).font(AzmnType.caption.font) }
+                if let amount = row.amount { Text(AdminFormat.egp(amount)).font(AzmnType.bodyStrong.font) }
             }
         }
-        if let spec, spec.hasDetail {
-            Button { model.push(.detail(kind: spec.id, id: row.detailId ?? row.id)) } label: { body }
-        } else {
-            body
+        card {
+            if let spec, spec.hasDetail {
+                Button {
+                    model.push(.detail(kind: spec.id, id: row.detailId ?? row.id))
+                } label: {
+                    body.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .contentShape(Rectangle())
+            } else {
+                body.frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 
@@ -510,7 +540,9 @@ private struct MonitorListView: View {
     }
 
     private func more() async {
-        guard let spec, let page = nextPage else { return }
+        guard let spec, let page = nextPage, !loadingMore else { return }
+        loadingMore = true
+        defer { loadingMore = false }
         do {
             let next = try await model.gateway.monitor(specId: spec.id, tab: tab, query: query, page: page)
             rows += next.rows
@@ -1082,6 +1114,17 @@ private func card<Content: View>(@ViewBuilder content: () -> Content) -> some Vi
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(AzmnColors.surface, in: RoundedRectangle(cornerRadius: AzmnRadii.card))
         .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).stroke(AzmnColors.border))
+}
+
+/// The notice the list screens carry at the top, in the tone Flutter's `EdmnNotice` defaults to (`info`). `notice` below
+/// stays warning-toned for the detail screens: that difference is its own item and is not changed here.
+private func infoNotice(_ key: String) -> some View {
+    AdminText(key: key)
+        .font(AzmnType.secondary.font)
+        .foregroundStyle(AzmnColors.primaryDark)
+        .padding(AzmnSpacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AzmnColors.primaryLight, in: RoundedRectangle(cornerRadius: AzmnRadii.small))
 }
 
 private func notice(_ key: String) -> some View {
