@@ -51,11 +51,15 @@ targets:
       # project that ships them.
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
+      # App Store Connect rejects an upload without an app icon: the asset catalog carries the set the Flutter app
+      # already shipped, and the setting below is what makes Xcode write CFBundleIconName into the bundle.
+      - path: Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.edmneg.edmnCustomer
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: "أضمن"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         # The photo picker uses the camera; the photo picker itself needs no library prompt.
         INFOPLIST_KEY_NSCameraUsageDescription: "Camera capture for product and evidence photos."
