@@ -49,9 +49,7 @@ fun AzmnApp(sessions: SessionManager, api: AzmnApi, appVersion: String) {
         AzmnTheme {
             Surface(modifier = Modifier.fillMaxSize()) {
                 when {
-                    !state.ready -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    !state.ready -> AzmnSplash()
 
                     state.blockReason != null -> BlockedSurface(
                         reason = state.blockReason.orEmpty(),

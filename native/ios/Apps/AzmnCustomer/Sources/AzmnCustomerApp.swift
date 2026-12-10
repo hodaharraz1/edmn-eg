@@ -61,7 +61,7 @@ struct RootView: View {
             if let reason = model.blockReason {
                 BlockedView(model: model, reason: reason)
             } else if !model.ready {
-                ProgressView()
+                AzmnSplash()
             } else {
                 AppShell(model: model)
             }
