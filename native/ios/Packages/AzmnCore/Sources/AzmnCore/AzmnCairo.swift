@@ -48,10 +48,14 @@ public enum AzmnCairo {
         return "Cairo-Regular"
     }
 
-    /// A Cairo face at an exact size: what a token's size and weight become.
+    /// A Cairo face at a token's size: what a token's size and weight become.
+    ///
+    /// The size is the one the token names at the default text size, and it grows and shrinks with the reader's setting
+    /// the way Flutter's `textScaler` grows and shrinks it: `relativeTo: .body` is what makes a fixed point size follow
+    /// Dynamic Type instead of ignoring it. The range is clamped at the root (see `AzmnTextScale`).
     public static func font(size: CGFloat, weight: Font.Weight) -> Font {
         register()
-        return .custom(face(for: weight), size: size)
+        return .custom(face(for: weight), size: size, relativeTo: .body)
     }
 
     /// A Cairo face that grows with the reader's text size, for a place that asked SwiftUI for a text style. `size` is
