@@ -8,39 +8,55 @@ import SwiftUI
 /// 0 / 0.55 / 1, and each wedge runs from `(w/2, -0.6h)` at `pi*(i/18)*1.15 - pi*0.075` to
 /// `pi*((i+0.7)/18)*1.15 - pi*0.075`, three heights long.
 struct AzmnSunburstBackground: View {
+    private static let rayCount = 18
+
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
             ZStack {
-                RadialGradient(
-                    stops: [
-                        .init(color: AzmnColors.sunburstCore, location: 0),
-                        .init(color: AzmnColors.sunburst, location: 0.55),
-                        .init(color: AzmnColors.sunburstDeep, location: 1),
-                    ],
-                    center: UnitPoint(x: 0.5, y: -0.3),
-                    startRadius: 0,
-                    endRadius: 1.8 * side
-                )
+                gradient(side: side)
                 Canvas { context, canvas in
                     let origin = CGPoint(x: canvas.width / 2, y: -canvas.height * 0.6)
                     let reach = canvas.height * 3
-                    let rays = 18
                     var index = 0
-                    while index < rays {
-                        let first = Double.pi * (Double(index) / Double(rays)) * 1.15 - Double.pi * 0.075
-                        let second = Double.pi * ((Double(index) + 0.7) / Double(rays)) * 1.15 - Double.pi * 0.075
-                        var wedge = Path()
-                        wedge.move(to: origin)
-                        wedge.addLine(to: CGPoint(x: origin.x + cos(first) * reach, y: origin.y + sin(first) * reach))
-                        wedge.addLine(to: CGPoint(x: origin.x + cos(second) * reach, y: origin.y + sin(second) * reach))
-                        wedge.closeSubpath()
-                        context.fill(wedge, with: .color(AzmnColors.rayOverlay))
+                    while index < Self.rayCount {
+                        let ray = Self.wedge(index, rays: Self.rayCount, origin: origin, reach: reach)
+                        context.fill(ray, with: .color(AzmnColors.rayOverlay))
                         index += 2
                     }
                 }
             }
         }
+    }
+
+    private func gradient(side: CGFloat) -> RadialGradient {
+        RadialGradient(
+            stops: [
+                .init(color: AzmnColors.sunburstCore, location: 0),
+                .init(color: AzmnColors.sunburst, location: 0.55),
+                .init(color: AzmnColors.sunburstDeep, location: 1),
+            ],
+            center: UnitPoint(x: 0.5, y: -0.3),
+            startRadius: 0,
+            endRadius: 1.8 * side
+        )
+    }
+
+    /// One ray, `3h` long from `(w/2, -0.6h)`. The angle maths stays in `Double` and crosses into `CGFloat` once per
+    /// coordinate, so the result builder never has to solve an expression that mixes the two.
+    private static func wedge(_ index: Int, rays: Int, origin: CGPoint, reach: CGFloat) -> Path {
+        let first = Double.pi * (Double(index) / Double(rays)) * 1.15 - Double.pi * 0.075
+        let second = Double.pi * ((Double(index) + 0.7) / Double(rays)) * 1.15 - Double.pi * 0.075
+        let firstX = CGFloat(cos(first)) * reach
+        let firstY = CGFloat(sin(first)) * reach
+        let secondX = CGFloat(cos(second)) * reach
+        let secondY = CGFloat(sin(second)) * reach
+        var wedge = Path()
+        wedge.move(to: origin)
+        wedge.addLine(to: CGPoint(x: origin.x + firstX, y: origin.y + firstY))
+        wedge.addLine(to: CGPoint(x: origin.x + secondX, y: origin.y + secondY))
+        wedge.closeSubpath()
+        return wedge
     }
 }
 
