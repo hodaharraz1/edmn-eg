@@ -35,7 +35,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnRadii
@@ -43,12 +42,15 @@ import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnTextStyle
 import eg.edmn.azmn.core.design.AzmnType
+import eg.edmn.azmn.core.design.toTextStyle
 
 /**
  * The admin app's components, built from the design system's tokens only - the same names the Flutter screens use
  * (EdmnCard, EdmnStatusChip, EdmnNotice, EdmnStatTile, EdmnTrackingTimeline), so a screen reads the same on both.
  */
-fun AzmnTextStyle.textStyle(): TextStyle = TextStyle(fontSize = size.sp, lineHeight = lineHeight.sp, fontWeight = weight)
+// The one bridge every admin style goes through, and the same one the design system already ships: naming the family
+// here is what puts Cairo on the 50-odd places that call it, and the weight rule stays in a single place.
+fun AzmnTextStyle.textStyle(): TextStyle = toTextStyle()
 
 @Composable
 fun AdminScreen(

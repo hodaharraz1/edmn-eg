@@ -66,11 +66,11 @@ private struct AdminBlockedView: View {
     var body: some View {
         VStack(spacing: AzmnSpacing.sm) {
             if block == .updateRequired {
-                AdminText(key: "updateRequiredTitle").font(.title3.bold())
-                AdminText(key: "updateRequiredBody").font(.body)
+                AdminText(key: "updateRequiredTitle").font(AzmnCairo.title3(.bold))
+                AdminText(key: "updateRequiredBody").font(AzmnCairo.body)
             } else {
-                AdminText(key: "maintenanceTitle").font(.title3.bold())
-                AdminText(key: "maintenanceBody").font(.body)
+                AdminText(key: "maintenanceTitle").font(AzmnCairo.title3(.bold))
+                AdminText(key: "maintenanceBody").font(AzmnCairo.body)
                 if let retry {
                     Button { retry() } label: { AdminText(key: "retry") }
                 }
