@@ -384,26 +384,42 @@ private struct DashboardView: View {
                     Button { Task { await load() } } label: { AdminText(key: "retry") }
                 } else if let data {
                     if !data.realMoney { notice("adminTestMoneyNotice") }
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: AzmnSpacing.sm) {
-                        tile("adminKpiGmv", AdminFormat.egp(data.kpis.gmv))
-                        tile("adminKpiRevenue", AdminFormat.egp(data.kpis.revenue))
-                        tile("adminKpiOrders", "\(data.kpis.ordersPaid ?? 0)/\(data.kpis.ordersTotal ?? 0)")
-                        tile("adminKpiDeals", "\(data.kpis.deals ?? 0)")
-                        tile("adminKpiBuyers", "\(data.kpis.activeBuyers ?? 0)")
-                        tile("adminKpiSellers", "\(data.kpis.activeSellers ?? 0)")
-                        tile("adminKpiReturnRate", rate(data.kpis.returnRate))
-                        tile("adminKpiDisputeRate", rate(data.kpis.disputeRate))
-                    }
-                    card {
-                        AdminText(key: "adminQueues").font(AzmnType.section.font)
-                        queue("adminQueueSellers", data.queues.pendingSellers)
-                        queue("adminQueueProducts", data.queues.pendingProducts)
-                        queue("adminQueuePayments", data.queues.pendingPayments)
-                        queue("adminQueueWithdrawals", data.queues.pendingWithdrawals)
-                        queue("adminQueueRefunds", data.queues.pendingRefunds)
-                        queue("adminQueueDisputes", data.queues.openDisputes)
-                        queue("adminQueueTickets", data.queues.openTickets)
-                        queue("adminQueueDeliveries", data.queues.unconfirmedDeliveries)
+                    StatGrid(tiles: [
+                        StatTileSpec(key: "adminKpiGmv", value: AdminFormat.egp(data.kpis.gmv), glyph: 0xF266,
+                                     tint: AzmnColors.primary),
+                        StatTileSpec(key: "adminKpiRevenue", value: AdminFormat.egp(data.kpis.revenue), glyph: 0xF47D,
+                                     tint: AzmnColors.success),
+                        StatTileSpec(key: "adminKpiOrders", value: "\(data.kpis.ordersPaid ?? 0)/\(data.kpis.ordersTotal ?? 0)",
+                                     glyph: 0xF37D, tint: AzmnColors.primary),
+                        StatTileSpec(key: "adminKpiDeals", value: "\(data.kpis.deals ?? 0)", glyph: 0xF06A4,
+                                     tint: AzmnColors.primary),
+                        StatTileSpec(key: "adminKpiBuyers", value: "\(data.kpis.activeBuyers ?? 0)", glyph: 0xE488,
+                                     tint: AzmnColors.primary),
+                        StatTileSpec(key: "adminKpiSellers", value: "\(data.kpis.activeSellers ?? 0)", glyph: 0xF3EF,
+                                     tint: AzmnColors.primary),
+                        StatTileSpec(key: "adminKpiReturnRate", value: rate(data.kpis.returnRate), glyph: 0xEE99,
+                                     tint: AzmnColors.primary),
+                        StatTileSpec(key: "adminKpiDisputeRate", value: rate(data.kpis.disputeRate), glyph: 0xF0C0,
+                                     tint: AzmnColors.primary),
+                    ])
+                    AdminText(key: "adminQueues").font(AzmnType.section.font).foregroundStyle(AzmnColors.textPrimary)
+                    StatGrid(tiles: [
+                        queueTile("adminQueueSellers", data.queues.pendingSellers, 0xF117),
+                        queueTile("adminQueueProducts", data.queues.pendingProducts, 0xF134),
+                        queueTile("adminQueuePayments", data.queues.pendingPayments, 0xE19F, danger: true),
+                        queueTile("adminQueueWithdrawals", data.queues.pendingWithdrawals, 0xEE33),
+                        queueTile("adminQueueRefunds", data.queues.pendingRefunds, 0xE556),
+                        queueTile("adminQueueDisputes", data.queues.openDisputes, 0xF0C0, danger: true),
+                        queueTile("adminQueueTickets", data.queues.openTickets, 0xE621),
+                        queueTile("adminQueueDeliveries", data.queues.unconfirmedDeliveries, 0xF18E),
+                    ])
+                    if data.queues.pendingWithdrawals > 0 {
+                        HStack(spacing: 0) {
+                            AdminText(key: "adminQueueWithdrawals").font(AzmnType.body.font)
+                            Text(": ").font(AzmnType.body.font)
+                            Text(AdminFormat.egp(data.queues.pendingWithdrawalsAmount)).font(AzmnType.body.font)
+                        }
+                        .foregroundStyle(AzmnColors.textPrimary)
                     }
                     infoNotice("adminReadOnlyNotice")
                     ranks("adminTopCategories", data.topCategories)
@@ -425,19 +441,9 @@ private struct DashboardView: View {
 
     private func rate(_ value: Double) -> String { String(format: "%.1f%%", value * 100) }
 
-    private func tile(_ key: String, _ value: String) -> some View {
-        card {
-            AdminText(key: key).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.textSecondary)
-            Text(value).font(AzmnType.price.font)
-        }
-    }
-
-    private func queue(_ key: String, _ count: Int) -> some View {
-        HStack {
-            AdminText(key: key).font(AzmnType.body.font).foregroundStyle(AzmnColors.textSecondary)
-            Spacer()
-            Text("\(count)").font(AzmnType.bodyStrong.font)
-        }
+    private func queueTile(_ key: String, _ count: Int, _ glyph: UInt32, danger: Bool = false) -> StatTileSpec {
+        StatTileSpec(key: key, value: "\(count)", glyph: glyph,
+                     tint: count == 0 ? AzmnColors.textSecondary : (danger ? AzmnColors.error : AzmnColors.warning))
     }
 
     private func ranks(_ key: String, _ rows: [RankRow]) -> some View {
@@ -449,6 +455,84 @@ private struct DashboardView: View {
                     Text(row.name).font(AzmnType.body.font)
                     Spacer()
                     Text(AdminFormat.egp(row.gmv)).font(AzmnType.bodyStrong.font)
+                }
+            }
+        }
+    }
+}
+
+/// One tile of a stat grid: Flutter's `EdmnStatTile` inputs, with the Material glyph and tone the dashboard gives it.
+private struct StatTileSpec {
+    let key: String
+    let value: String
+    let glyph: UInt32
+    let tint: Color
+}
+
+/**
+ Flutter's `EdmnStatTile` (`packages/edmn_design/lib/src/components/cards.dart:461`): the card padded at `sm`, the tone's
+ glyph at `AzmnSizes.icon` inside a 40pt circle filled with the tone at 10%, then the label at `secondary`/textSecondary
+ and the value at `section`/textPrimary on one line, shrunk when it does not fit the way `FittedBox(scaleDown)` shrinks it.
+ */
+private struct StatTile: View {
+    let spec: StatTileSpec
+
+    var body: some View {
+        HStack(alignment: .top, spacing: AzmnSpacing.xs) {
+            ZStack {
+                Circle().fill(spec.tint.opacity(0.1))
+                AzmnIcons.glyph(spec.glyph, size: AzmnSizes.icon).foregroundStyle(spec.tint)
+            }
+            .frame(width: 40, height: 40)
+            VStack(alignment: .leading, spacing: 0) {
+                AdminText(key: spec.key)
+                    .font(AzmnType.secondary.font)
+                    .foregroundStyle(AzmnColors.textSecondary)
+                    .lineLimit(1)
+                Text(spec.value)
+                    .font(AzmnType.section.font)
+                    .foregroundStyle(AzmnColors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(AzmnSpacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AzmnColors.surface, in: RoundedRectangle(cornerRadius: AzmnRadii.card))
+        .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).stroke(AzmnColors.border))
+    }
+}
+
+/**
+ Flutter's dashboard grid: a `LayoutBuilder` over a `Wrap` spaced at `xs`, two columns, four at 600 or wider
+ (`apps/admin_mobile/lib/src/features/dashboard/dashboard_screen.dart:78-83`). The four-column grid is only offered when
+ 600pt is available, which is how `ViewThatFits` reads the same break, and a short last row keeps the tile width instead
+ of stretching the tiles across the row.
+ */
+private struct StatGrid: View {
+    let tiles: [StatTileSpec]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            grid(columns: 4).frame(minWidth: 600, idealWidth: 600)
+            grid(columns: 2)
+        }
+    }
+
+    private func grid(columns: Int) -> some View {
+        let rows = (tiles.count + columns - 1) / columns
+        return VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+            ForEach(Array(0 ..< rows), id: \.self) { row in
+                HStack(alignment: .top, spacing: AzmnSpacing.xs) {
+                    ForEach(Array(0 ..< columns), id: \.self) { column in
+                        let index = row * columns + column
+                        if index < tiles.count {
+                            StatTile(spec: tiles[index]).frame(maxWidth: .infinity, alignment: .leading)
+                        } else {
+                            Color.clear.frame(maxWidth: .infinity)
+                        }
+                    }
                 }
             }
         }

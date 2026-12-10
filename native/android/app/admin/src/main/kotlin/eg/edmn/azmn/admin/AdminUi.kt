@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,12 +33,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnIconGlyph
 import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSizes
@@ -98,7 +104,12 @@ fun AdminScreen(
 }
 
 @Composable
-fun AdminCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+fun AdminCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    padding: Dp = AzmnSpacing.md,
+    content: @Composable () -> Unit,
+) {
     val shape = RoundedCornerShape(AzmnRadii.card)
     Surface(
         modifier = if (onClick != null) modifier.fillMaxWidth().clickable { onClick() } else modifier.fillMaxWidth(),
@@ -106,7 +117,7 @@ fun AdminCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
         color = AzmnColors.surface,
         border = BorderStroke(1.dp, AzmnColors.border),
     ) {
-        Box(Modifier.padding(AzmnSpacing.md)) { content() }
+        Box(Modifier.padding(padding)) { content() }
     }
 }
 
@@ -180,18 +191,61 @@ private fun noticeGlyph(tone: Tone): Int = when (tone) {
     else -> 0xF815 // info_outline_rounded
 }
 
+/**
+ * Flutter's `EdmnStatTile` (`packages/edmn_design/lib/src/components/cards.dart:461`): the card padded at `sm`, the tone's
+ * glyph at `AzmnSizes.icon` inside a 40dp circle filled with the tone at 10%, then the label at `secondary`/textSecondary
+ * and the value at `section`/textPrimary on one line, shrunk when it does not fit.
+ */
 @Composable
-fun AdminStatTile(labelRes: Int, value: String, valueRes: Int = 0, tint: Color = AzmnColors.textPrimary, modifier: Modifier = Modifier) {
-    AdminCard(modifier) {
-        Column {
-            Text(stringResource(labelRes), style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
-            Spacer(Modifier.height(AzmnSpacing.xxs))
-            Text(
-                text = if (valueRes != 0) stringResource(valueRes) else value,
-                style = AzmnType.price.textStyle(),
-                color = tint,
-            )
+fun AdminStatTile(
+    labelRes: Int,
+    value: String,
+    glyph: Int,
+    tint: Color = AzmnColors.primary,
+    modifier: Modifier = Modifier,
+) {
+    AdminCard(modifier = modifier, padding = AzmnSpacing.sm) {
+        Row(verticalAlignment = Alignment.Top) {
+            Box(
+                modifier = Modifier.size(40.dp).background(tint.copy(alpha = 0.1f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                AzmnIconGlyph(glyph, AzmnSizes.icon, tint)
+            }
+            Spacer(Modifier.width(AzmnSpacing.xs))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(labelRes),
+                    style = AzmnType.secondary.textStyle(),
+                    color = AzmnColors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                FittedStatValue(value)
+            }
         }
+    }
+}
+
+/**
+ * The tile's value at `section`/textPrimary, scaled down to the column it has: Flutter wraps the same text in
+ * `FittedBox(fit: BoxFit.scaleDown)`, so a long amount shrinks instead of truncating.
+ */
+@Composable
+private fun FittedStatValue(value: String) {
+    val style = AzmnType.section.textStyle()
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints {
+        val room = constraints.maxWidth
+        val natural = measurer.measure(AnnotatedString(value), style = style, maxLines = 1).size.width
+        val size = if (natural > room && natural > 0) style.fontSize * (room.toFloat() / natural) else style.fontSize
+        Text(
+            text = value,
+            style = style.copy(fontSize = size),
+            color = AzmnColors.textPrimary,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 
