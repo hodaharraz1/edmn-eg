@@ -81,7 +81,11 @@ private final class FakeSession: AdminSessionPort, @unchecked Sendable {
     var installationId: String { "installation-0000000001" }
     var signedIn = 0
     var signedOut = 0
-    func signIn(identifier: String, password: String, appVersion: String) async throws { signedIn += 1 }
+    var captchaToken: String?
+    func signIn(identifier: String, password: String, appVersion: String, captchaToken: String?) async throws {
+        signedIn += 1
+        self.captchaToken = captchaToken
+    }
     func signOut() async { signedOut += 1 }
 }
 

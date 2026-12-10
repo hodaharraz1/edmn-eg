@@ -7,9 +7,9 @@ import AzmnCore
 struct AdminRootView: View {
     @State private var model: AdminModel
 
-    /// The stored language: Arabic unless the user picked English on the home screen. Reading it here is what turns the
-    /// whole tree the moment the button flips it, and it is also what the next launch starts with.
-    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.fallback
+    /// The language in force: Arabic unless the operator picked English on the home screen, and back to Arabic on the next
+    /// launch. Observing it here is what turns the whole tree the moment the button flips it.
+    @StateObject private var language = AppLanguage.shared
 
     init(model: AdminModel) {
         _model = State(initialValue: model)
@@ -44,8 +44,8 @@ struct AdminRootView: View {
             }
         }
         // The language, not the device, decides both: the Flutter admin app always starts Arabic and switches in place.
-        .environment(\.layoutDirection, languageCode == AppLanguage.english ? .leftToRight : .rightToLeft)
-        .environment(\.locale, Locale(identifier: languageCode))
+        .environment(\.layoutDirection, language.code == AppLanguage.english ? .leftToRight : .rightToLeft)
+        .environment(\.locale, Locale(identifier: language.code))
         .background(AzmnColors.background)
         // One sheet above the gate: the terms are public, so the screen opens from the sign-in screen too, and a reviewer
         // with no admin account can read the privacy policy the store listing points at.
@@ -118,6 +118,10 @@ private struct LoginView: View {
     /// Set by the first submit. From then on an empty field carries the sentence the Flutter form's validator shows
     /// under it, and the button is never greyed for a reason the screen does not say.
     @State private var attempted = false
+    /// SEC-194: the challenge is offered once per sign-in, and only when the server asks for one.
+    @State private var captchaAttempt = AdminCaptchaAttempt()
+    @State private var captchaPage: URL?
+    @State private var captchaShown = false
 
     private var trimmedIdentifier: String {
         identifier.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -152,6 +156,21 @@ private struct LoginView: View {
             // over the form as body text.
             .navigationTitle(Text(LocalizedStringKey("appNameAdmin")))
             .navigationBarTitleDisplayMode(.inline)
+            // The challenge the server asked for, and the one retry that carries its token. Closing it leaves the
+            // server's refusal on the form instead of opening another challenge.
+            .sheet(isPresented: $captchaShown) {
+                if let page = captchaPage {
+                    CaptchaSheet(pageURL: page) { token in
+                        captchaShown = false
+                        guard let token else { return }
+                        busy = true
+                        Task {
+                            await model.signIn(identifier: trimmedIdentifier, password: password, captchaToken: token)
+                            busy = false
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -171,6 +190,12 @@ private struct LoginView: View {
         Task {
             await model.signIn(identifier: trimmedIdentifier, password: password)
             busy = false
+            // SEC-194: the server wants a captcha answer. Show the challenge and retry the same sign-in once with the
+            // token; a second refusal, or a closed challenge, leaves the error on the form instead of looping.
+            if model.failure?.captchaRequired == true, captchaAttempt.begin(), let page = model.captchaPageURL {
+                captchaPage = page
+                captchaShown = true
+            }
         }
     }
 }
@@ -253,14 +278,13 @@ private struct HomeView: View {
             }
         }
         .navigationTitle(Text(LocalizedStringKey("appNameAdmin")))
-        // The button Flutter puts first in this screen's app bar: it flips the app's language, and the stored answer is
-        // what the next launch starts with. The glyph is `Icons.translate` (codepoint 0xE67B, `translate_baseline`) from
-        // the Material icon face the app already links, so the two apps draw the same icon in the same place.
+        // The button Flutter puts first in this screen's app bar: it flips the app's language for this session, exactly
+        // as long as Flutter keeps it. The glyph is `Icons.translate` (codepoint 0xE67B, `translate_baseline`) from the
+        // Material icon face the app already links, so the two apps draw the same icon in the same place.
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    AppLanguage.select(AppLanguage.current == AppLanguage.english
-                                       ? AppLanguage.fallback : AppLanguage.english)
+                    AppLanguage.shared.toggle()
                 } label: {
                     AzmnIcons.glyph(0xE67B, size: AzmnSizes.icon)
                 }

@@ -57,6 +57,8 @@ class AdminModel(
     private val configSource: AdminConfigSource? = null,
     /** Push registration: the token goes up when the admin is signed in and comes down on sign-out. */
     private val push: AdminPush? = null,
+    /** The challenge page for a login captcha (SEC-194), resolved once from the API origin the app talks to. */
+    val captchaPageUrl: String? = null,
 ) {
     var phase: AdminPhase = AdminPhase.signedOut
         private set
@@ -153,7 +155,8 @@ class AdminModel(
         }
     }
 
-    suspend fun signIn(identifier: String, password: String) {
+    /** [captchaToken] is set only by the retry that follows a `captchaRequired` refusal (SEC-194). */
+    suspend fun signIn(identifier: String, password: String, captchaToken: String? = null) {
         busy = true
         failure = null
         changed()
@@ -167,6 +170,7 @@ class AdminModel(
                     deviceName = null,
                     appVersion = appVersion,
                 ),
+                captchaToken = captchaToken,
             )
             mfaEnrolled = auth.lastMfaEnrolled
             totpSecret = null
@@ -278,8 +282,17 @@ class AdminAuthGateway(private val live: AdminLiveGateway) : AdminAuthFlow {
     override var lastMfaEnrolled: Boolean = true
         private set
 
-    override suspend fun signIn(identifier: String, password: String, device: Device): TokenSet {
-        val result = live.login(identifier, password, device.installationId, device.appVersion)
+    override suspend fun signIn(identifier: String, password: String, device: Device): TokenSet =
+        signIn(identifier, password, device, null)
+
+    /// The captcha-aware sign-in (SEC-194): the token reaches the request body and nowhere else.
+    override suspend fun signIn(
+        identifier: String,
+        password: String,
+        device: Device,
+        captchaToken: String?,
+    ): TokenSet {
+        val result = live.login(identifier, password, device.installationId, device.appVersion, captchaToken)
         lastMfaEnrolled = result.mfa.enrolled
         return TokenSet(
             userId = result.user.id.toString(),

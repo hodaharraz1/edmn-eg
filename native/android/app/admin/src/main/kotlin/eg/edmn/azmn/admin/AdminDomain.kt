@@ -182,8 +182,26 @@ data class AdminLegalDocument(
     val approved: Boolean,
 )
 
-/** A refusal the UI can name, with the server's own code (`step_up_required`, `mfa_required`, `forbidden`, ...). */
-class AdminFailure(val code: String?, message: String? = null, val transient: Boolean = false) : Exception(message)
+/**
+ * A refusal the UI can name, with the server's own code (`step_up_required`, `mfa_required`, `forbidden`, ...).
+ *
+ * [fieldErrors] is the server's per-field reasons from a `validation_failed` problem, empty on every other refusal. It is
+ * the one field SEC-194 needs and the only thing this type gained for it; the twin lives in the iOS `AdminFailure`.
+ */
+class AdminFailure(
+    val code: String?,
+    message: String? = null,
+    val transient: Boolean = false,
+    val fieldErrors: Map<String, List<String>> = emptyMap(),
+) : Exception(message) {
+
+    /**
+     * SEC-194: the server wants a CAPTCHA answer with this sign-in. It answers `validation_failed` with a `captcha` field
+     * error both when the token is missing and when it did not verify, so the screen shows the challenge and retries the
+     * same request once with the token. Twin of Flutter's `ApiFailure.captchaRequired`.
+     */
+    val captchaRequired: Boolean get() = code == "validation_failed" && fieldErrors.containsKey("captcha")
+}
 
 /**
  * Everything the admin app can do, one method per operation it uses (47 in the spec; the write half is here).

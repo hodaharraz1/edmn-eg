@@ -13,8 +13,12 @@ import java.util.Locale
  * Arabic is the default whatever the phone is set to: the Flutter admin app is Arabic-first
  * (`apps/admin_mobile/lib/src/providers.dart:57` builds `EdmnLocales.fallback`), so a phone set to English must not turn
  * the app English by itself. English is reachable only from the button in the home screen's top bar, the place the
- * Flutter app puts it, and the answer is stored under the same key NATIVE-LANG-1 and NATIVE-LANG-2 write (`locale`), so
- * the native apps agree on where the choice lives.
+ * Flutter app puts it, and it lasts until the app closes.
+ *
+ * It is NOT stored. The Flutter admin app never stored a language: `SecureAppPrefs` exists only in the customer app
+ * (`apps/customer_mobile/lib/src/providers.dart:128-142`) and the admin providers build the fallback locale directly, so a
+ * choice made in the admin app is gone on the next launch there too. NATIVE-ADMIN-LANG-1 wrote it to SharedPreferences;
+ * this replaces that, because a native app that keeps a choice Flutter drops is a visible difference.
  *
  * The generated resources already carry both languages: `values/` is Arabic and `values-en/` is English, copied into
  * this module by `syncAdminStrings` (one ARB, one output). What was left to the device was the choice, and that is what
@@ -25,10 +29,6 @@ import java.util.Locale
  * on every switch, and the Flutter app switches in place and keeps the session, so this app does the same.
  */
 object AppLanguage {
-    /** The preference file. The app has no other preferences, so it owns its own. */
-    private const val PREFS = "azmn.language"
-    /** The stored key, the one the other native apps write. */
-    const val KEY = "locale"
     /** Arabic: the language the app speaks unless the user says otherwise. */
     const val FALLBACK = "ar"
     /** The other language the generated resources carry. */
@@ -38,22 +38,9 @@ object AppLanguage {
     var current by mutableStateOf(FALLBACK)
         private set
 
-    /** The language in force: the stored answer, or Arabic when nothing usable is stored. */
-    fun stored(base: Context): String {
-        val value = base.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-        return if (value == ENGLISH) ENGLISH else FALLBACK
-    }
-
-    /** Reads the stored answer into [current]. Called once at launch, before the first layout. */
-    fun load(base: Context) {
-        current = stored(base)
-    }
-
-    /** Records the user's choice and puts it in force: the tree redraws in it. */
-    fun select(base: Context, code: String) {
-        val next = if (code == ENGLISH) ENGLISH else FALLBACK
-        base.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, next).apply()
-        current = next
+    /** Puts the choice in force for this session only: the tree redraws in it and the next launch starts Arabic again. */
+    fun select(code: String) {
+        current = if (code == ENGLISH) ENGLISH else FALLBACK
     }
 
     /** The base context, re-laid-out in a language: a phone set to English still starts Arabic. */

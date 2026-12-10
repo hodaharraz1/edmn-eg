@@ -27,8 +27,6 @@ struct AzmnAdminApp: App {
     private let model: AdminModel
 
     init() {
-        // Before any string is read: a phone set to English must still start Arabic (AppLanguage explains why).
-        AppLanguage.applyStored()
         let session = CertificatePinning.session(pins: CertificatePinning.configuredPins)
         let store = KeychainSessionStore(service: "com.edmneg.azmn.admin.session")
         let baseURL = URL(string: "https://edmn-staging.vercel.app")!
@@ -39,7 +37,9 @@ struct AzmnAdminApp: App {
                 AdminSessionHeaders(
                     token: { store.read()?.accessToken },
                     installationId: { store.installationId() }
-                )
+                ),
+                // Keeps a refused call's body for the one reader that needs it (SEC-194's fieldErrors.captcha).
+                AdminProblemBody.shared
             ]
         )
         let authCalls = AdminAuthCalls(client: client)
@@ -53,7 +53,8 @@ struct AzmnAdminApp: App {
                                       legal: AdminLegalClient(baseURL: baseURL, session: session)),
             auth: AdminAuthFlowLive(calls: authCalls, answer: adapter),
             appVersion: AzmnAdminApp.version,
-            configSource: AdminConfigClient(baseURL: baseURL, session: session)
+            configSource: AdminConfigClient(baseURL: baseURL, session: session),
+            apiBase: baseURL.absoluteString
         )
     }
 
@@ -80,8 +81,14 @@ final class AdminAuthAdapter: AuthGateway, @unchecked Sendable {
     }
 
     func signIn(identifier: String, password: String, device: Device) async throws -> TokenSet {
+        try await signIn(identifier: identifier, password: password, device: device, captchaToken: nil)
+    }
+
+    /// The captcha-aware sign-in (SEC-194): the token reaches the request body and nowhere else.
+    func signIn(identifier: String, password: String, device: Device, captchaToken: String?) async throws -> TokenSet {
         let signedIn = try await calls.login(identifier: identifier, password: password,
-                                             installationId: device.installationId, appVersion: device.appVersion)
+                                             installationId: device.installationId, appVersion: device.appVersion,
+                                             captchaToken: captchaToken)
         lock.withLock { answer = signedIn }
         return TokenSet(userId: signedIn.userId, fullName: signedIn.fullName,
                         accessToken: signedIn.accessToken, accessTokenExpiresAt: signedIn.accessTokenExpiresAt,
@@ -114,12 +121,13 @@ final class AdminSessionPortLive: AdminSessionPort, @unchecked Sendable {
 
     var installationId: String { store.installationId() }
 
-    func signIn(identifier: String, password: String, appVersion: String) async throws {
+    func signIn(identifier: String, password: String, appVersion: String, captchaToken: String?) async throws {
         _ = try await sessions.signIn(
             identifier: identifier,
             password: password,
             device: Device(installationId: store.installationId(), platform: "IOS",
-                           deviceName: nil, appVersion: appVersion)
+                           deviceName: nil, appVersion: appVersion),
+            captchaToken: captchaToken
         )
     }
 

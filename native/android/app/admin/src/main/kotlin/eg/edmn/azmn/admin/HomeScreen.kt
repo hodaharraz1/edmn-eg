@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -47,7 +46,6 @@ fun HomeScreen(model: AdminModel) {
             // The button Flutter puts first in this screen's app bar. Its glyph is `Icons.translate` (codepoint 0xE67B,
             // `translate_baseline`) from the Material icon face the app already links, so the two apps draw the same icon
             // in the same place, and a screen reader hears the same word the Flutter tooltip shows.
-            val context = LocalContext.current
             val language = AppLanguage.current
             val languageLabel = stringResource(R.string.language)
             val iconSize = with(LocalDensity.current) { AzmnSizes.icon.toSp() }
@@ -58,7 +56,6 @@ fun HomeScreen(model: AdminModel) {
                 modifier = Modifier
                     .clickable {
                         AppLanguage.select(
-                            context,
                             if (language == AppLanguage.ENGLISH) AppLanguage.FALLBACK else AppLanguage.ENGLISH,
                         )
                     }

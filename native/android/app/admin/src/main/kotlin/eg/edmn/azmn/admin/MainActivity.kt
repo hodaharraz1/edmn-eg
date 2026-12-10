@@ -21,11 +21,10 @@ import okhttp3.OkHttpClient
  */
 class MainActivity : ComponentActivity() {
     /**
-     * The stored language is applied before anything is laid out: a phone set to English still starts Arabic, which is
-     * the language the Flutter app always started in (`AppLanguage` explains the rest).
+     * The language is applied before anything is laid out: a phone set to English still starts Arabic, which is the
+     * language the Flutter app always started in, and nothing is stored between launches (`AppLanguage` explains why).
      */
     override fun attachBaseContext(newBase: Context) {
-        AppLanguage.load(newBase)
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
 
@@ -63,6 +62,7 @@ class MainActivity : ComponentActivity() {
                     BuildConfig.VERSION_NAME,
                     AdminAppConfigClient(ApiEnvironment.STAGING.baseUrl, http),
                     push,
+                    AdminCaptcha.pageUrl(ApiEnvironment.STAGING.baseUrl),
                 )
             }
             AdminRoot(model)
