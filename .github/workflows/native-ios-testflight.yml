@@ -1,7 +1,8 @@
 # NATIVE-11 (phase 7, delivery): builds the two NATIVE iOS apps (SwiftUI, native/ios) with Xcode 27 and produces the
-# signed .ipa TestFlight would receive. It does NOT upload: the export runs with destination "export", the .ipa leaves
-# as a workflow artifact, and the only TestFlight upload step is gated on the repository variable EDMN_NATIVE_UPLOAD
-# (unset by default, so nothing uploads until the owner sets it and says so).
+# signed .ipa TestFlight would receive. The export runs with destination "export" and the .ipa leaves as a workflow
+# artifact; the TestFlight upload is a separate step gated on the repository variable EDMN_NATIVE_UPLOAD, which the
+# owner sets in Settings -> Secrets and variables -> Actions -> Variables. Unset or false skips the upload step;
+# EDMN_NATIVE_UPLOAD=true uploads the same .ipa the artifact step already kept.
 #
 # Build number: D4 - 100000 + github.run_number, the same rule on both platforms, so the first native build (100001) is
 # above the last Flutter TestFlight build (81) and never goes backwards. Version stays 1.0.0 (MARKETING_VERSION).
@@ -19,7 +20,7 @@
 # Xcode 27 / iOS 27 SDK (D3): the only hosted image that carries it is the "xcode-27" label (macOS 27, arm64, Xcode
 # 27.0/27.1/27.2). macOS 26 images stop at Xcode 26.6. The step below selects the newest 27.x on the image and prints
 # what it selected, so a log always says which toolchain produced the build.
-name: iOS TestFlight (native, staging, no upload)
+name: iOS TestFlight (native, staging, upload gated by EDMN_NATIVE_UPLOAD)
 
 on:
   push:
@@ -115,7 +116,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             archive | tail -n 40
           test -d "$RUNNER_TEMP/${{ matrix.app }}.xcarchive"
-      - name: Export the signed .ipa (no upload)
+      - name: Export the signed .ipa (the upload is the gated step below)
         run: |
           set -o pipefail
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
@@ -158,8 +159,9 @@ jobs:
           name: native-${{ matrix.slug }}-ipa
           path: ${{ env.IPA }}
           retention-days: 14
-      # TestFlight upload stays OFF. Turning it on is the owner's word plus one repository variable; nothing else in
-      # this workflow changes: Settings -> Secrets and variables -> Actions -> Variables -> EDMN_NATIVE_UPLOAD = true.
+      # The TestFlight upload runs only when the repository variable EDMN_NATIVE_UPLOAD is exactly "true"; while it is
+      # unset or false this step is skipped and the .ipa stays an artifact. Set the variable in Settings -> Secrets and
+      # variables -> Actions -> Variables. Nothing else in this workflow changes when it is on.
       - name: Upload to TestFlight (owner-gated, off by default)
         if: vars.EDMN_NATIVE_UPLOAD == 'true'
         run: |
