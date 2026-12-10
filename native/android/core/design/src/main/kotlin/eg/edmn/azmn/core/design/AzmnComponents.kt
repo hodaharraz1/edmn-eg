@@ -210,6 +210,7 @@ fun AzmnCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .azmnCardShadow(radius = AzmnRadii.card)
             .clip(RoundedCornerShape(AzmnRadii.card))
             .background(AzmnColors.surface)
             .border(Hairline, AzmnColors.border, RoundedCornerShape(AzmnRadii.card))

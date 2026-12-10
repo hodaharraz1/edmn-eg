@@ -96,7 +96,11 @@ struct AzmnCard<Content: View>: View {
         content()
             .padding(AzmnSpacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AzmnColors.surface)
+            .background(
+                RoundedRectangle(cornerRadius: AzmnRadii.card)
+                    .fill(AzmnColors.surface)
+                    .azmnCardShadow()
+            )
             .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
             .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).stroke(AzmnColors.border, lineWidth: 0.5))
     }
