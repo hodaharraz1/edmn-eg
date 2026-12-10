@@ -372,18 +372,25 @@ private struct DashboardView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+            // Flutter's own rhythm (`dashboard_screen.dart:107-145`): each gap is written where it falls rather than one
+            // spacing for the whole column - sm under the range chips, md before the queues title, xs under it, sm before
+            // the read-only notice, md before the rankings, sm between them.
+            VStack(alignment: .leading, spacing: 0) {
                 Picker("", selection: $range) {
                     ForEach(Self.ranges, id: \.0) { AdminText(key: $0.1).tag($0.0) }
                 }
                 .pickerStyle(.segmented)
+                Color.clear.frame(height: AzmnSpacing.sm)
                 if loading {
                     ProgressView().frame(maxWidth: .infinity)
                 } else if let failure {
                     Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                     Button { Task { await load() } } label: { AdminText(key: "retry") }
                 } else if let data {
-                    if !data.realMoney { notice("adminTestMoneyNotice") }
+                    if !data.realMoney {
+                        notice("adminTestMoneyNotice")
+                        Color.clear.frame(height: AzmnSpacing.sm)
+                    }
                     StatGrid(tiles: [
                         StatTileSpec(key: "adminKpiGmv", value: AdminFormat.egp(data.kpis.gmv), glyph: 0xF266,
                                      tint: AzmnColors.primary),
@@ -402,7 +409,9 @@ private struct DashboardView: View {
                         StatTileSpec(key: "adminKpiDisputeRate", value: rate(data.kpis.disputeRate), glyph: 0xF0C0,
                                      tint: AzmnColors.primary),
                     ])
+                    Color.clear.frame(height: AzmnSpacing.md)
                     AdminText(key: "adminQueues").font(AzmnType.section.font).foregroundStyle(AzmnColors.textPrimary)
+                    Color.clear.frame(height: AzmnSpacing.xs)
                     StatGrid(tiles: [
                         queueTile("adminQueueSellers", data.queues.pendingSellers, 0xF117),
                         queueTile("adminQueueProducts", data.queues.pendingProducts, 0xF134),
@@ -414,6 +423,7 @@ private struct DashboardView: View {
                         queueTile("adminQueueDeliveries", data.queues.unconfirmedDeliveries, 0xF18E),
                     ])
                     if data.queues.pendingWithdrawals > 0 {
+                        Color.clear.frame(height: AzmnSpacing.xs)
                         HStack(spacing: 0) {
                             AdminText(key: "adminQueueWithdrawals").font(AzmnType.body.font)
                             Text(": ").font(AzmnType.body.font)
@@ -421,12 +431,17 @@ private struct DashboardView: View {
                         }
                         .foregroundStyle(AzmnColors.textPrimary)
                     }
+                    Color.clear.frame(height: AzmnSpacing.sm)
                     infoNotice("adminReadOnlyNotice")
+                    Color.clear.frame(height: AzmnSpacing.md)
                     ranks("adminTopCategories", data.topCategories)
+                    Color.clear.frame(height: AzmnSpacing.sm)
                     ranks("adminTopSellers", data.topSellers)
                 }
             }
-            .padding(AzmnSpacing.screen)
+            // `dashboard_screen.dart:45` - `ListView(padding: EdgeInsetsDirectional.all(EdmnSpacing.sm))`: this list
+            // is inset 12 on every side, top included, where every other admin screen here sits on the 16 gutter.
+            .padding(AzmnSpacing.sm)
         }
         .navigationTitle(Text(LocalizedStringKey("adminDashboard")))
         .task(id: range) { await load() }

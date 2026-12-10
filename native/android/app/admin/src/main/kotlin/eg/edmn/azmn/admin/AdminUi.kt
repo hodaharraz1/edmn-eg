@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,17 +67,22 @@ fun AdminScreen(
     title: String,
     onBack: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
+    // Flutter keeps each screen's inset inside its own list, and it is not the same number everywhere: the dashboard's
+    // list is inset `EdmnSpacing.sm` on every side, top included (`dashboard_screen.dart:45`), while the sign-in, MFA
+    // and revoke-sessions lists use 16. So the frame takes the value and each screen passes the one its Flutter screen
+    // uses. The default is the 16 gutter with no top inset, which is what the screens not yet measured have today.
+    contentPadding: PaddingValues = PaddingValues(horizontal = AzmnSpacing.screen),
     content: @Composable () -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(AzmnColors.background)
-            .padding(horizontal = AzmnSpacing.screen),
+            .background(AzmnColors.background),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = AzmnSpacing.screen)
                 .heightIn(min = AzmnSizes.headerHeight),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -100,7 +106,7 @@ fun AdminScreen(
             )
             actions()
         }
-        content()
+        Box(Modifier.fillMaxSize().padding(contentPadding)) { content() }
     }
 }
 
