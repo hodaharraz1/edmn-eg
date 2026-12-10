@@ -63,6 +63,7 @@ fun DashboardScreen(model: AdminModel, onBack: () -> Unit) {
                                 QueueRow(R.string.admin_queue_deliveries, data.queues.unconfirmedDeliveries)
                             }
                         }
+                        AdminNotice(R.string.admin_read_only_notice)
                         RankCard(R.string.admin_top_categories, data.topCategories)
                         RankCard(R.string.admin_top_sellers, data.topSellers)
                     }

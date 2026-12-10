@@ -405,6 +405,7 @@ private struct DashboardView: View {
                         queue("adminQueueTickets", data.queues.openTickets)
                         queue("adminQueueDeliveries", data.queues.unconfirmedDeliveries)
                     }
+                    infoNotice("adminReadOnlyNotice")
                     ranks("adminTopCategories", data.topCategories)
                     ranks("adminTopSellers", data.topSellers)
                 }
