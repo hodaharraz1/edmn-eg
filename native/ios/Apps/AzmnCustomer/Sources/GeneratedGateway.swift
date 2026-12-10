@@ -47,6 +47,15 @@ struct GeneratedGateway: AuthGateway {
     let client: Client
 
     func signIn(identifier: String, password: String, device: Device) async throws -> TokenSet {
+        try await signIn(identifier: identifier, password: password, device: device, captchaToken: nil)
+    }
+
+    func signIn(
+        identifier: String,
+        password: String,
+        device: Device,
+        captchaToken: String?
+    ) async throws -> TokenSet {
         let body = Operations.login.Input.Body.json(.init(
             identifier: identifier,
             password: password,
@@ -58,7 +67,7 @@ struct GeneratedGateway: AuthGateway {
                 deviceName: device.deviceName,
                 appVersion: device.appVersion
             ),
-            captchaToken: nil
+            captchaToken: captchaToken
         ))
         do {
             let response = try await client.login(.init(body: body))

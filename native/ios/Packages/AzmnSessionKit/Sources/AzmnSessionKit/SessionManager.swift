@@ -24,8 +24,20 @@ public actor SessionManager {
 
     public func current() -> AzmnSession? { store.read() }
 
-    public func signIn(identifier: String, password: String, device: Device) async throws -> AzmnSession {
-        let tokens = try await gateway.signIn(identifier: identifier, password: password, device: device)
+    /// `captchaToken` is the answer to the login captcha when the screen had one, and nil when it did not: the server
+    /// reads a missing token as "no captcha on this platform" and the call is otherwise unchanged.
+    public func signIn(
+        identifier: String,
+        password: String,
+        device: Device,
+        captchaToken: String? = nil
+    ) async throws -> AzmnSession {
+        let tokens = try await gateway.signIn(
+            identifier: identifier,
+            password: password,
+            device: device,
+            captchaToken: captchaToken
+        )
         return try persist(tokens, identity: nil, installationId: device.installationId)
     }
 

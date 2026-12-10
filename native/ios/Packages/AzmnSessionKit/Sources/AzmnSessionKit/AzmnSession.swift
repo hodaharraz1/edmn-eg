@@ -92,6 +92,13 @@ public enum AuthFailure: Error, Equatable {
 /// The calls the session needs. Implemented over the generated client by the app; scripted by the tests.
 public protocol AuthGateway: Sendable {
     func signIn(identifier: String, password: String, device: Device) async throws -> TokenSet
+    /// Sign in with the captcha answer the login screen collected; `nil` when the screen had no captcha to solve.
+    func signIn(
+        identifier: String,
+        password: String,
+        device: Device,
+        captchaToken: String?
+    ) async throws -> TokenSet
     func register(
         fullName: String,
         email: String,
@@ -105,6 +112,18 @@ public protocol AuthGateway: Sendable {
 }
 
 extension AuthGateway {
+    /// The captcha-aware sign-in. The default delegates to the three-argument call, so a gateway that has not been
+    /// taught to send the token keeps compiling and behaves exactly as before; the customer and admin live gateways
+    /// override it and put the token in the request body.
+    public func signIn(
+        identifier: String,
+        password: String,
+        device: Device,
+        captchaToken: String?
+    ) async throws -> TokenSet {
+        try await signIn(identifier: identifier, password: password, device: device)
+    }
+
     /// Registration is a customer-app call. A gateway that has no account creation (the admin app signs in only)
     /// refuses it instead of having to implement it.
     public func register(

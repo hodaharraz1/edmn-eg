@@ -20,6 +20,33 @@ struct SessionManagerTests {
         #expect(await manager.current() == session)
     }
 
+    @Test("sign in carries the captcha answer to the gateway")
+    func signInCarriesCaptcha() async throws {
+        let store = FakeStore()
+        let gateway = FakeGateway(refreshAnswer: { Fixtures.tokens("a", "r") })
+        let manager = SessionManager(store: store, gateway: gateway, now: { Fixtures.base })
+
+        _ = try await manager.signIn(
+            identifier: "mona@demo.edmn.local",
+            password: "pw",
+            device: Fixtures.device,
+            captchaToken: "turnstile-1"
+        )
+
+        #expect(await gateway.lastCaptcha == "turnstile-1")
+    }
+
+    @Test("sign in without a captcha sends nil, not an empty string")
+    func signInWithoutCaptchaSendsNil() async throws {
+        let store = FakeStore()
+        let gateway = FakeGateway(refreshAnswer: { Fixtures.tokens("a", "r") })
+        let manager = SessionManager(store: store, gateway: gateway, now: { Fixtures.base })
+
+        _ = try await manager.signIn(identifier: "mona@demo.edmn.local", password: "pw", device: Fixtures.device)
+
+        #expect(await gateway.lastCaptcha == nil)
+    }
+
     @Test("registration stores the session the server returned, with the installation id from the device")
     func registerStores() async throws {
         let store = FakeStore()
