@@ -1,0 +1,136 @@
+import AzmnCore
+import SwiftUI
+import UIKit
+
+/// The floating navigation bar, drawn to the same numbers as the Flutter one (`EdmnMotionNavigation` in
+/// `packages/edmn_design/lib/src/motion/motion_navigation.dart`): a 64pt frosted pill inset by `md` on each side and
+/// `sm` above the safe area, a 44pt circle behind the active tab, the icon popping when its tab becomes active, and the
+/// circle travelling to the tapped tab with a slight lift and a half turn on the way.
+///
+/// The values the token file does not carry yet are written here with the Flutter file that owns them, so none of them
+/// is invented: the 18 blur, `EdmnShadows.floating` (0x1F0B1340, blur 20, offset 0/6), the 460ms cubic
+/// (0.45, 0.05, 0.25, 1) and the 0.22 icon pop over 420ms.
+struct AzmnFloatingTabBar: View {
+    struct Item: Identifiable {
+        let id: Int
+        let symbol: String
+        let titleKey: LocalizedStringKey
+        var badge: Int = 0
+    }
+
+    let items: [Item]
+    let selected: Int
+    let onSelect: (Int) -> Void
+
+    /// The bar's own height, before its margins: `EdmnMotionNavigation.barHeight`.
+    static let barHeight: CGFloat = 64
+    /// What a scrolling screen reserves at the bottom: `clearanceOf` = bar height + `lg`.
+    static let clearance: CGFloat = barHeight + AzmnSpacing.lg
+    private static let circle: CGFloat = 44
+
+    @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var from: Int = 0
+    @State private var travel: Double = 1
+    @State private var pop: Double = 0
+
+    var body: some View {
+        GeometryReader { geometry in
+            let inner = max(0, geometry.size.width - 2)
+            let slot = items.isEmpty ? 0 : inner / CGFloat(items.count)
+            let rtl = layoutDirection == .rightToLeft
+            let centre = { (index: Int) -> CGFloat in
+                CGFloat(rtl ? items.count - 1 - index : index) * slot + slot / 2 + 1
+            }
+            let x = centre(from) + (centre(selected) - centre(from)) * travel
+            let lift = sin(travel * .pi)
+            // The circle turns against the direction of travel, as the Flutter bar does.
+            let direction: Double = ((selected > from) != rtl) ? -1 : 1
+            ZStack(alignment: .topLeading) {
+                Circle()
+                    .fill(AzmnColors.primary)
+                    .frame(width: Self.circle, height: Self.circle)
+                    .shadow(color: AzmnColors.primary.opacity(0.45), radius: 6, x: 0, y: 4)
+                    .scaleEffect(y: 1 + 0.08 * lift, anchor: .center)
+                    .rotation3DEffect(
+                        .degrees(direction * 180 * travel),
+                        axis: (x: 0, y: 1, z: 0),
+                        perspective: 1.0 / 260.0
+                    )
+                    .offset(x: x - Self.circle / 2, y: 2)
+                HStack(spacing: 0) {
+                    ForEach(items) { item in
+                        tab(item, isSelected: item.id == selected)
+                    }
+                }
+            }
+        }
+        .frame(height: Self.barHeight)
+        .background {
+            ZStack {
+                // `.ultraThinMaterial` is the backdrop blur the Flutter bar gets from BackdropFilter(sigma 18).
+                Rectangle().fill(.ultraThinMaterial)
+                AzmnColors.surface.opacity(0.82)
+            }
+        }
+        .clipShape(Capsule())
+        .overlay(Capsule().stroke(AzmnColors.surface.opacity(0.9), lineWidth: 1))
+        // EdmnShadows.floating: 0x1F0B1340, blur 20, offset (0, 6). SwiftUI's radius is half the Flutter blur.
+        .shadow(color: AzmnHex(0x1F0B1340), radius: 10, x: 0, y: 6)
+        .padding(.horizontal, AzmnSpacing.md)
+        .padding(.bottom, AzmnSpacing.sm)
+        .onAppear { from = selected }
+        .onChange(of: selected) { old, _ in
+            from = old
+            guard !reduceMotion else {
+                travel = 1
+                pop = 0
+                return
+            }
+            travel = 0
+            pop = 1
+            withAnimation(.timingCurve(0.45, 0.05, 0.25, 1, duration: 0.46)) { travel = 1 }
+            withAnimation(.easeOut(duration: 0.21)) { pop = 1 }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 210_000_000)
+                withAnimation(.easeIn(duration: 0.21)) { pop = 0 }
+            }
+        }
+    }
+
+    private func tab(_ item: Item, isSelected: Bool) -> some View {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            onSelect(item.id)
+        } label: {
+            VStack(spacing: 2) {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: item.symbol)
+                        .font(.system(size: AzmnSizes.icon, weight: .regular))
+                        .foregroundStyle(isSelected ? AzmnColors.accent : AzmnColors.sunburstText)
+                        .frame(width: Self.circle, height: Self.circle)
+                        .scaleEffect(1 - 0.22 * sin(pop * .pi))
+                    if item.badge > 0 {
+                        Text("\(item.badge)")
+                            .font(AzmnCairo.caption2(.bold))
+                            .foregroundStyle(AzmnColors.onPrimary)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 16, minHeight: 16)
+                            .background(Capsule().fill(AzmnColors.brandRed))
+                            .offset(x: 2, y: 4)
+                    }
+                }
+                Text(item.titleKey)
+                    .font(AzmnCairo.caption(isSelected ? .heavy : .semibold))
+                    .foregroundStyle(AzmnColors.sunburstText)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(item.titleKey))
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}

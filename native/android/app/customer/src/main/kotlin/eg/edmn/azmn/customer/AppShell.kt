@@ -11,11 +11,6 @@ import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,27 +63,27 @@ fun AppShell(state: AppState) {
     Scaffold(
         bottomBar = {
             if (!nav.inOverlay()) {
-                NavigationBar {
-                    tabs.forEach { spec ->
-                        NavigationBarItem(
-                            selected = nav.tab == spec.tab,
-                            onClick = {
-                                if (spec.tab.needsAccount() && state.session == null) nav.push(Route.Login) else nav.select(spec.tab)
-                            },
-                            icon = {
-                                val inCart = if (spec.tab == Tab.Cart) state.cart.cart?.itemCount ?: 0 else 0
-                                if (inCart > 0) {
-                                    BadgedBox(badge = { Badge { Text(inCart.toString()) } }) {
-                                        Icon(spec.icon, contentDescription = null)
-                                    }
-                                } else {
-                                    Icon(spec.icon, contentDescription = null)
-                                }
-                            },
-                            label = { Text(stringResource(spec.label)) },
+                // The floating pill stands in for the docked bar (EdmnMotionNavigation in Flutter). It sits in the
+                // Scaffold's bottom slot, so a screen keeps its own bottom padding and nothing is hidden under it.
+                AzmnFloatingTabBar(
+                    items = tabs.map { spec ->
+                        AzmnFloatingTabItem(
+                            icon = spec.icon,
+                            label = stringResource(spec.label),
+                            badge = if (spec.tab == Tab.Cart) state.cart.cart?.itemCount ?: 0 else 0,
                         )
-                    }
-                }
+                    },
+                    selectedIndex = tabs.indexOfFirst { it.tab == nav.tab },
+                    onSelect = { index ->
+                        tabs.getOrNull(index)?.let { spec ->
+                            if (spec.tab.needsAccount() && state.session == null) {
+                                nav.push(Route.Login)
+                            } else {
+                                nav.select(spec.tab)
+                            }
+                        }
+                    },
+                )
             }
         },
     ) { padding ->

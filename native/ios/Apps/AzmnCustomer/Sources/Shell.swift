@@ -9,25 +9,29 @@ struct AppShell: View {
     @ObservedObject private var hooks = ShellHooks.shared
 
     var body: some View {
-        TabView(selection: $router.tab) {
-            tabStack(.home) { HomeView(model: model, router: router) }
-                .tabItem { Label("home", systemImage: "house") }
-                .tag(AzmnTab.home)
-            tabStack(.categories) { CategoriesView(model: model, router: router) }
-                .tabItem { Label("categories", systemImage: "square.grid.2x2") }
-                .tag(AzmnTab.categories)
-            tabStack(.wallet) { FeatureHost(feature: "wallet", model: model, router: router) }
-                .tabItem { Label("wallet", systemImage: "creditcard") }
-                .tag(AzmnTab.wallet)
-            tabStack(.cart) { FeatureHost(feature: "cart", model: model, router: router) }
-                .tabItem { Label("cartTitle", systemImage: "cart") }
-                .badge(model.cart.cart?.itemCount ?? 0)
-                .tag(AzmnTab.cart)
-            tabStack(.orders) { FeatureHost(feature: "orders", model: model, router: router) }
-                .tabItem { Label("myOrders", systemImage: "list.bullet") }
-                .tag(AzmnTab.orders)
+        ZStack(alignment: .bottom) {
+            // The system tab bar is hidden and the floating pill stands in its place (EdmnMotionNavigation in Flutter).
+            // The inset is the bar's clearance, so a scrolling screen can pass under the pill without losing its last row.
+            TabView(selection: $router.tab) {
+                tabStack(.home) { HomeView(model: model, router: router) }
+                    .tag(AzmnTab.home)
+                tabStack(.categories) { CategoriesView(model: model, router: router) }
+                    .tag(AzmnTab.categories)
+                tabStack(.wallet) { FeatureHost(feature: "wallet", model: model, router: router) }
+                    .tag(AzmnTab.wallet)
+                tabStack(.cart) { FeatureHost(feature: "cart", model: model, router: router) }
+                    .tag(AzmnTab.cart)
+                tabStack(.orders) { FeatureHost(feature: "orders", model: model, router: router) }
+                    .tag(AzmnTab.orders)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: AzmnFloatingTabBar.clearance)
+            }
+            AzmnFloatingTabBar(items: barItems, selected: router.tab.rawValue) { index in
+                guard let tab = AzmnTab(rawValue: index) else { return }
+                router.tab = tab
+            }
         }
-        .tint(AzmnColors.primary)
         .onChange(of: router.tab) { _, newValue in
             // A signed-out user who reaches for wallet, cart or orders is sent to sign-in, as the Flutter redirect does.
             if newValue.needsAccount && model.session == nil {
@@ -51,12 +55,24 @@ struct AppShell: View {
         }
     }
 
+    /// The five tabs, in the Flutter router's order, with the cart badge the app already tracked.
+    private var barItems: [AzmnFloatingTabBar.Item] {
+        [
+            .init(id: AzmnTab.home.rawValue, symbol: "house", titleKey: "home"),
+            .init(id: AzmnTab.categories.rawValue, symbol: "square.grid.2x2", titleKey: "categories"),
+            .init(id: AzmnTab.wallet.rawValue, symbol: "creditcard", titleKey: "wallet"),
+            .init(id: AzmnTab.cart.rawValue, symbol: "cart", titleKey: "cartTitle", badge: model.cart.cart?.itemCount ?? 0),
+            .init(id: AzmnTab.orders.rawValue, symbol: "list.bullet", titleKey: "myOrders"),
+        ]
+    }
+
     private func tabStack<Content: View>(_ tab: AzmnTab, @ViewBuilder content: () -> Content) -> some View {
         NavigationStack(path: router.path(for: tab)) {
             content()
                 .navigationDestination(for: Route.self) { route in
                     RouteView(route: route, model: model, router: router)
                 }
+                .toolbar(.hidden, for: .tabBar)
         }
     }
 }
