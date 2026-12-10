@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnRadii
@@ -48,6 +49,29 @@ fun MeScreen(state: AppState, navigator: AzmnNavigator) {
                 Text(text = email, style = MaterialTheme.typography.bodyMedium, color = AzmnColors.textSecondary)
             }
             Spacer(Modifier.height(AzmnSpacing.xl))
+            // First in the list, the same shape as the rest: the app speaks Arabic whatever the phone is set to, and
+            // this row is the only way to English. The stored answer is what the next launch starts with.
+            val context = LocalContext.current
+            val language = AppLanguage.stored(context)
+            OutlinedButton(
+                onClick = {
+                    AppLanguage.save(
+                        context,
+                        if (language == AppLanguage.ENGLISH) AppLanguage.FALLBACK else AppLanguage.ENGLISH,
+                    )
+                    context.findActivity()?.recreate()
+                },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(
+                    text = stringResource(R.string.language) + " \u00b7 " + AppLanguage.displayName(language),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            Spacer(Modifier.height(AzmnSpacing.sm))
             OutlinedButton(
                 onClick = { navigator.push(Route.Feature("deals", "root")) },
                 shape = RoundedCornerShape(AzmnRadii.button),
