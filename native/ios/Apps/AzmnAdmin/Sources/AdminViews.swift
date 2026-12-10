@@ -253,9 +253,9 @@ private struct HomeView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                    // Material's titleLarge is 22/400; the design system's nearest token is section at 20, so the size is
-                    // 2pt under the Flutter line and the weight is the regular one Flutter draws.
-                    Text(model.profile?.fullName ?? "").font(AzmnType.section.font.weight(.regular))
+                    // Material's titleLarge, the style Flutter's ListTile gives this line: 22pt at weight 400. Literal
+                    // numbers on purpose (HOME-2): no design-system token sits at 22, and the Flutter line is the spec.
+                    Text(model.profile?.fullName ?? "").font(AzmnCairo.font(size: 22, weight: .regular))
                     if let email = model.profile?.email {
                         Text(email).font(AzmnType.body.font).foregroundStyle(AzmnColors.textSecondary)
                     }
@@ -287,7 +287,7 @@ private struct HomeView: View {
                 Button {
                     AppLanguage.shared.toggle()
                 } label: {
-                    AzmnIcons.glyph(0xE67B, size: AzmnSizes.icon)
+                    AzmnIcons.glyph(0xE67B, size: 24)
                 }
                 .accessibilityLabel(Text("language"))
             }
@@ -298,7 +298,7 @@ private struct HomeView: View {
                         await model.signOut()
                     }
                 } label: {
-                    AzmnIcons.glyph(0xE3B3, size: AzmnSizes.icon)
+                    AzmnIcons.glyph(0xE3B3, size: 24)
                 }
                 .accessibilityLabel(Text("signOut"))
             }
@@ -312,14 +312,14 @@ private struct HomeView: View {
         Button(action: action) {
             HStack(spacing: AzmnSpacing.md) {
                 if let glyph {
-                    AzmnIcons.glyph(glyph, size: AzmnSizes.icon).foregroundStyle(AzmnColors.textSecondary)
+                    AzmnIcons.glyph(glyph, size: 24).foregroundStyle(AzmnColors.textSecondary)
                 }
                 AdminText(key: key)
                     .font(AzmnType.cardTitle.font.weight(.regular))
                     .foregroundStyle(AzmnColors.textPrimary)
                 Spacer()
                 if chevron {
-                    AzmnIcons.glyph(0xE15F, size: AzmnSizes.icon).foregroundStyle(AzmnColors.textSecondary)
+                    AzmnIcons.glyph(0xE15F, size: 24).foregroundStyle(AzmnColors.textSecondary)
                 }
             }
         }
@@ -328,7 +328,7 @@ private struct HomeView: View {
     /// The permission row: the same row, with the count Flutter prints where the chevron would be.
     private func countEntry(_ key: String, count: Int, glyph: UInt32) -> some View {
         HStack(spacing: AzmnSpacing.md) {
-            AzmnIcons.glyph(glyph, size: AzmnSizes.icon).foregroundStyle(AzmnColors.textSecondary)
+            AzmnIcons.glyph(glyph, size: 24).foregroundStyle(AzmnColors.textSecondary)
             AdminText(key: key)
                 .font(AzmnType.cardTitle.font.weight(.regular))
                 .foregroundStyle(AzmnColors.textPrimary)

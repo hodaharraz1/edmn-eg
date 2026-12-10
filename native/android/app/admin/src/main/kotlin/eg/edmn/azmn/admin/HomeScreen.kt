@@ -25,9 +25,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnIcons
-import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
 import kotlinx.coroutines.launch
@@ -43,7 +43,9 @@ fun HomeScreen(model: AdminModel) {
     val scope = rememberCoroutineScope()
     val permissions = model.profile?.permissions.orEmpty()
     val specs = monitorSpecs.filter { it.allowedFor(permissions) }
-    val iconSize = with(LocalDensity.current) { AzmnSizes.icon.toSp() }
+    // Flutter draws these at 24: the app-bar IconButtons and the ListTile leading icons both sit on the 24pt icon
+    // size, which no token carries, so the number is literal here (HOME-2).
+    val iconSize = with(LocalDensity.current) { 24.dp.toSp() }
 
     AdminScreen(
         title = stringResource(R.string.app_name_admin),
@@ -109,9 +111,13 @@ private fun HomeProfile(name: String, email: String?) {
             .fillMaxWidth()
             .padding(horizontal = AzmnSpacing.md, vertical = AzmnSpacing.sm),
     ) {
-        // Material's titleLarge is 22/400; the design system's nearest token is section at 20, so the size is 2sp under
-        // the Flutter line and the weight is the regular one Flutter draws. Named in the package as an approximation.
-        Text(name, style = AzmnType.section.textStyle().copy(fontWeight = FontWeight.W400), color = AzmnColors.textPrimary)
+        // Material's titleLarge, the style Flutter's ListTile gives this line: 22sp at weight 400, line height 28.
+        // Literal numbers on purpose (HOME-2): no design-system token sits at 22, and the Flutter line is the spec.
+        Text(
+            name,
+            style = AzmnType.body.textStyle().copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.W400),
+            color = AzmnColors.textPrimary,
+        )
         if (!email.isNullOrBlank()) {
             Text(email, style = AzmnType.body.textStyle(), color = AzmnColors.textSecondary)
         }
@@ -124,7 +130,7 @@ private fun HomeProfile(name: String, email: String?) {
  */
 @Composable
 private fun HomeRow(titleRes: Int, glyph: Int?, chevron: Boolean = true, onClick: () -> Unit) {
-    val iconSize = with(LocalDensity.current) { AzmnSizes.icon.toSp() }
+    val iconSize = with(LocalDensity.current) { 24.dp.toSp() }
     val iconStyle = TextStyle(fontFamily = AzmnIcons.fontFamily, fontSize = iconSize)
     Row(
         modifier = Modifier
@@ -155,7 +161,7 @@ private fun HomeRow(titleRes: Int, glyph: Int?, chevron: Boolean = true, onClick
 /** The permission row: the same row, with the count Flutter prints where the chevron would be. */
 @Composable
 private fun HomeCountRow(titleRes: Int, count: Int, glyph: Int) {
-    val iconSize = with(LocalDensity.current) { AzmnSizes.icon.toSp() }
+    val iconSize = with(LocalDensity.current) { 24.dp.toSp() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
