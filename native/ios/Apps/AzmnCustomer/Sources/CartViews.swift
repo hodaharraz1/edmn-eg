@@ -538,8 +538,7 @@ struct AddressFormView: View {
                     floor: floor.isEmpty ? nil : floor,
                     apartment: apartment.isEmpty ? nil : apartment,
                     landmark: landmark.isEmpty ? nil : landmark,
-                    isDefault: isDefault,
-                    idempotencyKey: addressIntent.key
+                    isDefault: isDefault
                 )
             } else {
                 AddressHandoff.createdId = try await model.gateway.createAddress(

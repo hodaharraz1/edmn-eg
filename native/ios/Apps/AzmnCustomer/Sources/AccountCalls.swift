@@ -23,6 +23,9 @@ struct AccountAddressData: Identifiable, Sendable {
     let rawLabel: String
     let governorateId: Int
     let city: String
+    /// The street line on its own. `line` above joins it with the rest for display, and the edit form needs the part
+    /// back in its own box.
+    let street: String
     let district: String
     let building: String
     let floor: String
@@ -139,6 +142,7 @@ extension GeneratedGateway {
                         rawLabel: address.label ?? "",
                         governorateId: address.governorateId,
                         city: address.city,
+                        street: address.street,
                         district: address.district ?? "",
                         building: address.building ?? "",
                         floor: address.floor ?? "",
@@ -152,7 +156,8 @@ extension GeneratedGateway {
     }
 
     /// Edits a saved address. The server answers with the address id and nothing else, so the screen reloads the list
-    /// rather than trusting a local copy.
+    /// rather than trusting a local copy. The route carries no `Idempotency-Key`: it is a PUT on one address id, so a
+    /// repeated save sets the same address to the same values instead of creating a second one.
     func updateAddress(
         _ addressId: UUID,
         recipientName: String,
@@ -166,12 +171,11 @@ extension GeneratedGateway {
         floor: String?,
         apartment: String?,
         landmark: String?,
-        isDefault: Bool, idempotencyKey: String
+        isDefault: Bool
     ) async throws {
         try await Problem.guarded {
             let response = try await client.updateAddress(.init(
                 path: .init(addressId: addressId.uuidString),
-                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
                     label: label,
                     recipientName: recipientName,
