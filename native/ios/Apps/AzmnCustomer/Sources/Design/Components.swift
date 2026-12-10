@@ -12,45 +12,110 @@ struct AzmnPrimaryButton: View {
     /// override it, and each one names the colour of its own text with it.
     var color: Color? = nil
     var contentColor: Color? = nil
+    /// Flutter's `icon:`: a Material codepoint drawn before the label at `AzmnSizes.icon` with an `xs` gap.
+    var icon: UInt32? = nil
     let action: () -> Void
 
+    private var live: Bool { enabled && !loading }
+
+    /// Flutter's disabled fill is `EdmnColors.border` with `EdmnColors.disabled` on it, not a dimmed primary.
     private var background: Color {
         if let color { return color }
-        return enabled ? AzmnColors.primary : AzmnColors.disabled
+        return live ? AzmnColors.primary : AzmnColors.border
+    }
+
+    private var foreground: Color {
+        if let contentColor { return contentColor }
+        return live ? AzmnColors.onPrimary : AzmnColors.disabled
     }
 
     var body: some View {
         Button(action: action) {
             ZStack {
                 if loading {
+                    // The platform spinner, as before: its stroke is a recorded accepted difference on this Issue.
                     ProgressView().tint(AzmnColors.onPrimary)
                 } else {
-                    Text(key).font(AzmnCairo.headline)
+                    HStack(spacing: AzmnSpacing.xs) {
+                        if let icon {
+                            AzmnIcons.glyph(icon, size: AzmnSizes.icon)
+                        }
+                        Text(key)
+                            .font(AzmnCairo.font(size: 15, weight: .semibold))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
                 }
             }
             .frame(maxWidth: .infinity)
             .frame(height: AzmnSizes.buttonHeight)
         }
         .background(background)
-        .foregroundStyle(contentColor ?? AzmnColors.onPrimary)
+        .foregroundStyle(foreground)
         .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.button))
-        .disabled(loading || !enabled)
+        .disabled(!live)
     }
 }
 
+/// The outlined pill: primary label and a 1.2pt border, the error colour when `destructive`, the border colour when the
+/// button cannot be pressed. `compact` is Flutter's small variant: 36 high, `sm` side padding, 14/600 label, 18 icon.
 struct AzmnSecondaryButton: View {
     let key: LocalizedStringKey
+    var loading = false
+    var enabled = true
+    var compact = false
+    var destructive = false
+    var icon: UInt32? = nil
+    let action: () -> Void
+
+    private var live: Bool { enabled && !loading }
+    private var tint: Color { destructive ? AzmnColors.error : AzmnColors.primary }
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                if loading {
+                    ProgressView().tint(tint)
+                } else {
+                    HStack(spacing: AzmnSpacing.xs) {
+                        if let icon {
+                            AzmnIcons.glyph(icon, size: compact ? AzmnSizes.iconSm : AzmnSizes.icon)
+                        }
+                        Text(key)
+                            .font(AzmnCairo.font(size: compact ? 14 : 15, weight: .semibold))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+            }
+            .padding(.horizontal, compact ? AzmnSpacing.sm : AzmnSpacing.md)
+            .frame(maxWidth: compact ? nil : .infinity)
+            .frame(height: compact ? 36 : AzmnSizes.secondaryButtonHeight)
+        }
+        .foregroundStyle(tint)
+        .overlay(
+            RoundedRectangle(cornerRadius: AzmnRadii.button)
+                .stroke(live ? tint : AzmnColors.border, lineWidth: 1.2)
+        )
+        .disabled(!live)
+    }
+}
+
+/// Flutter's `TextButton`: primary label at `EdmnType.bodyStrong` (14/600), no border and no fill.
+struct AzmnTextButton: View {
+    let key: LocalizedStringKey
+    var enabled = true
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(key)
-                .font(AzmnCairo.headline)
-                .frame(maxWidth: .infinity)
-                .frame(height: AzmnSizes.secondaryButtonHeight)
+                .font(AzmnCairo.font(size: 14, weight: .semibold))
+                .lineLimit(1)
+                .truncationMode(.tail)
         }
-        .foregroundStyle(AzmnColors.textPrimary)
-        .overlay(RoundedRectangle(cornerRadius: AzmnRadii.button).stroke(AzmnColors.border))
+        .foregroundStyle(AzmnColors.primary)
+        .disabled(!enabled)
     }
 }
 

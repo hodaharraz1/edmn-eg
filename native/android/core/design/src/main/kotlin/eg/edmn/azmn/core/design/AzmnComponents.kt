@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,12 +38,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * The one component library every screen draws with: buttons, fields, cards, notices, states.
@@ -55,6 +60,26 @@ import androidx.compose.ui.unit.dp
 /** How loud a notice or a status chip is. Maps onto the four semantic colour pairs in the tokens. */
 enum class AzmnTone { Success, Danger, Warning, Info }
 
+/**
+ * A Material codepoint drawn in the icon face: the same glyph Flutter's `Icon` draws, at the size the caller names.
+ */
+@Composable
+fun AzmnIconGlyph(codepoint: Int, size: Dp, color: Color) {
+    Text(
+        text = AzmnIcons.glyph(codepoint),
+        style = TextStyle(
+            fontFamily = AzmnIcons.fontFamily,
+            fontSize = with(LocalDensity.current) { size.toSp() },
+            color = color,
+        ),
+    )
+}
+
+/**
+ * The filled pill: `EdmnSizes.buttonHeight` high, `EdmnRadii.button` corners, `EdmnType.button` label (15/600), an
+ * optional icon at `EdmnSizes.icon` with an `xs` gap, and Flutter's disabled pair: the border colour behind the disabled
+ * colour, not a dimmed primary.
+ */
 @Composable
 fun AzmnPrimaryButton(
     label: String,
@@ -63,48 +88,83 @@ fun AzmnPrimaryButton(
     enabled: Boolean = true,
     color: Color = AzmnColors.primary,
     contentColor: Color = AzmnColors.onPrimary,
+    icon: Int? = null,
     onClick: () -> Unit,
 ) {
+    val live = enabled && !loading
     Button(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(AzmnSizes.buttonHeight),
-        enabled = enabled && !loading,
+        enabled = live,
         shape = RoundedCornerShape(AzmnRadii.button),
         colors = ButtonDefaults.buttonColors(
             containerColor = color,
             contentColor = contentColor,
-            disabledContainerColor = AzmnColors.disabled,
-            disabledContentColor = AzmnColors.onPrimary,
+            disabledContainerColor = AzmnColors.border,
+            disabledContentColor = AzmnColors.disabled,
         ),
     ) {
         if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(AzmnSizes.iconSm),
-                color = contentColor,
-                strokeWidth = 2.dp,
-            )
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = contentColor, strokeWidth = 2.dp)
         } else {
+            if (icon != null) {
+                AzmnIconGlyph(icon, AzmnSizes.icon, contentColor)
+                Spacer(Modifier.width(AzmnSpacing.xs))
+            }
             Text(text = label, style = AzmnType.button.toTextStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
+/**
+ * The outlined pill: primary label with a 1.2dp border, the error colour when `destructive`, and the border colour when
+ * it cannot be pressed. `compact` is Flutter's small variant: 36 high, `sm` side padding, 14/600 label, 18 icon.
+ */
 @Composable
 fun AzmnSecondaryButton(
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    loading: Boolean = false,
+    compact: Boolean = false,
+    destructive: Boolean = false,
+    icon: Int? = null,
     onClick: () -> Unit,
 ) {
+    val live = enabled && !loading
+    val tint = if (destructive) AzmnColors.error else AzmnColors.primary
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(AzmnSizes.secondaryButtonHeight),
-        enabled = enabled,
+        modifier = (if (compact) modifier else modifier.fillMaxWidth())
+            .height(if (compact) 36.dp else AzmnSizes.secondaryButtonHeight),
+        enabled = live,
         shape = RoundedCornerShape(AzmnRadii.button),
-        border = BorderStroke(Hairline, AzmnColors.primary),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = AzmnColors.primary),
+        border = BorderStroke(1.2.dp, if (live) tint else AzmnColors.border),
+        contentPadding = PaddingValues(horizontal = if (compact) AzmnSpacing.sm else AzmnSpacing.md),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = tint),
     ) {
-        Text(text = label, style = AzmnType.button.toTextStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (loading) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = tint, strokeWidth = 2.dp)
+        } else {
+            if (icon != null) {
+                AzmnIconGlyph(icon, if (compact) AzmnSizes.iconSm else AzmnSizes.icon, tint)
+                Spacer(Modifier.width(AzmnSpacing.xs))
+            }
+            Text(
+                text = label,
+                style = if (compact) AzmnType.bodyStrong.toTextStyle() else AzmnType.button.toTextStyle(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Flutter's `TextButton`: primary label at `EdmnType.bodyStrong` (14/600), no border and no fill. */
+@Composable
+fun AzmnTextButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+        Text(text = label, style = AzmnType.bodyStrong.toTextStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
