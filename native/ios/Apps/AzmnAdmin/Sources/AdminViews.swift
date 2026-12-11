@@ -110,11 +110,33 @@ struct AdminText: View {
     var text: Text { Text(LocalizedStringKey(key)) }
 }
 
+/// Flutter's `inputDecorationTheme` drawn on a field (`packages/edmn_design/lib/src/theme.dart`): filled with `surface`,
+/// a 1 `border` stroke at radius `EdmnRadii.field` (24), `primary` at 1.5 when focused, and 16 / 14 of padding inside a
+/// 52-high field (`EdmnSizes.fieldHeight`). SwiftUI has no themed field, so the chrome is drawn here once for the two
+/// auth screens.
+private struct AdminFieldChrome: ViewModifier {
+    let focused: Bool
+    func body(content: Content) -> some View {
+        content
+            .textFieldStyle(.plain)
+            .padding(.horizontal, AzmnSpacing.md)
+            .padding(.vertical, 14)
+            .frame(minHeight: 52)
+            .background(AzmnColors.surface, in: RoundedRectangle(cornerRadius: AzmnRadii.field))
+            .overlay(
+                RoundedRectangle(cornerRadius: AzmnRadii.field)
+                    .stroke(focused ? AzmnColors.primary : AzmnColors.border, lineWidth: focused ? 1.5 : 1)
+            )
+    }
+}
+
 private struct LoginView: View {
     let model: AdminModel
     @State private var identifier = ""
     @State private var password = ""
     @State private var busy = false
+    @FocusState private var identifierFocused: Bool
+    @FocusState private var passwordFocused: Bool
     /// Set by the first submit. From then on an empty field carries the sentence the Flutter form's validator shows
     /// under it, and the button is never greyed for a reason the screen does not say.
     @State private var attempted = false
@@ -129,26 +151,40 @@ private struct LoginView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+            // Flutter: a `ListView` with 16 of padding that starts at the top, 12 between the fields, 12 before the
+            // sentence, 16 before the button (`apps/admin_mobile/lib/src/features/auth/sign_in_screen.dart`).
+            VStack(alignment: .leading, spacing: 0) {
                 TextField("", text: $identifier, prompt: AdminText(key: "identifierLabel").text)
-                    .textFieldStyle(.roundedBorder)
                     .textInputAutocapitalization(.never)
                     .environment(\.layoutDirection, .leftToRight)
-                if attempted && trimmedIdentifier.isEmpty { requiredMessage }
+                    .focused($identifierFocused)
+                    .modifier(AdminFieldChrome(focused: identifierFocused))
+                if attempted && trimmedIdentifier.isEmpty {
+                    requiredMessage.padding(.top, AzmnSpacing.sm)
+                }
                 SecureField("", text: $password, prompt: AdminText(key: "passwordLabel").text)
-                    .textFieldStyle(.roundedBorder)
                     .environment(\.layoutDirection, .leftToRight)
-                if attempted && password.isEmpty { requiredMessage }
+                    .focused($passwordFocused)
+                    .modifier(AdminFieldChrome(focused: passwordFocused))
+                    .padding(.top, AzmnSpacing.sm)
+                if attempted && password.isEmpty {
+                    requiredMessage.padding(.top, AzmnSpacing.sm)
+                }
                 if let failure = model.failure {
-                    Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                    Text(adminErrorKey(failure.code))
+                        .foregroundStyle(AzmnColors.error)
+                        .padding(.top, AzmnSpacing.sm)
                 }
                 Button { submit() } label: {
                     AdminText(key: "signIn").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(busy)
-                // The terms are public, so they are readable before signing in.
+                .padding(.top, AzmnSpacing.md)
+                // Declared exception (owner, Issue #7): the privacy policy must be reachable before sign-in for store
+                // review, and a reviewer has no admin account. Flutter's admin sign-in has no such button.
                 Button { model.showLegal() } label: { AdminText(key: "legal") }
+                    .padding(.top, AzmnSpacing.sm)
                 Spacer()
             }
             .padding(AzmnSpacing.screen)
@@ -204,45 +240,64 @@ private struct MfaView: View {
     let model: AdminModel
     @State private var code = ""
     @State private var busy = false
+    @FocusState private var codeFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AzmnSpacing.md) {
-            AdminText(key: "mfaTitle").font(AzmnType.pageTitle.font)
-            AdminText(key: "mfaEnterCode").foregroundStyle(AzmnColors.textSecondary)
-            if let secret = model.totpSecret {
-                VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
-                    AdminText(key: "mfaEnrollHint").font(AzmnType.secondary.font)
-                    Text(secret).environment(\.layoutDirection, .leftToRight).font(AzmnType.bodyStrong.font)
+        NavigationStack {
+            // Flutter's order (`apps/admin_mobile/lib/src/features/auth/mfa_screen.dart`): the enrolment block first
+            // (`mfaEnrollHint` in `secondary`, the secret in a monospace 16 that can be selected, then 16), then
+            // `mfaEnterCode`, 8, the code field, the sentence, 8, and the verify button.
+            VStack(alignment: .leading, spacing: 0) {
+                if let secret = model.totpSecret {
+                    AdminText(key: "mfaEnrollHint")
+                        .font(AzmnType.secondary.font)
+                        .foregroundStyle(AzmnColors.textSecondary)
+                    Text(secret)
+                        .font(.system(size: 16, design: .monospaced))
+                        .foregroundStyle(AzmnColors.textPrimary)
+                        .textSelection(.enabled)
+                        .environment(\.layoutDirection, .leftToRight)
+                        .padding(.top, AzmnSpacing.xs)
+                        .padding(.bottom, AzmnSpacing.md)
                 }
-                .padding(AzmnSpacing.md)
-                .background(AzmnColors.surface, in: RoundedRectangle(cornerRadius: AzmnRadii.card))
-            }
-            TextField("", text: $code, prompt: AdminText(key: "codeHint").text)
-                .keyboardType(.numberPad)
-                .textFieldStyle(.roundedBorder)
-                .environment(\.layoutDirection, .leftToRight)
-            if let failure = model.failure {
-                Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
-            }
-            Button {
-                busy = true
-                Task {
-                    await model.verify(code: code)
-                    busy = false
+                AdminText(key: "mfaEnterCode")
+                    .foregroundStyle(AzmnColors.textPrimary)
+                TextField("", text: $code, prompt: AdminText(key: "codeHint").text)
+                    .keyboardType(.numberPad)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .focused($codeFocused)
+                    .modifier(AdminFieldChrome(focused: codeFocused))
+                    .padding(.top, AzmnSpacing.xs)
+                if let failure = model.failure {
+                    Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                 }
-            } label: {
-                AdminText(key: "verify").frame(maxWidth: .infinity)
+                Button {
+                    busy = true
+                    Task {
+                        await model.verify(code: code)
+                        busy = false
+                    }
+                } label: {
+                    AdminText(key: "verify").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(busy || !AdminLimits.isMfaCode(code))
+                .padding(.top, AzmnSpacing.xs)
+                // Declared exception (owner, Issue #7): a user stuck at MFA keeps a way out. Flutter's MFA screen has
+                // only the code field and the verify button.
+                Button {
+                    Task { await model.signOut() }
+                } label: {
+                    AdminText(key: "signOut")
+                }
+                .padding(.top, AzmnSpacing.sm)
+                Spacer()
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(busy || !AdminLimits.isMfaCode(code))
-            Button {
-                Task { await model.signOut() }
-            } label: {
-                AdminText(key: "signOut")
-            }
-            Spacer()
+            .padding(AzmnSpacing.screen)
+            // Flutter's MFA screen has an `AppBar` titled `mfaTitle`.
+            .navigationTitle(Text(LocalizedStringKey("mfaTitle")))
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .padding(AzmnSpacing.screen)
     }
 }
 

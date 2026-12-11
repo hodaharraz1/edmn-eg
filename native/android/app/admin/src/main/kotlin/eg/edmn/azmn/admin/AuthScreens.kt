@@ -125,9 +125,8 @@ fun LoginScreen(model: AdminModel) {
                 },
                 enabled = !model.busy,
             )
-            // The terms are public, so they are readable before signing in: the store review asks for the privacy policy
-            // inside the app, and a reviewer has no admin account. Flutter's admin sign-in has no such button -- it stays
-            // until the owner decides whether the store requirement or the exact copy wins.
+            // Declared exception (owner, Issue #7): the privacy policy must be reachable before sign-in for store review,
+            // and a reviewer has no admin account. Flutter's admin sign-in has no such button.
             Spacer(Modifier.height(AzmnSpacing.sm))
             AdminButton(textRes = R.string.legal, onClick = { model.openLegal() }, primary = false)
         }
@@ -219,7 +218,8 @@ fun MfaScreen(model: AdminModel) {
                 onClick = { scope.launch { model.verify(code.value) } },
                 enabled = !model.busy && AdminLimits.isMfaCode(code.value),
             )
-            // Flutter's MFA screen has no sign-out: the owner is deciding whether this one stays.
+            // Declared exception (owner, Issue #7): a user stuck at MFA keeps a way out. Flutter's MFA screen has only the
+            // code field and the verify button.
             Spacer(Modifier.height(AzmnSpacing.sm))
             AdminButton(
                 textRes = R.string.sign_out,
