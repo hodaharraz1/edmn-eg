@@ -36,6 +36,12 @@ object AzmnIcons {
     const val SearchRounded = 0xF013D
     /** Flutter's clear button on the search pill (`controls.dart:264`). */
     const val CloseRounded = 0xF647
+    /** Flutter's cart stepper buttons (`motion_quantity_stepper.dart:60-70`). */
+    const val AddRounded = 0xF537
+    const val RemoveRounded = 0xF00F1
+    /** The product page's bottom bar (`browse_screens.dart:387-418`). */
+    const val AddShoppingCartRounded = 0xF538
+    const val FlashOnRounded = 0xF76D
     /** Declares `matchTextDirection` in Flutter, so a right-to-left layout mirrors it. */
     const val ChevronRightRounded = 0xF63B
 

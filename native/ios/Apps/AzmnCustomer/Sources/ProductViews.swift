@@ -26,6 +26,7 @@ private struct ProductBody: View {
     @State private var variantIndex = 0
     @State private var added = false
     @State private var adding = false
+    @State private var buying = false
     @State private var viewedIntent = IdempotencyIntent()
     @State private var wishlistNotice: LocalizedStringKey?
     @State private var savingWishlist = false
@@ -40,7 +41,7 @@ private struct ProductBody: View {
                 images
                 header
                 if product.variants.count > 1 { variantPicker }
-                addToCart
+                addedNotice
                 saveRow
                 storeRow
                 SafetyMenu(model: model, target: .product(id: product.id, storeSlug: product.storeSlug))
@@ -53,6 +54,7 @@ private struct ProductBody: View {
             }
             .padding(.bottom, AzmnSpacing.xxl)
         }
+        .safeAreaInset(edge: .bottom) { bottomBar }
         .task(id: product.id) {
             // The anonymous view ping and, when signed in, the recently-viewed record. Neither is ever shown as an error.
             if model.session != nil {
@@ -137,26 +139,71 @@ private struct ProductBody: View {
         .padding(.horizontal, AzmnSpacing.screen)
     }
 
-    /// Buying needs an account: the same redirect the account tabs use, and the product page stays put.
-    private var addToCart: some View {
-        VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
-            AzmnPrimaryButton(key: "addToCart", loading: adding, enabled: variant?.available == true) {
-                guard let variant else { return }
-                guard model.session != nil else {
-                    router.openLogin()
-                    return
-                }
-                Task {
-                    adding = true
-                    added = await model.cart.add(variantId: variant.id)
-                    adding = false
+    /// The "added to the cart" line Flutter shows after a plain add; the buy-now path stays quiet.
+    @ViewBuilder private var addedNotice: some View {
+        if added {
+            Text("addedToCart")
+                .font(AzmnCairo.footnote)
+                .foregroundStyle(AzmnColors.success)
+                .padding(.horizontal, AzmnSpacing.screen)
+        }
+    }
+
+    /// Flutter's product page puts buying in a pinned bottom bar (`browse_screens.dart:383-419`): a secondary
+    /// "add to cart" and a primary "buy now" in the Acid Lime accent with the flash icon, each half the width with an
+    /// `sm` gap, and one disabled primary carrying the cart icon when the chosen variant is unavailable.
+    @ViewBuilder private var bottomBar: some View {
+        if let variant {
+            HStack(spacing: AzmnSpacing.sm) {
+                if variant.available {
+                    AzmnSecondaryButton(
+                        key: "addToCart",
+                        loading: adding,
+                        enabled: !adding && !buying,
+                        icon: AzmnIcons.addShoppingCartRounded
+                    ) {
+                        buy(quiet: false)
+                    }
+                    AzmnPrimaryButton(
+                        key: "buyNow",
+                        loading: buying,
+                        enabled: !adding && !buying,
+                        color: AzmnColors.accent,
+                        contentColor: AzmnColors.onAccent,
+                        icon: AzmnIcons.flashOnRounded
+                    ) {
+                        buy(quiet: true)
+                    }
+                } else {
+                    AzmnPrimaryButton(key: "unavailable", enabled: false, icon: AzmnIcons.addShoppingCartRounded) {}
                 }
             }
-            if added {
-                Text("addedToCart").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.success)
+            .padding(.horizontal, AzmnSpacing.screen)
+            .padding(.vertical, AzmnSpacing.sm)
+            .background(AzmnColors.background)
+        }
+    }
+
+    /// Buying needs an account: the same redirect the account tabs use, and the product page stays put. Buy now adds the
+    /// variant quietly and then opens the cart, which is what Flutter's `addToCart(quiet: true)` then `go('/cart')` does.
+    private func buy(quiet: Bool) {
+        guard let variant else { return }
+        guard model.session != nil else {
+            router.openLogin()
+            return
+        }
+        Task {
+            if quiet {
+                buying = true
+                let ok = await model.cart.add(variantId: variant.id)
+                buying = false
+                if ok { router.select(.cart, signedIn: true) }
+            } else {
+                adding = true
+                added = await model.cart.add(variantId: variant.id)
+                adding = false
             }
         }
-        .padding(.horizontal, AzmnSpacing.screen)
     }
 
     /// The heart, in the same place Flutter puts it: one save per tap, the server's list is the answer, and a

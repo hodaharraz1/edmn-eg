@@ -202,10 +202,17 @@ struct AzmnCard<Content: View>: View {
             .background(
                 RoundedRectangle(cornerRadius: AzmnRadii.card)
                     .fill(AzmnColors.surface)
-                    .azmnCardShadow()
+                    // Flutter's `EdmnCard` is a `Material(elevation: 1.5, shadowColor: textPrimary at 12%)`
+                    // (`cards.dart:26-35`), and the engine paints that as an elevation shadow on the card's own shape
+                    // (`_MaterialInterior` -> `PhysicalShape`, material.dart:548 and :927). It is not the
+                    // `EdmnShadows.card` BoxShadow, which other widgets do use. SwiftUI has no elevation, so the fill
+                    // carries the same colour with the elevation as the blur and the 1pt downward offset Flutter's
+                    // light gives it: the closest approximation, not the engine's own shadow.
+                    .shadow(color: AzmnColors.textPrimary.opacity(0.12), radius: 1.5, x: 0, y: 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
-            .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).stroke(AzmnColors.border, lineWidth: 0.5))
+            // Flutter's `BorderSide` default width is 1, and the border is painted over the content.
+            .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).stroke(AzmnColors.border, lineWidth: 1))
     }
 }
 
@@ -216,11 +223,19 @@ struct AzmnSectionHeader: View {
 
     var body: some View {
         HStack {
-            Text(key).font(AzmnCairo.title3(.bold)).foregroundStyle(AzmnColors.textPrimary)
+            // `EdmnType.cardTitle` at w700 (`layout.dart:338-350`): 16, in `textPrimary`.
+            Text(key).font(AzmnCairo.callout(.bold)).foregroundStyle(AzmnColors.textPrimary)
             Spacer()
             if let actionKey, let action {
-                Button(action: action) { Text(actionKey).font(AzmnCairo.subheadline) }
-                    .foregroundStyle(AzmnColors.primary)
+                Button(action: action) {
+                    HStack(spacing: 0) {
+                        // `EdmnType.secondary` at w700 in primary (`layout.dart:366-372`): 12.
+                        Text(actionKey).font(AzmnCairo.caption(.bold))
+                        // `Icons.chevron_right_rounded` at `EdmnSizes.iconSm` right after the label (`layout.dart:373`).
+                        AzmnIcons.glyph(AzmnIcons.chevronRightRounded, size: AzmnSizes.iconSm)
+                    }
+                }
+                .foregroundStyle(AzmnColors.primary)
             }
         }
         .padding(.vertical, AzmnSpacing.xs)
@@ -228,6 +243,10 @@ struct AzmnSectionHeader: View {
 }
 
 /// A full-area message with an optional retry, the one shape every empty or failed screen uses.
+/// Flutter's empty and error state (`packages/edmn_design/lib/src/components/states.dart:78-140`): the title is
+/// `EdmnType.cardTitle` (16) at w700, the message is `EdmnType.body` (14) in the secondary colour, an `xs` gap sits
+/// between them, and the action is a 220-wide `EdmnPrimaryButton` an `lg` below. The version this replaces set the title
+/// in the 17pt headline, the message in the 17pt body, one 12pt gap everywhere and the action as a plain text button.
 struct AzmnMessageState: View {
     let titleKey: LocalizedStringKey
     var bodyKey: LocalizedStringKey?
@@ -235,14 +254,22 @@ struct AzmnMessageState: View {
     var action: (() -> Void)?
 
     var body: some View {
-        VStack(spacing: AzmnSpacing.sm) {
-            Text(titleKey).font(AzmnCairo.headline).foregroundStyle(AzmnColors.textPrimary).multilineTextAlignment(.center)
+        VStack(spacing: 0) {
+            Text(titleKey)
+                .font(AzmnCairo.font(size: 16, weight: .bold))
+                .foregroundStyle(AzmnColors.textPrimary)
+                .multilineTextAlignment(.center)
             if let bodyKey {
-                Text(bodyKey).font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary).multilineTextAlignment(.center)
+                Text(bodyKey)
+                    .font(AzmnCairo.font(size: 14, weight: .regular))
+                    .foregroundStyle(AzmnColors.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, AzmnSpacing.xs)
             }
             if let actionKey, let action {
-                Button(action: action) { Text(actionKey).font(AzmnCairo.headline) }
-                    .foregroundStyle(AzmnColors.primary)
+                AzmnPrimaryButton(key: actionKey, action: action)
+                    .frame(width: 220)
+                    .padding(.top, AzmnSpacing.lg)
             }
         }
         .padding(AzmnSpacing.xl)
@@ -260,7 +287,18 @@ struct AzmnStatusChip: View {
         case .success: return AzmnColors.success
         case .danger: return AzmnColors.error
         case .warning: return AzmnColors.warning
-        case .info: return AzmnColors.primary
+        // `EdmnStatusChipSmall` puts `primaryDark` on `primaryLight` (`cards.dart:187-205`).
+        case .info: return AzmnColors.primaryDark
+        }
+    }
+
+    /// The tone's `*Light` token, as Flutter uses `EdmnColors.primaryLight` and as the Android chip already does.
+    private var fill: Color {
+        switch tone {
+        case .success: return AzmnColors.successLight
+        case .danger: return AzmnColors.errorLight
+        case .warning: return AzmnColors.warningLight
+        case .info: return AzmnColors.infoLight
         }
     }
 
@@ -270,7 +308,7 @@ struct AzmnStatusChip: View {
             .foregroundStyle(tint)
             .padding(.horizontal, AzmnSpacing.xs)
             .padding(.vertical, AzmnSpacing.xxs)
-            .background(tint.opacity(0.12))
+            .background(fill)
             .clipShape(Capsule())
     }
 }

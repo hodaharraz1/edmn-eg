@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -295,13 +296,25 @@ fun AzmnCard(
     padding: androidx.compose.ui.unit.Dp = AzmnSpacing.md,
     content: @Composable () -> Unit,
 ) {
+    // Flutter's `EdmnCard` is a `Material(elevation: 1.5, shadowColor: textPrimary at 12%)` (`cards.dart:26-35`), and
+    // the engine paints that as an elevation shadow on the card's own shape (`_MaterialInterior` -> `PhysicalShape`,
+    // material.dart:548 and :927). It is not the `EdmnShadows.card` BoxShadow, which other widgets do use. So the card
+    // carries the platform's own elevation shadow at the same height and colour; Android honours the two colours from
+    // API 28 and paints its default shadow colour below that, and minSdk is 24.
+    val shape = RoundedCornerShape(AzmnRadii.card)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .azmnCardShadow(radius = AzmnRadii.card)
-            .clip(RoundedCornerShape(AzmnRadii.card))
+            .shadow(
+                elevation = 1.5.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = AzmnColors.textPrimary.copy(alpha = 0.12f),
+                spotColor = AzmnColors.textPrimary.copy(alpha = 0.12f),
+            )
+            .clip(shape)
             .background(AzmnColors.surface)
-            .border(Hairline, AzmnColors.border, RoundedCornerShape(AzmnRadii.card))
+            .border(Hairline, AzmnColors.border, shape)
             .padding(padding),
     ) {
         content()
@@ -320,10 +333,25 @@ fun AzmnSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(text = title, style = AzmnType.section.toTextStyle(), color = AzmnColors.primaryDark)
+        // Flutter's section title is `EdmnType.cardTitle` at w700 in `textPrimary` (`layout.dart:356-361`):
+        // 16 at w700, not the 20 of `AzmnType.section` -- and not the w600 the `cardTitle` token carries.
+        Text(
+            text = title,
+            style = AzmnType.cardTitle.toTextStyle().copy(fontWeight = FontWeight.W700),
+            color = AzmnColors.textPrimary,
+        )
         if (actionLabel != null && onAction != null) {
             TextButton(onClick = onAction) {
-                Text(text = actionLabel, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.primary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // `EdmnType.secondary` at w700 in primary (`layout.dart:366-372`): 12.
+                    Text(
+                        text = actionLabel,
+                        style = AzmnType.secondary.toTextStyle().copy(fontWeight = FontWeight.W700),
+                        color = AzmnColors.primary,
+                    )
+                    // `Icons.chevron_right_rounded` at `EdmnSizes.iconSm` right after the label (`layout.dart:373`).
+                    AzmnIconGlyph(AzmnIcons.ChevronRightRounded, AzmnSizes.iconSm, AzmnColors.primary)
+                }
             }
         }
     }
@@ -333,6 +361,10 @@ fun AzmnSectionHeader(
  * A whole screen in one state: loading, a failure with a retry, or nothing to show.
  *
  * Screens use this instead of drawing their own empty and error views, so a failure always offers the same way out.
+ *
+ * Flutter's shape (`states.dart:78-140`): the title is `EdmnType.cardTitle` (16) at w700, the message is
+ * `EdmnType.body` (14) in the secondary colour, an `xs` gap sits between them, and the action is a 220-wide primary
+ * button an `lg` below.
  */
 @Composable
 fun AzmnMessageState(
@@ -345,14 +377,28 @@ fun AzmnMessageState(
     Column(
         modifier = modifier.fillMaxWidth().padding(AzmnSpacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
     ) {
-        Text(text = title, style = AzmnType.cardTitle.toTextStyle(), color = AzmnColors.textPrimary, textAlign = TextAlign.Center)
+        Text(
+            text = title,
+            style = AzmnType.cardTitle.toTextStyle().copy(fontWeight = FontWeight.W700),
+            color = AzmnColors.textPrimary,
+            textAlign = TextAlign.Center,
+        )
         if (body != null) {
-            Text(text = body, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary, textAlign = TextAlign.Center)
+            Text(
+                text = body,
+                modifier = Modifier.padding(top = AzmnSpacing.xs),
+                style = AzmnType.body.toTextStyle(),
+                color = AzmnColors.textSecondary,
+                textAlign = TextAlign.Center,
+            )
         }
         if (actionLabel != null && onAction != null) {
-            AzmnSecondaryButton(label = actionLabel, modifier = Modifier.width(AzmnSizes.buttonHeight * 3), onClick = onAction)
+            AzmnPrimaryButton(
+                label = actionLabel,
+                modifier = Modifier.padding(top = AzmnSpacing.lg).width(220.dp),
+                onClick = onAction,
+            )
         }
     }
 }
@@ -393,7 +439,8 @@ fun AzmnStatusChip(label: String, tone: AzmnTone, modifier: Modifier = Modifier)
     Text(
         text = label,
         modifier = modifier
-            .clip(RoundedCornerShape(AzmnRadii.small))
+            // Flutter's chip radius is `EdmnRadii.chip` (999, a stadium), not `small`.
+            .clip(RoundedCornerShape(AzmnRadii.chip))
             .background(background)
             .padding(horizontal = AzmnSpacing.xs, vertical = AzmnSpacing.xxs),
         style = AzmnType.caption.toTextStyle(),

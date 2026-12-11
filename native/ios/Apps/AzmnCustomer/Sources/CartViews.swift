@@ -150,27 +150,38 @@ struct CartView: View {
         }
     }
 
+    /// Flutter's cart stepper (`packages/edmn_design/lib/src/motion/motion_quantity_stepper.dart:32-133`): a `surface`
+    /// pill with a 1pt `border` and the chip radius, `[+] 28-wide value [-]`, 36pt buttons with the
+    /// `add_rounded`/`remove_rounded` glyphs at 18, and the minus disabled at the cart's `min: 1`. The version this
+    /// replaces was `[-] value [+]` with 32pt subtle circles and plain "-"/"+" text.
     private func stepper(_ line: CartLineData) -> some View {
-        HStack(spacing: AzmnSpacing.xs) {
-            stepperButton("-") {
-                Task { await store.setQuantity(variantId: line.variantId, quantity: line.quantity > 1 ? line.quantity - 1 : 0) }
-            }
-            Text(String(line.quantity)).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
-            stepperButton("+") {
+        HStack(spacing: 0) {
+            stepperButton(AzmnIcons.addRounded, enabled: true) {
                 Task { await store.setQuantity(variantId: line.variantId, quantity: line.quantity + 1) }
             }
+            Text(String(line.quantity))
+                .font(AzmnCairo.font(size: 14, weight: .semibold))
+                .foregroundStyle(AzmnColors.textPrimary)
+                .frame(width: 28)
+            stepperButton(AzmnIcons.removeRounded, enabled: line.quantity > 1) {
+                Task { await store.setQuantity(variantId: line.variantId, quantity: line.quantity - 1) }
+            }
         }
+        .background(AzmnColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.chip))
+        .overlay(
+            RoundedRectangle(cornerRadius: AzmnRadii.chip).stroke(AzmnColors.border, lineWidth: 1)
+        )
     }
 
-    private func stepperButton(_ symbol: String, action: @escaping () -> Void) -> some View {
+    private func stepperButton(_ glyph: UInt32, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(symbol)
-                .font(AzmnCairo.subheadline(.semibold))
-                .foregroundStyle(AzmnColors.textPrimary)
-                .frame(width: 32, height: 32)
-                .background(AzmnColors.subtle)
-                .clipShape(Circle())
+            AzmnIcons.glyph(glyph, size: AzmnSizes.iconSm)
+                .foregroundStyle(enabled ? AzmnColors.textPrimary : AzmnColors.disabled)
+                .frame(width: 36, height: 36)
         }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
     }
 
     private func couponBox(_ cart: CartData) -> some View {

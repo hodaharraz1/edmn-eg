@@ -1,6 +1,7 @@
 package eg.edmn.azmn.customer
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,10 +36,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnField
+import eg.edmn.azmn.core.design.AzmnIconGlyph
+import eg.edmn.azmn.core.design.AzmnIcons
+import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnMoney
@@ -241,31 +246,43 @@ private fun CartLine(line: CartGroupsInnerLinesInner, onQuantity: (UUID, Int) ->
     }
 }
 
+/**
+ * Flutter's cart stepper (`packages/edmn_design/lib/src/motion/motion_quantity_stepper.dart:32-133`): a `surface` pill
+ * with a 1dp `border` and the chip radius, `[+] 28-wide value [-]`, 36dp buttons with the `add_rounded`/`remove_rounded`
+ * glyphs at 18, and the minus disabled at the cart's `min: 1`. The version this replaces was `[-] value [+]` with 32dp
+ * subtle circles and plain "-"/"+" text.
+ */
 @Composable
 private fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        StepperButton("-") { onChange(CartQuantity.minus(quantity)) }
-        Text(
-            text = quantity.toString(),
-            style = AzmnType.bodyStrong.toTextStyle(),
-            color = AzmnColors.textPrimary,
-            modifier = Modifier.padding(horizontal = AzmnSpacing.sm),
-        )
-        StepperButton("+") { onChange(CartQuantity.plus(quantity)) }
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(AzmnRadii.chip))
+            .background(AzmnColors.surface)
+            .border(1.dp, AzmnColors.border, RoundedCornerShape(AzmnRadii.chip)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepperButton(AzmnIcons.AddRounded, enabled = true) { onChange(CartQuantity.plus(quantity)) }
+        Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = quantity.toString(),
+                style = AzmnType.bodyStrong.toTextStyle(),
+                color = AzmnColors.textPrimary,
+                textAlign = TextAlign.Center,
+            )
+        }
+        StepperButton(AzmnIcons.RemoveRounded, enabled = quantity > 1) { onChange(quantity - 1) }
     }
 }
 
 @Composable
-private fun StepperButton(label: String, onClick: () -> Unit) {
+private fun StepperButton(glyph: Int, enabled: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(32.dp)
-            .clip(RoundedCornerShape(AzmnRadii.chip))
-            .background(AzmnColors.subtle)
-            .clickable(onClick = onClick),
+            .size(36.dp)
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+        AzmnIconGlyph(glyph, AzmnSizes.iconSm, if (enabled) AzmnColors.textPrimary else AzmnColors.disabled)
     }
 }
 

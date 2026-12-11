@@ -32,6 +32,12 @@ public enum AzmnIcons {
     public static let searchRounded: UInt32 = 0xF013D
     /// Flutter's clear button on the search pill (`controls.dart:264`).
     public static let closeRounded: UInt32 = 0xF647
+    /// Flutter's cart stepper buttons (`motion_quantity_stepper.dart:60-70`).
+    public static let addRounded: UInt32 = 0xF537
+    public static let removeRounded: UInt32 = 0xF00F1
+    /// The product page's bottom bar (`browse_screens.dart:387-418`).
+    public static let addShoppingCartRounded: UInt32 = 0xF538
+    public static let flashOnRounded: UInt32 = 0xF76D
     /// Declares `matchTextDirection` in Flutter, so a right-to-left layout mirrors it.
     public static let chevronRightRounded: UInt32 = 0xF63B
 

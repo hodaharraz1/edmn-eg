@@ -155,10 +155,12 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
     var variantIndex by remember(product.id) { mutableStateOf(product.variants.indexOfFirst { it.available }.coerceAtLeast(0)) }
     var added by remember(product.id) { mutableStateOf(false) }
     var adding by remember(product.id) { mutableStateOf(false) }
+    var buying by remember(product.id) { mutableStateOf(false) }
     val variant = product.variants.getOrNull(variantIndex)
 
+    Column(Modifier.fillMaxSize()) {
     LazyColumn(
-        Modifier.fillMaxSize(),
+        Modifier.weight(1f),
         contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
         verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md),
     ) {
@@ -238,31 +240,13 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
             }
         }
         item {
-            Column(Modifier.padding(horizontal = AzmnSpacing.screen), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
-                AzmnPrimaryButton(
-                    label = stringResource(R.string.add_to_cart),
-                    enabled = variant != null && variant.available && !adding,
-                    loading = adding,
-                ) {
-                    val chosen = variant ?: return@AzmnPrimaryButton
-                    if (state.session == null) {
-                        // Buying needs an account: the same redirect the account tabs use, and the product page stays put.
-                        nav.push(Route.Login)
-                        return@AzmnPrimaryButton
-                    }
-                    scope.launch {
-                        adding = true
-                        added = state.cart.add(chosen.id)
-                        adding = false
-                    }
-                }
-                if (added) {
-                    Text(
-                        text = stringResource(R.string.added_to_cart),
-                        style = AzmnType.secondary.toTextStyle(),
-                        color = AzmnColors.success,
-                    )
-                }
+            if (added) {
+                Text(
+                    text = stringResource(R.string.added_to_cart),
+                    modifier = Modifier.padding(horizontal = AzmnSpacing.screen),
+                    style = AzmnType.secondary.toTextStyle(),
+                    color = AzmnColors.success,
+                )
             }
         }
         item {
@@ -340,6 +324,70 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
         item {
             QuestionsPreview(state, nav, product)
         }
+    }
+    // Flutter's product page pins buying to a bottom bar (`browse_screens.dart:383-419`): a secondary "add to cart" and
+    // a primary "buy now" in the Acid Lime accent with the flash icon, each half the width with an `sm` gap, and one
+    // disabled primary carrying the cart icon when the chosen variant is unavailable. The list above keeps its original
+    // indentation so this patch shows only what changed.
+    if (variant != null) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(AzmnColors.background)
+                .padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+        ) {
+            val chosen = variant
+            val blocked = adding || buying
+            if (chosen.available) {
+                AzmnSecondaryButton(
+                    label = stringResource(R.string.add_to_cart),
+                    modifier = Modifier.weight(1f),
+                    enabled = !blocked,
+                    loading = adding,
+                    icon = AzmnIcons.AddShoppingCartRounded,
+                ) {
+                    if (state.session == null) {
+                        // Buying needs an account: the same redirect the account tabs use, and the product page stays put.
+                        nav.push(Route.Login)
+                    } else {
+                        scope.launch {
+                            adding = true
+                            added = state.cart.add(chosen.id)
+                            adding = false
+                        }
+                    }
+                }
+                AzmnPrimaryButton(
+                    label = stringResource(R.string.buy_now),
+                    modifier = Modifier.weight(1f),
+                    enabled = !blocked,
+                    loading = buying,
+                    color = AzmnColors.accent,
+                    contentColor = AzmnColors.onAccent,
+                    icon = AzmnIcons.FlashOnRounded,
+                ) {
+                    if (state.session == null) {
+                        nav.push(Route.Login)
+                    } else {
+                        scope.launch {
+                            buying = true
+                            val ok = state.cart.add(chosen.id)
+                            buying = false
+                            if (ok) nav.select(Tab.Cart)
+                        }
+                    }
+                }
+            } else {
+                AzmnPrimaryButton(
+                    label = stringResource(R.string.unavailable),
+                    modifier = Modifier.weight(1f),
+                    enabled = false,
+                    icon = AzmnIcons.AddShoppingCartRounded,
+                ) {}
+            }
+        }
+    }
     }
 }
 
