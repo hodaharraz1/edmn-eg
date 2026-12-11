@@ -122,12 +122,16 @@ suspend fun AzmnApi.unreadMessages(): MarkConversationSeen200Response = withCont
 }
 
 /**
- * The bytes of one attachment. The generated client streams it to a temporary file, so the caller reads it, hands the
- * bytes to the app's file saver and deletes the file: nothing is left in the cache.
+ * The bytes of one private file the signed-in user may read (`GET /files/{fileId}`). The generated client streams it to
+ * a temporary file, so the caller reads it, hands the bytes on and deletes the file: nothing is left in the cache. A chat
+ * attachment and an order receipt both arrive this way.
  */
-suspend fun AzmnApi.messageAttachment(fileId: UUID): File = withContext(Dispatchers.IO) {
+suspend fun AzmnApi.fileBytes(fileId: UUID): File = withContext(Dispatchers.IO) {
     unwrapMessaging(filesApi().getFileWithHttpInfo(fileId))
 }
+
+/** The bytes of one attachment: the same files route, under the name the inbox calls it by. */
+suspend fun AzmnApi.messageAttachment(fileId: UUID): File = fileBytes(fileId)
 
 /**
  * Opens the conversation behind one of the buyer's orders and hands back its id. The server reuses the conversation it

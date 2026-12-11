@@ -26,6 +26,8 @@ private struct ProductBody: View {
     @State private var variantIndex = 0
     @State private var added = false
     @State private var adding = false
+    @State private var buying = false
+    @State private var quantity = 1
     @State private var viewedIntent = IdempotencyIntent()
     @State private var wishlistNotice: LocalizedStringKey?
     @State private var savingWishlist = false
@@ -40,19 +42,23 @@ private struct ProductBody: View {
                 images
                 header
                 if product.variants.count > 1 { variantPicker }
-                addToCart
+                addedNotice
                 saveRow
                 storeRow
                 SafetyMenu(model: model, target: .product(id: product.id, storeSlug: product.storeSlug))
                 section("productDescription", product.description)
                 section("conditionNotes", product.conditionNotes)
+                section("defects", product.defects)
+                section("includedAccessories", product.includedAccessories)
                 section("warranty", product.warrantyInfo)
+                processingDays
                 specs
                 ProductReviews(model: model, slug: product.slug)
                 ProductQuestionsPreview(model: model, router: router, product: product)
             }
             .padding(.bottom, AzmnSpacing.xxl)
         }
+        .safeAreaInset(edge: .bottom) { bottomBar }
         .task(id: product.id) {
             // The anonymous view ping and, when signed in, the recently-viewed record. Neither is ever shown as an error.
             if model.session != nil {
@@ -87,32 +93,121 @@ private struct ProductBody: View {
         }
     }
 
+    /// Flutter's header (`browse_screens.dart:432-478`): the title at `section` w800, the brand, the rating stars, the
+    /// condition and stock chips, then the chosen variant's price with the struck price and the flash badge beside it.
     private var header: some View {
         VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
-            Text(product.titleAr).font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
-            if let brand = product.brandName {
+            // Flutter puts the share button beside the title, in the header row (`browse_screens.dart:435-441`).
+            HStack(alignment: .top, spacing: AzmnSpacing.xs) {
+                Text(product.displayTitle)
+                    .font(AzmnCairo.font(size: 20, weight: .heavy))
+                    .lineSpacing(7)
+                    .foregroundStyle(AzmnColors.textPrimary)
+                Spacer(minLength: 0)
+                ShareLink(item: shareText) {
+                    AzmnIcons.glyph(AzmnIcons.shareRounded, size: AzmnSizes.icon)
+                        .foregroundStyle(AzmnColors.primary)
+                        .frame(width: 40, height: 40)
+                }
+                .accessibilityLabel(Text("share"))
+            }
+            if let brand = product.displayBrandName {
                 Text("brandLabel \(brand)").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
             }
-            HStack {
-                AzmnStatusChip(key: product.isNew ? "conditionNew" : "conditionUsed", tone: .info)
-                if let variant {
-                    AzmnStatusChip(key: variant.available ? "inStock" : "outOfStock", tone: variant.available ? .success : .danger)
+            if product.ratingCount > 0 { rating }
+            if let variant {
+                HStack(spacing: AzmnSpacing.xs) {
+                    Text(AzmnMoney.egp(variant.dealPricePiastres ?? variant.pricePiastres))
+                        .font(AzmnType.priceLarge.font)
+                        .foregroundStyle(variant.dealPricePiastres != nil ? AzmnColors.error : AzmnColors.textPrimary)
+                    if variant.dealPricePiastres != nil {
+                        struck(variant.pricePiastres)
+                        flashBadge
+                    } else if let compare = variant.compareAtPricePiastres, compare > variant.pricePiastres {
+                        struck(compare)
+                    }
+                    Spacer(minLength: AzmnSpacing.xs)
+                    AzmnStatusChip(key: variant.available ? "available" : "unavailable", tone: variant.available ? .success : .danger)
                 }
             }
-            if let variant {
-                AzmnPrice(piastres: variant.dealPricePiastres ?? variant.pricePiastres)
-                if variant.dealPricePiastres != nil {
-                    struck(variant.pricePiastres)
-                } else if let compare = variant.compareAtPricePiastres, compare > variant.pricePiastres {
-                    struck(compare)
-                }
+            if let installmentAmount {
+                InstallmentLineView(model: model, amountPiastres: installmentAmount)
+            }
+            PriceAlerts(model: model, router: router, productId: product.id, inStock: variant?.available == true)
+            HStack {
+                AzmnStatusChip(key: product.isNew ? "conditionNew" : "conditionUsed", tone: .info)
+                Spacer()
+                AzmnQuantityStepper(value: quantity, enabled: variant?.available == true) { quantity = $0 }
             }
         }
         .padding(.horizontal, AzmnSpacing.screen)
     }
 
+    /// The text Flutter shares (`share.dart:40-41`): the product's shown name, the chosen variant's price and the
+    /// public link on the web origin the app already deep-links to.
+    private var shareText: String {
+        let price = variant?.pricePiastres ?? (product.variants.isEmpty ? 0 : product.variants[0].pricePiastres)
+        return String(
+            format: String(localized: "shareProductText"),
+            product.displayTitle,
+            AzmnMoney.egp(price),
+            "https://" + DeepLinks.host + "/product/" + product.slug
+        )
+    }
+
+    /// Flutter's `InstallmentLine` runs only for a signed-in shopper and only on a positive amount
+    /// (`engage_widgets.dart:71-78`); the price it quotes is the one the page shows, the flash deal's when there is one.
+    private var installmentAmount: Int? {
+        guard model.session != nil, let variant else { return nil }
+        let amount = variant.dealPricePiastres ?? variant.pricePiastres
+        return amount > 0 ? amount : nil
+    }
+
+    /// Five stars filled to `ratingAvg.round()` and the review count beside them (`browse_screens.dart:445-452`).
+    private var rating: some View {
+        let filled = Int(product.ratingAvg.rounded())
+        return HStack(spacing: 0) {
+            ForEach(1...5, id: \.self) { star in
+                AzmnIcons.glyph(star <= filled ? AzmnIcons.starRounded : AzmnIcons.starBorderRounded, size: AzmnSizes.icon)
+                    .foregroundStyle(AzmnColors.warning)
+            }
+            Text(verbatim: "(" + String(product.ratingCount) + ")")
+                .font(AzmnType.body.font)
+                .foregroundStyle(AzmnColors.textSecondary)
+                .padding(.leading, AzmnSpacing.xxs)
+        }
+    }
+
+    /// The live flash deal's badge (`browse_screens.dart:466-472`): `error` fill, the small radius, the caption face at
+    /// w800 in `onPrimary`.
+    private var flashBadge: some View {
+        Text("flashDeal")
+            .font(AzmnCairo.font(size: 11, weight: .heavy))
+            .lineSpacing(4.4)
+            .foregroundStyle(AzmnColors.onPrimary)
+            .padding(.horizontal, AzmnSpacing.xs)
+            .padding(.vertical, AzmnSpacing.xxs)
+            .background(AzmnColors.error)
+            .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+    }
+
     private func struck(_ piastres: Int) -> some View {
-        Text(AzmnMoney.egp(piastres)).font(AzmnCairo.footnote).strikethrough().foregroundStyle(AzmnColors.textSecondary)
+        Text(AzmnMoney.egp(piastres))
+            .font(AzmnType.body.font)
+            .strikethrough()
+            .foregroundStyle(AzmnColors.textSecondary)
+    }
+
+    /// Flutter's processing-days line (`browse_screens.dart:512-516`): an info notice with the shipping icon.
+    @ViewBuilder private var processingDays: some View {
+        if let days = product.processingDays {
+            AzmnNoticeBox(
+                tone: .info,
+                icon: AzmnIcons.localShippingOutlined,
+                content: Text(String(format: String(localized: "processingDays"), days))
+            )
+            .padding(.horizontal, AzmnSpacing.screen)
+        }
     }
 
     private var variantPicker: some View {
@@ -137,26 +232,71 @@ private struct ProductBody: View {
         .padding(.horizontal, AzmnSpacing.screen)
     }
 
-    /// Buying needs an account: the same redirect the account tabs use, and the product page stays put.
-    private var addToCart: some View {
-        VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
-            AzmnPrimaryButton(key: "addToCart", loading: adding, enabled: variant?.available == true) {
-                guard let variant else { return }
-                guard model.session != nil else {
-                    router.openLogin()
-                    return
-                }
-                Task {
-                    adding = true
-                    added = await model.cart.add(variantId: variant.id)
-                    adding = false
+    /// The "added to the cart" line Flutter shows after a plain add; the buy-now path stays quiet.
+    @ViewBuilder private var addedNotice: some View {
+        if added {
+            Text("addedToCart")
+                .font(AzmnCairo.footnote)
+                .foregroundStyle(AzmnColors.success)
+                .padding(.horizontal, AzmnSpacing.screen)
+        }
+    }
+
+    /// Flutter's product page puts buying in a pinned bottom bar (`browse_screens.dart:383-419`): a secondary
+    /// "add to cart" and a primary "buy now" in the Acid Lime accent with the flash icon, each half the width with an
+    /// `sm` gap, and one disabled primary carrying the cart icon when the chosen variant is unavailable.
+    @ViewBuilder private var bottomBar: some View {
+        if let variant {
+            HStack(spacing: AzmnSpacing.sm) {
+                if variant.available {
+                    AzmnSecondaryButton(
+                        key: "addToCart",
+                        loading: adding,
+                        enabled: !adding && !buying,
+                        icon: AzmnIcons.addShoppingCartRounded
+                    ) {
+                        buy(quiet: false)
+                    }
+                    AzmnPrimaryButton(
+                        key: "buyNow",
+                        loading: buying,
+                        enabled: !adding && !buying,
+                        color: AzmnColors.accent,
+                        contentColor: AzmnColors.onAccent,
+                        icon: AzmnIcons.flashOnRounded
+                    ) {
+                        buy(quiet: true)
+                    }
+                } else {
+                    AzmnPrimaryButton(key: "unavailable", enabled: false, icon: AzmnIcons.addShoppingCartRounded) {}
                 }
             }
-            if added {
-                Text("addedToCart").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.success)
+            .padding(.horizontal, AzmnSpacing.screen)
+            .padding(.vertical, AzmnSpacing.sm)
+            .background(AzmnColors.background)
+        }
+    }
+
+    /// Buying needs an account: the same redirect the account tabs use, and the product page stays put. Buy now adds the
+    /// variant quietly and then opens the cart, which is what Flutter's `addToCart(quiet: true)` then `go('/cart')` does.
+    private func buy(quiet: Bool) {
+        guard let variant else { return }
+        guard model.session != nil else {
+            router.openLogin()
+            return
+        }
+        Task {
+            if quiet {
+                buying = true
+                let ok = await model.cart.add(variantId: variant.id, quantity: quantity)
+                buying = false
+                if ok { router.select(.cart, signedIn: true) }
+            } else {
+                adding = true
+                added = await model.cart.add(variantId: variant.id, quantity: quantity)
+                adding = false
             }
         }
-        .padding(.horizontal, AzmnSpacing.screen)
     }
 
     /// The heart, in the same place Flutter puts it: one save per tap, the server's list is the answer, and a
@@ -234,6 +374,83 @@ private struct ProductBody: View {
     }
 }
 
+/// Flutter's price alerts (`engage_widgets.dart:17-67`): the "notify me if the price drops" chip always and the
+/// "notify me when it is back" chip only while the chosen variant is out of stock, each chip saying it is on, and a
+/// signed-out tap opening sign-in.
+///
+/// Flutter lays the chips out in a `Wrap`; with the "on" label they do not fit one line in Arabic, so they are stacked.
+/// Flutter shows its answer in a snackbar and this draws the same sentence in the app's notice box, the way the wishlist
+/// row on this page already answers.
+private struct PriceAlerts: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+    let productId: UUID
+    let inStock: Bool
+    @State private var active: Set<String> = []
+    @State private var notice: LocalizedStringKey?
+    @State private var inFlight = false
+    @State private var priceIntent = IdempotencyIntent()
+    @State private var stockIntent = IdempotencyIntent()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+            chip("PRICE_DROP", priceIntent)
+            if !inStock { chip("BACK_IN_STOCK", stockIntent) }
+            if let notice { AzmnNotice(key: notice, tone: .info) }
+        }
+        .task(id: productId) { await load() }
+    }
+
+    private func chip(_ kind: String, _ intent: IdempotencyIntent) -> some View {
+        let on = active.contains(kind)
+        let name = kind == "PRICE_DROP" ? String(localized: "alertPriceDrop") : String(localized: "alertBackInStock")
+        let label = on ? String(localized: "alertOn") + ": " + name : name
+        return AzmnSecondaryButton(
+            text: label,
+            compact: true,
+            icon: on ? AzmnIcons.notificationsActiveRounded : AzmnIcons.notificationsNoneRounded
+        ) {
+            toggle(kind, intent, on: on)
+        }
+    }
+
+    /// Signed out there is no list: the chip still draws, and a tap opens sign-in the way the cart button does.
+    private func load() async {
+        guard model.session != nil else {
+            active = []
+            return
+        }
+        active = (try? await model.gateway.priceAlerts(productId: productId)) ?? []
+    }
+
+    private func toggle(_ kind: String, _ intent: IdempotencyIntent, on: Bool) {
+        guard model.session != nil else {
+            router.openLogin()
+            return
+        }
+        guard !inFlight else { return }
+        Task {
+            inFlight = true
+            do {
+                let kinds = on
+                    ? try await model.gateway.cancelPriceAlert(productId: productId, kind: kind, idempotencyKey: intent.key)
+                    : try await model.gateway.setPriceAlert(productId: productId, kind: kind, idempotencyKey: intent.key)
+                intent.onSuccess()
+                active = kinds
+                notice = on ? "alertCancelledDone" : "alertSetDone"
+            } catch let failure as AuthFailure {
+                let code = AppModel.problemCode(failure)
+                intent.onFailure(code: code)
+                notice = problemKey(code)
+            } catch {
+                intent.onFailure(code: nil)
+                notice = "network"
+            }
+            inFlight = false
+        }
+    }
+}
+
 private struct ProductReviews: View {
     @ObservedObject var model: AppModel
     let slug: String
@@ -247,13 +464,30 @@ private struct ProductReviews: View {
                     Text("noReviews").font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                 } else {
                     ForEach(reviews) { review in
-                        AzmnCard {
-                            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                Text("\(review.author)  \(review.rating)/5").font(AzmnCairo.subheadline(.semibold))
-                                if let title = review.title, !title.isEmpty { Text(title).font(AzmnCairo.body) }
-                                if let body = review.body, !body.isEmpty { Text(body).font(AzmnCairo.body) }
+                        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                            HStack(spacing: 0) {
+                                ForEach(1...5, id: \.self) { star in
+                                    AzmnIcons.glyph(star <= review.rating ? AzmnIcons.starRounded : AzmnIcons.starBorderRounded, size: AzmnSizes.iconSm)
+                                        .foregroundStyle(AzmnColors.warning)
+                                }
+                                Text(review.author)
+                                    .font(AzmnType.secondary.font)
+                                    .foregroundStyle(AzmnColors.textSecondary)
+                                    .padding(.leading, AzmnSpacing.xs)
+                            }
+                            if let title = review.title, !title.isEmpty {
+                                Text(title).font(AzmnType.bodyStrong.font).foregroundStyle(AzmnColors.textPrimary)
+                            }
+                            if let body = review.body, !body.isEmpty {
+                                Text(body).font(AzmnType.body.font).foregroundStyle(AzmnColors.textPrimary)
+                            }
+                            if let response = review.sellerResponse, !response.isEmpty {
+                                Text("\u{21B3} " + response)
+                                    .font(AzmnType.secondary.font)
+                                    .foregroundStyle(AzmnColors.textSecondary)
                             }
                         }
+                        .padding(.vertical, AzmnSpacing.xs)
                     }
                 }
             }
@@ -340,5 +574,25 @@ struct StoreView: View {
             ProductListView(model: model, router: router, titleKey: nil, titleText: name, base: ProductQuery(storeSlug: slug))
         }
         .task(id: slug) { name = (try? await model.gateway.store(slug: slug))?.name ?? "" }
+    }
+}
+
+/// Flutter's installment line (`engage_widgets.dart:71-102`): an info notice whose title is the plan and the monthly
+/// figure, with the provider's name and the trial-price note under it. Nothing is drawn until the quote arrives, and a
+/// failure leaves the line out rather than showing an error.
+struct InstallmentLineView: View {
+    @ObservedObject var model: AppModel
+    let amountPiastres: Int
+    @State private var data: InstallmentLineData?
+
+    var body: some View {
+        Group {
+            if let data {
+                AzmnNoticeBox(tone: .info, content: Text(data.message), title: Text(data.title))
+            }
+        }
+        .task(id: amountPiastres) {
+            data = try? await model.gateway.installmentLine(amountPiastres: amountPiastres)
+        }
     }
 }

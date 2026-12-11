@@ -372,18 +372,25 @@ private struct DashboardView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+            // Flutter's own rhythm (`dashboard_screen.dart:107-145`): each gap is written where it falls rather than one
+            // spacing for the whole column - sm under the range chips, md before the queues title, xs under it, sm before
+            // the read-only notice, md before the rankings, sm between them.
+            VStack(alignment: .leading, spacing: 0) {
                 Picker("", selection: $range) {
                     ForEach(Self.ranges, id: \.0) { AdminText(key: $0.1).tag($0.0) }
                 }
                 .pickerStyle(.segmented)
+                Color.clear.frame(height: AzmnSpacing.sm)
                 if loading {
                     ProgressView().frame(maxWidth: .infinity)
                 } else if let failure {
                     Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                     Button { Task { await load() } } label: { AdminText(key: "retry") }
                 } else if let data {
-                    if !data.realMoney { notice("adminTestMoneyNotice") }
+                    if !data.realMoney {
+                        notice("adminTestMoneyNotice")
+                        Color.clear.frame(height: AzmnSpacing.sm)
+                    }
                     StatGrid(tiles: [
                         StatTileSpec(key: "adminKpiGmv", value: AdminFormat.egp(data.kpis.gmv), glyph: 0xF266,
                                      tint: AzmnColors.primary),
@@ -402,7 +409,9 @@ private struct DashboardView: View {
                         StatTileSpec(key: "adminKpiDisputeRate", value: rate(data.kpis.disputeRate), glyph: 0xF0C0,
                                      tint: AzmnColors.primary),
                     ])
+                    Color.clear.frame(height: AzmnSpacing.md)
                     AdminText(key: "adminQueues").font(AzmnType.section.font).foregroundStyle(AzmnColors.textPrimary)
+                    Color.clear.frame(height: AzmnSpacing.xs)
                     StatGrid(tiles: [
                         queueTile("adminQueueSellers", data.queues.pendingSellers, 0xF117),
                         queueTile("adminQueueProducts", data.queues.pendingProducts, 0xF134),
@@ -414,6 +423,7 @@ private struct DashboardView: View {
                         queueTile("adminQueueDeliveries", data.queues.unconfirmedDeliveries, 0xF18E),
                     ])
                     if data.queues.pendingWithdrawals > 0 {
+                        Color.clear.frame(height: AzmnSpacing.xs)
                         HStack(spacing: 0) {
                             AdminText(key: "adminQueueWithdrawals").font(AzmnType.body.font)
                             Text(": ").font(AzmnType.body.font)
@@ -421,12 +431,17 @@ private struct DashboardView: View {
                         }
                         .foregroundStyle(AzmnColors.textPrimary)
                     }
+                    Color.clear.frame(height: AzmnSpacing.sm)
                     infoNotice("adminReadOnlyNotice")
+                    Color.clear.frame(height: AzmnSpacing.md)
                     ranks("adminTopCategories", data.topCategories)
+                    Color.clear.frame(height: AzmnSpacing.sm)
                     ranks("adminTopSellers", data.topSellers)
                 }
             }
-            .padding(AzmnSpacing.screen)
+            // `dashboard_screen.dart:45` - `ListView(padding: EdgeInsetsDirectional.all(EdmnSpacing.sm))`: this list
+            // is inset 12 on every side, top included, where every other admin screen here sits on the 16 gutter.
+            .padding(AzmnSpacing.sm)
         }
         .navigationTitle(Text(LocalizedStringKey("adminDashboard")))
         .task(id: range) { await load() }
@@ -551,7 +566,7 @@ private struct MonitorListView: View {
     @State private var loadingMore = false
 
     var body: some View {
-        VStack(spacing: AzmnSpacing.xs) {
+        VStack(spacing: 0) {
             if let spec, spec.tabs.count > 1 {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: AzmnSpacing.xs) {
@@ -570,6 +585,10 @@ private struct MonitorListView: View {
                         }
                     }
                 }
+                // `monitoring_screens.dart:432` - the tab strip's `fromSTEB(sm, xs, sm, 0)`: the 12 goes on the
+                // scrolled content so the chips scroll to the edge, the 8 is the strip's own top.
+                .contentMargins(.horizontal, AzmnSpacing.sm, for: .scrollContent)
+                .padding(.top, AzmnSpacing.xs)
             }
             if let spec, let hint = spec.searchHintKey {
                 HStack {
@@ -578,6 +597,9 @@ private struct MonitorListView: View {
                         .onSubmit { Task { await load() } }
                     Button { Task { await load() } } label: { AdminText(key: "adminSearch") }
                 }
+                // `monitoring_screens.dart:452` - the search row's `fromSTEB(sm, xs, sm, 0)`.
+                .padding(.horizontal, AzmnSpacing.sm)
+                .padding(.top, AzmnSpacing.xs)
             }
             ScrollView {
                 LazyVStack(spacing: AzmnSpacing.xs) {
@@ -611,8 +633,10 @@ private struct MonitorListView: View {
                 }
             }
             .refreshable { await load() }
+            // `monitoring_screens.dart:470` - `ListView(padding: EdgeInsetsDirectional.all(EdmnSpacing.sm))`: the
+            // margin goes on the scrolled content, so the rows scroll under the header row the way Flutter's do.
+            .contentMargins(.all, AzmnSpacing.sm, for: .scrollContent)
         }
-        .padding(.horizontal, AzmnSpacing.screen)
         .navigationTitle(spec.map { Text(LocalizedStringKey($0.titleKey)) } ?? Text(""))
         .task(id: spec?.id) {
             tab = spec?.tabs.first?.key ?? ""
@@ -769,7 +793,8 @@ private struct DetailView: View {
                     }
                 }
             }
-            .padding(AzmnSpacing.screen)
+            // `detail_screens.dart:82,85` - both `ListView`s use `EdgeInsetsDirectional.all(EdmnSpacing.sm)`.
+            .padding(AzmnSpacing.sm)
         }
         .navigationTitle("")
         .task(id: id) { await load() }
@@ -951,11 +976,20 @@ private struct SafetyView: View {
                 }
             }
             .pickerStyle(.segmented)
-            if let done { AdminText(key: done).foregroundStyle(AzmnColors.success) }
+            // `safety_reports_screen.dart:85` - the chip strip is `symmetric(horizontal: 12, vertical: 8)`: the 12 on
+            // the strip, the 8 above it here and the 8 below it from the stack's own spacing.
+            .padding(.horizontal, AzmnSpacing.sm)
+            .padding(.top, AzmnSpacing.xs)
+            if let done { AdminText(key: done).padding(.horizontal, AzmnSpacing.sm).foregroundStyle(AzmnColors.success) }
             if loading { ProgressView().frame(maxHeight: .infinity) }
-            else if let failure { Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
+            else if let failure {
+                Text(adminErrorKey(failure.code)).padding(.horizontal, AzmnSpacing.sm).foregroundStyle(AzmnColors.error)
+            }
             else if let page {
-                if page.rows.isEmpty { AdminText(key: "adminSafetyEmpty").foregroundStyle(AzmnColors.textSecondary) }
+                if page.rows.isEmpty {
+                    AdminText(key: "adminSafetyEmpty").padding(.horizontal, AzmnSpacing.sm)
+                        .foregroundStyle(AzmnColors.textSecondary)
+                }
                 List {
                     ForEach(page.rows) { row in
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
@@ -980,9 +1014,13 @@ private struct SafetyView: View {
                     }
                 }
                 .listStyle(.plain)
+                // `safety_reports_screen.dart:103` - the list carries no padding; its cards carry
+                // `margin: EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 6)` (`:117`). Those margins go on
+                // the scrolled content, so the rows scroll under the strip instead of clipping inside the frame.
+                .contentMargins(.horizontal, AzmnSpacing.sm, for: .scrollContent)
+                .contentMargins(.top, 6, for: .scrollContent)
             }
         }
-        .padding(.horizontal, AzmnSpacing.screen)
         .navigationTitle(Text(LocalizedStringKey("adminSafetyReports")))
         .task(id: status) { await load() }
         .sheet(item: $deciding) { row in

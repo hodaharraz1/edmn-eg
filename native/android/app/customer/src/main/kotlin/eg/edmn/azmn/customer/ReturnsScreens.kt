@@ -37,6 +37,7 @@ import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
+import eg.edmn.azmn.core.design.AzmnSkeletonList
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnStatusChip
 import eg.edmn.azmn.core.design.AzmnTone
@@ -91,7 +92,7 @@ fun ReturnsScreen(state: AppState, nav: AzmnNavigator) {
                 actionLabel = stringResource(R.string.retry),
                 onAction = { scope.launch { load() } },
             )
-            items == null -> AzmnLoading()
+            items == null -> AzmnSkeletonList()
             items!!.isEmpty() -> AzmnMessageState(title = stringResource(R.string.no_returns))
             else -> Column(
                 Modifier

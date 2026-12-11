@@ -138,6 +138,9 @@ private struct DashboardNotice: View {
         case .danger: return AzmnColors.error
         case .warning: return AzmnColors.warning
         case .info: return AzmnColors.primary
+        // Flutter's neutral tone is `textSecondary` ink (`packages/edmn_design/lib/src/components/status.dart:21`:
+        // `EdmnTone.neutral => (EdmnColors.subtle, EdmnColors.textSecondary)`).
+        case .neutral: return AzmnColors.textSecondary
         }
     }
 

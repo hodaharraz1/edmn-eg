@@ -20,6 +20,7 @@ import eg.edmn.azmn.core.network.api.models.ReviewSellerRequest
 import eg.edmn.azmn.core.network.api.models.ShipBackReturnRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.UUID
 
 /**
@@ -125,6 +126,13 @@ suspend fun AzmnApi.replyDispute(
 suspend fun AzmnApi.orderReceipt(orderId: UUID): GetOrderReceipt200Response = withContext(Dispatchers.IO) {
     unwrapCatalog(orders.getOrderReceiptWithHttpInfo(orderId))
 }
+
+/**
+ * The receipt as the file the buyer asked for: the orders route answers with the id of the file it keeps, and the bytes
+ * come from the files route - the same two calls Flutter makes (`mobile_client.dart:195-198`). The caller reads the
+ * bytes and deletes the file.
+ */
+suspend fun AzmnApi.orderReceiptFile(orderId: UUID): File = fileBytes(orderReceipt(orderId).fileId)
 
 suspend fun AzmnApi.reportOrderProblem(
     sellerOrderId: UUID,

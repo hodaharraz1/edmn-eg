@@ -9,6 +9,8 @@ struct AppShell: View {
     var startAtLogin = false
     @StateObject private var router = AzmnRouter()
     @ObservedObject private var hooks = ShellHooks.shared
+    /// The floating bar's hide-on-scroll state: the reader feeds it, the bar draws it.
+    @StateObject private var navBar = AzmnNavBarScrollModel()
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -29,12 +31,20 @@ struct AppShell: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: AzmnFloatingTabBar.clearance)
             }
-            AzmnFloatingTabBar(items: barItems, selected: router.tab.rawValue) { index in
+            AzmnFloatingTabBar(items: barItems, selected: router.tab.rawValue, scroll: navBar) { index in
                 guard let tab = AzmnTab(rawValue: index) else { return }
                 router.tab = tab
             }
+            // Feeds the bar from the scroll views on screen. It draws nothing and is not in the way.
+            if !router.authOpen {
+                AzmnNavBarScrollReader(model: navBar)
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
+            }
         }
         .onChange(of: router.tab) { _, newValue in
+            // A tab change always brings the bar back, as `didUpdateWidget` does in Flutter.
+            navBar.tabChanged()
             // A signed-out user who reaches for wallet, cart or orders is sent to sign-in, as the Flutter redirect does.
             if newValue.needsAccount && model.session == nil {
                 router.tab = .home
@@ -45,7 +55,8 @@ struct AppShell: View {
             guard let route = hooks.consume() else { return }
             router.open(route)
         }
-        .fullScreenCover(isPresented: $router.authOpen) {
+        // The bar is under the sign-in cover while it is up, so it comes back shown when the cover closes.
+        .fullScreenCover(isPresented: $router.authOpen, onDismiss: { navBar.topReached() }) {
             AuthFlow(model: model, router: router)
         }
         .onChange(of: model.session?.userId) { _, userId in
@@ -122,13 +133,13 @@ struct RouteView: View {
                 titleText: name,
                 base: ProductQuery(categoryId: categoryId(route))
             )
-        case .search(let query):
+        case .search(let query, let sort):
             ProductListView(
                 model: model,
                 router: router,
                 titleKey: "searchTitle",
                 titleText: nil,
-                base: ProductQuery(q: query),
+                base: ProductQuery(q: query, sort: sort),
                 searchable: true
             )
         case .product(let slug):

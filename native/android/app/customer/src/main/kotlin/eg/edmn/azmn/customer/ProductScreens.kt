@@ -41,7 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnBody
@@ -49,33 +52,43 @@ import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnChevronRow
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnField
+import eg.edmn.azmn.core.design.AzmnIconGlyph
+import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnKeyValue
 import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
+import eg.edmn.azmn.core.design.AzmnQuantityStepper
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
+import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnStatusChip
+import eg.edmn.azmn.core.design.AzmnTextStyle
 import eg.edmn.azmn.core.design.AzmnTone
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.ProductQuery
 import eg.edmn.azmn.core.network.addBlock
 import eg.edmn.azmn.core.network.createReport
+import eg.edmn.azmn.core.network.installmentQuote
+import eg.edmn.azmn.core.network.api.apis.PriceAlertsApi
 import eg.edmn.azmn.core.network.api.models.AddBlockRequest
 import eg.edmn.azmn.core.network.api.models.CreateReportRequest
 import eg.edmn.azmn.core.network.api.models.ListReportReasons200ResponseItemsInner
 import eg.edmn.azmn.core.network.api.models.ProductDetail
+import eg.edmn.azmn.core.network.cancelPriceAlert
 import eg.edmn.azmn.core.network.pingProductView
+import eg.edmn.azmn.core.network.priceAlerts
 import eg.edmn.azmn.core.network.product
 import eg.edmn.azmn.core.network.productQuestions
 import eg.edmn.azmn.core.network.reportReasons
 import eg.edmn.azmn.core.network.productReviews
 import eg.edmn.azmn.core.network.recordRecentlyViewed
+import eg.edmn.azmn.core.network.setPriceAlert
 import eg.edmn.azmn.core.network.store
 import eg.edmn.azmn.core.session.AuthFailure
 import java.util.UUID
@@ -155,10 +168,17 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
     var variantIndex by remember(product.id) { mutableStateOf(product.variants.indexOfFirst { it.available }.coerceAtLeast(0)) }
     var added by remember(product.id) { mutableStateOf(false) }
     var adding by remember(product.id) { mutableStateOf(false) }
+    var buying by remember(product.id) { mutableStateOf(false) }
+    var quantity by remember(product.id) { mutableStateOf(1) }
     val variant = product.variants.getOrNull(variantIndex)
+    val context = LocalContext.current
+    // Flutter picks the English title when the app speaks English and the seller wrote one (`browse_screens.dart:432`).
+    val english = AppLanguage.stored(context) == AppLanguage.ENGLISH
+    val title = if (english) (product.titleEn ?: product.titleAr) else product.titleAr
 
+    Column(Modifier.fillMaxSize()) {
     LazyColumn(
-        Modifier.fillMaxSize(),
+        Modifier.weight(1f),
         contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
         verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md),
     ) {
@@ -175,42 +195,108 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
         }
         item {
             Column(Modifier.padding(horizontal = AzmnSpacing.screen), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
-                Text(product.titleAr, style = AzmnType.pageTitle.toTextStyle(), color = AzmnColors.textPrimary)
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(
+                        text = title,
+                        modifier = Modifier.weight(1f),
+                        style = AzmnTextStyle(20f, 27f, FontWeight.W800).toTextStyle(),
+                        color = AzmnColors.textPrimary,
+                    )
+                    // Flutter puts the share button beside the title, in the header row (`browse_screens.dart:435-441`).
+                    val sharePrice = variant?.pricePiastres
+                        ?: product.variants.firstOrNull()?.pricePiastres
+                        ?: 0
+                    IconButton(onClick = { shareProduct(context, title, sharePrice, product.slug) }) {
+                        AzmnIconGlyph(codepoint = AzmnIcons.ShareRounded, size = AzmnSizes.icon, color = AzmnColors.primary)
+                    }
+                }
                 val brand = product.brand
                 if (brand != null) {
-                    Text(stringResource(R.string.brand_label, brand.name), style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
+                    // Flutter's brand pick (`browse_screens.dart:443`): the plain name in English, the Arabic one in
+                    // Arabic when the seller wrote it.
+                    val brandName = if (english) brand.name else (brand.nameAr ?: brand.name)
+                    Text(stringResource(R.string.brand_label, brandName), style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                    AzmnStatusChip(
-                        label = stringResource(if (product.condition == ProductDetail.Condition.NEW) R.string.condition_new else R.string.condition_used),
-                        tone = AzmnTone.Info,
-                    )
-                    if (variant != null) {
-                        AzmnStatusChip(
-                            label = stringResource(if (variant.available) R.string.in_stock else R.string.out_of_stock),
-                            tone = if (variant.available) AzmnTone.Success else AzmnTone.Danger,
+                if (product.ratingCount > 0) {
+                    val filled = Math.round(product.ratingAvg).toInt()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        for (star in 1..5) {
+                            AzmnIconGlyph(
+                                codepoint = if (star <= filled) AzmnIcons.StarRounded else AzmnIcons.StarBorderRounded,
+                                size = AzmnSizes.icon,
+                                color = AzmnColors.warning,
+                            )
+                        }
+                        Text(
+                            text = "(" + product.ratingCount.toString() + ")",
+                            modifier = Modifier.padding(start = AzmnSpacing.xxs),
+                            style = AzmnType.body.toTextStyle(),
+                            color = AzmnColors.textSecondary,
                         )
                     }
                 }
                 if (variant != null) {
                     val flash = variant.flash
-                    AzmnPrice(flash?.dealPricePiastres ?: variant.pricePiastres)
                     val compare = variant.compareAtPricePiastres
-                    if (flash != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+                    ) {
                         Text(
-                            eg.edmn.azmn.core.design.AzmnMoney.egp(variant.pricePiastres),
-                            style = AzmnType.secondary.toTextStyle(),
-                            color = AzmnColors.textSecondary,
-                            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                            text = eg.edmn.azmn.core.design.AzmnMoney.egp(flash?.dealPricePiastres ?: variant.pricePiastres),
+                            style = AzmnType.priceLarge.toTextStyle(),
+                            color = if (flash != null) AzmnColors.error else AzmnColors.textPrimary,
                         )
-                    } else if (compare != null && compare > variant.pricePiastres) {
-                        Text(
-                            eg.edmn.azmn.core.design.AzmnMoney.egp(compare),
-                            style = AzmnType.secondary.toTextStyle(),
-                            color = AzmnColors.textSecondary,
-                            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                        if (flash != null) {
+                            Text(
+                                text = eg.edmn.azmn.core.design.AzmnMoney.egp(variant.pricePiastres),
+                                style = AzmnType.body.toTextStyle(),
+                                color = AzmnColors.textSecondary,
+                                textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                            )
+                        } else if (compare != null && compare > variant.pricePiastres) {
+                            Text(
+                                text = eg.edmn.azmn.core.design.AzmnMoney.egp(compare),
+                                style = AzmnType.body.toTextStyle(),
+                                color = AzmnColors.textSecondary,
+                                textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                            )
+                        }
+                        if (flash != null) {
+                            Text(
+                                text = stringResource(R.string.flash_deal),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(AzmnRadii.small))
+                                    .background(AzmnColors.error)
+                                    .padding(horizontal = AzmnSpacing.xs, vertical = AzmnSpacing.xxs),
+                                style = AzmnType.caption.copy(weight = FontWeight.W800).toTextStyle(),
+                                color = AzmnColors.onPrimary,
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
+                        AzmnStatusChip(
+                            label = stringResource(if (variant.available) R.string.available else R.string.unavailable),
+                            tone = if (variant.available) AzmnTone.Success else AzmnTone.Danger,
                         )
                     }
+                }
+                if (variant != null) {
+                    InstallmentLine(
+                        state = state,
+                        amountPiastres = variant.flash?.dealPricePiastres ?: variant.pricePiastres,
+                    )
+                }
+                PriceAlertRow(state = state, nav = nav, productId = product.id, inStock = variant?.available == true)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AzmnStatusChip(
+                        label = stringResource(if (product.condition == ProductDetail.Condition.NEW) R.string.condition_new else R.string.condition_used),
+                        tone = AzmnTone.Info,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    AzmnQuantityStepper(
+                        value = quantity,
+                        enabled = variant?.available == true,
+                    ) { next -> quantity = next }
                 }
             }
         }
@@ -238,31 +324,13 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
             }
         }
         item {
-            Column(Modifier.padding(horizontal = AzmnSpacing.screen), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
-                AzmnPrimaryButton(
-                    label = stringResource(R.string.add_to_cart),
-                    enabled = variant != null && variant.available && !adding,
-                    loading = adding,
-                ) {
-                    val chosen = variant ?: return@AzmnPrimaryButton
-                    if (state.session == null) {
-                        // Buying needs an account: the same redirect the account tabs use, and the product page stays put.
-                        nav.push(Route.Login)
-                        return@AzmnPrimaryButton
-                    }
-                    scope.launch {
-                        adding = true
-                        added = state.cart.add(chosen.id)
-                        adding = false
-                    }
-                }
-                if (added) {
-                    Text(
-                        text = stringResource(R.string.added_to_cart),
-                        style = AzmnType.secondary.toTextStyle(),
-                        color = AzmnColors.success,
-                    )
-                }
+            if (added) {
+                Text(
+                    text = stringResource(R.string.added_to_cart),
+                    modifier = Modifier.padding(horizontal = AzmnSpacing.screen),
+                    style = AzmnType.secondary.toTextStyle(),
+                    color = AzmnColors.success,
+                )
             }
         }
         item {
@@ -294,6 +362,24 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                 }
             }
         }
+        val defects = product.defects
+        if (!defects.isNullOrBlank()) {
+            item {
+                Column(Modifier.padding(horizontal = AzmnSpacing.screen)) {
+                    AzmnSectionHeader(stringResource(R.string.defects))
+                    AzmnBody(defects)
+                }
+            }
+        }
+        val accessories = product.includedAccessories
+        if (!accessories.isNullOrBlank()) {
+            item {
+                Column(Modifier.padding(horizontal = AzmnSpacing.screen)) {
+                    AzmnSectionHeader(stringResource(R.string.included_accessories))
+                    AzmnBody(accessories)
+                }
+            }
+        }
         val warranty = product.warrantyInfo
         if (!warranty.isNullOrBlank()) {
             item {
@@ -301,6 +387,17 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                     AzmnSectionHeader(stringResource(R.string.warranty))
                     AzmnBody(warranty)
                 }
+            }
+        }
+        val processingDays = product.processingDays
+        if (processingDays != null) {
+            item {
+                AzmnNotice(
+                    message = stringResource(R.string.processing_days, processingDays),
+                    tone = AzmnTone.Info,
+                    modifier = Modifier.padding(horizontal = AzmnSpacing.screen),
+                    icon = AzmnIcons.LocalShippingOutlined,
+                )
             }
         }
         val specs = (variant?.specs.orEmpty()) + product.specs
@@ -320,15 +417,37 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                         AzmnBody(stringResource(R.string.no_reviews))
                     } else {
                         reviews.value.forEach { review ->
-                            AzmnCard(Modifier.padding(vertical = AzmnSpacing.xxs)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+                            Column(
+                                modifier = Modifier.padding(vertical = AzmnSpacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    for (star in 1..5) {
+                                        AzmnIconGlyph(
+                                            codepoint = if (star <= review.rating) AzmnIcons.StarRounded else AzmnIcons.StarBorderRounded,
+                                            size = AzmnSizes.iconSm,
+                                            color = AzmnColors.warning,
+                                        )
+                                    }
                                     Text(
-                                        text = review.author + "  " + review.rating + "/5",
-                                        style = AzmnType.bodyStrong.toTextStyle(),
-                                        color = AzmnColors.textPrimary,
+                                        text = review.author,
+                                        modifier = Modifier.padding(start = AzmnSpacing.xs),
+                                        style = AzmnType.secondary.toTextStyle(),
+                                        color = AzmnColors.textSecondary,
                                     )
-                                    review.title?.takeIf { it.isNotBlank() }?.let { AzmnBody(it) }
-                                    review.body?.takeIf { it.isNotBlank() }?.let { AzmnBody(it) }
+                                }
+                                review.title?.takeIf { it.isNotBlank() }?.let {
+                                    Text(text = it, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+                                }
+                                review.body?.takeIf { it.isNotBlank() }?.let {
+                                    Text(text = it, style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
+                                }
+                                review.sellerResponse?.takeIf { it.isNotBlank() }?.let {
+                                    Text(
+                                        text = "\u21B3 " + it,
+                                        style = AzmnType.secondary.toTextStyle(),
+                                        color = AzmnColors.textSecondary,
+                                    )
                                 }
                             }
                         }
@@ -341,6 +460,211 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
             QuestionsPreview(state, nav, product)
         }
     }
+    // Flutter's product page pins buying to a bottom bar (`browse_screens.dart:383-419`): a secondary "add to cart" and
+    // a primary "buy now" in the Acid Lime accent with the flash icon, each half the width with an `sm` gap, and one
+    // disabled primary carrying the cart icon when the chosen variant is unavailable. The list above keeps its original
+    // indentation so this patch shows only what changed.
+    if (variant != null) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(AzmnColors.background)
+                .padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+        ) {
+            val chosen = variant
+            val blocked = adding || buying
+            if (chosen.available) {
+                AzmnSecondaryButton(
+                    label = stringResource(R.string.add_to_cart),
+                    modifier = Modifier.weight(1f),
+                    enabled = !blocked,
+                    loading = adding,
+                    icon = AzmnIcons.AddShoppingCartRounded,
+                ) {
+                    if (state.session == null) {
+                        // Buying needs an account: the same redirect the account tabs use, and the product page stays put.
+                        nav.push(Route.Login)
+                    } else {
+                        scope.launch {
+                            adding = true
+                            added = state.cart.add(chosen.id, quantity)
+                            adding = false
+                        }
+                    }
+                }
+                AzmnPrimaryButton(
+                    label = stringResource(R.string.buy_now),
+                    modifier = Modifier.weight(1f),
+                    enabled = !blocked,
+                    loading = buying,
+                    color = AzmnColors.accent,
+                    contentColor = AzmnColors.onAccent,
+                    icon = AzmnIcons.FlashOnRounded,
+                ) {
+                    if (state.session == null) {
+                        nav.push(Route.Login)
+                    } else {
+                        scope.launch {
+                            buying = true
+                            val ok = state.cart.add(chosen.id, quantity)
+                            buying = false
+                            if (ok) nav.select(Tab.Cart)
+                        }
+                    }
+                }
+            } else {
+                AzmnPrimaryButton(
+                    label = stringResource(R.string.unavailable),
+                    modifier = Modifier.weight(1f),
+                    enabled = false,
+                    icon = AzmnIcons.AddShoppingCartRounded,
+                ) {}
+            }
+        }
+    }
+    }
+}
+
+/**
+ * Flutter's price alerts (`engage_widgets.dart:17-67`): the "notify me if the price drops" chip always and the
+ * "notify me when it is back" chip only while the chosen variant is out of stock, each chip saying it is on, and a
+ * signed-out tap opening sign-in.
+ *
+ * Flutter lays the chips out in a `Wrap`; with the "on" label they do not fit one line in Arabic, so they are stacked.
+ * Flutter shows its answer in a snackbar and this draws the same sentence in the app's notice box, the way the wishlist
+ * button on this page already answers.
+ */
+/**
+ * Flutter's installment line (`engage_widgets.dart:71-102`): an info notice whose title is the plan and the monthly
+ * figure, with the provider's name and the trial-price note under it. Nothing is drawn until the quote arrives, and a
+ * failure leaves the line out rather than showing an error.
+ */
+private data class InstallmentLineData(val title: String, val message: String)
+
+@Composable
+internal fun InstallmentLine(state: AppState, amountPiastres: Int) {
+    // Lint's `LocalContextGetResourceValueCall`: read through `LocalResources` so the line follows a configuration change.
+    val resources = LocalResources.current
+    var data by remember(amountPiastres) { mutableStateOf<InstallmentLineData?>(null) }
+    LaunchedEffect(amountPiastres) {
+        data = null
+        // Flutter asks only for a signed-in shopper and a positive amount (`engage_widgets.dart:71-78`).
+        if (state.session == null || amountPiastres <= 0) return@LaunchedEffect
+        data = runCatching {
+            val quote = state.api.installmentQuote(amountPiastres)
+            val plan = quote.plans.lastOrNull()
+            if (!quote.enabled || plan == null) {
+                null
+            } else {
+                InstallmentLineData(
+                    title = resources.getString(
+                        R.string.installment_line,
+                        plan.months,
+                        eg.edmn.azmn.core.design.AzmnMoney.egp(plan.monthlyPiastres),
+                    ),
+                    message = (quote.providerNameAr ?: "") + " \u00B7 " + resources.getString(R.string.installment_mock_note),
+                )
+            }
+        }.getOrNull()
+    }
+    val line = data ?: return
+    AzmnNotice(
+        message = line.message,
+        tone = AzmnTone.Info,
+        modifier = Modifier.padding(top = AzmnSpacing.xs),
+        title = line.title,
+    )
+}
+
+/**
+ * Flutter's share action (`browse_screens.dart:436-441`): the product name, its price and the public link, handed to
+ * whatever the phone offers to send it with. `share_plus` opens the chooser with no title, so none is passed here.
+ */
+private fun shareProduct(context: android.content.Context, name: String, pricePiastres: Int, slug: String) {
+    val text = context.getString(
+        R.string.share_product_text,
+        name,
+        eg.edmn.azmn.core.design.AzmnMoney.egp(pricePiastres),
+        "https://" + DeepLinks.HOST + "/product/" + slug,
+    )
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(android.content.Intent.EXTRA_TEXT, text)
+    context.startActivity(android.content.Intent.createChooser(send, null))
+}
+
+@Composable
+private fun PriceAlertRow(state: AppState, nav: AzmnNavigator, productId: UUID, inStock: Boolean) {
+    val scope = rememberCoroutineScope()
+    var active by remember(productId) { mutableStateOf(emptySet<String>()) }
+    var notice by remember(productId) { mutableStateOf<Int?>(null) }
+    var inFlight by remember(productId) { mutableStateOf(false) }
+    val priceIntent = remember(productId) { MoneyIntent() }
+    val stockIntent = remember(productId) { MoneyIntent() }
+
+    LaunchedEffect(productId, state.session) {
+        if (state.session == null) {
+            active = emptySet()
+            return@LaunchedEffect
+        }
+        runCatching { state.api.priceAlerts(productId) }.onSuccess { answer ->
+            active = answer.items.map { it.kind.value }.toSet()
+        }
+    }
+
+    fun toggle(kind: String, intent: MoneyIntent) {
+        if (state.session == null) {
+            nav.push(Route.Login)
+            return
+        }
+        if (inFlight) return
+        val on = active.contains(kind)
+        scope.launch {
+            inFlight = true
+            try {
+                val answer = if (on) {
+                    state.api.cancelPriceAlert(productId, PriceAlertsApi.KindCancelPriceAlert.valueOf(kind), intent.key)
+                } else {
+                    state.api.setPriceAlert(productId, PriceAlertsApi.KindSetPriceAlert.valueOf(kind), intent.key)
+                }
+                intent.onSuccess()
+                active = answer.items.map { it.kind.value }.toSet()
+                notice = if (on) R.string.alert_cancelled_done else R.string.alert_set_done
+            } catch (refused: AuthFailure) {
+                intent.onFailure(refused.code)
+                notice = null
+            } catch (_: Exception) {
+                intent.onFailure(null)
+                notice = null
+            }
+            inFlight = false
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+        PriceAlertChip(R.string.alert_price_drop, active.contains("PRICE_DROP")) {
+            toggle("PRICE_DROP", priceIntent)
+        }
+        if (!inStock) {
+            PriceAlertChip(R.string.alert_back_in_stock, active.contains("BACK_IN_STOCK")) {
+                toggle("BACK_IN_STOCK", stockIntent)
+            }
+        }
+        notice?.let { AzmnNotice(message = stringResource(it), tone = AzmnTone.Info) }
+    }
+}
+
+/** One alert chip: the plain label, or the "on" form Flutter builds from `alertOn` and the label. */
+@Composable
+private fun PriceAlertChip(labelRes: Int, on: Boolean, onToggle: () -> Unit) {
+    val name = stringResource(labelRes)
+    AzmnSecondaryButton(
+        label = if (on) stringResource(R.string.alert_on) + ": " + name else name,
+        compact = true,
+        icon = if (on) AzmnIcons.NotificationsActiveRounded else AzmnIcons.NotificationsNoneRounded,
+        onClick = onToggle,
+    )
 }
 
 @Composable

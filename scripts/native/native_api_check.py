@@ -7,7 +7,10 @@ Catches the errors that broke CI on this branch:
   3. a call to a `*WithHttpInfo` operation that does not exist;
   4. a Compose symbol used without its import;
   5. the same public function declared twice in one package (a `Conflicting overloads` compile error, which is how
-     NATIVE-ANDREPORT-1 broke the Android build: it re-declared `AzmnApi.createReport` that AzmnApiSupport.kt already had).
+     NATIVE-ANDREPORT-1 broke the Android build: it re-declared `AzmnApi.createReport` that AzmnApiSupport.kt already had);
+  6. the same `const val` (Kotlin) or `static let` (Swift) declared twice in one object or enum, which is how
+     PRODUCT-TILE-1 plus STACK-2 part 2 declared `AddShoppingCartRounded` twice and NOTICE-1 plus ORDERS-TIMELINE
+     declared `CloseRounded` twice: a `Conflicting declarations` / `invalid redeclaration` error on both platforms.
 
 No Gradle and no compiler: Python 3 standard library only, a few seconds per tree.
 
@@ -125,11 +128,14 @@ def check(pkg, models, apis, infra, ops, src_roots, check_models):
                     if re.search(r'(?<![\w.])' + name + r'\s*[(<.:]', src):
                         problems.append((path, 'unimported-model', name))
 
+            # The symbol scan reads the code with comments and string contents blanked: a comment that says
+            # "offset (0, 4)" is not a call, and it used to be reported as a missing import (AzmnShadow.kt).
+            code = _code_only(src)
             star_imports = set(re.findall(r'import\s+([\w.]+)\.\*\s*$', src, re.M))
             for symbol, package in COMPOSE_SYMBOLS.items():
                 if symbol in imported or package in star_imports:
                     continue
-                if re.search(r'\b' + symbol + r'\s*\(', src):
+                if re.search(r'\b' + symbol + r'\s*\(', code):
                     problems.append((path, 'missing-import', symbol))
     return problems
 
@@ -266,6 +272,175 @@ def check_duplicate_declarations(src_roots):
     return problems
 
 
+KT_CONTAINER = re.compile(
+    r'^\s*(?:public\s+|internal\s+|private\s+|final\s+|open\s+|abstract\s+|sealed\s+)*'
+    r'(?:object|class|interface|enum\s+class|value\s+class)\s+([A-Za-z_]\w*)'
+)
+KT_PROPERTY = re.compile(r'^\s*(?:public\s+|internal\s+|private\s+)?const\s+val\s+([A-Za-z_]\w*)')
+SWIFT_CONTAINER = re.compile(
+    r'^\s*(?:public\s+|internal\s+|private\s+|fileprivate\s+|final\s+)*'
+    r'(?:enum|struct|class|actor|extension)\s+([A-Za-z_]\w*)'
+)
+SWIFT_PROPERTY = re.compile(
+    r'^\s*(?:public\s+|internal\s+|private\s+|fileprivate\s+)?static\s+let\s+([A-Za-z_]\w*)'
+)
+
+
+def _properties(path, container_re, property_re):
+    """Yield (container path, property name, line number) for one source file.
+
+    A property is only in conflict with another in the same enclosing type, so the enclosing declarations are kept
+    on a stack keyed by brace depth; a property at file scope has an empty container path.
+    """
+    stack = []
+    depth = 0
+    with open(path, encoding='utf-8', errors='replace') as handle:
+        for lineno, line in enumerate(handle, 1):
+            while stack and depth < stack[-1][0]:
+                stack.pop()
+            stripped = line.lstrip()
+            if stripped.startswith(('//', '///', '/*', '*')):
+                continue
+            match = property_re.match(line)
+            if match:
+                yield '.'.join(name for _, name in stack), match.group(1), lineno
+            container = container_re.match(line)
+            if container and '{' in line:
+                stack.append((depth + 1, container.group(1)))
+            depth += line.count('{') - line.count('}')
+
+
+def check_duplicate_properties(src_roots):
+    """A constant declared twice in the same object (Kotlin) or enum (Swift) does not compile.
+
+    Kotlin: `Conflicting declarations`. Swift: `invalid redeclaration`. Both broke this branch once, in
+    AzmnIcons, and `git apply` says nothing about it.
+    """
+    problems = []
+    for root in src_roots:
+        for dirpath, _, files in os.walk(root):
+            for name in sorted(files):
+                if name.endswith('.kt'):
+                    container_re, property_re = KT_CONTAINER, KT_PROPERTY
+                elif name.endswith('.swift'):
+                    container_re, property_re = SWIFT_CONTAINER, SWIFT_PROPERTY
+                else:
+                    continue
+                path = os.path.join(dirpath, name)
+                seen = {}
+                for container, prop, lineno in _properties(path, container_re, property_re):
+                    key = (container, prop)
+                    if key in seen:
+                        problems.append((
+                            path,
+                            'duplicate-property',
+                            '%s (%s, lines %d and %d)' % (prop, container or 'file scope', seen[key], lineno),
+                        ))
+                    else:
+                        seen[key] = lineno
+    return problems
+
+
+
+AZMN_DECL = re.compile(
+    r'^\s*(?:public\s+|internal\s+|private\s+)?(?:const\s+)?'
+    r'(?:val|var|fun|object|class|interface|data\s+class|enum\s+class)\s+(Azmn[A-Za-z0-9_]*)',
+    re.M,
+)
+
+
+def check_unimported_design_symbols(src_roots):
+    """An `Azmn*` symbol from another package used with no import at all is an unresolved reference.
+
+    Kotlin has no implicit imports across packages, so `AzmnSizes` written in `eg.edmn.azmn.customer` without
+    `import eg.edmn.azmn.core.design.AzmnSizes` cannot compile. A wildcard import of the declaring package covers it.
+    This is how three references went missing in the native tree (a design symbol added to a screen by a later part).
+    """
+    declarations = {}
+    for root in src_roots:
+        for path in kt_files(root):
+            text = open(path, encoding='utf-8', errors='replace').read()
+            pkg = re.search(r'^package\s+([\w.]+)', text, re.M)
+            if not pkg:
+                continue
+            for name in AZMN_DECL.findall(_code_only(text)):
+                declarations.setdefault(name, set()).add(pkg.group(1))
+
+    problems = []
+    for root in src_roots:
+        for path in kt_files(root):
+            text = open(path, encoding='utf-8', errors='replace').read()
+            pkg = re.search(r'^package\s+([\w.]+)', text, re.M)
+            package = pkg.group(1) if pkg else ''
+            code = _code_only(text)
+            imported = {m.rsplit('.', 1)[-1] for m in re.findall(r'^import\s+([\w.]+)', text, re.M)}
+            wildcards = set(re.findall(r'^import\s+([\w.]+)\.\*', text, re.M))
+            declared = set(AZMN_DECL.findall(code))
+            for name, packages in declarations.items():
+                if name in imported or name in declared:
+                    continue
+                if packages <= {package} or packages & wildcards:
+                    continue
+                if re.search(r'(?<![\w.])' + name + r'\b', code):
+                    problems.append((path, 'unimported-design-symbol', name))
+    return problems
+
+
+TOP_LEVEL_CLASS = re.compile(
+    r'^(?:@\w+(?:\([^)]*\))?\s*)*'
+    r'(?:public\s+|internal\s+|private\s+|protected\s+|open\s+|abstract\s+|sealed\s+|data\s+|value\s+|'
+    r'annotation\s+|enum\s+)*(?:class|interface|object)\s+([A-Za-z_]\w*)',
+    re.M,
+)
+TOP_LEVEL_FUN = re.compile(
+    r'^(?:@\w+(?:\([^)]*\))?\s*)*'
+    r'(?:public\s+|internal\s+|private\s+|protected\s+|inline\s+|suspend\s+|operator\s+|infix\s+|tailrec\s+)*'
+    r'fun\s+(?:<[^>]*>\s*)?(?:[A-Za-z_][\w.<>?, ]*\.)?([A-Za-z_]\w*)\s*\(',
+    re.M,
+)
+TOP_LEVEL_TYPEALIAS = re.compile(r'^typealias\s+([A-Za-z_]\w*)', re.M)
+
+
+def check_wrong_package_imports(src_roots):
+    """An import that names a symbol from a package the symbol is not declared in is an unresolved reference.
+
+    Kotlin resolves `import a.b.C` against the package, not against the name: if `C` is declared in another package the
+    import fails even though the name looks right. This is how `RemoteImage` was imported from the design module while it
+    is declared in the customer package (`OrderScreens.kt:53`). Only names the tree itself declares are checked, so an
+    import of a generated or platform symbol is never flagged.
+    """
+    declared = {}
+    for root in src_roots:
+        for path in kt_files(root):
+            text = open(path, encoding='utf-8', errors='replace').read()
+            pkg = re.search(r'^package\s+([\w.]+)', text, re.M)
+            if not pkg:
+                continue
+            code = _code_only(text)
+            names = set()
+            for rx in (TOP_LEVEL_CLASS, TOP_LEVEL_FUN, TOP_LEVEL_TYPEALIAS):
+                names |= set(rx.findall(code))
+            for name in names:
+                declared.setdefault(name, set()).add(pkg.group(1))
+
+    problems = []
+    for root in src_roots:
+        for path in kt_files(root):
+            text = open(path, encoding='utf-8', errors='replace').read()
+            for line in re.findall(r'^import\s+([\w.]+)\s*$', text, re.M):
+                if line.endswith('.*'):
+                    continue
+                pkg, _, name = line.rpartition('.')
+                if not name[:1].isupper():
+                    continue
+                where = declared.get(name)
+                if not where or pkg in where:
+                    continue
+                problems.append((path, 'wrong-package-import',
+                                 '%s -> %s (declared in %s)' % (name, pkg, ', '.join(sorted(where)))))
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--gen')
@@ -290,10 +465,16 @@ def main():
         print('note: --spec mode checks operations and imports only; model names are not checked', file=sys.stderr)
 
     problems = sorted(set(check(args.package, models, apis, infra, ops, args.src, check_models)))
-    problems = sorted(set(problems) | set(check_duplicate_declarations(args.src)))
+    problems = sorted(
+        set(problems)
+        | set(check_duplicate_declarations(args.src))
+        | set(check_duplicate_properties(args.src))
+        | set(check_unimported_design_symbols(args.src))
+        | set(check_wrong_package_imports(args.src))
+    )
     if not problems:
         scope = 'types, operations' if check_models else 'operations'
-        print('OK: no missing generated %s, Compose imports or duplicate declarations' % scope)
+        print('OK: no missing generated %s, Compose imports, duplicate declarations, duplicate constants, unimported design symbols or wrong-package imports' % scope)
         return 0
     for path, kind, name in problems:
         print('%s:%s:%s' % (path, kind, name))

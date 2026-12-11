@@ -104,6 +104,40 @@ private func walletWord(_ value: Any) -> String {
     String(describing: value).uppercased()
 }
 
+/// One activity entry as the screens read it. Both the list and the single-entry call build it here, so the two can
+/// never disagree about which field means what.
+private func walletActivityRow(
+    id: String,
+    kind: String,
+    ref: String,
+    status: String,
+    direction: String,
+    createdAt: Date?,
+    amountPiastres: Int,
+    method: String?,
+    reference: String?,
+    note: String?,
+    isTest: Bool?,
+    linkKind: String?,
+    linkId: String?
+) -> WalletActivityData {
+    WalletActivityData(
+        id: id,
+        kind: kind,
+        ref: ref,
+        status: status,
+        createdAt: createdAt,
+        amountPiastres: amountPiastres,
+        inbound: direction == "IN",
+        method: method,
+        reference: reference,
+        note: note,
+        isTest: isTest,
+        linkKind: linkKind,
+        linkId: linkId
+    )
+}
+
 // MARK: - The calls
 
 extension GeneratedGateway {
@@ -178,15 +212,85 @@ extension GeneratedGateway {
             let response = try await client.listWalletActivity(query: .init(kind: nil, q: nil, page: page, pageSize: nil))
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
-                    WalletActivityData(
+                    walletActivityRow(
                         id: $0.id,
+                        kind: walletWord($0.kind),
                         ref: $0.ref,
                         status: $0.status,
+                        direction: walletWord($0.direction),
                         createdAt: $0.createdAt,
                         amountPiastres: $0.amountPiastres,
-                        inbound: walletWord($0.direction) == "IN"
+                        method: $0.method,
+                        reference: $0.reference,
+                        note: $0.note,
+                        isTest: $0.isTest,
+                        linkKind: $0.link.map { walletWord($0.kind) },
+                        linkId: $0.link?.id
                     )
                 }
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// One page of the history, filtered by kind and reference on the server (`wallet_screens.dart:512-560`). The kind
+    /// goes as the server's own enum, not a set this build made up.
+    func walletActivityPage(page: Int, kind: String?, q: String?) async throws -> (items: [WalletActivityData], hasMore: Bool) {
+        try await Problem.guarded {
+            let response = try await client.listWalletActivity(query: .init(
+                kind: kind.flatMap { .init(rawValue: $0) },
+                q: q,
+                page: page,
+                pageSize: 20
+            ))
+            if case .ok(let ok) = response {
+                let body = try ok.body.json
+                return (
+                    items: body.items.map {
+                        walletActivityRow(
+                            id: $0.id,
+                            kind: walletWord($0.kind),
+                            ref: $0.ref,
+                            status: $0.status,
+                            direction: walletWord($0.direction),
+                            createdAt: $0.createdAt,
+                            amountPiastres: $0.amountPiastres,
+                            method: $0.method,
+                            reference: $0.reference,
+                            note: $0.note,
+                            isTest: $0.isTest,
+                            linkKind: $0.link.map { walletWord($0.kind) },
+                            linkId: $0.link?.id
+                        )
+                    },
+                    hasMore: body.hasMore
+                )
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// One entry by its id: the reference the support desk asks for (`wallet_screens.dart:567-571`).
+    func walletActivityEntry(id: UUID) async throws -> WalletActivityData {
+        try await Problem.guarded {
+            let response = try await client.getWalletActivity(path: .init(activityId: id.uuidString))
+            if case .ok(let ok) = response {
+                let item = try ok.body.json
+                return walletActivityRow(
+                    id: item.id,
+                    kind: walletWord(item.kind),
+                    ref: item.ref,
+                    status: item.status,
+                    direction: walletWord(item.direction),
+                    createdAt: item.createdAt,
+                    amountPiastres: item.amountPiastres,
+                    method: item.method,
+                    reference: item.reference,
+                    note: item.note,
+                    isTest: item.isTest,
+                    linkKind: item.link.map { walletWord($0.kind) },
+                    linkId: item.link?.id
+                )
             }
             throw Problem.failure(response)
         }

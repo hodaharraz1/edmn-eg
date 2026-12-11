@@ -36,6 +36,9 @@ class AppState(
     /** The cart is shared by the product page, the cart tab and checkout. */
     val cart: CartState = CartState(api)
 
+    /** The saved products, shared by the hearts on the home hero and the wishlist screen for the same reason. */
+    val wishlist: WishlistState = WishlistState(api)
+
     var session: AzmnSession? by mutableStateOf(null)
         private set
     var profile: Profile? by mutableStateOf(null)
@@ -181,6 +184,7 @@ class AppState(
 
     suspend fun signOut() {
         cart.reset()
+        wishlist.reset()
         PushRegistration.forget()
         sessions.signOut()
         session = null
@@ -201,5 +205,7 @@ class AppState(
         } catch (_: Exception) {
             null
         }
+        // A session that reads its profile can read its wishlist: one place, so no screen has to ask.
+        if (profile != null) wishlist.refresh()
     }
 }

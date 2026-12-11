@@ -1,6 +1,7 @@
 package eg.edmn.azmn.customer
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,14 +36,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnField
+import eg.edmn.azmn.core.design.AzmnIconGlyph
+import eg.edmn.azmn.core.design.AzmnIcons
+import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnMoney
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
+import eg.edmn.azmn.core.design.AzmnQuantityStepper
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
@@ -237,35 +243,7 @@ private fun CartLine(line: CartGroupsInnerLinesInner, onQuantity: (UUID, Int) ->
                 )
             }
         }
-        QuantityStepper(line.quantity) { next -> onQuantity(line.variantId, next) }
-    }
-}
-
-@Composable
-private fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        StepperButton("-") { onChange(CartQuantity.minus(quantity)) }
-        Text(
-            text = quantity.toString(),
-            style = AzmnType.bodyStrong.toTextStyle(),
-            color = AzmnColors.textPrimary,
-            modifier = Modifier.padding(horizontal = AzmnSpacing.sm),
-        )
-        StepperButton("+") { onChange(CartQuantity.plus(quantity)) }
-    }
-}
-
-@Composable
-private fun StepperButton(label: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(RoundedCornerShape(AzmnRadii.chip))
-            .background(AzmnColors.subtle)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+        AzmnQuantityStepper(value = line.quantity) { next -> onQuantity(line.variantId, next) }
     }
 }
 

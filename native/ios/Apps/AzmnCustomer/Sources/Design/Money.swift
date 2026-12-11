@@ -1,8 +1,10 @@
 import Foundation
 
-/// EGP amounts from piastres, the same rules as the Flutter `egpOf` and the Android `AzmnMoney`: whole pounds grouped
-/// in threes, piastres only when there are any (or when `fixed` asks for them), a minus in front for a negative amount,
-/// and a dash for an unknown one so a missing figure never reads as zero.
+/// EGP amounts from piastres, the same rules as Flutter's `formatEgp` (`packages/edmn_core/lib/src/money/money.dart:20-39`)
+/// and the Android `AzmnMoney`: whole pounds grouped in threes, a fraction only when there are piastres (one digit on a
+/// ten-piastre step, two otherwise, and `fixed` always two), the currency word after the number in Arabic and `EGP`
+/// before it in English, a minus in front for a negative amount, and a dash for an unknown one so a missing figure never
+/// reads as zero.
 ///
 /// The currency word and the dash are built from code points, not typed, so this file stays plain ASCII.
 enum AzmnMoney {
@@ -21,11 +23,14 @@ enum AzmnMoney {
             fraction = "." + String(format: "%02d", locale: appNumberLocale, cents)
         } else if cents == 0 {
             fraction = ""
+        } else if cents % 10 == 0 {
+            fraction = "." + String(cents / 10)
         } else {
             fraction = "." + String(format: "%02d", locale: appNumberLocale, cents)
         }
         let sign = piastres < 0 ? "-" : ""
-        return "\(sign)\(group(whole))\(fraction) \(currency)"
+        let number = "\(sign)\(group(whole))\(fraction)"
+        return AppLanguage.current == AppLanguage.english ? "EGP \(number)" : "\(number) \(currency)"
     }
 
     private static func group(_ value: Int) -> String {

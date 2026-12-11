@@ -28,9 +28,13 @@ extension GeneratedGateway {
             id: try parsedId(p.id),
             slug: p.slug,
             titleAr: p.titleAr,
+            condition: p.condition.rawValue,
+            usedGrade: p.usedGrade,
             minPricePiastres: p.minPricePiastres,
             compareAtPricePiastres: p.compareAtPricePiastres,
             inStock: p.inStock,
+            defaultVariantId: try p.defaultVariantId.map { try parsedId($0) },
+            variantCount: p.variantCount,
             storeName: p.store.name,
             imageUrl: p.imageUrl
         )
@@ -64,11 +68,18 @@ extension GeneratedGateway {
                     id: try parsedId(p.id),
                     slug: p.slug,
                     titleAr: p.titleAr,
+                    titleEn: p.titleEn,
                     description: p.description,
                     isNew: p.condition.rawValue == "NEW",
                     conditionNotes: p.conditionNotes,
+                    defects: p.defects,
+                    includedAccessories: p.includedAccessories,
                     warrantyInfo: p.warrantyInfo,
+                    processingDays: p.processingDays,
+                    ratingAvg: p.ratingAvg,
+                    ratingCount: p.ratingCount,
                     brandName: p.brand?.name,
+                    brandNameAr: p.brand?.nameAr,
                     storeName: p.store.name,
                     storeSlug: p.store.slug,
                     storeVerified: p.store.verified,
@@ -96,7 +107,14 @@ extension GeneratedGateway {
             let response = try await client.listProductReviews(.init(path: .init(slug: slug), query: .init(limit: limit)))
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
-                    ReviewData(id: try parsedId($0.id), rating: $0.rating, title: $0.title, body: $0.body, author: $0.author)
+                    ReviewData(
+                        id: try parsedId($0.id),
+                        rating: $0.rating,
+                        title: $0.title,
+                        body: $0.body,
+                        author: $0.author,
+                        sellerResponse: $0.sellerResponse
+                    )
                 }
             }
             throw Problem.failure(response)
@@ -132,6 +150,56 @@ extension GeneratedGateway {
             }
             throw Problem.failure(response)
         }
+    }
+
+    /// «عروض اليوم» on the home screen (`catalog_home_screen.dart:749-771`). Browsing works signed out.
+    func flashDeals() async throws -> [FlashDealCardData] {
+        try await Problem.guarded {
+            let response = try await client.listFlashDeals(.init())
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map(Self.flashDeal)
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    private static func flashDeal(_ d: Components.Schemas.FlashDealCard) -> FlashDealCardData {
+        FlashDealCardData(
+            dealId: d.dealId,
+            productSlug: d.productSlug,
+            titleAr: d.titleAr,
+            imageUrl: d.imageUrl,
+            dealPricePiastres: d.dealPricePiastres,
+            originalPricePiastres: d.originalPricePiastres,
+            quantityTotal: d.quantityTotal,
+            quantitySold: d.quantitySold,
+            endsAt: d.endsAt
+        )
+    }
+
+    /// The public coupon row on the home screen (`catalog_home_screen.dart:697-747`). Browsing works signed out.
+    func publicCoupons() async throws -> [PublicCouponData] {
+        try await Problem.guarded {
+            let response = try await client.listPublicCoupons(.init())
+            if case .ok(let ok) = response {
+                return try ok.body.json.items.map(Self.publicCoupon)
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    private static func publicCoupon(_ c: Components.Schemas.PublicCoupon) -> PublicCouponData {
+        PublicCouponData(
+            code: c.code,
+            // The generator escapes a spec field called `type` to `_type`, and the spec's enum is
+            // `PERCENT | FIXED | FREE_SHIPPING`: the raw value is the string this app already compares
+            // (`WalletCalls.swift:380` and `SupportCalls.swift:47` read `_type` the same way).
+            type: c._type.rawValue,
+            percentBps: c.percentBps,
+            fixedPiastres: c.fixedPiastres,
+            minOrderPiastres: c.minOrderPiastres,
+            endsAt: c.endsAt
+        )
     }
 
     func recentlyViewed() async throws -> [ProductCardData] {

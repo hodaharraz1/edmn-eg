@@ -21,6 +21,9 @@ struct CartGroupData: Identifiable, Sendable {
     let lines: [CartLineData]
     let shippingFeePiastres: Int?
     let freeShippingApplied: Bool
+    /// The delivery window the server quotes for this store, when it quotes one (`checkout_screen.dart:243-247`).
+    let etaMinDays: Int?
+    let etaMaxDays: Int?
     let totalPiastres: Int
     var id: String { storeSlug }
 }
@@ -30,9 +33,13 @@ struct CartData: Sendable {
     let merchandiseTotalPiastres: Int
     let shippingTotalPiastres: Int
     let discountTotalPiastres: Int
+    /// What the platform charges on top of the goods and the delivery (`checkout_screen.dart:136`).
+    let buyerFeeTotalPiastres: Int
     let grandTotalPiastres: Int
     let itemCount: Int
     let hasIssues: Bool
+    /// False until the quote knows where the order goes: shipping is priced by the place, not by the cart.
+    let shippingResolved: Bool
     let canCheckout: Bool
     let couponCode: String?
     let pricingVersionId: UUID?
@@ -45,11 +52,15 @@ struct AddressData: Identifiable, Sendable {
     let phone: String
     let city: String
     let street: String
+    /// Shipping is priced by the governorate's id, so the checkout needs it to reuse an address the buyer already saved
+    /// for the same place instead of creating a duplicate.
+    let governorateId: Int
 }
 
 struct PaymentMethodData: Identifiable, Sendable {
     let code: String
     let nameAr: String
+    let nameEn: String
     let instructionsAr: String?
     var id: String { code }
 }
@@ -63,6 +74,8 @@ struct CheckoutData: Sendable {
     let paymentWindowHours: Int
     /// False on a test-money environment: the checkout says so before the buyer pays, as Flutter does.
     let realMoneyEnabled: Bool
+    /// The rights notice the server attaches to every checkout. It is the server's wording, never a local string.
+    let mandatoryRightsNoticeAr: String
 }
 
 struct OrderSummaryData: Identifiable, Sendable {
@@ -72,10 +85,37 @@ struct OrderSummaryData: Identifiable, Sendable {
     let grandTotalPiastres: Int
     let placedAt: Date?
     let itemCount: Int
+    /// Up to three, the server's own (`ListOrders` -> `thumbnails`, `maxItems: 3`).
+    let thumbnails: [String]
 }
 
 /// One store's part of an order: the unit a return, a review or a problem is filed against, and the actions the server
 /// says this buyer may take on it right now. The list is the server's answer, never a guess from the order's status.
+/// One line of a seller's part of the order, as the buyer reads it back.
+struct OrderItemRowData: Identifiable, Sendable {
+    let id: UUID
+    /// The variant the buyer actually bought: what "order again" sends back to the cart (`orders_screens.dart:577`).
+    let variantId: UUID
+    let title: String
+    let quantity: Int
+    let lineTotalPiastres: Int
+    let imageUrl: String?
+    let productSlug: String?
+}
+
+/// A return or a dispute the buyer can open from the order, by its number.
+struct OrderLinkRowData: Identifiable, Sendable {
+    let id: UUID
+    let number: String
+}
+
+/// One refund against a seller's part of the order, as the buyer sees it.
+struct RefundRowData: Identifiable, Sendable {
+    let id: UUID
+    let amountPiastres: Int
+    let status: String
+}
+
 struct BuyerSellerOrderRowData: Identifiable, Sendable {
     let id: UUID
     let number: String
@@ -83,6 +123,21 @@ struct BuyerSellerOrderRowData: Identifiable, Sendable {
     let storeName: String
     let storeSlug: String
     let allowedActions: [String]
+    /// The timestamps the buyer's timeline reads. Nil until the server records the step.
+    let shippedAt: Date?
+    let deliveredAt: Date?
+    let cancelledAt: Date?
+    /// Why the store's part was cancelled, when it was.
+    let cancelReasonAr: String?
+    /// The shipment's own status: `IN_TRANSIT` renames the shipping step.
+    let shipmentStatus: String?
+    let trackingNumber: String?
+    let cancellationPending: Bool
+    let openDispute: Bool
+    let refunds: [RefundRowData]
+    let items: [OrderItemRowData]
+    let returns: [OrderLinkRowData]
+    let disputes: [OrderLinkRowData]
 
     func allows(_ action: String) -> Bool { allowedActions.contains(action) }
 }
@@ -95,22 +150,41 @@ struct OrderData: Sendable {
     let merchandiseTotalPiastres: Int
     let shippingTotalPiastres: Int
     let discountTotalPiastres: Int
+    /// What the buyer paid the platform on top of the goods and the delivery.
+    let buyerFeeTotalPiastres: Int
     let grandTotalPiastres: Int
+    /// Why the order was cancelled, when it was.
+    let cancelReasonAr: String?
     let canCancelUnpaid: Bool
     /// The manual payment behind the order: what is still due and whether a receipt may be uploaded now.
     let payment: PaymentSummaryData?
+    /// When the platform confirmed the receipt: the second step of the buyer's timeline.
+    let paymentConfirmedAt: Date?
     /// The order split by store, with each store's own allowed actions.
     let sellerOrders: [BuyerSellerOrderRowData]
 }
 
 struct WalletActivityData: Identifiable, Sendable {
     let id: String
+    /// `PAYMENT`, `REFUND` or `PAYOUT`: which words the entry's status is read in (`wallet_screens.dart:476-491`).
+    let kind: String
     let ref: String
     let status: String
     /// The ledger's `createdAt` is `format: date-time`, so the generated client hands back a `Date`.
     let createdAt: Date?
     let amountPiastres: Int
     let inbound: Bool
+    /// The server's own method code; the app words it, and an unknown code is shown as sent.
+    let method: String?
+    /// The transfer reference the buyer typed, when there was one.
+    let reference: String?
+    /// The payout's destination, or the note the ledger kept.
+    let note: String?
+    /// Nil when the server did not say, which is a different state from a test entry: the screen says so.
+    let isTest: Bool?
+    /// What the entry points at, when it points anywhere: `PAYMENT`, `DEAL` or `ORDER` and its id.
+    let linkKind: String?
+    let linkId: String?
 }
 
 struct WalletData: Sendable {
@@ -209,23 +283,26 @@ extension GeneratedGateway {
 
     // MARK: checkout
 
-    func checkout(addressId: UUID? = nil) async throws -> CheckoutData {
+    /// The quote is keyed by where the order goes: a saved address, or a governorate alone, so the shipping is priced
+    /// before the buyer types a name or a phone number (`checkout_screen.dart:22-24`).
+    func checkout(addressId: UUID? = nil, governorateId: Int? = nil) async throws -> CheckoutData {
         try await Problem.guarded {
-            let response = try await client.getCheckout(query: .init(addressId: addressId?.uuidString, governorateId: nil))
+            let response = try await client.getCheckout(query: .init(addressId: addressId?.uuidString, governorateId: governorateId))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return CheckoutData(
                     selectedAddressId: try body.selectedAddressId.map(parsedId),
                     addresses: try body.addresses.map {
-                        AddressData(id: try parsedId($0.id), label: $0.label, recipientName: $0.recipientName, phone: $0.phone, city: $0.city, street: $0.street)
+                        AddressData(id: try parsedId($0.id), label: $0.label, recipientName: $0.recipientName, phone: $0.phone, city: $0.city, street: $0.street, governorateId: $0.governorateId)
                     },
                     cart: try Self.cart(body.cart),
                     methods: body.paymentMethods.map {
-                        PaymentMethodData(code: enumWord($0.code), nameAr: $0.nameAr, instructionsAr: $0.instructionsAr)
+                        PaymentMethodData(code: enumWord($0.code), nameAr: $0.nameAr, nameEn: $0.nameEn, instructionsAr: $0.instructionsAr)
                     },
                     codFeePiastres: body.codFeePiastres,
                     paymentWindowHours: body.paymentWindowHours,
-                    realMoneyEnabled: body.realMoneyEnabled
+                    realMoneyEnabled: body.realMoneyEnabled,
+                    mandatoryRightsNoticeAr: body.mandatoryRightsNoticeAr
                 )
             }
             throw Problem.failure(response)
@@ -260,6 +337,23 @@ extension GeneratedGateway {
 
     // MARK: orders
 
+    /// The receipt the buyer asked for (`orders_screens.dart:142-153`): the orders route answers with the id of the
+    /// file it keeps, and the bytes come from the files route - the same two calls Flutter makes
+    /// (`mobile_client.dart:195-198`). Nothing is written to disk here; the screen shares the bytes.
+    func orderReceipt(id: UUID) async throws -> Data {
+        try await Problem.guarded {
+            let receipt = try await client.getOrderReceipt(path: .init(orderId: id.uuidString))
+            guard case .ok(let ok) = receipt else { throw Problem.failure(receipt) }
+            let file = try await client.getFile(path: .init(fileId: ok.body.json.fileId))
+            guard case .ok(let okFile) = file else { throw Problem.failure(file) }
+            var data = Data()
+            for try await chunk in try okFile.body.binary {
+                data.append(contentsOf: chunk)
+            }
+            return data
+        }
+    }
+
     func orders(page: Int) async throws -> [OrderSummaryData] {
         try await Problem.guarded {
             let response = try await client.listOrders(query: .init(page: page))
@@ -271,7 +365,8 @@ extension GeneratedGateway {
                         status: $0.status,
                         grandTotalPiastres: $0.grandTotalPiastres,
                         placedAt: $0.placedAt,
-                        itemCount: $0.itemCount
+                        itemCount: $0.itemCount,
+                        thumbnails: $0.thumbnails
                     )
                 }
             }
@@ -292,7 +387,9 @@ extension GeneratedGateway {
                     merchandiseTotalPiastres: body.merchandiseTotalPiastres,
                     shippingTotalPiastres: body.shippingTotalPiastres,
                     discountTotalPiastres: body.discountTotalPiastres,
+                    buyerFeeTotalPiastres: body.buyerFeeTotalPiastres,
                     grandTotalPiastres: body.grandTotalPiastres,
+                    cancelReasonAr: body.cancelReasonAr,
                     canCancelUnpaid: body.allowedActions.contains { enumWord($0).contains("CANCEL_UNPAID") },
                     payment: try body.payment.map { payment in
                         PaymentSummaryData(
@@ -306,6 +403,7 @@ extension GeneratedGateway {
                             }
                         )
                     },
+                    paymentConfirmedAt: body.payment?.confirmedAt,
                     sellerOrders: try body.sellerOrders.map { row in
                         BuyerSellerOrderRowData(
                             id: try parsedId(row.id),
@@ -313,7 +411,39 @@ extension GeneratedGateway {
                             status: row.status,
                             storeName: row.store.name,
                             storeSlug: row.store.slug,
-                            allowedActions: row.allowedActions.map { enumWord($0) }
+                            allowedActions: row.allowedActions.map { enumWord($0) },
+                            shippedAt: row.shippedAt,
+                            deliveredAt: row.deliveredAt,
+                            cancelledAt: row.cancelledAt,
+                            cancelReasonAr: row.cancelReasonAr,
+                            shipmentStatus: row.shipment?.status,
+                            trackingNumber: row.shipment?.trackingNumber,
+                            cancellationPending: row.cancellationPending,
+                            openDispute: row.openDispute,
+                            refunds: try row.refunds.map { refund in
+                                RefundRowData(
+                                    id: try parsedId(refund.id),
+                                    amountPiastres: refund.amountPiastres,
+                                    status: refund.status
+                                )
+                            },
+                            items: try row.items.map { item in
+                                OrderItemRowData(
+                                    id: try parsedId(item.id),
+                                    variantId: try parsedId(item.variantId),
+                                    title: item.title,
+                                    quantity: item.quantity,
+                                    lineTotalPiastres: item.lineTotalPiastres,
+                                    imageUrl: item.imageUrl,
+                                    productSlug: item.productSlug
+                                )
+                            },
+                            returns: try row.returns.map { entry in
+                                OrderLinkRowData(id: try parsedId(entry.id), number: String(entry.number))
+                            },
+                            disputes: try row.disputes.map { entry in
+                                OrderLinkRowData(id: try parsedId(entry.id), number: String(entry.number))
+                            }
                         )
                     }
                 )
@@ -427,15 +557,19 @@ extension GeneratedGateway {
                     },
                     shippingFeePiastres: group.shippingFeePiastres,
                     freeShippingApplied: group.freeShippingApplied,
+                    etaMinDays: group.etaMinDays,
+                    etaMaxDays: group.etaMaxDays,
                     totalPiastres: group.totalPiastres
                 )
             },
             merchandiseTotalPiastres: body.merchandiseTotalPiastres,
             shippingTotalPiastres: body.shippingTotalPiastres,
             discountTotalPiastres: body.discountTotalPiastres,
+            buyerFeeTotalPiastres: body.buyerFeeTotalPiastres,
             grandTotalPiastres: body.grandTotalPiastres,
             itemCount: body.itemCount,
             hasIssues: body.hasIssues,
+            shippingResolved: body.shippingResolved,
             canCheckout: body.canCheckout,
             couponCode: body.coupon?.code,
             pricingVersionId: body.pricingVersionId.flatMap(UUID.init(uuidString:))

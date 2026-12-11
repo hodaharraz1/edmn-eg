@@ -22,12 +22,19 @@ struct AzmnFloatingTabBar: View {
 
     let items: [Item]
     let selected: Int
+    /// The hide-on-scroll state. While it is hidden the bar slides away, fades out and takes no touches, as
+    /// `EdmnFloatingNavShell` does in Flutter.
+    @ObservedObject var scroll: AzmnNavBarScrollModel
     let onSelect: (Int) -> Void
 
     /// The bar's own height, before its margins: `EdmnMotionNavigation.barHeight`.
     static let barHeight: CGFloat = 64
     /// What a scrolling screen reserves at the bottom: `clearanceOf` = bar height + `lg`.
     static let clearance: CGFloat = barHeight + AzmnSpacing.lg
+    /// How far the bar slides away when it hides: 1.6 times its own height, as Flutter's `AnimatedSlide(Offset(0, 1.6))`.
+    /// Flutter's 1.6 covers the bar with its safe-area padding; here the safe area sits outside this view's frame, so the
+    /// travel is 1.6 x (64 + 12) = 121.6pt, which still puts the whole 64pt pill off the screen.
+    static let slideDistance: CGFloat = 1.6 * (barHeight + AzmnSpacing.sm)
     private static let circle: CGFloat = 44
 
     @Environment(\.layoutDirection) private var layoutDirection
@@ -35,8 +42,35 @@ struct AzmnFloatingTabBar: View {
     @State private var from: Int = 0
     @State private var travel: Double = 1
     @State private var pop: Double = 0
+    /// 0 while the bar is shown and 1 while it is hidden, for the slide and the fade.
+    @State private var slideProgress: Double = 0
+    @State private var fadeProgress: Double = 1
 
     var body: some View {
+        pill
+            .offset(y: CGFloat(slideProgress) * Self.slideDistance)
+            .opacity(fadeProgress)
+            // Flutter's `IgnorePointer(ignoring: !_visible)`: a hidden bar takes no touches.
+            .allowsHitTesting(!scroll.hidden)
+            .onAppear { followScroll(animated: false) }
+            .onChange(of: scroll.hidden) { _, _ in followScroll(animated: !reduceMotion) }
+    }
+
+    /// The slide and the fade run together on two different curves, so each carries its own progress and its own
+    /// animation: `easeInOutCubic` = cubic(0.645, 0.045, 0.355, 1) for the slide, `easeInOut` = cubic(0.42, 0, 0.58, 1)
+    /// for the fade, both over 550ms. Under reduce motion (`MediaQuery.disableAnimationsOf` in Flutter) both jump.
+    private func followScroll(animated: Bool) {
+        let hidden = scroll.hidden
+        guard animated else {
+            slideProgress = hidden ? 1 : 0
+            fadeProgress = hidden ? 0 : 1
+            return
+        }
+        withAnimation(.timingCurve(0.645, 0.045, 0.355, 1, duration: 0.55)) { slideProgress = hidden ? 1 : 0 }
+        withAnimation(.timingCurve(0.42, 0, 0.58, 1, duration: 0.55)) { fadeProgress = hidden ? 0 : 1 }
+    }
+
+    private var pill: some View {
         GeometryReader { geometry in
             let inner = max(0, geometry.size.width - 2)
             let slot = items.isEmpty ? 0 : inner / CGFloat(items.count)

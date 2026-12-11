@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
@@ -61,9 +62,20 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
         }
     }
 
-    AdminScreen(title = stringResource(R.string.admin_safety_reports), onBack = onBack) {
+    AdminScreen(
+        title = stringResource(R.string.admin_safety_reports),
+        onBack = onBack,
+        // `safety_reports_screen.dart:103` - the list carries no padding of its own; its cards carry
+        // `margin: EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 6)` (`:117`). The chip strip and the cards
+        // carry those numbers themselves, so the frame adds nothing.
+        contentPadding = PaddingValues(0.dp),
+    ) {
         Column(Modifier.fillMaxSize()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+            Row(
+                // `safety_reports_screen.dart:85` - the chip strip is `symmetric(horizontal: 12, vertical: 8)`.
+                modifier = Modifier.padding(start = AzmnSpacing.sm, top = AzmnSpacing.xs, end = AzmnSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+            ) {
                 AdminChip(labelRes = R.string.admin_actor_all, selected = status.value == null, onClick = { status.value = null })
                 AdminChip(labelRes = R.string.admin_safety_status_new, selected = status.value == "NEW", onClick = { status.value = "NEW" })
                 AdminChip(labelRes = R.string.admin_safety_status_review, selected = status.value == "UNDER_REVIEW", onClick = { status.value = "UNDER_REVIEW" })
@@ -71,16 +83,26 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
                 AdminChip(labelRes = R.string.admin_safety_status_rejected, selected = status.value == "REJECTED", onClick = { status.value = "REJECTED" })
             }
             Spacer(Modifier.height(AzmnSpacing.xs))
-            if (doneRes.value != 0) AdminNotice(doneRes.value, Tone.success)
-            failure.value?.let { AdminError(it) { failure.value = null } }
+            // The two notices sit in the same 12 the cards sit in.
+            Column(Modifier.padding(horizontal = AzmnSpacing.sm)) {
+                if (doneRes.value != 0) AdminNotice(doneRes.value, Tone.success)
+                failure.value?.let { AdminError(it) { failure.value = null } }
+            }
             LoadOnce(listOf(status.value, reload.value.toString()), { model.gateway.safetyReports(status.value) }) { page ->
                 if (page.rows.isEmpty()) {
                     AdminEmpty(R.string.admin_safety_empty)
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
-                        contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
+                        // The Flutter card's own `vertical: 6` margin is the first card's top inset and half of
+                        // the 12 between two of them.
+                        verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+                        contentPadding = PaddingValues(
+                            start = AzmnSpacing.sm,
+                            top = 6.dp,
+                            end = AzmnSpacing.sm,
+                            bottom = AzmnSpacing.xxl,
+                        ),
                     ) {
                         items(page.rows, key = { it.id }) { row ->
                             AdminCard {

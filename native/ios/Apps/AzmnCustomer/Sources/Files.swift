@@ -93,6 +93,25 @@ final class FilePicking: NSObject, ObservableObject {
         present(picker)
     }
 
+    /// Flutter's `share_plus` file share (`share.dart:24-25`): the bytes go to one file in the temporary directory and
+    /// the system sheet offers it to every app the user has. The order receipt is the file shared this way today.
+    func share(name: String, bytes: Data) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        do {
+            try bytes.write(to: url, options: .atomic)
+        } catch {
+            return
+        }
+        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        // A popover on iPad needs an anchor or presenting it is a crash.
+        if let popover = controller.popoverPresentationController, let view = Self.keyWindow?.rootViewController?.view {
+            popover.sourceView = view
+            popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
+            popover.permittedArrowDirections = []
+        }
+        present(controller)
+    }
+
     private func present(_ controller: UIViewController) {
         guard let root = Self.keyWindow?.rootViewController else { return }
         var top = root

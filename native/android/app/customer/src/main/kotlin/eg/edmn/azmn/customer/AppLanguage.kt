@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Configuration
+import eg.edmn.azmn.core.design.AzmnLocale
 import java.util.Locale
 
 /**
@@ -43,7 +44,10 @@ object AppLanguage {
 
     /** The base context, re-laid-out in the stored language: a phone set to English still starts Arabic. */
     fun wrap(base: Context): Context {
-        val locale = Locale(stored(base))
+        val language = stored(base)
+        // Money is written by :core:design, which cannot read this store, so it is told the same answer here.
+        AzmnLocale.languageCode = language
+        val locale = Locale(language)
         val configuration = Configuration(base.resources.configuration)
         configuration.setLocale(locale)
         configuration.setLayoutDirection(locale)

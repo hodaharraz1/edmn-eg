@@ -16,7 +16,8 @@ enum Route: Hashable {
     /// tab and clearing its stack instead of pushing a screen.
     case home
     case category(id: UUID, slug: String, name: String)
-    case search(String)
+    /// Flutter's `/search?sort=newest` (`catalog_home_screen.dart:100`): the list opens with the sort chosen.
+    case search(String, sort: String?)
     case product(slug: String)
     case store(slug: String)
     case questions(productId: UUID, title: String)

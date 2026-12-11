@@ -16,7 +16,7 @@ struct ReturnsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
                 if loading {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSkeletonList()
                 } else if let failure {
                     AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
                         Task { await load() }
@@ -254,7 +254,7 @@ struct DisputesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
                 if loading {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSkeletonList()
                 } else if let failure {
                     AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
                         Task { await load() }

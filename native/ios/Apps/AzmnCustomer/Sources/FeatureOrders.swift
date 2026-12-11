@@ -8,6 +8,8 @@ struct OrdersFeature: AzmnFeature {
         switch screen {
         case "root":
             return AnyView(OrdersView(model: env.model, router: env.router))
+        case "reorder":
+            return AnyView(ReorderView(model: env.model, router: env.router))
         case "detail":
             let id = args["orderId"].flatMap(UUID.init(uuidString:))
             guard let id else { return AnyView(AzmnMessageState(titleKey: "unavailable")) }

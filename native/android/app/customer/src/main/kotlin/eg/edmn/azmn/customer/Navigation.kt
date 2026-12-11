@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import eg.edmn.azmn.core.network.api.apis.CatalogApi
 
 /** The five bottom tabs, in the Flutter order: home, categories, wallet, cart, orders. */
 enum class Tab { Home, Categories, Wallet, Cart, Orders }
@@ -22,7 +23,8 @@ sealed interface Route {
     data object Home : Route
     data object Categories : Route
     data class Category(val id: String, val slug: String, val name: String) : Route
-    data class Search(val query: String) : Route
+    /** [sort] is Flutter's `/search?sort=newest` (`catalog_home_screen.dart:100`): the list opens with the sort chosen. */
+    data class Search(val query: String, val sort: CatalogApi.SortSearchProducts? = null) : Route
     data class Product(val slug: String) : Route
     data class Store(val slug: String) : Route
     data class Questions(val productId: String, val title: String) : Route

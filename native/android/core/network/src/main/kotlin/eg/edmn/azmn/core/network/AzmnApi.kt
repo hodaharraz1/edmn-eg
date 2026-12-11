@@ -16,6 +16,7 @@ import eg.edmn.azmn.core.network.api.apis.ReturnsApi
 import eg.edmn.azmn.core.network.api.apis.DisputesApi
 import eg.edmn.azmn.core.network.api.apis.ReviewsApi
 import eg.edmn.azmn.core.network.api.apis.RecentlyViewedApi
+import eg.edmn.azmn.core.network.api.apis.InstallmentsApi
 import eg.edmn.azmn.core.network.api.apis.PriceAlertsApi
 import eg.edmn.azmn.core.network.api.apis.SafetyApi
 import eg.edmn.azmn.core.network.api.apis.PaymentsApi
@@ -80,6 +81,7 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
     val sellerQa: SellerQAApi = SellerQAApi(baseUrl, http)
     val wishlist: WishlistApi = WishlistApi(baseUrl, http)
     val priceAlerts: PriceAlertsApi = PriceAlertsApi(baseUrl, http)
+    val installments: InstallmentsApi = InstallmentsApi(baseUrl, http)
     val safety: SafetyApi = SafetyApi(baseUrl, http)
     val support: SupportApi = SupportApi(baseUrl, http)
     val content: ContentApi = ContentApi(baseUrl, http)

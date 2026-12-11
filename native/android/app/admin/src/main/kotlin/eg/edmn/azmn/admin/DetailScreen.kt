@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
@@ -56,11 +57,22 @@ fun DetailScreen(model: AdminModel, kind: String, id: String, onBack: () -> Unit
         }
     }
 
-    AdminScreen(title = stringResource(titleFor(kind)), onBack = onBack) {
+    AdminScreen(
+        title = stringResource(titleFor(kind)),
+        onBack = onBack,
+        // `detail_screens.dart:82,85` - both `ListView`s use `EdgeInsetsDirectional.all(EdmnSpacing.sm)`, inside the
+        // scroll, so the frame adds nothing and the list carries the 12.
+        contentPadding = PaddingValues(0.dp),
+    ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
-            contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
+            contentPadding = PaddingValues(
+                start = AzmnSpacing.sm,
+                top = AzmnSpacing.sm,
+                end = AzmnSpacing.sm,
+                bottom = AzmnSpacing.xxl,
+            ),
         ) {
             item {
                 LoadOnce(listOf(kind, id, reload.value.toString()), { model.gateway.detail(kind, id) }) { detail ->

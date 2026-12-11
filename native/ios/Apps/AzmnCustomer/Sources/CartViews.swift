@@ -150,26 +150,10 @@ struct CartView: View {
         }
     }
 
+    /// Flutter's cart stepper: the shared pill, one server write per tap, the minus dead at the cart's `min: 1`.
     private func stepper(_ line: CartLineData) -> some View {
-        HStack(spacing: AzmnSpacing.xs) {
-            stepperButton("-") {
-                Task { await store.setQuantity(variantId: line.variantId, quantity: line.quantity > 1 ? line.quantity - 1 : 0) }
-            }
-            Text(String(line.quantity)).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
-            stepperButton("+") {
-                Task { await store.setQuantity(variantId: line.variantId, quantity: line.quantity + 1) }
-            }
-        }
-    }
-
-    private func stepperButton(_ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(symbol)
-                .font(AzmnCairo.subheadline(.semibold))
-                .foregroundStyle(AzmnColors.textPrimary)
-                .frame(width: 32, height: 32)
-                .background(AzmnColors.subtle)
-                .clipShape(Circle())
+        AzmnQuantityStepper(value: line.quantity) { next in
+            Task { await store.setQuantity(variantId: line.variantId, quantity: next) }
         }
     }
 
@@ -221,6 +205,21 @@ struct CartView: View {
 ///
 /// The order carries the total the buyer saw (`expectedTotalPiastres`): if the server's price moved between the screen and
 /// the tap, it refuses instead of charging a different number, and the screen shows the price-change notice.
+/// Checkout in Flutter's three steps (`checkout_screen.dart:29-451`): where it goes, how it is paid, then one screen that
+/// confirms both and places the order. One button sits under the steps: it moves to the next step, and on the last step it
+/// places the order.
+///
+/// The order carries the total the buyer saw (`expectedTotalPiastres`): if the server's price moved between the screen and
+/// the tap, it refuses instead of charging a different number, and the screen shows the price-change notice.
+///
+/// A buyer with no saved address types the delivery details at the last step, and those details become the order's address
+/// (`_ensureAddress`, `checkout_screen.dart:395-424`). If that address cannot be created, the order is not placed and the
+/// screen says so: a half-placed order is worse than a clear failure.
+///
+/// The quote is keyed by where the order goes, exactly as Flutter's is: a saved address, or a governorate alone, so the
+/// shipping is priced before a name and a phone are typed (`checkout_screen.dart:22-24`). Flutter picks that governorate
+/// on the location card, which is the next package; until it lands the governorate is picked on the first step here, and
+/// the address creation and the confirmation step are Flutter's own.
 struct CheckoutView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var router: AzmnRouter
@@ -230,148 +229,463 @@ struct CheckoutView: View {
     @State private var addressId: UUID?
     @State private var method: String?
     @State private var placedOrderId: UUID?
+    @State private var step = 0
+    @State private var placing = false
+    @State private var placeError: String?
     // One key for this checkout, not one per tap: a retry after a lost response must not become a second order.
     @State private var intent = CheckoutIntent()
+    // One key for the address this checkout creates, for the same reason.
+    @State private var addressIntent = IdempotencyIntent()
+    // The recipient details Flutter collects at the last step (`checkout_screen.dart:308-390`).
+    @State private var recipient = ""
+    @State private var phone = ""
+    @State private var street = ""
+    @State private var city = ""
+    @State private var building = ""
+    @State private var floor = ""
+    @State private var apartment = ""
+    @State private var landmark = ""
+    @State private var moreOpen = false
+    @State private var formErrors: Set<String> = []
+    @State private var prefilled = false
+    // The governorate the order is priced on: Flutter's quick location, until the location card is built.
+    @State private var provinces: [GovernorateData] = []
+    @State private var provinceId: Int?
     @Environment(\.dismiss) private var dismiss
 
+    /// Where the order goes: the address the buyer picked, or the governorate they picked. Never an invented place.
+    private var hasPlace: Bool { addressId != nil || provinceId != nil }
+
+    /// The quote is read again whenever the place changes, the same rule Flutter's provider key applies.
+    private var quoteKey: String {
+        "\(addressId?.uuidString ?? "none")|\(provinceId.map(String.init) ?? "none")"
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AzmnSpacing.md) {
-                if let checkout {
-                    if CheckoutMoney.showsTestMoneyNotice(realMoneyEnabled: checkout.realMoneyEnabled) {
-                        AzmnNotice(key: "testPaymentNotice", tone: .danger)
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AzmnSpacing.md) {
+                    if let current = checkout {
+                        AzmnStepper(labels: ["stepDelivery", "stepPayment", "stepConfirm"], current: step)
+                        if CheckoutMoney.showsTestMoneyNotice(realMoneyEnabled: current.realMoneyEnabled) {
+                            AzmnNotice(key: "testPaymentNotice", tone: .danger)
+                        }
+                        switch step {
+                        case 0:
+                            locationStep(current)
+                            deliveryStep(current)
+                        case 1:
+                            paymentStep(current)
+                        default:
+                            confirmStep(current)
+                        }
+                        if hasPlace {
+                            summary(current)
+                        }
+                        if let placeError {
+                            AzmnNotice(key: placeErrorKey(placeError), tone: .danger)
+                        }
+                    } else if loading {
+                        ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    } else if let failure {
+                        AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+                            Task { await load() }
+                        }
                     }
-                    addresses(checkout)
-                    methods(checkout)
-                    totals(checkout)
-                    AzmnPrimaryButton(
-                        key: "placeOrder",
-                        loading: false,
-                        enabled: addressId != nil && method != nil
-                    ) {
-                        Task { await place(checkout) }
-                    }
-                    if let failure {
-                        AzmnNotice(key: problemKey(failure), tone: .danger)
-                    }
-                } else if loading {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
-                } else if let failure {
-                    AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
-                        Task { await load() }
-                    }
-                }
-                if placedOrderId != nil {
-                    AzmnNotice(key: "orderPlacedBody", tone: .success)
-                    AzmnSecondaryButton(key: "orderDetails") {
-                        if let id = placedOrderId {
-                            dismiss()
-                            router.push(.feature(feature: "orders", screen: "detail", args: ["orderId": id.uuidString]))
+                    if placedOrderId != nil {
+                        AzmnNotice(key: "orderPlacedBody", tone: .success)
+                        AzmnSecondaryButton(key: "orderDetails") {
+                            if let id = placedOrderId {
+                                dismiss()
+                                router.push(.feature(feature: "orders", screen: "detail", args: ["orderId": id.uuidString]))
+                            }
                         }
                     }
                 }
+                .padding(AzmnSpacing.screen)
             }
-            .padding(AzmnSpacing.screen)
+            if let current = checkout, placedOrderId == nil {
+                AzmnPrimaryButton(
+                    key: step < 2 ? "continueLabel" : "placeOrder",
+                    loading: placing,
+                    enabled: canContinue(current),
+                    icon: step < 2 ? nil : AzmnIcons.checkRounded
+                ) {
+                    advance(current)
+                }
+                .padding(.horizontal, AzmnSpacing.screen)
+                .padding(.vertical, AzmnSpacing.sm)
+            }
         }
         .background(AzmnColors.background)
         .navigationTitle("checkoutTitle")
-        .task { await load() }
+        .task { await loadProvinces() }
+        .task(id: quoteKey) { await load() }
     }
 
-    private func addresses(_ checkout: CheckoutData) -> some View {
-        VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
-            AzmnSectionHeader(key: "shippingAddress")
-            if checkout.addresses.isEmpty {
-                Text("checkoutLocationMissing").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.error)
+    /// Step one, first half: where the order goes (`_locationStep`, `checkout_screen.dart:155-213`). The governorate prices
+    /// the shipping, a saved address switches the quote to that address, and a new one is the account's own form.
+    @ViewBuilder
+    private func locationStep(_ current: CheckoutData) -> some View {
+        AzmnSectionHeader(key: "governorate")
+        if provinces.isEmpty {
+            ProgressView()
+        } else {
+            VStack(spacing: AzmnSpacing.xxs) {
+                ForEach(provinces) { province in
+                    Button {
+                        provinceId = province.id
+                        // A governorate is what this order is priced on now, so a saved address stops applying.
+                        addressId = nil
+                    } label: {
+                        Text(province.nameAr)
+                            .font(AzmnType.body.font)
+                            .foregroundStyle(AzmnColors.textPrimary)
+                            .padding(AzmnSpacing.sm)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(province.id == provinceId ? AzmnColors.primaryLight : AzmnColors.surface)
+                            .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            ForEach(checkout.addresses) { address in
+        }
+        if !current.cart.shippingResolved {
+            AzmnNotice(key: "checkoutLocationMissing", tone: .warning)
+        }
+        if !current.addresses.isEmpty {
+            AzmnSectionHeader(key: "shippingAddress")
+            ForEach(current.addresses) { address in
                 Button {
                     addressId = address.id
+                    provinceId = nil
                 } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                            Text(address.recipientName).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
-                            Text([address.label, address.city, address.street].compactMap { $0 }.joined(separator: " - "))
-                                .font(AzmnCairo.caption)
-                                .foregroundStyle(AzmnColors.textSecondary)
-                            Text(address.phone).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
-                        }
-                        Spacer()
-                        if address.id == addressId {
-                            Circle().fill(AzmnColors.primary).frame(width: 10, height: 10)
-                        }
-                    }
-                    .padding(AzmnSpacing.sm)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(address.id == addressId ? AzmnColors.primaryLight : AzmnColors.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+                    addressRow(address)
                 }
                 .buttonStyle(.plain)
             }
-            AzmnSecondaryButton(key: "addAddress") {
-                router.push(.feature(feature: "cart", screen: "address", args: [:]))
-            }
+        }
+        AzmnSecondaryButton(key: "addAddress", icon: AzmnIcons.addLocationAltOutlined) {
+            router.push(.feature(feature: "cart", screen: "address", args: [:]))
         }
     }
 
-    private func methods(_ checkout: CheckoutData) -> some View {
-        VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
-            AzmnSectionHeader(key: "paymentMethod")
-            ForEach(checkout.methods) { option in
+    /// Step one, second half: where the parcels come from, with each store's shipping (`_deliveryStep`, `:231-263`).
+    @ViewBuilder
+    private func deliveryStep(_ current: CheckoutData) -> some View {
+        AzmnSectionHeader(key: "shippingFromStores")
+        ForEach(current.cart.groups) { group in
+            AzmnCard {
+                HStack(spacing: AzmnSpacing.sm) {
+                    AzmnIcons.glyph(AzmnIcons.localShippingOutlined, size: AzmnSizes.icon)
+                        .foregroundStyle(AzmnColors.primary)
+                    VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                        Text(group.storeName)
+                            .font(AzmnType.bodyStrong.font)
+                            .fontWeight(.bold)
+                            .foregroundStyle(AzmnColors.textPrimary)
+                        Text(group.shippingFeePiastres == nil ? LocalizedStringKey("noShippingToArea") : etaKey(group))
+                            .font(AzmnType.secondary.font)
+                            .foregroundStyle(group.shippingFeePiastres == nil ? AzmnColors.error : AzmnColors.textSecondary)
+                    }
+                    Spacer()
+                    if group.shippingFeePiastres == 0 {
+                        Text("freeShipping")
+                            .font(AzmnType.bodyStrong.font)
+                            .fontWeight(.heavy)
+                            .foregroundStyle(AzmnColors.success)
+                    } else {
+                        Text(AzmnMoney.egp(group.shippingFeePiastres))
+                            .font(AzmnType.bodyStrong.font)
+                            .fontWeight(.bold)
+                            .foregroundStyle(AzmnColors.textPrimary)
+                    }
+                }
+            }
+        }
+        if current.cart.hasIssues {
+            AzmnNotice(key: "priceChangedReview", tone: .warning)
+        }
+    }
+
+    private func etaKey(_ group: CartGroupData) -> LocalizedStringKey {
+        guard let min = group.etaMinDays, let max = group.etaMaxDays else { return "" }
+        return "deliveryEta \(min) \(max)"
+    }
+
+    /// Step two: only the methods the server enables, each with its own mark (`_paymentStep`, `:265-301`).
+    @ViewBuilder
+    private func paymentStep(_ current: CheckoutData) -> some View {
+        AzmnSectionHeader(key: "paymentMethod")
+        VStack(spacing: AzmnSpacing.xxs) {
+            ForEach(current.methods) { option in
                 Button {
                     method = option.code
                 } label: {
-                    VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                        Text(option.nameAr).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
-                        if let instructions = option.instructionsAr, !instructions.isEmpty {
-                            Text(instructions).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
-                        }
-                    }
-                    .padding(AzmnSpacing.sm)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(option.code == method ? AzmnColors.primaryLight : AzmnColors.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+                    methodRow(option)
                 }
                 .buttonStyle(.plain)
             }
         }
+        if method == "COD" {
+            // Flutter prints the cash total inside a sentence that is not in the ARB, so the fee label and the server's
+            // figure are drawn side by side here instead of typing a sentence in this build.
+            AzmnNoticeBox(
+                tone: .info,
+                icon: AzmnIcons.paymentsOutlined,
+                content: Text("codFee") + Text(": ")
+                    + Text(AzmnMoney.egp(current.cart.grandTotalPiastres + current.codFeePiastres))
+            )
+        } else {
+            AzmnNoticeBox(
+                tone: .info,
+                icon: AzmnIcons.scheduleRounded,
+                content: Text("paymentWindow \(current.paymentWindowHours)")
+            )
+        }
     }
 
-    private func totals(_ checkout: CheckoutData) -> some View {
-        AzmnCard {
-            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                if CheckoutMoney.showsCodFee(method: method, codFeePiastres: checkout.codFeePiastres) {
-                    HStack {
-                        Text("codFee").font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
-                        Spacer()
-                        Text(AzmnMoney.egp(checkout.codFeePiastres)).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
-                    }
+    /// Step three: the address and the method, or the recipient form that becomes the address (`_confirmStep`, `:303-393`).
+    @ViewBuilder
+    private func confirmStep(_ current: CheckoutData) -> some View {
+        if let saved = current.addresses.first(where: { $0.id == addressId }) {
+            AzmnCard {
+                VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                    Text("shippingAddress")
+                        .font(AzmnType.secondary.font)
+                        .foregroundStyle(AzmnColors.textSecondary)
+                    Text(verbatim: "\(saved.recipientName) - \(saved.street), \(saved.city)")
+                        .font(AzmnType.bodyStrong.font)
+                        .foregroundStyle(AzmnColors.textPrimary)
+                    Text("paymentMethod")
+                        .font(AzmnType.secondary.font)
+                        .foregroundStyle(AzmnColors.textSecondary)
+                    Text(methodName(current))
+                        .font(AzmnType.bodyStrong.font)
+                        .foregroundStyle(AzmnColors.textPrimary)
                 }
-                Text(AzmnMoney.egp(CheckoutMoney.totalPiastres(
-                    grandTotalPiastres: checkout.cart.grandTotalPiastres,
-                    codFeePiastres: checkout.codFeePiastres,
-                    method: method
-                )))
-                    .font(AzmnCairo.title3(.bold))
-                    .foregroundStyle(AzmnColors.textPrimary)
-                Text("paymentWindow \(checkout.paymentWindowHours)")
-                    .font(AzmnCairo.caption)
-                    .foregroundStyle(AzmnColors.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            recipientForm(current)
+        }
+        AzmnNoticeBox(tone: .info, icon: AzmnIcons.gavelRounded, content: Text(current.mandatoryRightsNoticeAr))
+    }
+
+    @ViewBuilder
+    private func recipientForm(_ current: CheckoutData) -> some View {
+        AzmnSectionHeader(key: "recipientDetailsTitle")
+        AzmnNotice(key: "recipientDetailsHint", tone: .info, icon: AzmnIcons.badgeOutlined)
+        VStack(spacing: AzmnSpacing.sm) {
+            AzmnField(
+                key: "recipientHint",
+                text: $recipient,
+                isError: formErrors.contains("recipient"),
+                supporting: formErrors.contains("recipient") ? "nameTooShort" : nil
+            )
+            AzmnField(
+                key: "phoneOnlyHint",
+                text: $phone,
+                isError: formErrors.contains("phone"),
+                supporting: formErrors.contains("phone") ? "invalidPhone" : nil,
+                keyboard: .phonePad
+            )
+            AzmnField(
+                key: "streetHint",
+                text: $street,
+                isError: formErrors.contains("street"),
+                supporting: formErrors.contains("street") ? "fieldRequired" : nil
+            )
+            AzmnField(
+                key: "cityHint",
+                text: $city,
+                isError: formErrors.contains("city"),
+                supporting: formErrors.contains("city") ? "fieldRequired" : nil
+            )
+            Button {
+                moreOpen.toggle()
+            } label: {
+                HStack(spacing: AzmnSpacing.xs) {
+                    AzmnIcons.glyph(moreOpen ? AzmnIcons.expandLessRounded : AzmnIcons.expandMoreRounded, size: AzmnSizes.iconSm)
+                    Text(moreOpen ? "checkoutHideExtra" : "checkoutExtraDetails")
+                        .font(AzmnCairo.font(size: 14, weight: .semibold))
+                }
+            }
+            .foregroundStyle(AzmnColors.primary)
+            if moreOpen {
+                HStack(spacing: AzmnSpacing.xs) {
+                    AzmnField(key: "buildingHint", text: $building)
+                    AzmnField(key: "floorHint", text: $floor)
+                    AzmnField(key: "apartmentHint", text: $apartment)
+                }
+                AzmnField(key: "landmarkHint", text: $landmark)
             }
         }
+        if provinceId == nil {
+            AzmnNotice(key: "checkoutLocationMissing", tone: .warning)
+        }
+        AzmnCard {
+            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                Text("paymentMethod")
+                    .font(AzmnType.secondary.font)
+                    .foregroundStyle(AzmnColors.textSecondary)
+                Text(methodName(current))
+                    .font(AzmnType.bodyStrong.font)
+                    .foregroundStyle(AzmnColors.textPrimary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Flutter's order summary (`checkout_screen.dart:129-146`): the server's figures, then the total the order carries.
+    @ViewBuilder
+    private func summary(_ current: CheckoutData) -> some View {
+        Text("orderSummary")
+            .font(AzmnType.cardTitle.font)
+            .fontWeight(.heavy)
+            .foregroundStyle(AzmnColors.primaryDark)
+        AzmnAmountSummary(
+            rows: summaryRows(current),
+            totalLabel: "total",
+            totalPiastres: CheckoutMoney.totalPiastres(
+                grandTotalPiastres: current.cart.grandTotalPiastres,
+                codFeePiastres: current.codFeePiastres,
+                method: method
+            )
+        )
+        InstallmentLineView(model: model, amountPiastres: current.cart.grandTotalPiastres)
+    }
+
+    private func summaryRows(_ current: CheckoutData) -> [(LocalizedStringKey, Int?)] {
+        var rows: [(LocalizedStringKey, Int?)] = [
+            ("itemsTotal", current.cart.merchandiseTotalPiastres),
+            ("shippingFee", current.cart.shippingResolved ? current.cart.shippingTotalPiastres : nil),
+        ]
+        if current.cart.buyerFeeTotalPiastres > 0 {
+            rows.append(("buyerFee", current.cart.buyerFeeTotalPiastres))
+        }
+        if current.cart.discountTotalPiastres > 0 {
+            rows.append(("discount", -current.cart.discountTotalPiastres))
+        }
+        if CheckoutMoney.showsCodFee(method: method, codFeePiastres: current.codFeePiastres) {
+            rows.append(("codFee", current.codFeePiastres))
+        }
+        return rows
+    }
+
+    private func addressRow(_ address: AddressData) -> some View {
+        HStack(spacing: AzmnSpacing.sm) {
+            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                Text(address.recipientName)
+                    .font(AzmnType.bodyStrong.font)
+                    .foregroundStyle(AzmnColors.textPrimary)
+                Text(verbatim: [address.label, address.city, address.street].compactMap { $0 }.joined(separator: " - "))
+                    .font(AzmnType.caption.font)
+                    .foregroundStyle(AzmnColors.textSecondary)
+                Text(address.phone)
+                    .font(AzmnType.caption.font)
+                    .foregroundStyle(AzmnColors.textSecondary)
+            }
+            Spacer()
+            if address.id == addressId {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(AzmnColors.primary)
+                    .frame(width: 4, height: 24)
+            }
+        }
+        .padding(AzmnSpacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(address.id == addressId ? AzmnColors.primaryLight : AzmnColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+    }
+
+    private func methodRow(_ option: PaymentMethodData) -> some View {
+        HStack(spacing: AzmnSpacing.sm) {
+            // Flutter's mark per method (`checkout_screen.dart:271-278`).
+            AzmnIcons.glyph(paymentMethodIcon(option.code), size: AzmnSizes.icon)
+                .foregroundStyle(AzmnColors.primary)
+            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                Text(AppLanguage.current == AppLanguage.english ? option.nameEn : option.nameAr)
+                    .font(AzmnType.bodyStrong.font)
+                    .foregroundStyle(AzmnColors.textPrimary)
+                if let instructions = option.instructionsAr, !instructions.isEmpty {
+                    Text(instructions)
+                        .font(AzmnType.caption.font)
+                        .foregroundStyle(AzmnColors.textSecondary)
+                }
+            }
+            Spacer()
+        }
+        .padding(AzmnSpacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(option.code == method ? AzmnColors.primaryLight : AzmnColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+    }
+
+    /// Flutter's icon per payment method (`checkout_screen.dart:271-278`), read from the bundled face.
+    private func paymentMethodIcon(_ code: String) -> UInt32 {
+        switch code {
+        case "INSTAPAY": return AzmnIcons.boltRounded
+        case "VODAFONE_CASH", "ORANGE_CASH", "ETISALAT_CASH", "WE_PAY", "BM_WALLET": return AzmnIcons.phoneIphoneRounded
+        case "COD": return AzmnIcons.paymentsOutlined
+        default: return AzmnIcons.accountBalanceOutlined
+        }
+    }
+
+    private func methodName(_ current: CheckoutData) -> String {
+        guard let option = current.methods.first(where: { $0.code == method }) else { return "" }
+        return AppLanguage.current == AppLanguage.english ? option.nameEn : option.nameAr
+    }
+
+    /// No address, no order: the address step is where the buyer has to fix it. The wording is the app's own location
+    /// message because there is no key for "we could not save your address", and this build adds no copy of its own.
+    private func placeErrorKey(_ code: String) -> LocalizedStringKey {
+        code == "checkout_location_missing" ? "checkoutLocationMissing" : problemKey(code)
+    }
+
+    private func canContinue(_ current: CheckoutData) -> Bool {
+        switch step {
+        case 0: return hasPlace && current.cart.shippingResolved && !current.cart.hasIssues
+        case 1: return method != nil
+        default: return current.cart.canCheckout && method != nil && hasPlace
+        }
+    }
+
+    private func advance(_ current: CheckoutData) {
+        if step < 2 {
+            step += 1
+            return
+        }
+        if addressId != nil {
+            Task { await place(current) }
+        } else if validate() {
+            Task { await place(current) }
+        }
+    }
+
+    private func loadProvinces() async {
+        provinces = (try? await model.gateway.governorates(installationId: await model.installationId())) ?? []
+        prefill()
     }
 
     private func load() async {
         loading = true
         failure = nil
         do {
-            let data = try await model.gateway.checkout(addressId: addressId)
+            let data = try await model.gateway.checkout(
+                addressId: addressId,
+                governorateId: addressId == nil ? provinceId : nil
+            )
             checkout = data
-            if addressId == nil {
-                addressId = AddressHandoff.createdId ?? data.selectedAddressId
+            // A form that just created an address hands it over here, so the buyer sees the address they typed selected.
+            if let created = AddressHandoff.createdId {
+                addressId = created
+                AddressHandoff.createdId = nil
+            } else if addressId == nil && provinceId == nil {
+                addressId = data.selectedAddressId
             }
-            AddressHandoff.createdId = nil
             if method == nil { method = data.methods.first?.code }
+            prefill()
         } catch let failureCode as AuthFailure {
             failure = AppModel.problemCode(failureCode)
         } catch {
@@ -380,29 +694,115 @@ struct CheckoutView: View {
         loading = false
     }
 
-    private func place(_ checkout: CheckoutData) async {
-        guard let addressId, let method else { return }
-        failure = nil
+    /// Name, phone and city come from the profile and the picked governorate so the normal case is two fields, and they
+    /// stay editable because the recipient is not the account (`_prefill`, `checkout_screen.dart:66-74`).
+    private func prefill() {
+        guard !prefilled, let profile = model.profile else { return }
+        prefilled = true
+        recipient = profile.fullName
+        phone = profile.phone ?? ""
+        if city.isEmpty, let provinceId, let province = provinces.first(where: { $0.id == provinceId }) {
+            city = province.nameAr
+        }
+    }
+
+    private func validate() -> Bool {
+        var errors: Set<String> = []
+        if recipient.trimmingCharacters(in: .whitespaces).count < 3 { errors.insert("recipient") }
+        if !phoneOk { errors.insert("phone") }
+        if street.trimmingCharacters(in: .whitespaces).count < 3 { errors.insert("street") }
+        if city.trimmingCharacters(in: .whitespaces).count < 2 { errors.insert("city") }
+        formErrors = errors
+        return errors.isEmpty
+    }
+
+    /// Flutter's phone rule (`checkout_screen.dart:335`): an Egyptian mobile, with or without the country code.
+    private var phoneOk: Bool {
+        phone.trimmingCharacters(in: .whitespaces)
+            .range(of: "^(?:\\+?20|0)?1[0125][0-9]{8}$", options: .regularExpression) != nil
+    }
+
+    /// Turns the recipient typed at confirmation into the delivery address of THIS order. An address the buyer already
+    /// saved for the same governorate, street and phone is reused instead of saving a duplicate. Nil means no address, and
+    /// then nothing is ordered.
+    private func ensureAddress(_ current: CheckoutData) async -> UUID? {
+        guard let provinceId else { return nil }
+        let typedPhone = phone.trimmingCharacters(in: .whitespaces)
+        let typedStreet = street.trimmingCharacters(in: .whitespaces)
+        if let existing = current.addresses.first(where: {
+            $0.governorateId == provinceId
+                && $0.street.trimmingCharacters(in: .whitespaces) == typedStreet
+                && $0.phone == typedPhone
+        }) {
+            return existing.id
+        }
+        let typedCity = city.trimmingCharacters(in: .whitespaces)
+        let fallbackCity = provinces.first(where: { $0.id == provinceId })?.nameAr ?? ""
+        do {
+            return try await model.gateway.createAddress(
+                recipientName: recipient.trimmingCharacters(in: .whitespaces),
+                phone: typedPhone,
+                governorateId: provinceId,
+                city: typedCity.isEmpty ? fallbackCity : typedCity,
+                street: typedStreet,
+                label: nil,
+                district: nil,
+                building: building.trimmingCharacters(in: .whitespaces),
+                floor: optionalText(floor),
+                apartment: optionalText(apartment),
+                landmark: optionalText(landmark),
+                isDefault: current.addresses.isEmpty,
+                idempotencyKey: addressIntent.key
+            )
+        } catch {
+            return nil
+        }
+    }
+
+    private func optionalText(_ value: String) -> String? {
+        let trimmed = value.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private func place(_ current: CheckoutData) async {
+        placing = true
+        placeError = nil
+        defer { placing = false }
+        guard let method else { return }
+        var target = addressId
+        if target == nil {
+            target = await ensureAddress(current)
+        }
+        guard let target else {
+            // Nothing was ordered: say why, and leave the buyer on the form with the key untouched.
+            placeError = "checkout_location_missing"
+            return
+        }
         do {
             placedOrderId = try await model.gateway.placeOrder(
-                addressId: addressId,
+                addressId: target,
                 paymentMethod: method,
                 checkoutKey: intent.key,
                 expectedTotalPiastres: CheckoutMoney.totalPiastres(
-                    grandTotalPiastres: checkout.cart.grandTotalPiastres,
-                    codFeePiastres: checkout.codFeePiastres,
+                    grandTotalPiastres: current.cart.grandTotalPiastres,
+                    codFeePiastres: current.codFeePiastres,
                     method: method
                 ),
-                pricingVersionId: checkout.cart.pricingVersionId,
-                couponCode: checkout.cart.couponCode
+                pricingVersionId: current.cart.pricingVersionId,
+                couponCode: current.cart.couponCode
             )
             await model.cart.refresh()
         } catch let failureCode as AuthFailure {
+            let code = AppModel.problemCode(failureCode)
             // A moved quote renews the key; a network failure keeps it so the retry replays the same attempt.
-            intent.onFailure(code: AppModel.problemCode(failureCode))
-            failure = AppModel.problemCode(failureCode)
+            intent.onFailure(code: code)
+            placeError = code
+            if code == "conflict" || code == "invalid_state" {
+                // The quote moved: show the new one before the buyer tries again.
+                await load()
+            }
         } catch {
-            failure = "network"
+            placeError = "network"
         }
     }
 }

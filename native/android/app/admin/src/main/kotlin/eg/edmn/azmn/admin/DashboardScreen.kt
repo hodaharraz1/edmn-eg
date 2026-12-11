@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
@@ -31,11 +32,22 @@ import kotlin.math.roundToInt
 fun DashboardScreen(model: AdminModel, onBack: () -> Unit) {
     val range = remember { mutableStateOf("30d") }
 
-    AdminScreen(title = stringResource(R.string.admin_dashboard), onBack = onBack) {
+    AdminScreen(
+        title = stringResource(R.string.admin_dashboard),
+        onBack = onBack,
+        // `dashboard_screen.dart:45` - `ListView(padding: EdgeInsetsDirectional.all(EdmnSpacing.sm))`: the 12 goes
+        // into the list's own `contentPadding` below, so it sits inside the scroll instead of clipping at the frame.
+        contentPadding = PaddingValues(0.dp),
+    ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
-            contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
+            contentPadding = PaddingValues(
+                start = AzmnSpacing.sm,
+                top = AzmnSpacing.sm,
+                end = AzmnSpacing.sm,
+                bottom = AzmnSpacing.xxl,
+            ),
         ) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
@@ -46,16 +58,25 @@ fun DashboardScreen(model: AdminModel, onBack: () -> Unit) {
             }
             item {
                 LoadOnce(range.value, { model.gateway.dashboard(range.value) }) { data ->
-                    Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
-                        if (!data.realMoney) AdminNotice(R.string.admin_test_money_notice, Tone.warning)
+                    // Flutter's own rhythm (`dashboard_screen.dart:107-145`): each gap is written where it falls rather
+                    // than one spacing for the whole column - sm under the test-money notice, md before the queues
+                    // title, xs under it, sm before the read-only notice, md before the rankings, sm between them.
+                    Column {
+                        if (!data.realMoney) {
+                            AdminNotice(R.string.admin_test_money_notice, Tone.warning)
+                            Spacer(Modifier.height(AzmnSpacing.sm))
+                        }
                         KpiGrid(data.kpis)
+                        Spacer(Modifier.height(AzmnSpacing.md))
                         Text(
                             text = stringResource(R.string.admin_queues),
                             style = AzmnType.section.textStyle(),
                             color = AzmnColors.textPrimary,
                         )
+                        Spacer(Modifier.height(AzmnSpacing.xs))
                         QueueGrid(data.queues)
                         if (data.queues.pendingWithdrawals > 0) {
+                            Spacer(Modifier.height(AzmnSpacing.xs))
                             Row {
                                 Text(
                                     text = stringResource(R.string.admin_queue_withdrawals) + ": ",
@@ -65,8 +86,11 @@ fun DashboardScreen(model: AdminModel, onBack: () -> Unit) {
                                 AdminEgp(data.queues.pendingWithdrawalsAmount)
                             }
                         }
+                        Spacer(Modifier.height(AzmnSpacing.sm))
                         AdminNotice(R.string.admin_read_only_notice)
+                        Spacer(Modifier.height(AzmnSpacing.md))
                         RankCard(R.string.admin_top_categories, data.topCategories)
+                        Spacer(Modifier.height(AzmnSpacing.sm))
                         RankCard(R.string.admin_top_sellers, data.topSellers)
                     }
                 }
@@ -161,6 +185,7 @@ private fun RankCard(titleRes: Int, rows: List<RankRow>) {
     AdminCard {
         Column(Modifier.fillMaxWidth()) {
             Text(stringResource(titleRes), style = AzmnType.section.textStyle(), color = AzmnColors.textPrimary)
+            Spacer(Modifier.height(AzmnSpacing.xs))
             if (rows.isEmpty()) {
                 Text(stringResource(R.string.admin_no_data), style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
             }

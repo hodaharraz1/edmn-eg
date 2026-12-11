@@ -1,5 +1,10 @@
 package eg.edmn.azmn.core.design
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -34,9 +41,14 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -58,7 +70,7 @@ import androidx.compose.ui.unit.sp
  */
 
 /** How loud a notice or a status chip is. Maps onto the four semantic colour pairs in the tokens. */
-enum class AzmnTone { Success, Danger, Warning, Info }
+enum class AzmnTone { Success, Danger, Warning, Info, Neutral }
 
 /**
  * A Material codepoint drawn in the icon face: the same glyph Flutter's `Icon` draws, at the size the caller names.
@@ -73,6 +85,51 @@ fun AzmnIconGlyph(codepoint: Int, size: Dp, color: Color) {
             color = color,
         ),
     )
+}
+
+/**
+ * Flutter's `EdmnStatusChipSmall` (`cards.dart:193-210`): the condition chip drawn on a product photo, in the pale
+ * primary pair rather than the semantic tones [AzmnStatusChip] uses.
+ */
+@Composable
+fun AzmnStatusChipSmall(label: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(AzmnRadii.chip))
+            .background(AzmnColors.primaryLight)
+            .padding(horizontal = AzmnSpacing.xs, vertical = 2.dp),
+    ) {
+        Text(text = label, style = AzmnType.caption.toTextStyle(), color = AzmnColors.primaryDark)
+    }
+}
+
+/**
+ * Flutter's `EdmnSaveButton` (`cards.dart:1072-1102`): a 32 circle on `surface` with a 1pt `border` side, the filled
+ * heart in `brandRed` when saved and the outline heart in `textSecondary` when not, the glyph at `size * 0.56`.
+ */
+@Composable
+fun AzmnSaveButton(
+    saved: Boolean,
+    label: String,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 32.dp,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(AzmnColors.surface)
+            .border(1.dp, AzmnColors.border, CircleShape)
+            .clickable(onClickLabel = label) { onToggle() },
+        contentAlignment = Alignment.Center,
+    ) {
+        AzmnIconGlyph(
+            codepoint = if (saved) AzmnIcons.FavoriteRounded else AzmnIcons.FavoriteBorderRounded,
+            size = size * 0.56f,
+            color = if (saved) AzmnColors.brandRed else AzmnColors.textSecondary,
+        )
+    }
 }
 
 /**
@@ -188,6 +245,8 @@ fun AzmnField(
     maxLength: Int? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
 ) {
+    // Flutter's suffix eye (`controls.dart:200-211`): a password field can be revealed.
+    val revealed = remember { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = value,
@@ -199,7 +258,24 @@ fun AzmnField(
             label = { Text(text = label, style = AzmnType.secondary.toTextStyle()) },
             textStyle = AzmnType.body.toTextStyle().copy(color = AzmnColors.textPrimary),
             shape = RoundedCornerShape(AzmnRadii.field),
-            visualTransformation = if (obscure) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+            visualTransformation = if (obscure && !revealed.value) {
+                PasswordVisualTransformation()
+            } else {
+                androidx.compose.ui.text.input.VisualTransformation.None
+            },
+            trailingIcon = if (obscure) {
+                {
+                    Box(Modifier.clickable { revealed.value = !revealed.value }) {
+                        AzmnIconGlyph(
+                            codepoint = if (revealed.value) AzmnIcons.VisibilityOffOutlined else AzmnIcons.VisibilityOutlined,
+                            size = AzmnSizes.icon,
+                            color = AzmnColors.textSecondary,
+                        )
+                    }
+                }
+            } else {
+                null
+            },
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = AzmnColors.primary,
@@ -221,37 +297,107 @@ fun AzmnField(
     }
 }
 
+/**
+ * Flutter's `EdmnNotice`: a tinted box carrying a tone icon and the message. The tone picks the `*Light` fill and the
+ * matching ink, info takes the primary pair, and the message itself stays `textPrimary` while the icon takes the tone
+ * colour. The icon is the tone's own unless the caller names one, which is Flutter's optional `icon:` argument.
+ */
 @Composable
 fun AzmnNotice(
     message: String,
     tone: AzmnTone,
     modifier: Modifier = Modifier,
     title: String? = null,
+    icon: Int? = null,
 ) {
     val background = when (tone) {
         AzmnTone.Success -> AzmnColors.successLight
         AzmnTone.Danger -> AzmnColors.errorLight
         AzmnTone.Warning -> AzmnColors.warningLight
-        AzmnTone.Info -> AzmnColors.infoLight
+        // Flutter's notice has no neutral tone; its default branch draws the info colours (`status.dart:390-394`).
+        AzmnTone.Info, AzmnTone.Neutral -> AzmnColors.primaryLight
     }
     val foreground = when (tone) {
         AzmnTone.Success -> AzmnColors.success
         AzmnTone.Danger -> AzmnColors.error
         AzmnTone.Warning -> AzmnColors.warning
-        AzmnTone.Info -> AzmnColors.primaryDark
+        AzmnTone.Info, AzmnTone.Neutral -> AzmnColors.primaryDark
     }
-    Column(
+    val toneIcon = when (tone) {
+        AzmnTone.Neutral -> AzmnIcons.InfoOutlineRounded
+        AzmnTone.Success -> AzmnIcons.CheckCircleOutlineRounded
+        AzmnTone.Danger -> AzmnIcons.ErrorOutlineRounded
+        AzmnTone.Warning -> AzmnIcons.HourglassTopRounded
+        AzmnTone.Info -> AzmnIcons.InfoOutlineRounded
+    }
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(AzmnRadii.small))
             .background(background)
             .padding(AzmnSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+        verticalAlignment = Alignment.Top,
     ) {
-        if (title != null) {
-            Text(text = title, style = AzmnType.bodyStrong.toTextStyle(), color = foreground)
-            Spacer(modifier = Modifier.height(AzmnSpacing.xxs))
+        AzmnIconGlyph(codepoint = icon ?: toneIcon, size = AzmnSizes.icon, color = foreground)
+        Column(modifier = Modifier.weight(1f)) {
+            if (title != null) {
+                Text(
+                    text = title,
+                    style = AzmnType.bodyStrong.copy(weight = FontWeight.W700).toTextStyle(),
+                    color = foreground,
+                )
+                Spacer(modifier = Modifier.height(AzmnSpacing.xxs))
+            }
+            Text(text = message, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textPrimary)
         }
-        Text(text = message, style = AzmnType.secondary.toTextStyle(), color = foreground)
+    }
+}
+
+/**
+ * Flutter's `EdmnMotionQuantityStepper` (`motion_quantity_stepper.dart:32-133`): a `surface` pill with a 1dp `border`
+ * and the chip radius, `[+] 28-wide value [-]`, 36dp buttons carrying the `add_rounded`/`remove_rounded` glyphs at 18,
+ * and a step only while the value stays inside `min..max`. `enabled = false` is Flutter's nil `onChanged`: the same
+ * pill with both buttons dead, which is how the product page stops the stepper on an unavailable variant.
+ */
+@Composable
+fun AzmnQuantityStepper(
+    value: Int,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    min: Int = 1,
+    max: Int = 99,
+    onChange: (Int) -> Unit = {},
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(AzmnRadii.chip))
+            .background(AzmnColors.surface)
+            .border(1.dp, AzmnColors.border, RoundedCornerShape(AzmnRadii.chip)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AzmnStepperButton(AzmnIcons.AddRounded, enabled = enabled && value + 1 in min..max) { onChange(value + 1) }
+        Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = value.toString(),
+                style = AzmnType.bodyStrong.toTextStyle(),
+                color = AzmnColors.textPrimary,
+                textAlign = TextAlign.Center,
+            )
+        }
+        AzmnStepperButton(AzmnIcons.RemoveRounded, enabled = enabled && value - 1 in min..max) { onChange(value - 1) }
+    }
+}
+
+@Composable
+private fun AzmnStepperButton(glyph: Int, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        AzmnIconGlyph(glyph, AzmnSizes.iconSm, if (enabled) AzmnColors.textPrimary else AzmnColors.disabled)
     }
 }
 
@@ -267,13 +413,25 @@ fun AzmnCard(
     padding: androidx.compose.ui.unit.Dp = AzmnSpacing.md,
     content: @Composable () -> Unit,
 ) {
+    // Flutter's `EdmnCard` is a `Material(elevation: 1.5, shadowColor: textPrimary at 12%)` (`cards.dart:26-35`), and
+    // the engine paints that as an elevation shadow on the card's own shape (`_MaterialInterior` -> `PhysicalShape`,
+    // material.dart:548 and :927). It is not the `EdmnShadows.card` BoxShadow, which other widgets do use. So the card
+    // carries the platform's own elevation shadow at the same height and colour; Android honours the two colours from
+    // API 28 and paints its default shadow colour below that, and minSdk is 24.
+    val shape = RoundedCornerShape(AzmnRadii.card)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .azmnCardShadow(radius = AzmnRadii.card)
-            .clip(RoundedCornerShape(AzmnRadii.card))
+            .shadow(
+                elevation = 1.5.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = AzmnColors.textPrimary.copy(alpha = 0.12f),
+                spotColor = AzmnColors.textPrimary.copy(alpha = 0.12f),
+            )
+            .clip(shape)
             .background(AzmnColors.surface)
-            .border(Hairline, AzmnColors.border, RoundedCornerShape(AzmnRadii.card))
+            .border(Hairline, AzmnColors.border, shape)
             .padding(padding),
     ) {
         content()
@@ -284,6 +442,7 @@ fun AzmnCard(
 fun AzmnSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
+    icon: Int? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
@@ -292,10 +451,32 @@ fun AzmnSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(text = title, style = AzmnType.section.toTextStyle(), color = AzmnColors.primaryDark)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                // Flutter's optional leading icon (`layout.dart:352-355`): `EdmnSizes.icon` (22) in `primary`, an `xs` gap.
+                AzmnIconGlyph(icon, AzmnSizes.icon, AzmnColors.primary)
+                Spacer(Modifier.width(AzmnSpacing.xs))
+            }
+            // Flutter's section title is `EdmnType.cardTitle` at w700 in `textPrimary` (`layout.dart:356-361`):
+            // 16 at w700, not the 20 of `AzmnType.section` -- and not the w600 the `cardTitle` token carries.
+            Text(
+                text = title,
+                style = AzmnType.cardTitle.toTextStyle().copy(fontWeight = FontWeight.W700),
+                color = AzmnColors.textPrimary,
+            )
+        }
         if (actionLabel != null && onAction != null) {
             TextButton(onClick = onAction) {
-                Text(text = actionLabel, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.primary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // `EdmnType.secondary` at w700 in primary (`layout.dart:366-372`): 12.
+                    Text(
+                        text = actionLabel,
+                        style = AzmnType.secondary.toTextStyle().copy(fontWeight = FontWeight.W700),
+                        color = AzmnColors.primary,
+                    )
+                    // `Icons.chevron_right_rounded` at `EdmnSizes.iconSm` right after the label (`layout.dart:373`).
+                    AzmnIconGlyph(AzmnIcons.ChevronRightRounded, AzmnSizes.iconSm, AzmnColors.primary)
+                }
             }
         }
     }
@@ -305,6 +486,10 @@ fun AzmnSectionHeader(
  * A whole screen in one state: loading, a failure with a retry, or nothing to show.
  *
  * Screens use this instead of drawing their own empty and error views, so a failure always offers the same way out.
+ *
+ * Flutter's shape (`states.dart:78-140`): the title is `EdmnType.cardTitle` (16) at w700, the message is
+ * `EdmnType.body` (14) in the secondary colour, an `xs` gap sits between them, and the action is a 220-wide primary
+ * button an `lg` below.
  */
 @Composable
 fun AzmnMessageState(
@@ -317,14 +502,28 @@ fun AzmnMessageState(
     Column(
         modifier = modifier.fillMaxWidth().padding(AzmnSpacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
     ) {
-        Text(text = title, style = AzmnType.cardTitle.toTextStyle(), color = AzmnColors.textPrimary, textAlign = TextAlign.Center)
+        Text(
+            text = title,
+            style = AzmnType.cardTitle.toTextStyle().copy(fontWeight = FontWeight.W700),
+            color = AzmnColors.textPrimary,
+            textAlign = TextAlign.Center,
+        )
         if (body != null) {
-            Text(text = body, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary, textAlign = TextAlign.Center)
+            Text(
+                text = body,
+                modifier = Modifier.padding(top = AzmnSpacing.xs),
+                style = AzmnType.body.toTextStyle(),
+                color = AzmnColors.textSecondary,
+                textAlign = TextAlign.Center,
+            )
         }
         if (actionLabel != null && onAction != null) {
-            AzmnSecondaryButton(label = actionLabel, modifier = Modifier.width(AzmnSizes.buttonHeight * 3), onClick = onAction)
+            AzmnPrimaryButton(
+                label = actionLabel,
+                modifier = Modifier.padding(top = AzmnSpacing.lg).width(220.dp),
+                onClick = onAction,
+            )
         }
     }
 }
@@ -355,23 +554,112 @@ fun AzmnStatusChip(label: String, tone: AzmnTone, modifier: Modifier = Modifier)
         AzmnTone.Danger -> AzmnColors.errorLight
         AzmnTone.Warning -> AzmnColors.warningLight
         AzmnTone.Info -> AzmnColors.infoLight
+        // Flutter's neutral chip is `subtle` with `textSecondary` ink (`status.dart:21`).
+        AzmnTone.Neutral -> AzmnColors.subtle
     }
     val foreground = when (tone) {
         AzmnTone.Success -> AzmnColors.success
         AzmnTone.Danger -> AzmnColors.error
         AzmnTone.Warning -> AzmnColors.warning
         AzmnTone.Info -> AzmnColors.primaryDark
+        AzmnTone.Neutral -> AzmnColors.textSecondary
     }
     Text(
         text = label,
         modifier = modifier
-            .clip(RoundedCornerShape(AzmnRadii.small))
+            // Flutter's chip radius is `EdmnRadii.chip` (999, a stadium), not `small`.
+            .clip(RoundedCornerShape(AzmnRadii.chip))
             .background(background)
             .padding(horizontal = AzmnSpacing.xs, vertical = AzmnSpacing.xxs),
         style = AzmnType.caption.toTextStyle(),
         color = foreground,
         maxLines = 1,
     )
+}
+
+enum class AzmnStepState { Done, Current, Pending, Failed }
+
+class AzmnTimelineStep(
+    val title: String,
+    val state: AzmnStepState,
+    val time: String? = null,
+    val detail: String? = null,
+)
+
+/**
+ * Flutter's `EdmnTrackingTimeline` (`status.dart:64-160`): a green check for every finished step joined by a green line,
+ * the current step in the brand blue, a pending step as a grey outline, and a failed one as a red cross. Each step's
+ * title is `bodyStrong`, w800 while it is the current one and `textSecondary` while it is still pending, with its time
+ * and detail under it. The steps come from the server's own events.
+ */
+@Composable
+fun AzmnTrackingTimeline(steps: List<AzmnTimelineStep>, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        steps.forEachIndexed { index, step ->
+            val isLast = index == steps.lastIndex
+            Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(32.dp)) {
+                    when (step.state) {
+                        AzmnStepState.Done -> TimelineDot(AzmnColors.success) {
+                            AzmnIconGlyph(AzmnIcons.CheckRounded, 18.dp, AzmnColors.onPrimary)
+                        }
+                        AzmnStepState.Current -> TimelineDot(AzmnColors.primary) {
+                            AzmnIconGlyph(AzmnIcons.CircleRounded, 10.dp, AzmnColors.onPrimary)
+                        }
+                        AzmnStepState.Failed -> TimelineDot(AzmnColors.error) {
+                            AzmnIconGlyph(AzmnIcons.CloseRounded, 18.dp, AzmnColors.onPrimary)
+                        }
+                        AzmnStepState.Pending -> Box(
+                            Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .border(2.dp, AzmnColors.disabled, CircleShape),
+                        )
+                    }
+                    if (!isLast) {
+                        Box(
+                            Modifier
+                                .width(2.dp)
+                                .weight(1f)
+                                .background(if (step.state == AzmnStepState.Done) AzmnColors.success else AzmnColors.border),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(AzmnSpacing.sm))
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(top = 2.dp, bottom = if (isLast) 0.dp else AzmnSpacing.lg),
+                ) {
+                    Text(
+                        text = step.title,
+                        style = AzmnType.bodyStrong
+                            .copy(weight = if (step.state == AzmnStepState.Current) FontWeight.W800 else FontWeight.W700)
+                            .toTextStyle(),
+                        color = if (step.state == AzmnStepState.Pending) AzmnColors.textSecondary else AzmnColors.textPrimary,
+                    )
+                    step.time?.let {
+                        Text(text = it, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
+                    }
+                    step.detail?.let {
+                        Text(text = it, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One 28 circle in a step's colour, with its glyph centred (`status.dart:161-180`). */
+@Composable
+private fun TimelineDot(color: Color, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(color),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 @Composable
@@ -481,5 +769,158 @@ fun AzmnChevronRow(label: String, onClick: () -> Unit, modifier: Modifier = Modi
             tint = AzmnColors.disabled,
             modifier = Modifier.size(AzmnSizes.icon),
         )
+    }
+}
+
+/**
+ * Flutter's `EdmnSkeletonList` (`packages/edmn_design/lib/src/components/states.dart:33-77`): the placeholder rows a
+ * screen shows while its data loads, pulsing between 45% and full opacity over 900ms. Same numbers as Flutter: [rows]
+ * 4 by default, row height 88, `screen` padding, `sm` between rows, `subtle` fill and the card radius.
+ */
+@Composable
+fun AzmnSkeletonList(rows: Int = 4, rowHeight: Dp = 88.dp, modifier: Modifier = Modifier) {
+    val pulse = rememberInfiniteTransition(label = "skeleton")
+    val alpha by pulse.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 900), RepeatMode.Reverse),
+        label = "skeletonAlpha",
+    )
+    Column(
+        modifier = modifier.fillMaxWidth().padding(AzmnSpacing.screen),
+        verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+    ) {
+        repeat(rows) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(rowHeight)
+                    .clip(RoundedCornerShape(AzmnRadii.card))
+                    .background(AzmnColors.subtle)
+                    .alpha(alpha)
+            )
+        }
+    }
+}
+
+/**
+ * Flutter's `EdmnStepper` (`status.dart:188-275`): one circle per step with a connector between them, the number while
+ * the step is current or still to come, a check once it is behind, and the label under each circle.
+ */
+@Composable
+fun AzmnStepper(labels: List<String>, current: Int, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        labels.forEachIndexed { i, label ->
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(2.dp)
+                            .background(if (i == 0) Color.Transparent else if (i <= current) AzmnColors.primary else AzmnColors.border),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(if (i <= current) AzmnColors.primary else AzmnColors.border),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (i < current) {
+                            AzmnIconGlyph(AzmnIcons.CheckRounded, 18.dp, AzmnColors.onPrimary)
+                        } else {
+                            Text(
+                                text = (i + 1).toString(),
+                                style = AzmnType.secondary.toTextStyle().copy(fontWeight = FontWeight.W700),
+                                color = if (i == current) AzmnColors.onPrimary else AzmnColors.textSecondary,
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(2.dp)
+                            .background(
+                                if (i == labels.lastIndex) Color.Transparent else if (i < current) AzmnColors.primary else AzmnColors.border,
+                            ),
+                    )
+                }
+                Spacer(Modifier.height(AzmnSpacing.xxs))
+                Text(
+                    text = label,
+                    style = AzmnType.secondary.toTextStyle().copy(fontWeight = FontWeight.W700),
+                    color = if (i <= current) AzmnColors.primaryDark else AzmnColors.disabled,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Flutter's `EdmnAmountSummary` (`status.dart:277-355`): one row per amount, then the total in its own highlighted box.
+ * Every figure is the server's; nothing here is added up.
+ */
+@Composable
+fun AzmnAmountSummary(
+    rows: List<Pair<String, Int?>>,
+    totalLabel: String,
+    totalPiastres: Int?,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        rows.forEach { (label, value) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AzmnSpacing.xxs, vertical = AzmnSpacing.xxs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    style = AzmnType.body.toTextStyle(),
+                    color = AzmnColors.textSecondary,
+                )
+                Text(
+                    text = AzmnMoney.egp(value),
+                    style = AzmnType.bodyStrong.toTextStyle().copy(fontWeight = FontWeight.W700),
+                    color = AzmnColors.textPrimary,
+                )
+            }
+        }
+        Spacer(Modifier.height(AzmnSpacing.xs))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(AzmnRadii.small))
+                .background(AzmnColors.primaryLight)
+                .padding(horizontal = AzmnSpacing.md, vertical = AzmnSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = totalLabel,
+                modifier = Modifier.weight(1f),
+                style = AzmnType.cardTitle.toTextStyle().copy(fontWeight = FontWeight.W800),
+                color = AzmnColors.textPrimary,
+            )
+            Text(
+                text = AzmnMoney.egp(totalPiastres),
+                style = AzmnType.priceLarge.toTextStyle(),
+                color = AzmnColors.textPrimary,
+            )
+        }
+        if (note != null) {
+            Text(
+                text = note,
+                modifier = Modifier.padding(top = AzmnSpacing.xs),
+                style = AzmnType.secondary.toTextStyle(),
+                color = AzmnColors.textSecondary,
+            )
+        }
     }
 }

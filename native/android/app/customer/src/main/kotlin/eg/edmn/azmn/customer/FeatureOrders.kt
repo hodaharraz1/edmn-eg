@@ -12,6 +12,7 @@ object OrdersFeature : AzmnFeature {
     override fun Screen(route: Route.Feature, env: FeatureEnv) {
         when (route.screen) {
             "root" -> OrdersScreen(env.state, env.navigator)
+            "reorder" -> ReorderScreen(env.state, env.navigator)
             "detail" -> OrderDetailScreen(env.state, env.navigator, route.args["orderId"].orEmpty())
             "problem" -> OrderActionScreen(
                 env.state,

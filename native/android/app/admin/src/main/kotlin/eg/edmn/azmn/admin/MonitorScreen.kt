@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
@@ -68,11 +69,21 @@ fun MonitorScreen(model: AdminModel, spec: MonitorSpec?, onBack: () -> Unit) {
         }
     }
 
-    AdminScreen(title = stringResource(spec.titleRes), onBack = onBack) {
+    AdminScreen(
+        title = stringResource(spec.titleRes),
+        onBack = onBack,
+        // `monitoring_screens.dart:470` - `ListView(padding: EdgeInsetsDirectional.all(EdmnSpacing.sm))`: the 12 goes
+        // into the list below, so it sits inside the scroll instead of clipping at the frame.
+        contentPadding = PaddingValues(0.dp),
+    ) {
         Column(Modifier.fillMaxSize()) {
             if (spec.tabs.size > 1) {
                 Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    // `monitoring_screens.dart:432` - the tab strip is a horizontal `SingleChildScrollView` with
+                    // `padding: EdgeInsetsDirectional.fromSTEB(EdmnSpacing.sm, EdmnSpacing.xs, EdmnSpacing.sm, 0)`.
+                    modifier = Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(start = AzmnSpacing.sm, top = AzmnSpacing.xs, end = AzmnSpacing.sm),
                     horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
                 ) {
                     for (choice in spec.tabs) {
@@ -84,10 +95,13 @@ fun MonitorScreen(model: AdminModel, spec: MonitorSpec?, onBack: () -> Unit) {
                         )
                     }
                 }
-                Spacer(Modifier.height(AzmnSpacing.xs))
             }
             if (spec.searchHintRes != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // `monitoring_screens.dart:452` - the same `fromSTEB(sm, xs, sm, 0)` on the search row.
+                Row(
+                    modifier = Modifier.padding(start = AzmnSpacing.sm, top = AzmnSpacing.xs, end = AzmnSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Column(Modifier.weight(1f)) {
                         AdminTextField(
                             value = query.value,
@@ -99,14 +113,18 @@ fun MonitorScreen(model: AdminModel, spec: MonitorSpec?, onBack: () -> Unit) {
                     Spacer(Modifier.width(AzmnSpacing.xs))
                     AdminButton(R.string.admin_search, onClick = { attempt.value += 1 })
                 }
-                Spacer(Modifier.height(AzmnSpacing.xs))
             }
             // The notice, the states and the rows all live in the one scrolling list, the way the Flutter screen draws
             // them inside its ListView: the notice scrolls away with the rows instead of staying pinned above them.
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
-                contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
+                contentPadding = PaddingValues(
+                    start = AzmnSpacing.sm,
+                    top = AzmnSpacing.sm,
+                    end = AzmnSpacing.sm,
+                    bottom = AzmnSpacing.xxl,
+                ),
             ) {
                 item { AdminNotice(R.string.admin_decisions_on_web, Tone.info) }
                 when {

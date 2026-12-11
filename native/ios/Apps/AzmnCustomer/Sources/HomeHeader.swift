@@ -105,7 +105,7 @@ struct HomeHeader: View {
                     router.push(.feature(feature: "account", screen: "wishlist", args: [:]))
                 }
             }
-            HomeSearchPill { router.push(.search("")) }
+            HomeSearchPill { router.push(.search("", sort: nil)) }
         }
         .padding(.horizontal, AzmnSpacing.screen)
         .padding(.top, AzmnSpacing.xs)
