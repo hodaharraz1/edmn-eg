@@ -31,10 +31,19 @@ class MoneyTest {
     }
 
     @Test
-    fun `piastres are always two digits`() {
+    fun `a ten-piastre step is one digit and the rest are two`() {
         assertEquals("123.45 $currency", AzmnMoney.egp(12345))
         assertEquals("0.01 $currency", AzmnMoney.egp(1))
-        assertEquals("0.10 $currency", AzmnMoney.egp(10))
+        assertEquals("0.1 $currency", AzmnMoney.egp(10))
+        assertEquals("12.5 $currency", AzmnMoney.egp(1250))
+        assertEquals("12.05 $currency", AzmnMoney.egp(1205))
+    }
+
+    @Test
+    fun `English puts EGP in front of the number`() {
+        assertEquals("EGP 12.5", AzmnMoney.egp(1250, languageCode = "en"))
+        assertEquals("EGP 1,234.05", AzmnMoney.egp(123405, languageCode = "en"))
+        assertEquals("EGP 120.00", AzmnMoney.egp(12000, languageCode = "en", fixed = true))
     }
 
     @Test

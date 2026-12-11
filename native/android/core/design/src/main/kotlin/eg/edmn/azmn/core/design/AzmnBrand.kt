@@ -29,13 +29,27 @@ fun AzmnTextStyle.toTextStyle(): TextStyle = TextStyle(
  * when [fixed] asks for them), a minus sign in front for a negative balance, and an em dash for an unknown amount, so a
  * missing figure never looks like a zero.
  */
+/**
+ * The language money is written in. `AzmnMoney` lives in this module and cannot see the app's stored language, so the
+ * app sets this once at launch from the same choice it gives the resources (`AppLanguage.wrap`). Arabic until then,
+ * which is the app's default.
+ */
+object AzmnLocale {
+    var languageCode: String = "ar"
+}
+
 object AzmnMoney {
     // The currency word and the dash are built from code points so every source file in this project stays plain ASCII
     // (the patch channel mangles escapes); the words are not copy, so they are not in the ARB files.
     private val EGP: String = String(Character.toChars(0x062C)) + "." + String(Character.toChars(0x0645))
     private val DASH: String = String(Character.toChars(0x2014))
 
-    fun egp(piastres: Int?, languageCode: String = "ar", fixed: Boolean = false): String {
+    /**
+     * Flutter's `formatEgp` (`packages/edmn_core/lib/src/money/money.dart:20-39`): whole pounds grouped in threes, a
+     * fraction only when there are piastres (one digit on a ten-piastre step, two otherwise, and `fixed` always two), the
+     * currency word after the number in Arabic and `EGP` before it in English.
+     */
+    fun egp(piastres: Int?, languageCode: String = AzmnLocale.languageCode, fixed: Boolean = false): String {
         if (piastres == null) return DASH
         val negative = piastres < 0
         val absolute = kotlin.math.abs(piastres.toLong())
@@ -44,10 +58,12 @@ object AzmnMoney {
         val fraction = when {
             fixed -> "." + cents.toString().padStart(2, '0')
             cents == 0 -> ""
+            cents % 10 == 0 -> "." + (cents / 10).toString()
             else -> "." + cents.toString().padStart(2, '0')
         }
         val sign = if (negative) "-" else ""
-        return "$sign${group(whole)}$fraction $EGP"
+        val number = "$sign${group(whole)}$fraction"
+        return if (languageCode == "en") "EGP $number" else "$number $EGP"
     }
 
     private fun group(value: Long): String {
