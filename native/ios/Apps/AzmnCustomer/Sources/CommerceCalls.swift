@@ -347,7 +347,7 @@ extension GeneratedGateway {
             let file = try await client.getFile(path: .init(fileId: ok.body.json.fileId))
             guard case .ok(let okFile) = file else { throw Problem.failure(file) }
             var data = Data()
-            for try await chunk in okFile.body.binary {
+            for try await chunk in try okFile.body.binary {
                 data.append(contentsOf: chunk)
             }
             return data

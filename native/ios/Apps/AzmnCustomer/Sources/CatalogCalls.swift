@@ -191,7 +191,10 @@ extension GeneratedGateway {
     private static func publicCoupon(_ c: Components.Schemas.PublicCoupon) -> PublicCouponData {
         PublicCouponData(
             code: c.code,
-            type: c.type,
+            // The generator escapes a spec field called `type` to `_type`, and the spec's enum is
+            // `PERCENT | FIXED | FREE_SHIPPING`: the raw value is the string this app already compares
+            // (`WalletCalls.swift:380` and `SupportCalls.swift:47` read `_type` the same way).
+            type: c._type.rawValue,
             percentBps: c.percentBps,
             fixedPiastres: c.fixedPiastres,
             minOrderPiastres: c.minOrderPiastres,
