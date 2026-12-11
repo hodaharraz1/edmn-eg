@@ -38,6 +38,7 @@ import eg.edmn.azmn.core.design.AzmnMoney
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
+import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnStatusChip
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
