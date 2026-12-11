@@ -385,7 +385,7 @@ fun ProductListScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 items(shown, key = { it.id.toString() }) { card ->
-                    ProductTile(card, onClick = { nav.push(Route.Product(card.slug)) })
+                    ProductTile(card, width = null, onClick = { nav.push(Route.Product(card.slug)) })
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     when {
@@ -484,7 +484,7 @@ fun RecentlyViewedScreen(state: AppState, nav: AzmnNavigator) {
                     verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
                 ) {
                     items(shown, key = { it.id.toString() }) { card ->
-                        ProductTile(card, onClick = { nav.push(Route.Product(card.slug)) })
+                        ProductTile(card, width = null, onClick = { nav.push(Route.Product(card.slug)) })
                     }
                 }
             }

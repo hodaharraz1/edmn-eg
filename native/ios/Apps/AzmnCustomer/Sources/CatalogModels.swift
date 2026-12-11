@@ -13,9 +13,15 @@ struct ProductCardData: Identifiable, Hashable, Sendable {
     let id: UUID
     let slug: String
     let titleAr: String
+    /// `NEW` or `USED`, as the server sends it; the tile shows the used label for the second.
+    let condition: String
+    let usedGrade: String?
     let minPricePiastres: Int?
     let compareAtPricePiastres: Int?
     let inStock: Bool
+    /// The variant a plain tap adds straight to the cart, when the product has exactly one (`catalog_home_screen.dart:636`).
+    let defaultVariantId: UUID?
+    let variantCount: Int
     let storeName: String
     let imageUrl: String?
 }

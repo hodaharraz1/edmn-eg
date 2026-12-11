@@ -87,6 +87,22 @@ fun AzmnIconGlyph(codepoint: Int, size: Dp, color: Color) {
 }
 
 /**
+ * Flutter's `EdmnStatusChipSmall` (`cards.dart:193-210`): the condition chip drawn on a product photo, in the pale
+ * primary pair rather than the semantic tones [AzmnStatusChip] uses.
+ */
+@Composable
+fun AzmnStatusChipSmall(label: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(AzmnRadii.chip))
+            .background(AzmnColors.primaryLight)
+            .padding(horizontal = AzmnSpacing.xs, vertical = 2.dp),
+    ) {
+        Text(text = label, style = AzmnType.caption.toTextStyle(), color = AzmnColors.primaryDark)
+    }
+}
+
+/**
  * Flutter's `EdmnSaveButton` (`cards.dart:1072-1102`): a 32 circle on `surface` with a 1pt `border` side, the filled
  * heart in `brandRed` when saved and the outline heart in `textSecondary` when not, the glyph at `size * 0.56`.
  */

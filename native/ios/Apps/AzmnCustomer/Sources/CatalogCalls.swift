@@ -28,9 +28,13 @@ extension GeneratedGateway {
             id: try parsedId(p.id),
             slug: p.slug,
             titleAr: p.titleAr,
+            condition: p.condition.rawValue,
+            usedGrade: p.usedGrade,
             minPricePiastres: p.minPricePiastres,
             compareAtPricePiastres: p.compareAtPricePiastres,
             inStock: p.inStock,
+            defaultVariantId: try p.defaultVariantId.map { try parsedId($0) },
+            variantCount: p.variantCount,
             storeName: p.store.name,
             imageUrl: p.imageUrl
         )

@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -54,6 +55,8 @@ import eg.edmn.azmn.core.design.AzmnMoney
 import eg.edmn.azmn.core.design.AzmnPrice
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSaveButton
+import eg.edmn.azmn.core.design.AzmnSecondaryButton
+import eg.edmn.azmn.core.design.AzmnStatusChipSmall
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
@@ -115,62 +118,179 @@ fun <T> LoadView(load: Load<T>, retry: Retry, content: @Composable (T) -> Unit) 
 
 /** A remote image that fills its box. A missing url draws the tile colour, never a broken-image icon. */
 @Composable
-fun RemoteImage(url: String?, modifier: Modifier = Modifier, contentDescription: String? = null) {
+fun RemoteImage(
+    url: String?,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
     if (url.isNullOrBlank()) {
         Box(modifier.background(AzmnColors.subtle))
     } else {
-        AsyncImage(model = url, contentDescription = contentDescription, modifier = modifier, contentScale = ContentScale.Crop)
+        AsyncImage(model = url, contentDescription = contentDescription, modifier = modifier, contentScale = contentScale)
     }
 }
 
-/** The product tile used by every list and rail: photo, title, price, store and stock. */
+/**
+ * Flutter's `EdmnProductCard` (`cards.dart:46-190`): the card every rail, grid and list draws. The photo keeps its own
+ * aspect (`contain`, never cropped) and takes the space the text leaves; the condition chip sits top-leading and the
+ * heart top-trailing; the foot is either the out-of-stock box or the add button.
+ *
+ * [height] is the height Flutter gives the card inside a grid or a rail (300); without it the photo is a square.
+ * [saved] null means no heart, which is Flutter's own rule (`saved != null`).
+ */
 @Composable
-fun ProductTile(card: ProductCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AzmnProductCard(
+    title: String,
+    imageUrl: String?,
+    pricePiastres: Int?,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+    compareAtPiastres: Int? = null,
+    badge: String? = null,
+    unavailableLabel: String? = null,
+    addLabel: String? = null,
+    adding: Boolean = false,
+    saved: Boolean? = null,
+    saveLabel: String = "",
+    onToggleSaved: (() -> Unit)? = null,
+    onAdd: (() -> Unit)? = null,
+    width: Dp? = 156.dp,
+    height: Dp? = null,
+) {
     Column(
         modifier = modifier
+            .then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth())
+            .then(if (height != null) Modifier.height(height) else Modifier)
+            .azmnCardShadow(radius = AzmnRadii.card)
             .clip(RoundedCornerShape(AzmnRadii.card))
             .background(AzmnColors.surface)
-            .clickable(onClick = onClick),
+            .border(1.dp, AzmnColors.border, RoundedCornerShape(AzmnRadii.card))
+            .clickable(onClick = onTap)
+            .padding(AzmnSpacing.xs),
     ) {
-        RemoteImage(
-            url = card.imageUrl,
-            contentDescription = card.titleAr,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-        )
-        Column(Modifier.padding(AzmnSpacing.xs), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
-            Text(
-                text = card.titleAr,
-                style = AzmnType.cardTitle.toTextStyle(),
-                color = AzmnColors.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (height != null) Modifier.weight(1f) else Modifier.aspectRatio(1f)),
+        ) {
+            RemoteImage(
+                url = imageUrl,
+                contentDescription = title,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(AzmnRadii.small)),
             )
-            AzmnPrice(card.minPricePiastres)
-            val compare = card.compareAtPricePiastres
-            if (compare != null && compare > (card.minPricePiastres ?: 0)) {
-                Text(
-                    text = eg.edmn.azmn.core.design.AzmnMoney.egp(compare),
-                    style = AzmnType.secondary.toTextStyle(),
-                    color = AzmnColors.textSecondary,
-                    textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
-                )
+            if (badge != null) {
+                AzmnStatusChipSmall(label = badge, modifier = Modifier.align(Alignment.TopStart))
             }
-            Text(
-                text = card.store.name,
-                style = AzmnType.secondary.toTextStyle(),
-                color = AzmnColors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!card.inStock) {
-                Text(
-                    text = stringResource(R.string.out_of_stock),
-                    style = AzmnType.caption.toTextStyle(),
-                    color = AzmnColors.error,
+            if (saved != null) {
+                AzmnSaveButton(
+                    saved = saved,
+                    label = saveLabel,
+                    onToggle = { onToggleSaved?.invoke() },
+                    modifier = Modifier.align(Alignment.TopEnd),
                 )
             }
         }
+        Spacer(Modifier.height(AzmnSpacing.xs))
+        Text(
+            text = title,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            style = AzmnType.secondary.toTextStyle().copy(
+                color = AzmnColors.textPrimary,
+                fontWeight = FontWeight.W600,
+            ),
+        )
+        Spacer(Modifier.height(AzmnSpacing.xxs))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = AzmnMoney.egp(pricePiastres),
+                style = AzmnType.bodyStrong.toTextStyle().copy(
+                    color = AzmnColors.textPrimary,
+                    fontWeight = FontWeight.W700,
+                ),
+            )
+            if (compareAtPiastres != null && pricePiastres != null && compareAtPiastres > pricePiastres) {
+                Text(
+                    text = AzmnMoney.egp(compareAtPiastres),
+                    style = AzmnType.caption.toTextStyle().copy(
+                        color = AzmnColors.textSecondary,
+                        textDecoration = TextDecoration.LineThrough,
+                    ),
+                )
+            }
+        }
+        Spacer(Modifier.height(AzmnSpacing.xs))
+        if (unavailableLabel != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(36.dp)
+                    .clip(RoundedCornerShape(AzmnRadii.chip))
+                    .background(AzmnColors.subtle),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = unavailableLabel, style = AzmnType.caption.toTextStyle(), color = AzmnColors.textSecondary)
+            }
+        } else if (addLabel != null) {
+            AzmnSecondaryButton(
+                label = addLabel,
+                modifier = Modifier.fillMaxWidth(),
+                loading = adding,
+                compact = true,
+                icon = AzmnIcons.AddShoppingCartRounded,
+                onClick = { onAdd?.invoke() },
+            )
+        }
     }
+}
+
+/**
+ * The product tile Flutter draws everywhere (`ProductCardTile`, `catalog_home_screen.dart:620-663`): the card chrome,
+ * the `USED` chip, the heart, and the foot that is either the out-of-stock box or the add button.
+ *
+ * The heart appears only when [saved] is not null and the add button only when [addLabel] is not null, which is
+ * Flutter's own rule: a caller that has no wishlist or cart to wire leaves them off.
+ */
+@Composable
+fun ProductTile(
+    card: ProductCard,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp? = 160.dp,
+    height: Dp? = null,
+    saved: Boolean? = null,
+    saveLabel: String = "",
+    onToggleSaved: (() -> Unit)? = null,
+    addLabel: String? = null,
+    adding: Boolean = false,
+    onAdd: (() -> Unit)? = null,
+) {
+    AzmnProductCard(
+        title = card.titleAr,
+        imageUrl = card.imageUrl,
+        pricePiastres = card.minPricePiastres,
+        compareAtPiastres = card.compareAtPricePiastres,
+        // `catalog_home_screen.dart:644`: the condition chip is the used label, and only for a used product.
+        badge = if (card.condition == ProductCard.Condition.USED) stringResource(R.string.condition_used) else null,
+        unavailableLabel = if (card.inStock) null else stringResource(R.string.unavailable),
+        addLabel = addLabel,
+        adding = adding,
+        saved = saved,
+        saveLabel = saveLabel,
+        onToggleSaved = onToggleSaved,
+        onAdd = onAdd,
+        onTap = onClick,
+        width = width,
+        height = height,
+        modifier = modifier,
+    )
 }
 
 /** A horizontal rail of product tiles with its section header. Nothing is drawn for an empty list. */

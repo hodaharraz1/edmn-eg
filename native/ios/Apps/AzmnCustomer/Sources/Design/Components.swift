@@ -364,17 +364,125 @@ struct AzmnKeyValue: View {
 /// A remote image that fills its box. A missing or failed url draws the tile colour, never a broken-image glyph.
 struct RemoteImage: View {
     let url: String?
+    /// Flutter's `BoxFit`: product photos keep their own aspect (`contain`), everything else fills and crops.
+    var fit: ContentMode = .fill
 
     var body: some View {
         if let url, let parsed = URL(string: url) {
             AsyncImage(url: parsed) { phase in
                 switch phase {
-                case .success(let image): image.resizable().scaledToFill()
+                case .success(let image): image.resizable().aspectRatio(contentMode: fit)
                 default: AzmnColors.subtle
                 }
             }
         } else {
             AzmnColors.subtle
+        }
+    }
+}
+
+/// Flutter's `EdmnStatusChipSmall` (`cards.dart:193-210`): the condition chip drawn on a product photo, in the pale
+/// primary pair rather than the semantic tones `AzmnStatusChip` uses.
+struct AzmnStatusChipSmall: View {
+    let label: String
+
+    var body: some View {
+        Text(label)
+            .font(AzmnType.caption.font)
+            .foregroundStyle(AzmnColors.primaryDark)
+            .padding(.horizontal, AzmnSpacing.xs)
+            .padding(.vertical, 2)
+            .background(RoundedRectangle(cornerRadius: AzmnRadii.chip).fill(AzmnColors.primaryLight))
+    }
+}
+
+/// Flutter's `EdmnProductCard` (`cards.dart:46-190`): the card every rail, grid and list draws. The photo keeps its own
+/// aspect (`contain`, never cropped) and takes the space the text leaves; the condition chip sits top-leading and the
+/// heart top-trailing; the foot is either the out-of-stock box or the add button.
+///
+/// `height` is the height Flutter gives the card inside a grid or a rail (300); without it the photo is a square.
+/// `saved` nil means no heart, which is Flutter's own rule (`saved != null`).
+struct AzmnProductCard: View {
+    let title: String
+    let imageUrl: String?
+    let pricePiastres: Int?
+    let onTap: () -> Void
+    var compareAtPiastres: Int? = nil
+    var badge: String? = nil
+    var unavailableLabel: LocalizedStringKey? = nil
+    var addLabel: LocalizedStringKey? = nil
+    var adding = false
+    var saved: Bool? = nil
+    var saveLabel: LocalizedStringKey = "wishlistAdd"
+    var onToggleSaved: (() -> Void)? = nil
+    var onAdd: (() -> Void)? = nil
+    var width: CGFloat? = 156
+    var height: CGFloat? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            photo
+            Spacer(minLength: AzmnSpacing.xs)
+            Text(title)
+                .font(AzmnCairo.font(size: AzmnType.secondary.size, weight: .semibold))
+                .foregroundStyle(AzmnColors.textPrimary)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: AzmnSpacing.xxs)
+            HStack(spacing: AzmnSpacing.xxs) {
+                Text(AzmnMoney.egp(pricePiastres))
+                    .font(AzmnCairo.font(size: AzmnType.bodyStrong.size, weight: .bold))
+                    .foregroundStyle(AzmnColors.textPrimary)
+                if let compare = compareAtPiastres, let price = pricePiastres, compare > price {
+                    Text(AzmnMoney.egp(compare))
+                        .font(AzmnType.caption.font)
+                        .strikethrough()
+                        .foregroundStyle(AzmnColors.textSecondary)
+                }
+            }
+            Spacer(minLength: AzmnSpacing.xs)
+            if let unavailableLabel {
+                Text(unavailableLabel)
+                    .font(AzmnType.caption.font)
+                    .foregroundStyle(AzmnColors.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 36)
+                    .background(RoundedRectangle(cornerRadius: AzmnRadii.chip).fill(AzmnColors.subtle))
+            } else if let addLabel {
+                AzmnSecondaryButton(key: addLabel, loading: adding, compact: true, icon: AzmnIcons.addShoppingCartRounded) {
+                    onAdd?()
+                }
+            }
+        }
+        .frame(width: width, alignment: .leading)
+        .frame(height: height, alignment: .top)
+        .padding(AzmnSpacing.xs)
+        .background(RoundedRectangle(cornerRadius: AzmnRadii.card).fill(AzmnColors.surface))
+        .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).strokeBorder(AzmnColors.border, lineWidth: 1))
+        .azmnCardShadow()
+        .contentShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
+        .onTapGesture { onTap() }
+    }
+
+    /// Square when the caller gives no height (a rail), and the flexible middle when it does (the 300 grid cell).
+    @ViewBuilder
+    private var photo: some View {
+        let stack = ZStack(alignment: .topLeading) {
+            RemoteImage(url: imageUrl, fit: .fit)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+            if let badge {
+                AzmnStatusChipSmall(label: badge)
+            }
+            if let saved {
+                AzmnSaveButton(saved: saved, label: saveLabel, action: { onToggleSaved?() })
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        if height == nil {
+            stack.aspectRatio(1, contentMode: .fit)
+        } else {
+            stack.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

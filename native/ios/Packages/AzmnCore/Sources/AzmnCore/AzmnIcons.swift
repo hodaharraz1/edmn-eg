@@ -29,6 +29,8 @@ public enum AzmnIcons {
     public static let favoriteRounded: UInt32 = 0xF738
     /// Flutter's `Icons.favorite_border_rounded`, the empty heart `EdmnSaveButton` draws when nothing is saved.
     public static let favoriteBorderRounded: UInt32 = 0xF737
+    /// Flutter's `Icons.add_shopping_cart_rounded`, the add button on a product card.
+    public static let addShoppingCartRounded: UInt32 = 0xF538
     public static let keyboardArrowDownRounded: UInt32 = 0xF82B
     public static let personOutlineRounded: UInt32 = 0xF006C
     public static let searchRounded: UInt32 = 0xF013D

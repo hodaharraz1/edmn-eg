@@ -3,36 +3,39 @@ import AzmnSessionKit
 import SwiftUI
 
 /// The product tile used by every list and rail: photo, title, price, store and stock.
+/// Flutter's `ProductCardTile` (`catalog_home_screen.dart:620-663`): the card chrome, the `USED` chip, the heart and the
+/// foot that is either the out-of-stock box or the add button. The heart appears only when `saved` is not nil and the add button
+/// only when `addLabel` is not nil, which is Flutter's own rule: a caller with no wishlist or cart leaves them off.
 struct ProductTile: View {
     let card: ProductCardData
+    var width: CGFloat? = 160
+    var height: CGFloat? = nil
+    var saved: Bool? = nil
+    var saveLabel: LocalizedStringKey = "wishlistAdd"
+    var onToggleSaved: (() -> Void)? = nil
+    var addLabel: LocalizedStringKey? = nil
+    var adding = false
+    var onAdd: (() -> Void)? = nil
+    let onTap: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-            RemoteImage(url: card.imageUrl)
-                .aspectRatio(1, contentMode: .fit)
-                .clipped()
-            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                Text(card.titleAr)
-                    .font(AzmnCairo.subheadline(.semibold))
-                    .foregroundStyle(AzmnColors.textPrimary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                AzmnPrice(piastres: card.minPricePiastres)
-                if let compare = card.compareAtPricePiastres, compare > (card.minPricePiastres ?? 0) {
-                    Text(AzmnMoney.egp(compare))
-                        .font(AzmnCairo.caption)
-                        .strikethrough()
-                        .foregroundStyle(AzmnColors.textSecondary)
-                }
-                Text(card.storeName).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary).lineLimit(1)
-                if !card.inStock {
-                    Text("outOfStock").font(AzmnCairo.caption2(.semibold)).foregroundStyle(AzmnColors.error)
-                }
-            }
-            .padding(AzmnSpacing.xs)
-        }
-        .background(AzmnColors.surface)
-        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
+        AzmnProductCard(
+            title: card.titleAr,
+            imageUrl: card.imageUrl,
+            pricePiastres: card.minPricePiastres,
+            onTap: onTap,
+            compareAtPiastres: card.compareAtPricePiastres,
+            badge: card.condition == "USED" ? String(localized: "conditionUsed") : nil,
+            unavailableLabel: card.inStock ? nil : "unavailable",
+            addLabel: addLabel,
+            adding: adding,
+            saved: saved,
+            saveLabel: saveLabel,
+            onToggleSaved: onToggleSaved,
+            onAdd: onAdd,
+            width: width,
+            height: height
+        )
     }
 }
 
@@ -53,8 +56,7 @@ struct ProductRail: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: AzmnSpacing.sm) {
                         ForEach(items) { card in
-                            Button { onOpen(card) } label: { ProductTile(card: card).frame(width: 160) }
-                                .buttonStyle(.plain)
+                            ProductTile(card: card, width: 160, onTap: { onOpen(card) })
                         }
                     }
                     .padding(.horizontal, AzmnSpacing.screen)
@@ -704,8 +706,7 @@ struct ProductListView: View {
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: 2), spacing: AzmnSpacing.sm) {
                         ForEach(items) { card in
-                            Button { router.push(.product(slug: card.slug)) } label: { ProductTile(card: card) }
-                                .buttonStyle(.plain)
+                            ProductTile(card: card, width: nil, onTap: { router.push(.product(slug: card.slug)) })
                         }
                     }
                     .padding(AzmnSpacing.screen)
@@ -802,8 +803,7 @@ struct RecentlyViewedView: View {
                     ScrollView {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: 2), spacing: AzmnSpacing.sm) {
                             ForEach(items) { card in
-                                Button { router.push(.product(slug: card.slug)) } label: { ProductTile(card: card) }
-                                    .buttonStyle(.plain)
+                                ProductTile(card: card, width: nil, onTap: { router.push(.product(slug: card.slug)) })
                             }
                         }
                         .padding(AzmnSpacing.screen)
