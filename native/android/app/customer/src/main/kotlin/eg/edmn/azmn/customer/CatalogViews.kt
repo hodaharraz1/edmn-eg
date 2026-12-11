@@ -345,6 +345,78 @@ fun ProductRail(
 }
 
 /**
+ * Flutter's `ProductGrid` under its section header (`catalog_home_screen.dart:665-698` and `:97-110`): two columns, three
+ * from 600dp up, `sm` gaps both ways, `screen` side padding with `xs` above and below, and a 300-high cell.
+ *
+ * It is a column of rows, not a nested scrolling grid: the home screen already scrolls, and a second scroll would fight
+ * it. An empty list draws Flutter's empty state instead of nothing.
+ */
+@Composable
+fun ProductGridSection(
+    title: String,
+    items: List<ProductCard>,
+    onOpen: (ProductCard) -> Unit,
+    onSeeAll: (() -> Unit)? = null,
+    icon: Int? = null,
+    savedIds: Set<String> = emptySet(),
+    onSave: ((ProductCard) -> Unit)? = null,
+    addLabel: String? = null,
+    addingId: String? = null,
+    onAdd: ((ProductCard) -> Unit)? = null,
+) {
+    Column {
+        AzmnSectionHeader(
+            title = title,
+            icon = icon,
+            modifier = Modifier.padding(horizontal = AzmnSpacing.screen),
+            actionLabel = if (onSeeAll != null) stringResource(R.string.see_all) else null,
+            onAction = onSeeAll,
+        )
+        if (items.isEmpty()) {
+            AzmnMessageState(
+                title = stringResource(R.string.no_products_title),
+                body = stringResource(R.string.no_products_body),
+            )
+            return@Column
+        }
+        BoxWithConstraints(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xs),
+        ) {
+            val columns = if (maxWidth >= 600.dp) 3 else 2
+            Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+                items.chunked(columns).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+                        row.forEach { card ->
+                            val key = card.id.toString()
+                            val saved = if (onSave != null) savedIds.contains(key) else null
+                            ProductTile(
+                                card = card,
+                                onClick = { onOpen(card) },
+                                modifier = Modifier.weight(1f),
+                                width = null,
+                                height = 300.dp,
+                                saved = saved,
+                                saveLabel = stringResource(
+                                    if (saved == true) R.string.wishlist_remove else R.string.wishlist_add,
+                                ),
+                                onToggleSaved = { onSave?.invoke(card) },
+                                addLabel = addLabel,
+                                adding = addingId == key,
+                                onAdd = { onAdd?.invoke(card) },
+                            )
+                        }
+                        // The last row keeps its column width instead of stretching its tiles.
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
  * «كوبونات ليك» (`catalog_home_screen.dart:697-747`): a 84-high row of 220-wide coupon tiles, hidden entirely when the
  * list is empty. The tile is `surface` with a 1pt `primary` border at 40%, `card` corners and `sm` padding; the code is
  * `bodyStrong` at w800 in `primaryDark` with 1pt of letter spacing and an LTR direction, and the headline under it is

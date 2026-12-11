@@ -194,16 +194,17 @@ struct HomeView: View {
                     )
                     // Flutter puts recently viewed between the featured rail and the latest header (`:88-89`).
                     RecentlyViewedRail(model: model, router: router, wishlist: model.wishlist)
-                    HomeRail(
+                    // Flutter draws the latest products as a grid, not a rail (`catalog_home_screen.dart:104-109`).
+                    HomeGrid(
                         model: model,
                         router: router,
+                        wishlist: model.wishlist,
                         titleKey: "latestProducts",
                         sort: "newest",
                         size: 12,
                         icon: AzmnIcons.newReleasesOutlined,
                         // Flutter's header action is `see all` to `/search?sort=newest` (`:97-103`).
                         onSeeAll: { router.push(.search("", sort: "newest")) },
-                        wishlist: model.wishlist,
                         addingId: addingId,
                         onAdd: { add($0) }
                     )
@@ -686,6 +687,71 @@ private struct RecentlyViewedRail: View {
             }
             .frame(minHeight: 0)
         }
+    }
+}
+
+/// Flutter's `ProductGrid` under its section header (`catalog_home_screen.dart:665-698` and `:97-110`): two columns, three
+/// on a wide layout, `sm` gaps both ways, `screen` side padding with `xs` above and below, and a 300-high cell. An empty
+/// list draws Flutter's empty state instead of nothing.
+private struct HomeGrid: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+    @ObservedObject var wishlist: WishlistStore
+    let titleKey: LocalizedStringKey
+    let sort: String
+    let size: Int
+    let icon: UInt32?
+    var onSeeAll: (() -> Void)? = nil
+    var addingId: UUID? = nil
+    var onAdd: ((ProductCardData) -> Void)? = nil
+
+    /// Flutter switches to three columns at 600pt of width; a regular size class is the same line on iOS.
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: sizeClass == .regular ? 3 : 2)
+    }
+
+    var body: some View {
+        LoadView(key: sort, load: { [gateway = model.gateway, sort, size] in
+            try await gateway.searchProducts(ProductQuery(sort: sort), page: 1, pageSize: size).items
+        }) { items in
+            VStack(alignment: .leading, spacing: 0) {
+                AzmnSectionHeader(key: titleKey, icon: icon, actionKey: onSeeAll == nil ? nil : "seeAll", action: onSeeAll)
+                    .padding(.horizontal, AzmnSpacing.screen)
+                if items.isEmpty {
+                    AzmnMessageState(titleKey: "noProductsTitle", bodyKey: "noProductsBody")
+                } else {
+                    LazyVGrid(columns: columns, spacing: AzmnSpacing.sm) {
+                        ForEach(items) { card in
+                            let saved = wishlist.ids.contains(card.id.uuidString)
+                            ProductTile(
+                                card: card,
+                                width: nil,
+                                height: 300,
+                                saved: saved,
+                                saveLabel: saved ? "wishlistRemove" : "wishlistAdd",
+                                onToggleSaved: {
+                                    toggleSave(
+                                        wishlist: wishlist,
+                                        signedIn: model.session != nil,
+                                        router: router,
+                                        productId: card.id
+                                    )
+                                },
+                                addLabel: "add",
+                                adding: addingId == card.id,
+                                onAdd: { onAdd?(card) },
+                                onTap: { router.push(.product(slug: card.slug)) }
+                            )
+                        }
+                    }
+                    .padding(.horizontal, AzmnSpacing.screen)
+                    .padding(.vertical, AzmnSpacing.xs)
+                }
+            }
+        }
+        .frame(minHeight: 0)
     }
 }
 

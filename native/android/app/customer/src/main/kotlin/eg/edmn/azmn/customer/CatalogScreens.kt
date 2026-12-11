@@ -253,7 +253,8 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
             }
             item {
                 when (val l = latest.value) {
-                    is Load.Ready -> ProductRail(
+                    // Flutter draws the latest products as a grid, not a rail (`catalog_home_screen.dart:104-109`).
+                    is Load.Ready -> ProductGridSection(
                         title = stringResource(R.string.latest_products),
                         savedIds = state.wishlist.ids,
                         onSave = onSave,
