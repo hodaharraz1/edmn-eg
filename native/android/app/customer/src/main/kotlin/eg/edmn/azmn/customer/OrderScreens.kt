@@ -44,9 +44,12 @@ import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnStatusChip
+import eg.edmn.azmn.core.design.AzmnStepState
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnTextStyle
+import eg.edmn.azmn.core.design.AzmnTimelineStep
 import eg.edmn.azmn.core.design.AzmnTone
+import eg.edmn.azmn.core.design.AzmnTrackingTimeline
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.api.models.ListOrders200ResponseItemsInner
@@ -298,11 +301,8 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                                     color = AzmnColors.textPrimary,
                                     modifier = Modifier.weight(1f),
                                 )
-                                Text(
-                                    text = orderStatusText(sellerOrder.status),
-                                    style = AzmnType.caption.toTextStyle(),
-                                    color = AzmnColors.textSecondary,
-                                )
+                                val (soLabel, soTone) = sellerOrderStatusChip(sellerOrder.status)
+                                AzmnStatusChip(label = soLabel, tone = soTone)
                             }
                             sellerOrder.items.forEach { item ->
                                 Row {
@@ -319,6 +319,22 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                                     )
                                 }
                             }
+                            // Flutter's order-status block (`orders_screens.dart:291-299`): the server's own steps, then
+                            // the tracking number when the shipment has one.
+                            AzmnSectionHeader(title = stringResource(R.string.order_status))
+                            AzmnTrackingTimeline(
+                                steps = trackingSteps(
+                                    placedAt = current.placedAt.toString(),
+                                    paymentConfirmedAt = current.payment?.confirmedAt?.toString(),
+                                    status = sellerOrder.status,
+                                    shippedAt = sellerOrder.shippedAt?.toString(),
+                                    deliveredAt = sellerOrder.deliveredAt?.toString(),
+                                    cancelledAt = sellerOrder.cancelledAt?.toString(),
+                                    cancelReasonAr = sellerOrder.cancelReasonAr,
+                                    shipmentStatus = sellerOrder.shipment?.status,
+                                    trackingNumber = sellerOrder.shipment?.trackingNumber,
+                                ),
+                            )
                             val actions = sellerOrder.allowedActions.map { it.value }.toSet()
                             if ("CONFIRM_RECEIPT" in actions) {
                                 AzmnPrimaryButton(label = stringResource(R.string.confirm_receipt)) {
@@ -435,3 +451,95 @@ internal fun orderStatusChip(status: String): Pair<String, AzmnTone> = when (sta
 
 @Composable
 internal fun orderStatusText(status: String): String = orderStatusChip(status).first
+
+/**
+ * One store's part of the order in Flutter's words (`common/status.dart:19-31`): the steps as the buyer meets them, not
+ * the server's own words. An unknown status shows as the server sent it, in the neutral tone.
+ */
+@Composable
+internal fun sellerOrderStatusChip(status: String): Pair<String, AzmnTone> = when (status.uppercase()) {
+    "PENDING_PAYMENT" -> stringResource(R.string.status_pending_payment) to AzmnTone.Warning
+    "PAYMENT_UNDER_REVIEW" -> stringResource(R.string.status_payment_under_review) to AzmnTone.Warning
+    "PAID" -> stringResource(R.string.step_payment_confirmed) to AzmnTone.Info
+    "SELLER_CONFIRMED" -> stringResource(R.string.step_order_confirmed) to AzmnTone.Info
+    "PROCESSING", "READY_TO_SHIP" -> stringResource(R.string.step_preparing) to AzmnTone.Info
+    "SHIPPED" -> stringResource(R.string.step_on_the_way) to AzmnTone.Info
+    "AWAITING_BUYER_RESPONSE", "DELIVERED" -> stringResource(R.string.step_delivered) to AzmnTone.Success
+    "COMPLETED" -> stringResource(R.string.status_completed) to AzmnTone.Success
+    "DELIVERY_FAILED" -> stringResource(R.string.delivery_failed) to AzmnTone.Danger
+    "CANCELLED" -> stringResource(R.string.status_cancelled) to AzmnTone.Danger
+    else -> status to AzmnTone.Neutral
+}
+
+/** Where each server status sits on the buyer's timeline (`common/status.dart:95-105`). */
+private val orderRank = mapOf(
+    "PENDING_PAYMENT" to 0,
+    "PAYMENT_UNDER_REVIEW" to 0,
+    "PAID" to 1,
+    "SELLER_CONFIRMED" to 2,
+    "PROCESSING" to 3,
+    "READY_TO_SHIP" to 3,
+    "SHIPPED" to 4,
+    "AWAITING_BUYER_RESPONSE" to 5,
+    "DELIVERED" to 5,
+    "COMPLETED" to 6,
+)
+
+/**
+ * Flutter's `trackingSteps` (`common/status.dart:111-141`): a step is done only when the server's status has reached
+ * it, the next one is current and the rest wait. A cancelled order or a failed delivery ends the timeline with one
+ * failed step carrying the reason. A step with no server time carries no time line.
+ */
+@Composable
+private fun trackingSteps(
+    placedAt: String,
+    paymentConfirmedAt: String?,
+    status: String,
+    shippedAt: String?,
+    deliveredAt: String?,
+    cancelledAt: String?,
+    cancelReasonAr: String?,
+    shipmentStatus: String?,
+    trackingNumber: String?,
+): List<AzmnTimelineStep> {
+    val cancelled = status == "CANCELLED"
+    if (cancelled || status == "DELIVERY_FAILED") {
+        return listOf(
+            AzmnTimelineStep(stringResource(R.string.step_order_placed), AzmnStepState.Done, time = AzmnDate.dateTime(placedAt)),
+            AzmnTimelineStep(
+                stringResource(if (cancelled) R.string.status_cancelled else R.string.delivery_failed),
+                AzmnStepState.Failed,
+                time = cancelledAt?.let { AzmnDate.dateTime(it) },
+                detail = cancelReasonAr,
+            ),
+        )
+    }
+    val rank = orderRank[status.uppercase()] ?: 0
+    fun at(needed: Int) = when {
+        rank >= needed -> AzmnStepState.Done
+        rank == needed - 1 -> AzmnStepState.Current
+        else -> AzmnStepState.Pending
+    }
+    val onTheWay = shipmentStatus == "IN_TRANSIT"
+    return listOf(
+        AzmnTimelineStep(stringResource(R.string.step_order_placed), AzmnStepState.Done, time = AzmnDate.dateTime(placedAt)),
+        AzmnTimelineStep(
+            stringResource(R.string.step_payment_confirmed),
+            at(1),
+            time = paymentConfirmedAt?.let { AzmnDate.dateTime(it) },
+        ),
+        AzmnTimelineStep(stringResource(R.string.step_order_confirmed), at(2)),
+        AzmnTimelineStep(stringResource(R.string.step_preparing), at(3)),
+        AzmnTimelineStep(
+            stringResource(if (onTheWay) R.string.step_on_the_way else R.string.step_shipped),
+            at(4),
+            time = shippedAt?.let { AzmnDate.dateTime(it) },
+            detail = trackingNumber?.let { stringResource(R.string.tracking_number, it) },
+        ),
+        AzmnTimelineStep(stringResource(R.string.step_delivered), at(5), time = deliveredAt?.let { AzmnDate.dateTime(it) }),
+        AzmnTimelineStep(
+            stringResource(R.string.step_completed),
+            if (rank >= 6) AzmnStepState.Done else if (rank == 5) AzmnStepState.Current else AzmnStepState.Pending,
+        ),
+    )
+}

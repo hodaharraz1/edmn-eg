@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -574,6 +575,91 @@ fun AzmnStatusChip(label: String, tone: AzmnTone, modifier: Modifier = Modifier)
         color = foreground,
         maxLines = 1,
     )
+}
+
+enum class AzmnStepState { Done, Current, Pending, Failed }
+
+class AzmnTimelineStep(
+    val title: String,
+    val state: AzmnStepState,
+    val time: String? = null,
+    val detail: String? = null,
+)
+
+/**
+ * Flutter's `EdmnTrackingTimeline` (`status.dart:64-160`): a green check for every finished step joined by a green line,
+ * the current step in the brand blue, a pending step as a grey outline, and a failed one as a red cross. Each step's
+ * title is `bodyStrong`, w800 while it is the current one and `textSecondary` while it is still pending, with its time
+ * and detail under it. The steps come from the server's own events.
+ */
+@Composable
+fun AzmnTrackingTimeline(steps: List<AzmnTimelineStep>, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        steps.forEachIndexed { index, step ->
+            val isLast = index == steps.lastIndex
+            Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(32.dp)) {
+                    when (step.state) {
+                        AzmnStepState.Done -> TimelineDot(AzmnColors.success) {
+                            AzmnIconGlyph(AzmnIcons.CheckRounded, 18.dp, AzmnColors.onPrimary)
+                        }
+                        AzmnStepState.Current -> TimelineDot(AzmnColors.primary) {
+                            AzmnIconGlyph(AzmnIcons.CircleRounded, 10.dp, AzmnColors.onPrimary)
+                        }
+                        AzmnStepState.Failed -> TimelineDot(AzmnColors.error) {
+                            AzmnIconGlyph(AzmnIcons.CloseRounded, 18.dp, AzmnColors.onPrimary)
+                        }
+                        AzmnStepState.Pending -> Box(
+                            Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .border(2.dp, AzmnColors.disabled, CircleShape),
+                        )
+                    }
+                    if (!isLast) {
+                        Box(
+                            Modifier
+                                .width(2.dp)
+                                .weight(1f)
+                                .background(if (step.state == AzmnStepState.Done) AzmnColors.success else AzmnColors.border),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(AzmnSpacing.sm))
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(top = 2.dp, bottom = if (isLast) 0.dp else AzmnSpacing.lg),
+                ) {
+                    Text(
+                        text = step.title,
+                        style = AzmnType.bodyStrong
+                            .copy(weight = if (step.state == AzmnStepState.Current) FontWeight.W800 else FontWeight.W700)
+                            .toTextStyle(),
+                        color = if (step.state == AzmnStepState.Pending) AzmnColors.textSecondary else AzmnColors.textPrimary,
+                    )
+                    step.time?.let {
+                        Text(text = it, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
+                    }
+                    step.detail?.let {
+                        Text(text = it, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One 28 circle in a step's colour, with its glyph centred (`status.dart:161-180`). */
+@Composable
+private fun TimelineDot(color: Color, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(color),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 @Composable

@@ -41,7 +41,10 @@ object AzmnIcons {
     const val KeyboardArrowDownRounded = 0xF82B
     const val PersonOutlineRounded = 0xF006C
     const val SearchRounded = 0xF013D
-    /** Flutter's clear button on the search pill (`controls.dart:264`). */
+    /**
+     * Flutter's clear button on the search pill (`controls.dart:264`), and one dot of the tracking timeline
+     * (`status.dart:85-106`). Declared once - a second `const val` of the same name is a redeclaration error.
+     */
     const val CloseRounded = 0xF647
     /** Flutter's cart stepper buttons (`motion_quantity_stepper.dart:60-70`). */
     const val AddRounded = 0xF537
@@ -80,6 +83,11 @@ object AzmnIcons {
     const val NotificationsActiveRounded = 0xF0026
     const val NotificationsNoneRounded = 0xF0027
     const val ShareRounded = 0xF016A
+
+    /** The tracking timeline's dots (`status.dart:85-106`). `Icons.circle` is drawn with the rounded face the font
+     * carries, which is the same shape. */
+    const val CheckRounded = 0xF636
+    const val CircleRounded = 0xF640
 
     /** The character a codepoint names. A private-use glyph only draws in the icon face, so the family is set with it. */
     fun glyph(codepoint: Int): String = String(Character.toChars(codepoint))

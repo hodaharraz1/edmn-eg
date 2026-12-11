@@ -36,7 +36,9 @@ public enum AzmnIcons {
     public static let keyboardArrowDownRounded: UInt32 = 0xF82B
     public static let personOutlineRounded: UInt32 = 0xF006C
     public static let searchRounded: UInt32 = 0xF013D
-    /// Flutter's clear button on the search pill (`controls.dart:264`).
+    /// Flutter's clear button on the search pill (`controls.dart:264`), and one dot of the tracking timeline
+    /// (`status.dart:85-106`). Declared once - a second `static let` of the same name in one enum is an
+    /// `invalid redeclaration` error.
     public static let closeRounded: UInt32 = 0xF647
     /// Flutter's cart stepper buttons (`motion_quantity_stepper.dart:60-70`).
     public static let addRounded: UInt32 = 0xF537
@@ -78,6 +80,10 @@ public enum AzmnIcons {
     public static let notificationsNoneRounded: UInt32 = 0xF0027
     /// `Icons.share_rounded`, read from the same face.
     public static let shareRounded: UInt32 = 0xF016A
+    /// The tracking timeline's dots (`status.dart:85-106`). `Icons.circle` is drawn with the rounded face the font
+    /// carries, which is the same shape.
+    public static let checkRounded: UInt32 = 0xF636
+    public static let circleRounded: UInt32 = 0xF640
 
     /// Registers the bundled face once per process, the same way `AzmnCairo` registers the text face.
     public static func register() {

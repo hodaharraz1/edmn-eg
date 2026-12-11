@@ -359,6 +359,85 @@ struct AzmnStatusChip: View {
     }
 }
 
+enum AzmnStepState { case done, current, pending, failed }
+
+struct AzmnTimelineStep {
+    let title: String
+    let state: AzmnStepState
+    var time: String?
+    var detail: String?
+}
+
+/// Flutter's `EdmnTrackingTimeline` (`status.dart:64-160`): a green check for every finished step joined by a green
+/// line, the current step in the brand blue, a pending step as a grey outline, and a failed one as a red cross. Each
+/// step's title is `bodyStrong`, w800 while it is the current one and `textSecondary` while it is still pending, with
+/// its time and detail under it. The steps come from the server's own events.
+struct AzmnTrackingTimeline: View {
+    let steps: [AzmnTimelineStep]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                row(step, isLast: index == steps.count - 1)
+            }
+        }
+    }
+
+    private func row(_ step: AzmnTimelineStep, isLast: Bool) -> some View {
+        HStack(alignment: .top, spacing: AzmnSpacing.sm) {
+            VStack(spacing: 0) {
+                dot(step.state)
+                if !isLast {
+                    Rectangle()
+                        .fill(step.state == .done ? AzmnColors.success : AzmnColors.border)
+                        .frame(width: 2)
+                        .frame(maxHeight: .infinity)
+                }
+            }
+            .frame(width: 32)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(step.title)
+                    .font(AzmnCairo.font(
+                        size: AzmnType.bodyStrong.size,
+                        weight: step.state == .current ? .heavy : .bold
+                    ))
+                    .foregroundStyle(step.state == .pending ? AzmnColors.textSecondary : AzmnColors.textPrimary)
+                if let time = step.time {
+                    Text(time).font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
+                }
+                if let detail = step.detail {
+                    Text(detail).font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
+                }
+            }
+            .padding(.top, 2)
+            .padding(.bottom, isLast ? 0 : AzmnSpacing.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder private func dot(_ state: AzmnStepState) -> some View {
+        switch state {
+        case .done:
+            circleDot(AzmnColors.success, AzmnIcons.checkRounded, 18)
+        case .current:
+            circleDot(AzmnColors.primary, AzmnIcons.circleRounded, 10)
+        case .failed:
+            circleDot(AzmnColors.error, AzmnIcons.closeRounded, 18)
+        case .pending:
+            Circle()
+                .stroke(AzmnColors.disabled, lineWidth: 2)
+                .frame(width: 28, height: 28)
+        }
+    }
+
+    private func circleDot(_ color: Color, _ glyph: UInt32, _ size: CGFloat) -> some View {
+        ZStack {
+            Circle().fill(color).frame(width: 28, height: 28)
+            AzmnIcons.glyph(glyph, size: size).foregroundStyle(AzmnColors.onPrimary)
+        }
+    }
+}
+
 struct AzmnPrice: View {
     let piastres: Int?
     var body: some View {
