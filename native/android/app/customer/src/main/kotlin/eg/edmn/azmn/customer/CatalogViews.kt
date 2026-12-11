@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnLoading
@@ -248,6 +250,44 @@ fun AzmnProductCard(
                 onClick = { onAdd?.invoke() },
             )
         }
+    }
+}
+
+/**
+ * Flutter's `toggleWishlist` (`wishlist_screens.dart:48-61`): signed out the heart is a way into sign-in, not a write.
+ * One copy for every screen that draws a heart.
+ */
+fun productSaveAction(state: AppState, nav: AzmnNavigator, scope: CoroutineScope): (ProductCard) -> Unit = { card ->
+    if (state.session == null) {
+        nav.push(Route.Login)
+    } else {
+        scope.launch { state.wishlist.toggle(card.id) }
+    }
+}
+
+/**
+ * Flutter's `ProductCardTile.onAdd` (`catalog_home_screen.dart:652-660`): a product with one variant is added straight to
+ * the cart, anything else opens the product page so the buyer picks; [adding] carries the card whose add is in flight.
+ */
+fun productAddAction(
+    state: AppState,
+    nav: AzmnNavigator,
+    scope: CoroutineScope,
+    adding: (String?) -> Unit,
+): (ProductCard) -> Unit = { card ->
+    val variant = card.defaultVariantId
+    if (card.inStock && variant != null && card.variantCount <= 1) {
+        if (state.session == null) {
+            nav.push(Route.Login)
+        } else {
+            scope.launch {
+                adding(card.id.toString())
+                state.cart.add(variant)
+                adding(null)
+            }
+        }
+    } else {
+        nav.push(Route.Product(card.slug))
     }
 }
 

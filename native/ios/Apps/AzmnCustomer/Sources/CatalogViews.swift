@@ -146,22 +146,8 @@ struct HomeView: View {
     /// The card whose add is in flight: Flutter spins the button on that card only.
     @State private var addingId: UUID?
 
-    /// `ProductCardTile.onAdd` (`catalog_home_screen.dart:652-660`): one variant adds straight to the cart, otherwise the
-    /// buyer picks one on the product page; signed out it opens sign-in instead of writing.
     private func add(_ card: ProductCardData) {
-        guard card.inStock, let variant = card.defaultVariantId, card.variantCount <= 1 else {
-            router.push(.product(slug: card.slug))
-            return
-        }
-        guard model.session != nil else {
-            router.openLogin()
-            return
-        }
-        addingId = card.id
-        Task {
-            _ = await model.cart.add(variantId: variant)
-            addingId = nil
-        }
+        addOrOpenProduct(model: model, router: router, card: card, addingId: $addingId)
     }
 
     var body: some View {
@@ -495,6 +481,25 @@ private struct HeroCard: View {
     }
 }
 
+/// Flutter's `ProductCardTile.onAdd` (`catalog_home_screen.dart:652-660`): a product with one variant is added straight to
+/// the cart, anything else opens the product page so the buyer picks; signed out it opens sign-in instead of writing.
+@MainActor
+func addOrOpenProduct(model: AppModel, router: AzmnRouter, card: ProductCardData, addingId: Binding<UUID?>) {
+    guard card.inStock, let variant = card.defaultVariantId, card.variantCount <= 1 else {
+        router.push(.product(slug: card.slug))
+        return
+    }
+    guard model.session != nil else {
+        router.openLogin()
+        return
+    }
+    addingId.wrappedValue = card.id
+    Task {
+        _ = await model.cart.add(variantId: variant)
+        addingId.wrappedValue = nil
+    }
+}
+
 /// Flutter's `toggleWishlist` (`wishlist_screens.dart:48-61`): signed out the heart is a way into sign-in, not a write;
 /// signed in the store toggles and takes the server's answer. Flutter also shows a message on success; the native hero
 /// has no snackbar to show it in yet, so the heart itself is the answer.
@@ -807,6 +812,8 @@ struct ProductListView: View {
     @State private var failure: String?
     @State private var sort: String?
     @State private var condition: String?
+    /// The card whose add is in flight, the same rule the rails follow.
+    @State private var addingId: UUID?
 
     private var reloadKey: String { "\(base.hashValue)|\(sort ?? "")|\(condition ?? "")" }
 
@@ -844,7 +851,25 @@ struct ProductListView: View {
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: 2), spacing: AzmnSpacing.sm) {
                         ForEach(items) { card in
-                            ProductTile(card: card, width: nil, onTap: { router.push(.product(slug: card.slug)) })
+                            let saved = model.wishlist.ids.contains(card.id.uuidString)
+                            ProductTile(
+                                card: card,
+                                width: nil,
+                                saved: saved,
+                                saveLabel: saved ? "wishlistRemove" : "wishlistAdd",
+                                onToggleSaved: {
+                                    toggleSave(
+                                        wishlist: model.wishlist,
+                                        signedIn: model.session != nil,
+                                        router: router,
+                                        productId: card.id
+                                    )
+                                },
+                                addLabel: "add",
+                                adding: addingId == card.id,
+                                onAdd: { addOrOpenProduct(model: model, router: router, card: card, addingId: $addingId) },
+                                onTap: { router.push(.product(slug: card.slug)) }
+                            )
                         }
                     }
                     .padding(AzmnSpacing.screen)
@@ -930,6 +955,9 @@ struct RecentlyViewedView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var router: AzmnRouter
 
+    /// The card whose add is in flight, the same rule the rails follow.
+    @State private var addingId: UUID?
+
     var body: some View {
         VStack(alignment: .leading) {
             Text("recentlyViewedTitle").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
@@ -941,7 +969,25 @@ struct RecentlyViewedView: View {
                     ScrollView {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: 2), spacing: AzmnSpacing.sm) {
                             ForEach(items) { card in
-                                ProductTile(card: card, width: nil, onTap: { router.push(.product(slug: card.slug)) })
+                                let saved = model.wishlist.ids.contains(card.id.uuidString)
+                                ProductTile(
+                                    card: card,
+                                    width: nil,
+                                    saved: saved,
+                                    saveLabel: saved ? "wishlistRemove" : "wishlistAdd",
+                                    onToggleSaved: {
+                                        toggleSave(
+                                            wishlist: model.wishlist,
+                                            signedIn: model.session != nil,
+                                            router: router,
+                                            productId: card.id
+                                        )
+                                    },
+                                    addLabel: "add",
+                                    adding: addingId == card.id,
+                                    onAdd: { addOrOpenProduct(model: model, router: router, card: card, addingId: $addingId) },
+                                    onTap: { router.push(.product(slug: card.slug)) }
+                                )
                             }
                         }
                         .padding(AzmnSpacing.screen)

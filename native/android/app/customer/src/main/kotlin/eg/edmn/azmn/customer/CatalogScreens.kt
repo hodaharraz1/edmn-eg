@@ -130,28 +130,8 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
     val scope = rememberCoroutineScope()
     // Flutter spins the add button on the card that is being added, and only on that one.
     var addingId by remember { mutableStateOf<String?>(null) }
-    // `toggleWishlist` (`wishlist_screens.dart:48-61`): signed out the heart is a way into sign-in, not a write.
-    val onSave: (ProductCard) -> Unit = { card ->
-        if (state.session == null) nav.push(Route.Login) else scope.launch { state.wishlist.toggle(card.id) }
-    }
-    // `ProductCardTile.onAdd` (`catalog_home_screen.dart:652-660`): one variant adds straight to the cart, otherwise the
-    // buyer picks one on the product page.
-    val onAdd: (ProductCard) -> Unit = { card ->
-        val variant = card.defaultVariantId
-        if (card.inStock && variant != null && card.variantCount <= 1) {
-            if (state.session == null) {
-                nav.push(Route.Login)
-            } else {
-                scope.launch {
-                    addingId = card.id.toString()
-                    state.cart.add(variant)
-                    addingId = null
-                }
-            }
-        } else {
-            nav.push(Route.Product(card.slug))
-        }
-    }
+    val onSave = productSaveAction(state, nav, scope)
+    val onAdd = productAddAction(state, nav, scope) { addingId = it }
 
     Column(Modifier.fillMaxSize().background(AzmnColors.warmBackground)) {
         // The header is pinned: it stays put while the content scrolls, as in the Flutter home.
@@ -356,6 +336,10 @@ fun ProductListScreen(
     var suggestion by remember(base) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val blocked = rememberBlockedStoreSlugs(state)
+    // The same heart and add button the rails carry, on the result grid.
+    var addingId by remember { mutableStateOf<String?>(null) }
+    val onSave = productSaveAction(state, nav, scope)
+    val onAdd = productAddAction(state, nav, scope) { addingId = it }
 
     fun loadNext(reset: Boolean) {
         if (loading) return
@@ -425,7 +409,19 @@ fun ProductListScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 items(shown, key = { it.id.toString() }) { card ->
-                    ProductTile(card, width = null, onClick = { nav.push(Route.Product(card.slug)) })
+                    val key = card.id.toString()
+                    val saved = state.wishlist.ids.contains(key)
+                    ProductTile(
+                        card = card,
+                        width = null,
+                        onClick = { nav.push(Route.Product(card.slug)) },
+                        saved = saved,
+                        saveLabel = stringResource(if (saved) R.string.wishlist_remove else R.string.wishlist_add),
+                        onToggleSaved = { onSave(card) },
+                        addLabel = stringResource(R.string.add),
+                        adding = addingId == key,
+                        onAdd = { onAdd(card) },
+                    )
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     when {
@@ -507,6 +503,10 @@ fun CategoryScreen(state: AppState, nav: AzmnNavigator, route: Route.Category) {
 fun RecentlyViewedScreen(state: AppState, nav: AzmnNavigator) {
     val (viewed, retry) = rememberLoad("viewed") { state.api.recentlyViewedItems().items }
     val blocked = rememberBlockedStoreSlugs(state)
+    val scope = rememberCoroutineScope()
+    var addingId by remember { mutableStateOf<String?>(null) }
+    val onSave = productSaveAction(state, nav, scope)
+    val onAdd = productAddAction(state, nav, scope) { addingId = it }
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
@@ -524,7 +524,19 @@ fun RecentlyViewedScreen(state: AppState, nav: AzmnNavigator) {
                     verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
                 ) {
                     items(shown, key = { it.id.toString() }) { card ->
-                        ProductTile(card, width = null, onClick = { nav.push(Route.Product(card.slug)) })
+                        val key = card.id.toString()
+                        val saved = state.wishlist.ids.contains(key)
+                        ProductTile(
+                            card = card,
+                            width = null,
+                            onClick = { nav.push(Route.Product(card.slug)) },
+                            saved = saved,
+                            saveLabel = stringResource(if (saved) R.string.wishlist_remove else R.string.wishlist_add),
+                            onToggleSaved = { onSave(card) },
+                            addLabel = stringResource(R.string.add),
+                            adding = addingId == key,
+                            onAdd = { onAdd(card) },
+                        )
                     }
                 }
             }
