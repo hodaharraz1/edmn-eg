@@ -484,7 +484,10 @@ private struct HeroCard: View {
                     endPoint: .bottom
                 )
                 if let percent {
-                    Text(String(format: String(localized: "discountPercentLabel"), String(percent)))
+                    // `discountPercentLabel` declares `percent` as an `int` (`app_ar.arb:1672-1678`), so the generated format is
+                    // `%1$lld` (`scripts/native/generate-native-l10n.ts:157`). A Swift `String` in that slot is read as an
+                    // integer and printed as the pointer, which is the number the owner saw on the phone.
+                    Text(String(format: String(localized: "discountPercentLabel"), percent))
                         .font(AzmnCairo.font(size: 14, weight: .heavy))
                         .foregroundStyle(AzmnColors.onPrimary)
                         .padding(.horizontal, AzmnSpacing.sm)
