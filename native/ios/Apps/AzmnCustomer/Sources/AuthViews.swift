@@ -36,10 +36,12 @@ struct RegisterView: View {
                 Text("registerTitle").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
                 AzmnField(key: "fullNameHint", text: $fullName, isError: showRequired && blank(fullName),
                           supporting: showRequired && blank(fullName) ? "fieldRequired" : nil)
+                // Flutter's register screen puts the phone before the email (`sign_in_screen.dart:276-296`) and its
+                // hint is `phoneOnlyHint` (`:279`), not the sign-in screen's `phoneHint`.
+                AzmnField(key: "phoneOnlyHint", text: $phone, isError: showRequired && blank(phone),
+                          supporting: showRequired && blank(phone) ? "fieldRequired" : nil, keyboard: .phonePad)
                 AzmnField(key: "emailHint", text: $email, isError: showRequired && blank(email),
                           supporting: showRequired && blank(email) ? "fieldRequired" : nil, keyboard: .emailAddress)
-                AzmnField(key: "phoneHint", text: $phone, isError: showRequired && blank(phone),
-                          supporting: showRequired && blank(phone) ? "fieldRequired" : nil, keyboard: .phonePad)
                 AzmnField(key: "passwordLabel", text: $password, secure: true, isError: showRequired && passwordShort,
                           supporting: passwordSupport)
                 AzmnField(key: "confirmPasswordHint", text: $confirm, secure: true, isError: !confirm.isEmpty && mismatch,
