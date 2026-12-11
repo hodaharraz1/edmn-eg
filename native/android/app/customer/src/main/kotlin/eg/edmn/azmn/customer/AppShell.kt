@@ -173,7 +173,7 @@ private fun Screen(route: Route, state: AppState, nav: AzmnNavigator) {
         is Route.Search -> ProductListScreen(
             state, nav,
             title = stringResource(R.string.search_title),
-            base = ProductQuery(q = route.query),
+            base = ProductQuery(q = route.query, sort = route.sort),
             searchable = true,
         )
         is Route.Product -> ProductScreen(state, nav, route.slug)

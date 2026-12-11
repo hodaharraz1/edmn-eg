@@ -139,9 +139,28 @@ struct HomeView: View {
                     // Then «عروض اليوم» (`:65`), also hidden when there is nothing to show.
                     FlashDealsRail(model: model, router: router)
                     // The icons are Flutter's own, at the call site (`catalog_home_screen.dart:73` and `:100`).
-                    HomeRail(model: model, router: router, titleKey: "featuredProducts", sort: "recommended", size: 10, icon: AzmnIcons.diamondOutlined)
-                    HomeRail(model: model, router: router, titleKey: "latestProducts", sort: "newest", size: 12, icon: AzmnIcons.newReleasesOutlined)
+                    HomeRail(
+                        model: model,
+                        router: router,
+                        titleKey: "featuredProducts",
+                        sort: "recommended",
+                        size: 10,
+                        icon: AzmnIcons.diamondOutlined,
+                        // Flutter's header action is `see all` to `/search` with no sort (`:70-76`).
+                        onSeeAll: { router.push(.search("", sort: nil)) }
+                    )
+                    // Flutter puts recently viewed between the featured rail and the latest header (`:88-89`).
                     RecentlyViewedRail(model: model, router: router)
+                    HomeRail(
+                        model: model,
+                        router: router,
+                        titleKey: "latestProducts",
+                        sort: "newest",
+                        size: 12,
+                        icon: AzmnIcons.newReleasesOutlined,
+                        // Flutter's header action is `see all` to `/search?sort=newest` (`:97-103`).
+                        onSeeAll: { router.push(.search("", sort: "newest")) }
+                    )
                 }
                 .padding(.vertical, AzmnSpacing.md)
             }
@@ -186,12 +205,13 @@ private struct HomeRail: View {
     let sort: String
     let size: Int
     let icon: UInt32?
+    var onSeeAll: (() -> Void)? = nil
 
     var body: some View {
         LoadView(key: sort, load: { [gateway = model.gateway, sort, size] in
             try await gateway.searchProducts(ProductQuery(sort: sort), page: 1, pageSize: size).items
         }) { items in
-            ProductRail(titleKey: titleKey, icon: icon, items: items) { router.push(.product(slug: $0.slug)) }
+            ProductRail(titleKey: titleKey, icon: icon, items: items, onOpen: { router.push(.product(slug: $0.slug)) }, onSeeAll: onSeeAll)
         }
         .frame(minHeight: 0)
     }
@@ -650,6 +670,24 @@ struct ProductListView: View {
 
     private var reloadKey: String { "\(base.hashValue)|\(sort ?? "")|\(condition ?? "")" }
 
+    init(
+        model: AppModel,
+        router: AzmnRouter,
+        titleKey: LocalizedStringKey? = nil,
+        titleText: String? = nil,
+        base: ProductQuery,
+        searchable: Bool = false
+    ) {
+        self.model = model
+        self.router = router
+        self.titleKey = titleKey
+        self.titleText = titleText
+        self.base = base
+        self.searchable = searchable
+        // Flutter's `/search?sort=newest` opens the list with the sort already chosen, not with an empty filter.
+        _sort = State(initialValue: base.sort)
+    }
+
     var body: some View {
         VStack(alignment: .leading) {
             Group {
@@ -658,7 +696,7 @@ struct ProductListView: View {
             .font(AzmnCairo.title2(.bold))
             .foregroundStyle(AzmnColors.textPrimary)
             .padding(.horizontal, AzmnSpacing.screen)
-            if searchable { SearchBar(initial: base.q ?? "") { router.push(.search($0)) } }
+            if searchable { SearchBar(initial: base.q ?? "") { router.push(.search($0, sort: nil)) } }
             filters
             if items.isEmpty && !loading && failure == nil {
                 AzmnMessageState(titleKey: "noProductsTitle", bodyKey: "noProductsBody")

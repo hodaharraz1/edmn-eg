@@ -192,6 +192,8 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                         icon = AzmnIcons.DiamondOutlined,
                         items = f.value.withoutBlockedStores(blocked),
                         onOpen = { nav.push(Route.Product(it.slug)) },
+                        // Flutter's header action is `see all` to `/search` with no sort (`:70-76`).
+                        onSeeAll = { nav.push(Route.Search("")) },
                     )
                     is Load.Failed -> AzmnMessageState(
                         title = stringResource(R.string.state_error_title),
@@ -202,23 +204,7 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                 }
             }
             item {
-                when (val l = latest.value) {
-                    is Load.Ready -> ProductRail(
-                        title = stringResource(R.string.latest_products),
-                        // `catalog_home_screen.dart:100` passes `Icons.new_releases_outlined`.
-                        icon = AzmnIcons.NewReleasesOutlined,
-                        items = l.value.withoutBlockedStores(blocked),
-                        onOpen = { nav.push(Route.Product(it.slug)) },
-                    )
-                    is Load.Failed -> AzmnMessageState(
-                        title = stringResource(R.string.state_error_title),
-                        actionLabel = stringResource(R.string.retry),
-                        onAction = latestRetry.again,
-                    )
-                    Load.Loading -> Unit
-                }
-            }
-            item {
+                // Flutter puts recently viewed between the featured rail and the latest header (`:88-89`).
                 val v = viewed.value
                 if (v is Load.Ready) {
                     ProductRail(
@@ -229,6 +215,25 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                         onOpen = { nav.push(Route.Product(it.slug)) },
                         onSeeAll = { nav.push(Route.RecentlyViewed) },
                     )
+                }
+            }
+            item {
+                when (val l = latest.value) {
+                    is Load.Ready -> ProductRail(
+                        title = stringResource(R.string.latest_products),
+                        // `catalog_home_screen.dart:100` passes `Icons.new_releases_outlined`.
+                        icon = AzmnIcons.NewReleasesOutlined,
+                        items = l.value.withoutBlockedStores(blocked),
+                        onOpen = { nav.push(Route.Product(it.slug)) },
+                        // Flutter's header action is `see all` to `/search?sort=newest` (`:97-103`).
+                        onSeeAll = { nav.push(Route.Search("", CatalogApi.SortSearchProducts.newest)) },
+                    )
+                    is Load.Failed -> AzmnMessageState(
+                        title = stringResource(R.string.state_error_title),
+                        actionLabel = stringResource(R.string.retry),
+                        onAction = latestRetry.again,
+                    )
+                    Load.Loading -> Unit
                 }
             }
         }
@@ -305,7 +310,8 @@ fun ProductListScreen(
     var pages by remember(base) { mutableStateOf(1) }
     var failure by remember(base) { mutableStateOf<String?>(null) }
     var loading by remember(base) { mutableStateOf(false) }
-    var sort by remember(base) { mutableStateOf<CatalogApi.SortSearchProducts?>(null) }
+    // The route can arrive with a sort already chosen, as Flutter's `/search?sort=newest` does.
+    var sort by remember(base) { mutableStateOf(base.sort) }
     var condition by remember(base) { mutableStateOf<CatalogApi.ConditionSearchProducts?>(null) }
     var suggestion by remember(base) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()

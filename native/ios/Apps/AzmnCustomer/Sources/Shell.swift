@@ -133,13 +133,13 @@ struct RouteView: View {
                 titleText: name,
                 base: ProductQuery(categoryId: categoryId(route))
             )
-        case .search(let query):
+        case .search(let query, let sort):
             ProductListView(
                 model: model,
                 router: router,
                 titleKey: "searchTitle",
                 titleText: nil,
-                base: ProductQuery(q: query),
+                base: ProductQuery(q: query, sort: sort),
                 searchable: true
             )
         case .product(let slug):
