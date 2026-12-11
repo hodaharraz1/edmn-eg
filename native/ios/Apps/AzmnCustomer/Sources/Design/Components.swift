@@ -569,6 +569,45 @@ struct AzmnNoticeBox: View {
     }
 }
 
+/// Flutter's `EdmnMotionQuantityStepper` (`motion_quantity_stepper.dart:32-133`): a `surface` pill with a 1pt `border`
+/// and the chip radius, `[+] 28-wide value [-]`, 36pt buttons carrying the `add_rounded`/`remove_rounded` glyphs at 18,
+/// and a step only while the value stays inside `min...max`. `enabled: false` is Flutter's nil `onChanged`: the same
+/// pill with both buttons dead, which is how the product page stops the stepper on an unavailable variant.
+struct AzmnQuantityStepper: View {
+    let value: Int
+    var enabled: Bool = true
+    var min: Int = 1
+    var max: Int = 99
+    var onChange: (Int) -> Void = { _ in }
+
+    private func canStep(_ next: Int) -> Bool { enabled && next >= min && next <= max }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            button(AzmnIcons.addRounded, next: value + 1)
+            Text(String(value))
+                .font(AzmnCairo.font(size: 14, weight: .semibold))
+                .foregroundStyle(AzmnColors.textPrimary)
+                .frame(width: 28)
+            button(AzmnIcons.removeRounded, next: value - 1)
+        }
+        .background(AzmnColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.chip))
+        .overlay(RoundedRectangle(cornerRadius: AzmnRadii.chip).stroke(AzmnColors.border, lineWidth: 1))
+    }
+
+    private func button(_ glyph: UInt32, next: Int) -> some View {
+        let on = canStep(next)
+        return Button { onChange(next) } label: {
+            AzmnIcons.glyph(glyph, size: AzmnSizes.iconSm)
+                .foregroundStyle(on ? AzmnColors.textPrimary : AzmnColors.disabled)
+                .frame(width: 36, height: 36)
+        }
+        .buttonStyle(.plain)
+        .disabled(!on)
+    }
+}
+
 /// Flutter's `EdmnSkeletonList` (`packages/edmn_design/lib/src/components/states.dart:33-77`): the placeholder rows a
 /// screen shows while its data loads, pulsing between 45% and full opacity over 900ms. Same numbers as Flutter: `rows`
 /// 4 by default, row height 88, `screen` padding, `sm` between rows, `subtle` fill and the card radius.

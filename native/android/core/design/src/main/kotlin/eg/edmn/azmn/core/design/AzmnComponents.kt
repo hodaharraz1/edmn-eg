@@ -351,6 +351,53 @@ fun AzmnNotice(
     }
 }
 
+/**
+ * Flutter's `EdmnMotionQuantityStepper` (`motion_quantity_stepper.dart:32-133`): a `surface` pill with a 1dp `border`
+ * and the chip radius, `[+] 28-wide value [-]`, 36dp buttons carrying the `add_rounded`/`remove_rounded` glyphs at 18,
+ * and a step only while the value stays inside `min..max`. `enabled = false` is Flutter's nil `onChanged`: the same
+ * pill with both buttons dead, which is how the product page stops the stepper on an unavailable variant.
+ */
+@Composable
+fun AzmnQuantityStepper(
+    value: Int,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    min: Int = 1,
+    max: Int = 99,
+    onChange: (Int) -> Unit = {},
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(AzmnRadii.chip))
+            .background(AzmnColors.surface)
+            .border(1.dp, AzmnColors.border, RoundedCornerShape(AzmnRadii.chip)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AzmnStepperButton(AzmnIcons.AddRounded, enabled = enabled && value + 1 in min..max) { onChange(value + 1) }
+        Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = value.toString(),
+                style = AzmnType.bodyStrong.toTextStyle(),
+                color = AzmnColors.textPrimary,
+                textAlign = TextAlign.Center,
+            )
+        }
+        AzmnStepperButton(AzmnIcons.RemoveRounded, enabled = enabled && value - 1 in min..max) { onChange(value - 1) }
+    }
+}
+
+@Composable
+private fun AzmnStepperButton(glyph: Int, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        AzmnIconGlyph(glyph, AzmnSizes.iconSm, if (enabled) AzmnColors.textPrimary else AzmnColors.disabled)
+    }
+}
+
 /** Test-money notices are the loudest thing the app shows: real money is switched off and nothing moves. */
 @Composable
 fun AzmnTestMoneyNotice(message: String, modifier: Modifier = Modifier) {

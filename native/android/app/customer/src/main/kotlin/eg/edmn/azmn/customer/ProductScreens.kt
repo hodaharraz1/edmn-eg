@@ -59,6 +59,7 @@ import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
+import eg.edmn.azmn.core.design.AzmnQuantityStepper
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
@@ -162,6 +163,7 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
     var added by remember(product.id) { mutableStateOf(false) }
     var adding by remember(product.id) { mutableStateOf(false) }
     var buying by remember(product.id) { mutableStateOf(false) }
+    var quantity by remember(product.id) { mutableStateOf(1) }
     val variant = product.variants.getOrNull(variantIndex)
     // Flutter picks the English title when the app speaks English and the seller wrote one (`browse_screens.dart:432`).
     val english = AppLanguage.stored(LocalContext.current) == AppLanguage.ENGLISH
@@ -213,18 +215,6 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                    AzmnStatusChip(
-                        label = stringResource(if (product.condition == ProductDetail.Condition.NEW) R.string.condition_new else R.string.condition_used),
-                        tone = AzmnTone.Info,
-                    )
-                    if (variant != null) {
-                        AzmnStatusChip(
-                            label = stringResource(if (variant.available) R.string.in_stock else R.string.out_of_stock),
-                            tone = if (variant.available) AzmnTone.Success else AzmnTone.Danger,
-                        )
-                    }
-                }
                 if (variant != null) {
                     val flash = variant.flash
                     val compare = variant.compareAtPricePiastres
@@ -263,7 +253,23 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                                 color = AzmnColors.onPrimary,
                             )
                         }
+                        Spacer(Modifier.weight(1f))
+                        AzmnStatusChip(
+                            label = stringResource(if (variant.available) R.string.available else R.string.unavailable),
+                            tone = if (variant.available) AzmnTone.Success else AzmnTone.Danger,
+                        )
                     }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AzmnStatusChip(
+                        label = stringResource(if (product.condition == ProductDetail.Condition.NEW) R.string.condition_new else R.string.condition_used),
+                        tone = AzmnTone.Info,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    AzmnQuantityStepper(
+                        value = quantity,
+                        enabled = variant?.available == true,
+                    ) { next -> quantity = next }
                 }
             }
         }
@@ -455,7 +461,7 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                     } else {
                         scope.launch {
                             adding = true
-                            added = state.cart.add(chosen.id)
+                            added = state.cart.add(chosen.id, quantity)
                             adding = false
                         }
                     }
@@ -474,7 +480,7 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                     } else {
                         scope.launch {
                             buying = true
-                            val ok = state.cart.add(chosen.id)
+                            val ok = state.cart.add(chosen.id, quantity)
                             buying = false
                             if (ok) nav.select(Tab.Cart)
                         }

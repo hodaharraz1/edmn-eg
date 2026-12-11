@@ -27,6 +27,7 @@ private struct ProductBody: View {
     @State private var added = false
     @State private var adding = false
     @State private var buying = false
+    @State private var quantity = 1
     @State private var viewedIntent = IdempotencyIntent()
     @State private var wishlistNotice: LocalizedStringKey?
     @State private var savingWishlist = false
@@ -104,12 +105,6 @@ private struct ProductBody: View {
                 Text("brandLabel \(brand)").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
             }
             if product.ratingCount > 0 { rating }
-            HStack {
-                AzmnStatusChip(key: product.isNew ? "conditionNew" : "conditionUsed", tone: .info)
-                if let variant {
-                    AzmnStatusChip(key: variant.available ? "inStock" : "outOfStock", tone: variant.available ? .success : .danger)
-                }
-            }
             if let variant {
                 HStack(spacing: AzmnSpacing.xs) {
                     Text(AzmnMoney.egp(variant.dealPricePiastres ?? variant.pricePiastres))
@@ -121,7 +116,14 @@ private struct ProductBody: View {
                     } else if let compare = variant.compareAtPricePiastres, compare > variant.pricePiastres {
                         struck(compare)
                     }
+                    Spacer(minLength: AzmnSpacing.xs)
+                    AzmnStatusChip(key: variant.available ? "available" : "unavailable", tone: variant.available ? .success : .danger)
                 }
+            }
+            HStack {
+                AzmnStatusChip(key: product.isNew ? "conditionNew" : "conditionUsed", tone: .info)
+                Spacer()
+                AzmnQuantityStepper(value: quantity, enabled: variant?.available == true) { quantity = $0 }
             }
         }
         .padding(.horizontal, AzmnSpacing.screen)
@@ -252,12 +254,12 @@ private struct ProductBody: View {
         Task {
             if quiet {
                 buying = true
-                let ok = await model.cart.add(variantId: variant.id)
+                let ok = await model.cart.add(variantId: variant.id, quantity: quantity)
                 buying = false
                 if ok { router.select(.cart, signedIn: true) }
             } else {
                 adding = true
-                added = await model.cart.add(variantId: variant.id)
+                added = await model.cart.add(variantId: variant.id, quantity: quantity)
                 adding = false
             }
         }

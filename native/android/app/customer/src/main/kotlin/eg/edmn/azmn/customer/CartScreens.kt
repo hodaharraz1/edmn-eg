@@ -242,47 +242,7 @@ private fun CartLine(line: CartGroupsInnerLinesInner, onQuantity: (UUID, Int) ->
                 )
             }
         }
-        QuantityStepper(line.quantity) { next -> onQuantity(line.variantId, next) }
-    }
-}
-
-/**
- * Flutter's cart stepper (`packages/edmn_design/lib/src/motion/motion_quantity_stepper.dart:32-133`): a `surface` pill
- * with a 1dp `border` and the chip radius, `[+] 28-wide value [-]`, 36dp buttons with the `add_rounded`/`remove_rounded`
- * glyphs at 18, and the minus disabled at the cart's `min: 1`. The version this replaces was `[-] value [+]` with 32dp
- * subtle circles and plain "-"/"+" text.
- */
-@Composable
-private fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(AzmnRadii.chip))
-            .background(AzmnColors.surface)
-            .border(1.dp, AzmnColors.border, RoundedCornerShape(AzmnRadii.chip)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        StepperButton(AzmnIcons.AddRounded, enabled = true) { onChange(CartQuantity.plus(quantity)) }
-        Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-            Text(
-                text = quantity.toString(),
-                style = AzmnType.bodyStrong.toTextStyle(),
-                color = AzmnColors.textPrimary,
-                textAlign = TextAlign.Center,
-            )
-        }
-        StepperButton(AzmnIcons.RemoveRounded, enabled = quantity > 1) { onChange(quantity - 1) }
-    }
-}
-
-@Composable
-private fun StepperButton(glyph: Int, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        AzmnIconGlyph(glyph, AzmnSizes.iconSm, if (enabled) AzmnColors.textPrimary else AzmnColors.disabled)
+        AzmnQuantityStepper(value = line.quantity) { next -> onQuantity(line.variantId, next) }
     }
 }
 

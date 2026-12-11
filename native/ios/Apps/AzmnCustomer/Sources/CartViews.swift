@@ -150,38 +150,11 @@ struct CartView: View {
         }
     }
 
-    /// Flutter's cart stepper (`packages/edmn_design/lib/src/motion/motion_quantity_stepper.dart:32-133`): a `surface`
-    /// pill with a 1pt `border` and the chip radius, `[+] 28-wide value [-]`, 36pt buttons with the
-    /// `add_rounded`/`remove_rounded` glyphs at 18, and the minus disabled at the cart's `min: 1`. The version this
-    /// replaces was `[-] value [+]` with 32pt subtle circles and plain "-"/"+" text.
+    /// Flutter's cart stepper: the shared pill, one server write per tap, the minus dead at the cart's `min: 1`.
     private func stepper(_ line: CartLineData) -> some View {
-        HStack(spacing: 0) {
-            stepperButton(AzmnIcons.addRounded, enabled: true) {
-                Task { await store.setQuantity(variantId: line.variantId, quantity: line.quantity + 1) }
-            }
-            Text(String(line.quantity))
-                .font(AzmnCairo.font(size: 14, weight: .semibold))
-                .foregroundStyle(AzmnColors.textPrimary)
-                .frame(width: 28)
-            stepperButton(AzmnIcons.removeRounded, enabled: line.quantity > 1) {
-                Task { await store.setQuantity(variantId: line.variantId, quantity: line.quantity - 1) }
-            }
+        AzmnQuantityStepper(value: line.quantity) { next in
+            Task { await store.setQuantity(variantId: line.variantId, quantity: next) }
         }
-        .background(AzmnColors.surface)
-        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.chip))
-        .overlay(
-            RoundedRectangle(cornerRadius: AzmnRadii.chip).stroke(AzmnColors.border, lineWidth: 1)
-        )
-    }
-
-    private func stepperButton(_ glyph: UInt32, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            AzmnIcons.glyph(glyph, size: AzmnSizes.iconSm)
-                .foregroundStyle(enabled ? AzmnColors.textPrimary : AzmnColors.disabled)
-                .frame(width: 36, height: 36)
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
     }
 
     private func couponBox(_ cart: CartData) -> some View {
