@@ -151,11 +151,18 @@ fun ProductTile(card: ProductCard, onClick: () -> Unit, modifier: Modifier = Mod
 
 /** A horizontal rail of product tiles with its section header. Nothing is drawn for an empty list. */
 @Composable
-fun ProductRail(title: String, items: List<ProductCard>, onOpen: (ProductCard) -> Unit, onSeeAll: (() -> Unit)? = null) {
+fun ProductRail(
+    title: String,
+    items: List<ProductCard>,
+    onOpen: (ProductCard) -> Unit,
+    onSeeAll: (() -> Unit)? = null,
+    icon: Int? = null,
+) {
     if (items.isEmpty()) return
     Column {
         eg.edmn.azmn.core.design.AzmnSectionHeader(
             title = title,
+            icon = icon,
             modifier = Modifier.padding(horizontal = AzmnSpacing.screen),
             actionLabel = if (onSeeAll != null) stringResource(R.string.see_all) else null,
             onAction = onSeeAll,

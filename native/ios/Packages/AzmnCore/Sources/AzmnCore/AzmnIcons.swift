@@ -46,6 +46,13 @@ public enum AzmnIcons {
     public static let visibilityOutlined: UInt32 = 0xF4A1
     public static let visibilityOffOutlined: UInt32 = 0xF4A0
 
+    // The section headers' leading icons (`layout.dart:352-355`), read from the same face.
+    public static let diamondOutlined: UInt32 = 0xF05E7
+    public static let newReleasesOutlined: UInt32 = 0xF20E
+    public static let historyRounded: UInt32 = 0xF7EF
+    public static let localOfferOutlined: UInt32 = 0xF184
+    public static let boltOutlined: UInt32 = 0xEEDD
+
     /// Registers the bundled face once per process, the same way `AzmnCairo` registers the text face.
     public static func register() {
         _ = registered

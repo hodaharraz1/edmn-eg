@@ -325,6 +325,7 @@ fun AzmnCard(
 fun AzmnSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
+    icon: Int? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
@@ -333,13 +334,20 @@ fun AzmnSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Flutter's section title is `EdmnType.cardTitle` at w700 in `textPrimary` (`layout.dart:356-361`):
-        // 16 at w700, not the 20 of `AzmnType.section` -- and not the w600 the `cardTitle` token carries.
-        Text(
-            text = title,
-            style = AzmnType.cardTitle.toTextStyle().copy(fontWeight = FontWeight.W700),
-            color = AzmnColors.textPrimary,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                // Flutter's optional leading icon (`layout.dart:352-355`): `EdmnSizes.icon` (22) in `primary`, an `xs` gap.
+                AzmnIconGlyph(icon, AzmnSizes.icon, AzmnColors.primary)
+                Spacer(Modifier.width(AzmnSpacing.xs))
+            }
+            // Flutter's section title is `EdmnType.cardTitle` at w700 in `textPrimary` (`layout.dart:356-361`):
+            // 16 at w700, not the 20 of `AzmnType.section` -- and not the w600 the `cardTitle` token carries.
+            Text(
+                text = title,
+                style = AzmnType.cardTitle.toTextStyle().copy(fontWeight = FontWeight.W700),
+                color = AzmnColors.textPrimary,
+            )
+        }
         if (actionLabel != null && onAction != null) {
             TextButton(onClick = onAction) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

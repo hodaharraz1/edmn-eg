@@ -50,6 +50,13 @@ object AzmnIcons {
     const val VisibilityOutlined = 0xF4A1
     const val VisibilityOffOutlined = 0xF4A0
 
+    /** The section headers' leading icons (`layout.dart:352-355`), read from the same face. */
+    const val DiamondOutlined = 0xF05E7
+    const val NewReleasesOutlined = 0xF20E
+    const val HistoryRounded = 0xF7EF
+    const val LocalOfferOutlined = 0xF184
+    const val BoltOutlined = 0xEEDD
+
     /** The character a codepoint names. A private-use glyph only draws in the icon face, so the family is set with it. */
     fun glyph(codepoint: Int): String = String(Character.toChars(codepoint))
 }

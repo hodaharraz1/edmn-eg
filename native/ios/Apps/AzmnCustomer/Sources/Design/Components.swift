@@ -218,11 +218,17 @@ struct AzmnCard<Content: View>: View {
 
 struct AzmnSectionHeader: View {
     let key: LocalizedStringKey
+    /// Flutter's optional leading icon (`layout.dart:352-355`): `EdmnSizes.icon` (22) in `primary`, an `xs` gap after it.
+    var icon: UInt32?
     var actionKey: LocalizedStringKey?
     var action: (() -> Void)?
 
     var body: some View {
-        HStack {
+        HStack(spacing: AzmnSpacing.xs) {
+            if let icon {
+                AzmnIcons.glyph(icon, size: AzmnSizes.icon)
+                    .foregroundStyle(AzmnColors.primary)
+            }
             // `EdmnType.cardTitle` at w700 (`layout.dart:338-350`): 16, in `textPrimary`.
             Text(key).font(AzmnCairo.callout(.bold)).foregroundStyle(AzmnColors.textPrimary)
             Spacer()

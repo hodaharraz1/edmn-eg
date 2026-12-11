@@ -41,7 +41,8 @@ struct SellerPromotionsView: View {
                 if let notice {
                     AzmnNotice(key: notice, tone: .info)
                 }
-                AzmnSectionHeader(key: "myCoupons")
+                // `seller_promotions_screens.dart:53` passes `Icons.local_offer_outlined`.
+                AzmnSectionHeader(key: "myCoupons", icon: AzmnIcons.localOfferOutlined)
                 if coupons.isEmpty {
                     Text("noCouponsYet")
                         .font(AzmnCairo.body)
@@ -73,7 +74,8 @@ struct SellerPromotionsView: View {
                     }
                 }
 
-                AzmnSectionHeader(key: "flashDeal")
+                // `seller_promotions_screens.dart:62` passes `Icons.bolt_outlined`.
+                AzmnSectionHeader(key: "flashDeal", icon: AzmnIcons.boltOutlined)
                 AzmnNotice(key: "flashReviewNote", tone: .info)
                 if deals.isEmpty {
                     Text("noFlashDealsYet")

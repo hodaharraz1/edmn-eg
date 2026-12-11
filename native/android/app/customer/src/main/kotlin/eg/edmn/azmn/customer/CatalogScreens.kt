@@ -152,6 +152,8 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                 when (val f = featured.value) {
                     is Load.Ready -> ProductRail(
                         title = stringResource(R.string.featured_products),
+                        // `catalog_home_screen.dart:73` passes `Icons.diamond_outlined`.
+                        icon = AzmnIcons.DiamondOutlined,
                         items = f.value.withoutBlockedStores(blocked),
                         onOpen = { nav.push(Route.Product(it.slug)) },
                     )
@@ -167,6 +169,8 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                 when (val l = latest.value) {
                     is Load.Ready -> ProductRail(
                         title = stringResource(R.string.latest_products),
+                        // `catalog_home_screen.dart:100` passes `Icons.new_releases_outlined`.
+                        icon = AzmnIcons.NewReleasesOutlined,
                         items = l.value.withoutBlockedStores(blocked),
                         onOpen = { nav.push(Route.Product(it.slug)) },
                     )
@@ -183,6 +187,8 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                 if (v is Load.Ready) {
                     ProductRail(
                         title = stringResource(R.string.recently_viewed_title),
+                        // `recently_viewed.dart:135` passes `Icons.history_rounded`.
+                        icon = AzmnIcons.HistoryRounded,
                         items = v.value.withoutBlockedStores(blocked),
                         onOpen = { nav.push(Route.Product(it.slug)) },
                         onSeeAll = { nav.push(Route.RecentlyViewed) },

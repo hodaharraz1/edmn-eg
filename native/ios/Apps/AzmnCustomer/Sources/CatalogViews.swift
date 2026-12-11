@@ -39,6 +39,8 @@ struct ProductTile: View {
 /// A horizontal rail of tiles with its header. Nothing is drawn for an empty list.
 struct ProductRail: View {
     let titleKey: LocalizedStringKey
+    /// Flutter passes the section's icon at the call site (`catalog_home_screen.dart:73`, `recently_viewed.dart:135`).
+    var icon: UInt32?
     let items: [ProductCardData]
     let onOpen: (ProductCardData) -> Void
     var onSeeAll: (() -> Void)?
@@ -46,7 +48,7 @@ struct ProductRail: View {
     var body: some View {
         if !items.isEmpty {
             VStack(alignment: .leading) {
-                AzmnSectionHeader(key: titleKey, actionKey: onSeeAll == nil ? nil : "seeAll", action: onSeeAll)
+                AzmnSectionHeader(key: titleKey, icon: icon, actionKey: onSeeAll == nil ? nil : "seeAll", action: onSeeAll)
                     .padding(.horizontal, AzmnSpacing.screen)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: AzmnSpacing.sm) {
@@ -130,8 +132,9 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                     CategoryChips(model: model, router: router)
                     HomeDealBanner { router.push(.feature(feature: "deals", screen: "root", args: [:])) }
-                    HomeRail(model: model, router: router, titleKey: "featuredProducts", sort: "recommended", size: 10)
-                    HomeRail(model: model, router: router, titleKey: "latestProducts", sort: "newest", size: 12)
+                    // The icons are Flutter's own, at the call site (`catalog_home_screen.dart:73` and `:100`).
+                    HomeRail(model: model, router: router, titleKey: "featuredProducts", sort: "recommended", size: 10, icon: AzmnIcons.diamondOutlined)
+                    HomeRail(model: model, router: router, titleKey: "latestProducts", sort: "newest", size: 12, icon: AzmnIcons.newReleasesOutlined)
                     RecentlyViewedRail(model: model, router: router)
                 }
                 .padding(.vertical, AzmnSpacing.md)
@@ -176,12 +179,13 @@ private struct HomeRail: View {
     let titleKey: LocalizedStringKey
     let sort: String
     let size: Int
+    let icon: UInt32?
 
     var body: some View {
         LoadView(key: sort, load: { [gateway = model.gateway, sort, size] in
             try await gateway.searchProducts(ProductQuery(sort: sort), page: 1, pageSize: size).items
         }) { items in
-            ProductRail(titleKey: titleKey, items: items) { router.push(.product(slug: $0.slug)) }
+            ProductRail(titleKey: titleKey, icon: icon, items: items) { router.push(.product(slug: $0.slug)) }
         }
         .frame(minHeight: 0)
     }
@@ -194,7 +198,7 @@ private struct RecentlyViewedRail: View {
     var body: some View {
         if model.session != nil {
             LoadView(key: model.session?.accessToken ?? "", load: { [gateway = model.gateway] in try await gateway.recentlyViewed() }) { items in
-                ProductRail(titleKey: "recentlyViewedTitle", items: items, onOpen: { router.push(.product(slug: $0.slug)) }) {
+                ProductRail(titleKey: "recentlyViewedTitle", icon: AzmnIcons.historyRounded, items: items, onOpen: { router.push(.product(slug: $0.slug)) }) {
                     router.push(.recentlyViewed)
                 }
             }

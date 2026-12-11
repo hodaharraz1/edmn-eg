@@ -24,6 +24,7 @@ import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnDate
+import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnKeyValue
 import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
@@ -95,7 +96,8 @@ fun SellerPromotionsScreen(state: AppState, nav: AzmnNavigator) {
                 verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
             ) {
                 notice?.let { AzmnNotice(message = stringResource(it), tone = AzmnTone.Info) }
-                AzmnSectionHeader(stringResource(R.string.my_coupons))
+                // `seller_promotions_screens.dart:53` passes `Icons.local_offer_outlined`.
+                AzmnSectionHeader(stringResource(R.string.my_coupons), icon = AzmnIcons.LocalOfferOutlined)
                 if (current.isEmpty()) {
                     Text(
                         stringResource(R.string.no_coupons_yet),
@@ -163,7 +165,8 @@ fun SellerPromotionsScreen(state: AppState, nav: AzmnNavigator) {
                     }
                 }
 
-                AzmnSectionHeader(stringResource(R.string.flash_deal))
+                // `seller_promotions_screens.dart:62` passes `Icons.bolt_outlined`.
+                AzmnSectionHeader(stringResource(R.string.flash_deal), icon = AzmnIcons.BoltOutlined)
                 AzmnNotice(message = stringResource(R.string.flash_review_note), tone = AzmnTone.Info)
                 deals.forEach { deal ->
                     AzmnCard {
