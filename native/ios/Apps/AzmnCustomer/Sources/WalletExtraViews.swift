@@ -363,7 +363,9 @@ private struct ActivityKindOption: Identifiable {
     var id: String { value ?? "ALL" }
 }
 
-private let activityKindOptions: [ActivityKindOption] = [
+/// Main-actor isolated: `ActivityKindOption` holds a `LocalizedStringKey`, which is not `Sendable`, so a plain global
+/// `let` is not concurrency-safe under Swift 6. The only reader is a view body, which is already on the main actor.
+@MainActor private let activityKindOptions: [ActivityKindOption] = [
     ActivityKindOption(value: nil, labelKey: "filterAll"),
     ActivityKindOption(value: "PAYMENT", labelKey: "filterPayments"),
     ActivityKindOption(value: "REFUND", labelKey: "filterRefunds"),

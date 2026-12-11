@@ -578,8 +578,10 @@ private fun CouponTile(coupon: PublicCoupon) {
                 color = AzmnColors.primaryDark,
                 fontWeight = FontWeight.W800,
                 letterSpacing = 1.sp,
+                // Flutter's `textDirection: TextDirection.ltr` on the coupon code: a code stays left to right inside
+                // Arabic text. `Text` has no such parameter, so the style carries it.
+                textDirection = TextDirection.Ltr,
             ),
-            textDirection = TextDirection.Ltr,
         )
         Spacer(Modifier.height(AzmnSpacing.xxs))
         Text(
@@ -861,7 +863,7 @@ private fun FlashDealTile(deal: FlashDealCard, onOpen: (String) -> Unit) {
 /** Flutter's `_Countdown` (`:836-864`): ticks every 30 seconds, shows days past 24 hours, hours past one, otherwise
  * minutes plus one, and draws nothing once the deal has ended. */
 @Composable
-private fun FlashDealCountdown(endsAt: String) {
+private fun FlashDealCountdown(endsAt: OffsetDateTime) {
     var now by remember { mutableStateOf(OffsetDateTime.now()) }
     LaunchedEffect(endsAt) {
         while (true) {
@@ -869,8 +871,7 @@ private fun FlashDealCountdown(endsAt: String) {
             now = OffsetDateTime.now()
         }
     }
-    val end = remember(endsAt) { runCatching { OffsetDateTime.parse(endsAt) }.getOrNull() } ?: return
-    val left = Duration.between(now, end)
+    val left = Duration.between(now, endsAt)
     if (left.isNegative) return
     val amount = when {
         left.toHours() >= 24 -> left.toDays().toString() + " " + stringResource(R.string.days_short)

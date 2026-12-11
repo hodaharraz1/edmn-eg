@@ -105,7 +105,11 @@ fun SearchBar(
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { if (text.isNotBlank()) onSubmit(text.trim()) }),
         colors = OutlinedTextFieldDefaults.colors(
-            containerColor = AzmnColors.subtle,
+            // This Material3 has no single `containerColor` here: the fill is named per state, and Flutter's field is
+            // `subtle` in all three.
+            focusedContainerColor = AzmnColors.subtle,
+            unfocusedContainerColor = AzmnColors.subtle,
+            disabledContainerColor = AzmnColors.subtle,
             focusedBorderColor = AzmnColors.primary,
             unfocusedBorderColor = AzmnColors.border,
             cursorColor = AzmnColors.primary,

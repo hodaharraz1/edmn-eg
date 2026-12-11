@@ -386,6 +386,61 @@ def check_unimported_design_symbols(src_roots):
     return problems
 
 
+TOP_LEVEL_CLASS = re.compile(
+    r'^(?:@\w+(?:\([^)]*\))?\s*)*'
+    r'(?:public\s+|internal\s+|private\s+|protected\s+|open\s+|abstract\s+|sealed\s+|data\s+|value\s+|'
+    r'annotation\s+|enum\s+)*(?:class|interface|object)\s+([A-Za-z_]\w*)',
+    re.M,
+)
+TOP_LEVEL_FUN = re.compile(
+    r'^(?:@\w+(?:\([^)]*\))?\s*)*'
+    r'(?:public\s+|internal\s+|private\s+|protected\s+|inline\s+|suspend\s+|operator\s+|infix\s+|tailrec\s+)*'
+    r'fun\s+(?:<[^>]*>\s*)?(?:[A-Za-z_][\w.<>?, ]*\.)?([A-Za-z_]\w*)\s*\(',
+    re.M,
+)
+TOP_LEVEL_TYPEALIAS = re.compile(r'^typealias\s+([A-Za-z_]\w*)', re.M)
+
+
+def check_wrong_package_imports(src_roots):
+    """An import that names a symbol from a package the symbol is not declared in is an unresolved reference.
+
+    Kotlin resolves `import a.b.C` against the package, not against the name: if `C` is declared in another package the
+    import fails even though the name looks right. This is how `RemoteImage` was imported from the design module while it
+    is declared in the customer package (`OrderScreens.kt:53`). Only names the tree itself declares are checked, so an
+    import of a generated or platform symbol is never flagged.
+    """
+    declared = {}
+    for root in src_roots:
+        for path in kt_files(root):
+            text = open(path, encoding='utf-8', errors='replace').read()
+            pkg = re.search(r'^package\s+([\w.]+)', text, re.M)
+            if not pkg:
+                continue
+            code = _code_only(text)
+            names = set()
+            for rx in (TOP_LEVEL_CLASS, TOP_LEVEL_FUN, TOP_LEVEL_TYPEALIAS):
+                names |= set(rx.findall(code))
+            for name in names:
+                declared.setdefault(name, set()).add(pkg.group(1))
+
+    problems = []
+    for root in src_roots:
+        for path in kt_files(root):
+            text = open(path, encoding='utf-8', errors='replace').read()
+            for line in re.findall(r'^import\s+([\w.]+)\s*$', text, re.M):
+                if line.endswith('.*'):
+                    continue
+                pkg, _, name = line.rpartition('.')
+                if not name[:1].isupper():
+                    continue
+                where = declared.get(name)
+                if not where or pkg in where:
+                    continue
+                problems.append((path, 'wrong-package-import',
+                                 '%s -> %s (declared in %s)' % (name, pkg, ', '.join(sorted(where)))))
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--gen')
@@ -415,10 +470,11 @@ def main():
         | set(check_duplicate_declarations(args.src))
         | set(check_duplicate_properties(args.src))
         | set(check_unimported_design_symbols(args.src))
+        | set(check_wrong_package_imports(args.src))
     )
     if not problems:
         scope = 'types, operations' if check_models else 'operations'
-        print('OK: no missing generated %s, Compose imports, duplicate declarations, duplicate constants or unimported design symbols' % scope)
+        print('OK: no missing generated %s, Compose imports, duplicate declarations, duplicate constants, unimported design symbols or wrong-package imports' % scope)
         return 0
     for path, kind, name in problems:
         print('%s:%s:%s' % (path, kind, name))
