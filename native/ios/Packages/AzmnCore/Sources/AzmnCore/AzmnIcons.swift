@@ -30,8 +30,15 @@ public enum AzmnIcons {
     public static let keyboardArrowDownRounded: UInt32 = 0xF82B
     public static let personOutlineRounded: UInt32 = 0xF006C
     public static let searchRounded: UInt32 = 0xF013D
+    /// Flutter's clear button on the search pill (`controls.dart:264`).
+    public static let closeRounded: UInt32 = 0xF647
     /// Declares `matchTextDirection` in Flutter, so a right-to-left layout mirrors it.
     public static let chevronRightRounded: UInt32 = 0xF63B
+
+    // The password eye, read the same way from the same face: Flutter's `Icons.visibility_outlined` and
+    // `Icons.visibility_off_outlined` (`controls.dart:200-211`).
+    public static let visibilityOutlined: UInt32 = 0xF4A1
+    public static let visibilityOffOutlined: UInt32 = 0xF4A0
 
     /// Registers the bundled face once per process, the same way `AzmnCairo` registers the text face.
     public static func register() {

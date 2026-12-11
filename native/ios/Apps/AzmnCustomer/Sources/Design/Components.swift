@@ -128,27 +128,64 @@ struct AzmnField: View {
     var isError = false
     var supporting: LocalizedStringKey?
     var keyboard: UIKeyboardType = .default
+    /// Flutter's suffix eye (`controls.dart:200-211`): a password field can be revealed, and the eye is the outlined
+    /// `visibility` icon at `EdmnSizes.icon` in the secondary colour.
+    @State private var revealed = false
+    @FocusState private var focused: Bool
+
+    /// Flutter's `inputDecorationTheme` (`theme.dart:81-104`): a grey border at rest, primary at 1.5 while focused,
+    /// and the error colour when the field is in error.
+    private var borderColor: Color {
+        if isError { return AzmnColors.error }
+        return focused ? AzmnColors.primary : AzmnColors.border
+    }
+
+    private var borderWidth: CGFloat { focused ? 1.5 : 1 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-            Group {
+            HStack(spacing: AzmnSpacing.sm) {
+                Group {
+                    if secure && !revealed {
+                        SecureField(key, text: $text)
+                            .focused($focused)
+                    } else {
+                        TextField(key, text: $text)
+                            .keyboardType(keyboard)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused($focused)
+                    }
+                }
+                .font(AzmnCairo.body)
+                .foregroundStyle(AzmnColors.textPrimary)
                 if secure {
-                    SecureField(key, text: $text)
-                } else {
-                    TextField(key, text: $text)
-                        .keyboardType(keyboard)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                    Button {
+                        revealed.toggle()
+                    } label: {
+                        AzmnIcons.glyph(
+                            revealed ? AzmnIcons.visibilityOffOutlined : AzmnIcons.visibilityOutlined,
+                            size: AzmnSizes.icon
+                        )
+                        .foregroundStyle(AzmnColors.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(key))
                 }
             }
-            .padding()
+            // Flutter's content padding: `horizontal: EdmnSpacing.md`, `vertical: 14` (`theme.dart:84-87`).
+            .padding(.horizontal, AzmnSpacing.md)
+            .padding(.vertical, 14)
             .frame(height: AzmnSizes.fieldHeight)
             .background(AzmnColors.surface)
             .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.field))
-            .overlay(RoundedRectangle(cornerRadius: AzmnRadii.field).stroke(isError ? AzmnColors.error : AzmnColors.border))
+            .overlay(
+                RoundedRectangle(cornerRadius: AzmnRadii.field).stroke(borderColor, lineWidth: borderWidth)
+            )
             if let supporting {
                 Text(supporting)
-                    .font(AzmnCairo.footnote)
+                    // Flutter's `errorStyle` is `EdmnType.secondary` = 12 (`theme.dart:103`).
+                    .font(AzmnCairo.caption)
                     .foregroundStyle(isError ? AzmnColors.error : AzmnColors.textSecondary)
             }
         }
@@ -298,5 +335,30 @@ struct AzmnNotice: View {
             .padding(AzmnSpacing.sm)
             .background(tint.opacity(0.1))
             .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+    }
+}
+
+/// Flutter's `EdmnSkeletonList` (`packages/edmn_design/lib/src/components/states.dart:33-77`): the placeholder rows a
+/// screen shows while its data loads, pulsing between 45% and full opacity over 900ms. Same numbers as Flutter: `rows`
+/// 4 by default, row height 88, `screen` padding, `sm` between rows, `subtle` fill and the card radius.
+struct AzmnSkeletonList: View {
+    var rows: Int = 4
+    var rowHeight: CGFloat = 88
+    @State private var pulse = false
+
+    var body: some View {
+        VStack(spacing: AzmnSpacing.sm) {
+            ForEach(0..<rows, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: AzmnRadii.card)
+                    .fill(AzmnColors.subtle)
+                    .frame(height: rowHeight)
+            }
+        }
+        .padding(AzmnSpacing.screen)
+        .opacity(pulse ? 1 : 0.45)
+        .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
+        .onAppear { pulse = true }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("loading"))
     }
 }

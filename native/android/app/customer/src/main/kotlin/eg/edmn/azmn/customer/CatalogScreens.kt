@@ -21,6 +21,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,14 +38,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnField
+import eg.edmn.azmn.core.design.AzmnIconGlyph
+import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
+import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
@@ -55,23 +63,41 @@ import eg.edmn.azmn.core.network.searchProducts
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-/** The query box. Submitting opens the search results; it never filters in place, as in the Flutter home. */
+/** Flutter's `EdmnSearchBar` (`controls.dart:211-289`): one pill with the search icon inside, the hint as the
+ * placeholder and a clear button once there is text. `subtle` fill, `field` radius 24. The version this replaces was a
+ * bordered field with a separate "search" button next to it, which Flutter never draws. */
 @Composable
 fun SearchBar(initial: String, hint: String, onSubmit: (String) -> Unit, modifier: Modifier = Modifier) {
     var text by remember(initial) { mutableStateOf(initial) }
-    Row(modifier.fillMaxWidth().padding(horizontal = AzmnSpacing.screen), verticalAlignment = Alignment.CenterVertically) {
-        AzmnField(
-            value = text,
-            onValueChange = { text = it },
-            label = hint,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.padding(AzmnSpacing.xxs))
-        AzmnSecondaryButton(
-            label = stringResource(R.string.search_title),
-            onClick = { if (text.isNotBlank()) onSubmit(text.trim()) },
-        )
-    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        modifier = modifier.fillMaxWidth().padding(horizontal = AzmnSpacing.screen),
+        singleLine = true,
+        shape = RoundedCornerShape(AzmnRadii.field),
+        placeholder = {
+            Text(text = hint, style = AzmnType.body.toTextStyle(), color = AzmnColors.textSecondary, maxLines = 1)
+        },
+        textStyle = AzmnType.body.toTextStyle().copy(color = AzmnColors.textPrimary),
+        leadingIcon = { AzmnIconGlyph(AzmnIcons.SearchRounded, AzmnSizes.icon, AzmnColors.textPrimary) },
+        trailingIcon = if (text.isNotEmpty()) {
+            {
+                Box(Modifier.clickable { text = "" }) {
+                    AzmnIconGlyph(AzmnIcons.CloseRounded, AzmnSizes.iconSm, AzmnColors.textSecondary)
+                }
+            }
+        } else {
+            null
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { if (text.isNotBlank()) onSubmit(text.trim()) }),
+        colors = OutlinedTextFieldDefaults.colors(
+            containerColor = AzmnColors.subtle,
+            focusedBorderColor = AzmnColors.primary,
+            unfocusedBorderColor = AzmnColors.border,
+            cursorColor = AzmnColors.primary,
+        ),
+    )
 }
 
 /** Home: search, categories, then the featured and latest rails and recently viewed, all from the server order. */

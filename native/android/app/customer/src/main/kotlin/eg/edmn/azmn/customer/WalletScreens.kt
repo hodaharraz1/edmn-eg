@@ -95,7 +95,7 @@ fun WalletScreen(state: AppState, nav: AzmnNavigator) {
         ScreenTitle(stringResource(R.string.wallet))
         val current = wallet
         when {
-            loading && current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }
+            loading && current == null -> AzmnSkeletonList()
             failure != null && current == null -> AzmnMessageState(
                 title = stringResource(R.string.state_error_title),
                 body = stringResource(errorText(failure)),
@@ -388,7 +388,7 @@ fun WalletActivityScreen(state: AppState, nav: AzmnNavigator) {
             ScreenTitle(stringResource(R.string.transaction_history))
         }
         when {
-            loading && items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }
+            loading && items.isEmpty() -> AzmnSkeletonList()
             failure != null && items.isEmpty() -> AzmnMessageState(
                 title = stringResource(R.string.state_error_title),
                 body = stringResource(errorText(failure)),

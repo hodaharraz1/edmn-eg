@@ -1,5 +1,10 @@
 package eg.edmn.azmn.core.design
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,8 +39,12 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -188,6 +197,8 @@ fun AzmnField(
     maxLength: Int? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
 ) {
+    // Flutter's suffix eye (`controls.dart:200-211`): a password field can be revealed.
+    val revealed = remember { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = value,
@@ -199,7 +210,24 @@ fun AzmnField(
             label = { Text(text = label, style = AzmnType.secondary.toTextStyle()) },
             textStyle = AzmnType.body.toTextStyle().copy(color = AzmnColors.textPrimary),
             shape = RoundedCornerShape(AzmnRadii.field),
-            visualTransformation = if (obscure) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+            visualTransformation = if (obscure && !revealed.value) {
+                PasswordVisualTransformation()
+            } else {
+                androidx.compose.ui.text.input.VisualTransformation.None
+            },
+            trailingIcon = if (obscure) {
+                {
+                    Box(Modifier.clickable { revealed.value = !revealed.value }) {
+                        AzmnIconGlyph(
+                            codepoint = if (revealed.value) AzmnIcons.VisibilityOffOutlined else AzmnIcons.VisibilityOutlined,
+                            size = AzmnSizes.icon,
+                            color = AzmnColors.textSecondary,
+                        )
+                    }
+                }
+            } else {
+                null
+            },
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = AzmnColors.primary,
@@ -481,5 +509,36 @@ fun AzmnChevronRow(label: String, onClick: () -> Unit, modifier: Modifier = Modi
             tint = AzmnColors.disabled,
             modifier = Modifier.size(AzmnSizes.icon),
         )
+    }
+}
+
+/**
+ * Flutter's `EdmnSkeletonList` (`packages/edmn_design/lib/src/components/states.dart:33-77`): the placeholder rows a
+ * screen shows while its data loads, pulsing between 45% and full opacity over 900ms. Same numbers as Flutter: [rows]
+ * 4 by default, row height 88, `screen` padding, `sm` between rows, `subtle` fill and the card radius.
+ */
+@Composable
+fun AzmnSkeletonList(rows: Int = 4, rowHeight: Dp = 88.dp, modifier: Modifier = Modifier) {
+    val pulse = rememberInfiniteTransition(label = "skeleton")
+    val alpha by pulse.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 900), RepeatMode.Reverse),
+        label = "skeletonAlpha",
+    )
+    Column(
+        modifier = modifier.fillMaxWidth().padding(AzmnSpacing.screen),
+        verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+    ) {
+        repeat(rows) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(rowHeight)
+                    .clip(RoundedCornerShape(AzmnRadii.card))
+                    .background(AzmnColors.subtle)
+                    .alpha(alpha)
+            )
+        }
     }
 }

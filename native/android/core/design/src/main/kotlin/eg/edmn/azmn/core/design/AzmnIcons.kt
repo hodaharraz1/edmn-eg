@@ -34,8 +34,15 @@ object AzmnIcons {
     const val KeyboardArrowDownRounded = 0xF82B
     const val PersonOutlineRounded = 0xF006C
     const val SearchRounded = 0xF013D
+    /** Flutter's clear button on the search pill (`controls.dart:264`). */
+    const val CloseRounded = 0xF647
     /** Declares `matchTextDirection` in Flutter, so a right-to-left layout mirrors it. */
     const val ChevronRightRounded = 0xF63B
+
+    // The password eye, read the same way from the same face: Flutter's `Icons.visibility_outlined` and
+    // `Icons.visibility_off_outlined` (`controls.dart:200-211`).
+    const val VisibilityOutlined = 0xF4A1
+    const val VisibilityOffOutlined = 0xF4A0
 
     /** The character a codepoint names. A private-use glyph only draws in the icon face, so the family is set with it. */
     fun glyph(codepoint: Int): String = String(Character.toChars(codepoint))

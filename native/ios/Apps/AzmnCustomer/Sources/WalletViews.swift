@@ -104,7 +104,7 @@ struct WalletView: View {
                         }
                     }
                 } else if loading {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSkeletonList(rows: 3)
                 } else if let failure {
                     AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
                         Task { await load() }

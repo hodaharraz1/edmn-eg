@@ -38,6 +38,7 @@ import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSectionHeader
+import eg.edmn.azmn.core.design.AzmnSkeletonList
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnStatusChip
 import eg.edmn.azmn.core.design.AzmnTone
@@ -120,7 +121,7 @@ fun SupportTicketsScreen(state: AppState, nav: AzmnNavigator) {
                 actionLabel = stringResource(R.string.retry),
                 onAction = { scope.launch { load() } },
             )
-            current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }
+            current == null -> AzmnSkeletonList()
             else -> Column(
                 Modifier
                     .fillMaxSize()

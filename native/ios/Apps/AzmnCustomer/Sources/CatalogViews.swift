@@ -62,11 +62,15 @@ struct ProductRail: View {
     }
 }
 
-/// The query box. Submitting opens the search results; it never filters in place, as in the Flutter home.
+/// Flutter's `EdmnSearchBar` (`packages/edmn_design/lib/src/components/controls.dart:211-289`): one pill with the
+/// search icon inside it, the hint as the placeholder and a clear button once there is text. `subtle` fill, `field`
+/// radius 24, content padding 16/12, and the primary focus border at 1.5. The version this replaces was a bordered
+/// field with a separate "search" button next to it, which Flutter never draws.
 struct SearchBar: View {
     let initial: String
     let onSubmit: (String) -> Void
     @State private var text: String
+    @FocusState private var focused: Bool
 
     init(initial: String, onSubmit: @escaping (String) -> Void) {
         self.initial = initial
@@ -75,11 +79,35 @@ struct SearchBar: View {
     }
 
     var body: some View {
-        HStack {
-            AzmnField(key: "searchProductsHint", text: $text)
-            Button { submit() } label: { Text("searchTitle").font(AzmnCairo.subheadline(.semibold)) }
-                .foregroundStyle(AzmnColors.primary)
+        HStack(spacing: AzmnSpacing.sm) {
+            AzmnIcons.glyph(AzmnIcons.searchRounded, size: AzmnSizes.icon)
+                .foregroundStyle(AzmnColors.textPrimary)
+            TextField("searchProductsHint", text: $text)
+                .font(AzmnCairo.body)
+                .foregroundStyle(AzmnColors.textPrimary)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .focused($focused)
+                .onSubmit { submit() }
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    AzmnIcons.glyph(AzmnIcons.closeRounded, size: AzmnSizes.iconSm)
+                        .foregroundStyle(AzmnColors.textSecondary)
+                }
+                .buttonStyle(.plain)
+            }
         }
+        .padding(.horizontal, AzmnSpacing.md)
+        .padding(.vertical, AzmnSpacing.sm)
+        .background(AzmnColors.subtle)
+        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.field))
+        .overlay(
+            RoundedRectangle(cornerRadius: AzmnRadii.field)
+                .stroke(focused ? AzmnColors.primary : AzmnColors.border, lineWidth: focused ? 1.5 : 1)
+        )
         .padding(.horizontal, AzmnSpacing.screen)
     }
 
