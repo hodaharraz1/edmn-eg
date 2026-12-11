@@ -91,6 +91,27 @@ public enum AzmnIcons {
     /// `:580`).
     public static let replayRounded: UInt32 = 0xF00FC
 
+    // The checkout: Flutter's marks for the location card, the payment methods, the recipient fields and the
+    // mandatory-rights notice (`checkout_screen.dart:155-393`). Same source as the constants above: the `codepoints`
+    // file in the MaterialIcons artifact Flutter ships, never memory.
+    public static let locationOnOutlined = 0xF193
+    public static let addLocationAltOutlined = 0xEE44
+    public static let boltRounded = 0xF5CA
+    public static let phoneIphoneRounded = 0xF007F
+    public static let paymentsOutlined = 0xF266
+    public static let accountBalanceOutlined = 0xEE32
+    public static let scheduleRounded = 0xF012B
+    public static let badgeOutlined = 0xEEB8
+    public static let phoneOutlined = 0xF290
+    public static let signpostOutlined = 0xF0660
+    public static let locationCityOutlined = 0xF190
+    public static let domainOutlined = 0xEFE3
+    public static let stairsOutlined = 0xF3DB
+    public static let flagOutlined = 0xF07B
+    public static let expandMoreRounded = 0xF720
+    public static let expandLessRounded = 0xF71F
+    public static let gavelRounded = 0xF7AD
+
     /// Registers the bundled face once per process, the same way `AzmnCairo` registers the text face.
     public static func register() {
         _ = registered

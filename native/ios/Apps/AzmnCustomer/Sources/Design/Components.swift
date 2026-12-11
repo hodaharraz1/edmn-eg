@@ -753,3 +753,110 @@ struct AzmnSkeletonList: View {
         .accessibilityLabel(Text("loading"))
     }
 }
+
+/// Flutter's `EdmnStepper` (`status.dart:188-275`): one circle per step with a connector between them, the number while
+/// the step is current or still to come, a check once it is behind, and the label under each circle.
+struct AzmnStepper: View {
+    let labels: [LocalizedStringKey]
+    let current: Int
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
+                VStack(spacing: AzmnSpacing.xxs) {
+                    HStack(spacing: 0) {
+                        Rectangle()
+                            .fill(leading(index))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 2)
+                        ZStack {
+                            Circle()
+                                .fill(index <= current ? AzmnColors.primary : AzmnColors.border)
+                                .frame(width: 28, height: 28)
+                            if index < current {
+                                AzmnIcons.glyph(AzmnIcons.checkRounded, size: 18)
+                                    .foregroundStyle(AzmnColors.onPrimary)
+                            } else {
+                                Text("\(index + 1)")
+                                    .font(AzmnType.secondary.font)
+                                    .fontWeight(.bold)
+                                    .foregroundStyle(index == current ? AzmnColors.onPrimary : AzmnColors.textSecondary)
+                            }
+                        }
+                        Rectangle()
+                            .fill(trailing(index))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 2)
+                    }
+                    Text(label)
+                        .font(AzmnType.secondary.font)
+                        .fontWeight(.bold)
+                        .foregroundStyle(index <= current ? AzmnColors.primaryDark : AzmnColors.disabled)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    /// The connector before the first circle and after the last one is not drawn (`status.dart:213-228`).
+    private func leading(_ index: Int) -> Color {
+        if index == 0 { return Color.clear }
+        return index <= current ? AzmnColors.primary : AzmnColors.border
+    }
+
+    private func trailing(_ index: Int) -> Color {
+        if index == labels.count - 1 { return Color.clear }
+        return index < current ? AzmnColors.primary : AzmnColors.border
+    }
+}
+
+/// Flutter's `EdmnAmountSummary` (`status.dart:277-355`): one row per amount, then the total in its own highlighted box.
+/// Every figure is the server's; nothing here is added up.
+struct AzmnAmountSummary: View {
+    /// The label key and the amount it names. A nil amount draws the dash `AzmnMoney` uses for an unknown figure.
+    let rows: [(LocalizedStringKey, Int?)]
+    let totalLabel: LocalizedStringKey
+    let totalPiastres: Int?
+    var note: LocalizedStringKey?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: AzmnSpacing.xs) {
+                    Text(row.0)
+                        .font(AzmnType.body.font)
+                        .foregroundStyle(AzmnColors.textSecondary)
+                    Spacer()
+                    Text(AzmnMoney.egp(row.1))
+                        .font(AzmnType.bodyStrong.font)
+                        .fontWeight(.bold)
+                        .foregroundStyle(AzmnColors.textPrimary)
+                }
+                .padding(.horizontal, AzmnSpacing.xxs)
+                .padding(.vertical, AzmnSpacing.xxs)
+            }
+            HStack(spacing: AzmnSpacing.xs) {
+                Text(totalLabel)
+                    .font(AzmnType.cardTitle.font)
+                    .fontWeight(.heavy)
+                    .foregroundStyle(AzmnColors.textPrimary)
+                Spacer()
+                Text(AzmnMoney.egp(totalPiastres))
+                    .font(AzmnType.priceLarge.font)
+                    .foregroundStyle(AzmnColors.textPrimary)
+            }
+            .padding(.horizontal, AzmnSpacing.md)
+            .padding(.vertical, AzmnSpacing.sm)
+            .background(AzmnColors.primaryLight)
+            .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+            .padding(.top, AzmnSpacing.xs)
+            if let note {
+                Text(note)
+                    .font(AzmnType.secondary.font)
+                    .foregroundStyle(AzmnColors.textSecondary)
+                    .padding(.top, AzmnSpacing.xs)
+            }
+        }
+    }
+}

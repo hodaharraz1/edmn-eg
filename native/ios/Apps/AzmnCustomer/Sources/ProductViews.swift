@@ -580,7 +580,7 @@ struct StoreView: View {
 /// Flutter's installment line (`engage_widgets.dart:71-102`): an info notice whose title is the plan and the monthly
 /// figure, with the provider's name and the trial-price note under it. Nothing is drawn until the quote arrives, and a
 /// failure leaves the line out rather than showing an error.
-private struct InstallmentLineView: View {
+struct InstallmentLineView: View {
     @ObservedObject var model: AppModel
     let amountPiastres: Int
     @State private var data: InstallmentLineData?

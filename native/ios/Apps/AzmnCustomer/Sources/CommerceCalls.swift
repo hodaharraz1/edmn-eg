@@ -21,6 +21,9 @@ struct CartGroupData: Identifiable, Sendable {
     let lines: [CartLineData]
     let shippingFeePiastres: Int?
     let freeShippingApplied: Bool
+    /// The delivery window the server quotes for this store, when it quotes one (`checkout_screen.dart:243-247`).
+    let etaMinDays: Int?
+    let etaMaxDays: Int?
     let totalPiastres: Int
     var id: String { storeSlug }
 }
@@ -30,9 +33,13 @@ struct CartData: Sendable {
     let merchandiseTotalPiastres: Int
     let shippingTotalPiastres: Int
     let discountTotalPiastres: Int
+    /// What the platform charges on top of the goods and the delivery (`checkout_screen.dart:136`).
+    let buyerFeeTotalPiastres: Int
     let grandTotalPiastres: Int
     let itemCount: Int
     let hasIssues: Bool
+    /// False until the quote knows where the order goes: shipping is priced by the place, not by the cart.
+    let shippingResolved: Bool
     let canCheckout: Bool
     let couponCode: String?
     let pricingVersionId: UUID?
@@ -45,11 +52,15 @@ struct AddressData: Identifiable, Sendable {
     let phone: String
     let city: String
     let street: String
+    /// Shipping is priced by the governorate's id, so the checkout needs it to reuse an address the buyer already saved
+    /// for the same place instead of creating a duplicate.
+    let governorateId: Int
 }
 
 struct PaymentMethodData: Identifiable, Sendable {
     let code: String
     let nameAr: String
+    let nameEn: String
     let instructionsAr: String?
     var id: String { code }
 }
@@ -63,6 +74,8 @@ struct CheckoutData: Sendable {
     let paymentWindowHours: Int
     /// False on a test-money environment: the checkout says so before the buyer pays, as Flutter does.
     let realMoneyEnabled: Bool
+    /// The rights notice the server attaches to every checkout. It is the server's wording, never a local string.
+    let mandatoryRightsNoticeAr: String
 }
 
 struct OrderSummaryData: Identifiable, Sendable {
@@ -270,23 +283,26 @@ extension GeneratedGateway {
 
     // MARK: checkout
 
-    func checkout(addressId: UUID? = nil) async throws -> CheckoutData {
+    /// The quote is keyed by where the order goes: a saved address, or a governorate alone, so the shipping is priced
+    /// before the buyer types a name or a phone number (`checkout_screen.dart:22-24`).
+    func checkout(addressId: UUID? = nil, governorateId: Int? = nil) async throws -> CheckoutData {
         try await Problem.guarded {
-            let response = try await client.getCheckout(query: .init(addressId: addressId?.uuidString, governorateId: nil))
+            let response = try await client.getCheckout(query: .init(addressId: addressId?.uuidString, governorateId: governorateId))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return CheckoutData(
                     selectedAddressId: try body.selectedAddressId.map(parsedId),
                     addresses: try body.addresses.map {
-                        AddressData(id: try parsedId($0.id), label: $0.label, recipientName: $0.recipientName, phone: $0.phone, city: $0.city, street: $0.street)
+                        AddressData(id: try parsedId($0.id), label: $0.label, recipientName: $0.recipientName, phone: $0.phone, city: $0.city, street: $0.street, governorateId: $0.governorateId)
                     },
                     cart: try Self.cart(body.cart),
                     methods: body.paymentMethods.map {
-                        PaymentMethodData(code: enumWord($0.code), nameAr: $0.nameAr, instructionsAr: $0.instructionsAr)
+                        PaymentMethodData(code: enumWord($0.code), nameAr: $0.nameAr, nameEn: $0.nameEn, instructionsAr: $0.instructionsAr)
                     },
                     codFeePiastres: body.codFeePiastres,
                     paymentWindowHours: body.paymentWindowHours,
-                    realMoneyEnabled: body.realMoneyEnabled
+                    realMoneyEnabled: body.realMoneyEnabled,
+                    mandatoryRightsNoticeAr: body.mandatoryRightsNoticeAr
                 )
             }
             throw Problem.failure(response)
@@ -541,15 +557,19 @@ extension GeneratedGateway {
                     },
                     shippingFeePiastres: group.shippingFeePiastres,
                     freeShippingApplied: group.freeShippingApplied,
+                    etaMinDays: group.etaMinDays,
+                    etaMaxDays: group.etaMaxDays,
                     totalPiastres: group.totalPiastres
                 )
             },
             merchandiseTotalPiastres: body.merchandiseTotalPiastres,
             shippingTotalPiastres: body.shippingTotalPiastres,
             discountTotalPiastres: body.discountTotalPiastres,
+            buyerFeeTotalPiastres: body.buyerFeeTotalPiastres,
             grandTotalPiastres: body.grandTotalPiastres,
             itemCount: body.itemCount,
             hasIssues: body.hasIssues,
+            shippingResolved: body.shippingResolved,
             canCheckout: body.canCheckout,
             couponCode: body.coupon?.code,
             pricingVersionId: body.pricingVersionId.flatMap(UUID.init(uuidString:))
