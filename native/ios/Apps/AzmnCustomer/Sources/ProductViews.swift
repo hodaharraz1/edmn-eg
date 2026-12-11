@@ -120,6 +120,7 @@ private struct ProductBody: View {
                     AzmnStatusChip(key: variant.available ? "available" : "unavailable", tone: variant.available ? .success : .danger)
                 }
             }
+            PriceAlerts(model: model, router: router, productId: product.id, inStock: variant?.available == true)
             HStack {
                 AzmnStatusChip(key: product.isNew ? "conditionNew" : "conditionUsed", tone: .info)
                 Spacer()
@@ -336,6 +337,83 @@ private struct ProductBody: View {
                 ForEach(all, id: \.self) { AzmnKeyValue(name: $0.name, value: $0.value) }
             }
             .padding(.horizontal, AzmnSpacing.screen)
+        }
+    }
+}
+
+/// Flutter's price alerts (`engage_widgets.dart:17-67`): the "notify me if the price drops" chip always and the
+/// "notify me when it is back" chip only while the chosen variant is out of stock, each chip saying it is on, and a
+/// signed-out tap opening sign-in.
+///
+/// Flutter lays the chips out in a `Wrap`; with the "on" label they do not fit one line in Arabic, so they are stacked.
+/// Flutter shows its answer in a snackbar and this draws the same sentence in the app's notice box, the way the wishlist
+/// row on this page already answers.
+private struct PriceAlerts: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+    let productId: UUID
+    let inStock: Bool
+    @State private var active: Set<String> = []
+    @State private var notice: LocalizedStringKey?
+    @State private var inFlight = false
+    @State private var priceIntent = IdempotencyIntent()
+    @State private var stockIntent = IdempotencyIntent()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+            chip("PRICE_DROP", priceIntent)
+            if !inStock { chip("BACK_IN_STOCK", stockIntent) }
+            if let notice { AzmnNotice(key: notice, tone: .info) }
+        }
+        .task(id: productId) { await load() }
+    }
+
+    private func chip(_ kind: String, _ intent: IdempotencyIntent) -> some View {
+        let on = active.contains(kind)
+        let name = kind == "PRICE_DROP" ? String(localized: "alertPriceDrop") : String(localized: "alertBackInStock")
+        let label = on ? String(localized: "alertOn") + ": " + name : name
+        return AzmnSecondaryButton(
+            text: label,
+            compact: true,
+            icon: on ? AzmnIcons.notificationsActiveRounded : AzmnIcons.notificationsNoneRounded
+        ) {
+            toggle(kind, intent, on: on)
+        }
+    }
+
+    /// Signed out there is no list: the chip still draws, and a tap opens sign-in the way the cart button does.
+    private func load() async {
+        guard model.session != nil else {
+            active = []
+            return
+        }
+        active = (try? await model.gateway.priceAlerts(productId: productId)) ?? []
+    }
+
+    private func toggle(_ kind: String, _ intent: IdempotencyIntent, on: Bool) {
+        guard model.session != nil else {
+            router.openLogin()
+            return
+        }
+        guard !inFlight else { return }
+        Task {
+            inFlight = true
+            do {
+                let kinds = on
+                    ? try await model.gateway.cancelPriceAlert(productId: productId, kind: kind, idempotencyKey: intent.key)
+                    : try await model.gateway.setPriceAlert(productId: productId, kind: kind, idempotencyKey: intent.key)
+                intent.onSuccess()
+                active = kinds
+                notice = on ? "alertCancelledDone" : "alertSetDone"
+            } catch let failure as AuthFailure {
+                let code = AppModel.problemCode(failure)
+                intent.onFailure(code: code)
+                notice = problemKey(code)
+            } catch {
+                intent.onFailure(code: nil)
+                notice = "network"
+            }
+            inFlight = false
         }
     }
 }

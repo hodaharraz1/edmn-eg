@@ -72,6 +72,11 @@ public enum AzmnIcons {
     public static let hourglassTopRounded: UInt32 = 0xF800
     public static let infoOutlineRounded: UInt32 = 0xF815
 
+    /// The price-alert chips' two states (`engage_widgets.dart:49`), `Icons.notifications_active_rounded` and
+    /// `Icons.notifications_none_rounded`, read from the same face.
+    public static let notificationsActiveRounded: UInt32 = 0xF0026
+    public static let notificationsNoneRounded: UInt32 = 0xF0027
+
     /// Registers the bundled face once per process, the same way `AzmnCairo` registers the text face.
     public static func register() {
         _ = registered

@@ -83,7 +83,9 @@ struct AzmnPrimaryButton: View {
 /// The outlined pill: primary label and a 1.2pt border, the error colour when `destructive`, the border colour when the
 /// button cannot be pressed. `compact` is Flutter's small variant: 36 high, `sm` side padding, 14/600 label, 18 icon.
 struct AzmnSecondaryButton: View {
-    let key: LocalizedStringKey
+    /// The label as a generated key, or `text` for a label that carries a value and cannot be spelled as one.
+    var key: LocalizedStringKey?
+    var text: String?
     var loading = false
     var enabled = true
     var compact = false
@@ -93,6 +95,10 @@ struct AzmnSecondaryButton: View {
 
     private var live: Bool { enabled && !loading }
     private var tint: Color { destructive ? AzmnColors.error : AzmnColors.primary }
+    private var label: Text {
+        if let text { return Text(text) }
+        return Text(key ?? "")
+    }
 
     var body: some View {
         Button(action: action) {
@@ -105,7 +111,7 @@ struct AzmnSecondaryButton: View {
                         if let icon {
                             AzmnIcons.glyph(icon, size: compact ? AzmnSizes.iconSm : AzmnSizes.icon)
                         }
-                        Text(key)
+                        label
                             .font(AzmnCairo.font(size: compact ? 14 : 15, weight: .semibold))
                             .lineLimit(1)
                             .truncationMode(.tail)

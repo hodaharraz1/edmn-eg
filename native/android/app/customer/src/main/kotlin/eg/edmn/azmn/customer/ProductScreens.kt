@@ -73,16 +73,20 @@ import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.ProductQuery
 import eg.edmn.azmn.core.network.addBlock
 import eg.edmn.azmn.core.network.createReport
+import eg.edmn.azmn.core.network.api.apis.PriceAlertsApi
 import eg.edmn.azmn.core.network.api.models.AddBlockRequest
 import eg.edmn.azmn.core.network.api.models.CreateReportRequest
 import eg.edmn.azmn.core.network.api.models.ListReportReasons200ResponseItemsInner
 import eg.edmn.azmn.core.network.api.models.ProductDetail
+import eg.edmn.azmn.core.network.cancelPriceAlert
 import eg.edmn.azmn.core.network.pingProductView
+import eg.edmn.azmn.core.network.priceAlerts
 import eg.edmn.azmn.core.network.product
 import eg.edmn.azmn.core.network.productQuestions
 import eg.edmn.azmn.core.network.reportReasons
 import eg.edmn.azmn.core.network.productReviews
 import eg.edmn.azmn.core.network.recordRecentlyViewed
+import eg.edmn.azmn.core.network.setPriceAlert
 import eg.edmn.azmn.core.network.store
 import eg.edmn.azmn.core.session.AuthFailure
 import java.util.UUID
@@ -260,6 +264,7 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                         )
                     }
                 }
+                PriceAlertRow(state = state, nav = nav, productId = product.id, inStock = variant?.available == true)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AzmnStatusChip(
                         label = stringResource(if (product.condition == ProductDetail.Condition.NEW) R.string.condition_new else R.string.condition_used),
@@ -497,6 +502,88 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
         }
     }
     }
+}
+
+/**
+ * Flutter's price alerts (`engage_widgets.dart:17-67`): the "notify me if the price drops" chip always and the
+ * "notify me when it is back" chip only while the chosen variant is out of stock, each chip saying it is on, and a
+ * signed-out tap opening sign-in.
+ *
+ * Flutter lays the chips out in a `Wrap`; with the "on" label they do not fit one line in Arabic, so they are stacked.
+ * Flutter shows its answer in a snackbar and this draws the same sentence in the app's notice box, the way the wishlist
+ * button on this page already answers.
+ */
+@Composable
+private fun PriceAlertRow(state: AppState, nav: AzmnNavigator, productId: UUID, inStock: Boolean) {
+    val scope = rememberCoroutineScope()
+    var active by remember(productId) { mutableStateOf(emptySet<String>()) }
+    var notice by remember(productId) { mutableStateOf<Int?>(null) }
+    var inFlight by remember(productId) { mutableStateOf(false) }
+    val priceIntent = remember(productId) { MoneyIntent() }
+    val stockIntent = remember(productId) { MoneyIntent() }
+
+    LaunchedEffect(productId, state.session) {
+        if (state.session == null) {
+            active = emptySet()
+            return@LaunchedEffect
+        }
+        runCatching { state.api.priceAlerts(productId) }.onSuccess { answer ->
+            active = answer.items.map { it.kind.value }.toSet()
+        }
+    }
+
+    fun toggle(kind: String, intent: MoneyIntent) {
+        if (state.session == null) {
+            nav.push(Route.Login)
+            return
+        }
+        if (inFlight) return
+        val on = active.contains(kind)
+        scope.launch {
+            inFlight = true
+            try {
+                val answer = if (on) {
+                    state.api.cancelPriceAlert(productId, PriceAlertsApi.KindCancelPriceAlert.valueOf(kind), intent.key)
+                } else {
+                    state.api.setPriceAlert(productId, PriceAlertsApi.KindSetPriceAlert.valueOf(kind), intent.key)
+                }
+                intent.onSuccess()
+                active = answer.items.map { it.kind.value }.toSet()
+                notice = if (on) R.string.alert_cancelled_done else R.string.alert_set_done
+            } catch (refused: AuthFailure) {
+                intent.onFailure(refused.code)
+                notice = null
+            } catch (_: Exception) {
+                intent.onFailure(null)
+                notice = null
+            }
+            inFlight = false
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+        PriceAlertChip(R.string.alert_price_drop, active.contains("PRICE_DROP")) {
+            toggle("PRICE_DROP", priceIntent)
+        }
+        if (!inStock) {
+            PriceAlertChip(R.string.alert_back_in_stock, active.contains("BACK_IN_STOCK")) {
+                toggle("BACK_IN_STOCK", stockIntent)
+            }
+        }
+        notice?.let { AzmnNotice(message = stringResource(it), tone = AzmnTone.Info) }
+    }
+}
+
+/** One alert chip: the plain label, or the "on" form Flutter builds from `alertOn` and the label. */
+@Composable
+private fun PriceAlertChip(labelRes: Int, on: Boolean, onToggle: () -> Unit) {
+    val name = stringResource(labelRes)
+    AzmnSecondaryButton(
+        label = if (on) stringResource(R.string.alert_on) + ": " + name else name,
+        compact = true,
+        icon = if (on) AzmnIcons.NotificationsActiveRounded else AzmnIcons.NotificationsNoneRounded,
+        onClick = onToggle,
+    )
 }
 
 @Composable
