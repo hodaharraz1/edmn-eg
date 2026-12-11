@@ -9,6 +9,7 @@ import eg.edmn.azmn.core.network.api.models.AddBlockRequest
 import eg.edmn.azmn.core.network.api.models.CancelAccountDeletionRequest200Response
 import eg.edmn.azmn.core.network.api.models.CreateAddressRequest
 import eg.edmn.azmn.core.network.api.models.GetAccountDeletionRequest200Response
+import eg.edmn.azmn.core.network.api.models.InstallmentQuote
 import eg.edmn.azmn.core.network.api.models.ListAddresses200Response
 import eg.edmn.azmn.core.network.api.models.ListMySessions200Response
 import eg.edmn.azmn.core.network.api.models.MyBlocks
@@ -65,6 +66,17 @@ suspend fun AzmnApi.removeWishlistItem(productId: UUID, idempotencyKey: String):
     withContext(Dispatchers.IO) {
         unwrapCatalog(wishlist.removeWishlistItemWithHttpInfo(productId, idempotencyKey))
     }
+
+// MARK: the installment plans
+
+/**
+ * The plans offered for an amount. Display only: the screen hides the line on any failure, so nothing here is a promise
+ * the shopper can act on. The model is the one the document names; the plan inside it is an anonymous object, so the
+ * screen reads its fields and never writes its type.
+ */
+suspend fun AzmnApi.installmentQuote(amountPiastres: Int): InstallmentQuote = withContext(Dispatchers.IO) {
+    unwrapCatalog(installments.getInstallmentQuoteWithHttpInfo(amountPiastres))
+}
 
 // MARK: the price alerts
 

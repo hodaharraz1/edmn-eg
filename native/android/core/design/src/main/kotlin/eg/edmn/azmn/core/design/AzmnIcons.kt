@@ -79,6 +79,7 @@ object AzmnIcons {
     /** The price-alert chips' two states (`engage_widgets.dart:49`): `notifications_active_rounded` / `_none_rounded`. */
     const val NotificationsActiveRounded = 0xF0026
     const val NotificationsNoneRounded = 0xF0027
+    const val ShareRounded = 0xF016A
 
     /** The character a codepoint names. A private-use glyph only draws in the icon face, so the family is set with it. */
     fun glyph(codepoint: Int): String = String(Character.toChars(codepoint))

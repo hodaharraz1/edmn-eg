@@ -97,11 +97,21 @@ private struct ProductBody: View {
     /// condition and stock chips, then the chosen variant's price with the struck price and the flash badge beside it.
     private var header: some View {
         VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
-            Text(product.displayTitle)
-                .font(AzmnCairo.font(size: 20, weight: .heavy))
-                .lineSpacing(7)
-                .foregroundStyle(AzmnColors.textPrimary)
-            if let brand = product.brandName {
+            // Flutter puts the share button beside the title, in the header row (`browse_screens.dart:435-441`).
+            HStack(alignment: .top, spacing: AzmnSpacing.xs) {
+                Text(product.displayTitle)
+                    .font(AzmnCairo.font(size: 20, weight: .heavy))
+                    .lineSpacing(7)
+                    .foregroundStyle(AzmnColors.textPrimary)
+                Spacer(minLength: 0)
+                ShareLink(item: shareText) {
+                    AzmnIcons.glyph(AzmnIcons.shareRounded, size: AzmnSizes.icon)
+                        .foregroundStyle(AzmnColors.primary)
+                        .frame(width: 40, height: 40)
+                }
+                .accessibilityLabel(Text("share"))
+            }
+            if let brand = product.displayBrandName {
                 Text("brandLabel \(brand)").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
             }
             if product.ratingCount > 0 { rating }
@@ -120,6 +130,9 @@ private struct ProductBody: View {
                     AzmnStatusChip(key: variant.available ? "available" : "unavailable", tone: variant.available ? .success : .danger)
                 }
             }
+            if let installmentAmount {
+                InstallmentLineView(model: model, amountPiastres: installmentAmount)
+            }
             PriceAlerts(model: model, router: router, productId: product.id, inStock: variant?.available == true)
             HStack {
                 AzmnStatusChip(key: product.isNew ? "conditionNew" : "conditionUsed", tone: .info)
@@ -128,6 +141,26 @@ private struct ProductBody: View {
             }
         }
         .padding(.horizontal, AzmnSpacing.screen)
+    }
+
+    /// The text Flutter shares (`share.dart:40-41`): the product's shown name, the chosen variant's price and the
+    /// public link on the web origin the app already deep-links to.
+    private var shareText: String {
+        let price = variant?.pricePiastres ?? (product.variants.isEmpty ? 0 : product.variants[0].pricePiastres)
+        return String(
+            format: String(localized: "shareProductText"),
+            product.displayTitle,
+            AzmnMoney.egp(price),
+            "https://" + DeepLinks.host + "/product/" + product.slug
+        )
+    }
+
+    /// Flutter's `InstallmentLine` runs only for a signed-in shopper and only on a positive amount
+    /// (`engage_widgets.dart:71-78`); the price it quotes is the one the page shows, the flash deal's when there is one.
+    private var installmentAmount: Int? {
+        guard model.session != nil, let variant else { return nil }
+        let amount = variant.dealPricePiastres ?? variant.pricePiastres
+        return amount > 0 ? amount : nil
     }
 
     /// Five stars filled to `ratingAvg.round()` and the review count beside them (`browse_screens.dart:445-452`).
@@ -541,5 +574,25 @@ struct StoreView: View {
             ProductListView(model: model, router: router, titleKey: nil, titleText: name, base: ProductQuery(storeSlug: slug))
         }
         .task(id: slug) { name = (try? await model.gateway.store(slug: slug))?.name ?? "" }
+    }
+}
+
+/// Flutter's installment line (`engage_widgets.dart:71-102`): an info notice whose title is the plan and the monthly
+/// figure, with the provider's name and the trial-price note under it. Nothing is drawn until the quote arrives, and a
+/// failure leaves the line out rather than showing an error.
+private struct InstallmentLineView: View {
+    @ObservedObject var model: AppModel
+    let amountPiastres: Int
+    @State private var data: InstallmentLineData?
+
+    var body: some View {
+        Group {
+            if let data {
+                AzmnNoticeBox(tone: .info, content: Text(data.message), title: Text(data.title))
+            }
+        }
+        .task(id: amountPiastres) {
+            data = try? await model.gateway.installmentLine(amountPiastres: amountPiastres)
+        }
     }
 }

@@ -73,6 +73,7 @@ import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.ProductQuery
 import eg.edmn.azmn.core.network.addBlock
 import eg.edmn.azmn.core.network.createReport
+import eg.edmn.azmn.core.network.installmentQuote
 import eg.edmn.azmn.core.network.api.apis.PriceAlertsApi
 import eg.edmn.azmn.core.network.api.models.AddBlockRequest
 import eg.edmn.azmn.core.network.api.models.CreateReportRequest
@@ -169,8 +170,9 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
     var buying by remember(product.id) { mutableStateOf(false) }
     var quantity by remember(product.id) { mutableStateOf(1) }
     val variant = product.variants.getOrNull(variantIndex)
+    val context = LocalContext.current
     // Flutter picks the English title when the app speaks English and the seller wrote one (`browse_screens.dart:432`).
-    val english = AppLanguage.stored(LocalContext.current) == AppLanguage.ENGLISH
+    val english = AppLanguage.stored(context) == AppLanguage.ENGLISH
     val title = if (english) (product.titleEn ?: product.titleAr) else product.titleAr
 
     Column(Modifier.fillMaxSize()) {
@@ -192,14 +194,27 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
         }
         item {
             Column(Modifier.padding(horizontal = AzmnSpacing.screen), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
-                Text(
-                    text = title,
-                    style = AzmnTextStyle(20f, 27f, FontWeight.W800).toTextStyle(),
-                    color = AzmnColors.textPrimary,
-                )
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(
+                        text = title,
+                        modifier = Modifier.weight(1f),
+                        style = AzmnTextStyle(20f, 27f, FontWeight.W800).toTextStyle(),
+                        color = AzmnColors.textPrimary,
+                    )
+                    // Flutter puts the share button beside the title, in the header row (`browse_screens.dart:435-441`).
+                    val sharePrice = variant?.pricePiastres
+                        ?: product.variants.firstOrNull()?.pricePiastres
+                        ?: 0
+                    IconButton(onClick = { shareProduct(context, title, sharePrice, product.slug) }) {
+                        AzmnIconGlyph(codepoint = AzmnIcons.ShareRounded, size = AzmnSizes.icon, color = AzmnColors.primary)
+                    }
+                }
                 val brand = product.brand
                 if (brand != null) {
-                    Text(stringResource(R.string.brand_label, brand.name), style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
+                    // Flutter's brand pick (`browse_screens.dart:443`): the plain name in English, the Arabic one in
+                    // Arabic when the seller wrote it.
+                    val brandName = if (english) brand.name else (brand.nameAr ?: brand.name)
+                    Text(stringResource(R.string.brand_label, brandName), style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
                 }
                 if (product.ratingCount > 0) {
                     val filled = Math.round(product.ratingAvg).toInt()
@@ -263,6 +278,12 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                             tone = if (variant.available) AzmnTone.Success else AzmnTone.Danger,
                         )
                     }
+                }
+                if (variant != null) {
+                    InstallmentLine(
+                        state = state,
+                        amountPiastres = variant.flash?.dealPricePiastres ?: variant.pricePiastres,
+                    )
                 }
                 PriceAlertRow(state = state, nav = nav, productId = product.id, inStock = variant?.available == true)
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -513,6 +534,64 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
  * Flutter shows its answer in a snackbar and this draws the same sentence in the app's notice box, the way the wishlist
  * button on this page already answers.
  */
+/**
+ * Flutter's installment line (`engage_widgets.dart:71-102`): an info notice whose title is the plan and the monthly
+ * figure, with the provider's name and the trial-price note under it. Nothing is drawn until the quote arrives, and a
+ * failure leaves the line out rather than showing an error.
+ */
+private data class InstallmentLineData(val title: String, val message: String)
+
+@Composable
+private fun InstallmentLine(state: AppState, amountPiastres: Int) {
+    val context = LocalContext.current
+    var data by remember(amountPiastres) { mutableStateOf<InstallmentLineData?>(null) }
+    LaunchedEffect(amountPiastres) {
+        data = null
+        // Flutter asks only for a signed-in shopper and a positive amount (`engage_widgets.dart:71-78`).
+        if (state.session == null || amountPiastres <= 0) return@LaunchedEffect
+        data = runCatching {
+            val quote = state.api.installmentQuote(amountPiastres)
+            val plan = quote.plans.lastOrNull()
+            if (!quote.enabled || plan == null) {
+                null
+            } else {
+                InstallmentLineData(
+                    title = context.getString(
+                        R.string.installment_line,
+                        plan.months,
+                        eg.edmn.azmn.core.design.AzmnMoney.egp(plan.monthlyPiastres),
+                    ),
+                    message = (quote.providerNameAr ?: "") + " \u00B7 " + context.getString(R.string.installment_mock_note),
+                )
+            }
+        }.getOrNull()
+    }
+    val line = data ?: return
+    AzmnNotice(
+        message = line.message,
+        tone = AzmnTone.Info,
+        modifier = Modifier.padding(top = AzmnSpacing.xs),
+        title = line.title,
+    )
+}
+
+/**
+ * Flutter's share action (`browse_screens.dart:436-441`): the product name, its price and the public link, handed to
+ * whatever the phone offers to send it with. `share_plus` opens the chooser with no title, so none is passed here.
+ */
+private fun shareProduct(context: android.content.Context, name: String, pricePiastres: Int, slug: String) {
+    val text = context.getString(
+        R.string.share_product_text,
+        name,
+        eg.edmn.azmn.core.design.AzmnMoney.egp(pricePiastres),
+        "https://" + DeepLinks.HOST + "/product/" + slug,
+    )
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(android.content.Intent.EXTRA_TEXT, text)
+    context.startActivity(android.content.Intent.createChooser(send, null))
+}
+
 @Composable
 private fun PriceAlertRow(state: AppState, nav: AzmnNavigator, productId: UUID, inStock: Boolean) {
     val scope = rememberCoroutineScope()

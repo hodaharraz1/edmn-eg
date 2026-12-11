@@ -95,6 +95,8 @@ struct ProductData: Identifiable, Sendable {
     let ratingAvg: Double
     let ratingCount: Int
     let brandName: String?
+    /// The seller's Arabic brand name, when they wrote one. Flutter shows it in place of the plain name in Arabic.
+    let brandNameAr: String?
     let storeName: String
     let storeSlug: String
     let storeVerified: Bool
@@ -106,6 +108,13 @@ struct ProductData: Identifiable, Sendable {
     /// the Arabic title otherwise.
     var displayTitle: String {
         AppLanguage.current == AppLanguage.english ? (titleEn ?? titleAr) : titleAr
+    }
+
+    /// Flutter's brand pick (`browse_screens.dart:443`): the plain name in English, the Arabic one in Arabic when the
+    /// seller wrote it, and nothing at all when there is no brand.
+    var displayBrandName: String? {
+        guard let brandName else { return nil }
+        return AppLanguage.current == AppLanguage.english ? brandName : (brandNameAr ?? brandName)
     }
 }
 

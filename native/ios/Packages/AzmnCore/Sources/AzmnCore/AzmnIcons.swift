@@ -76,6 +76,8 @@ public enum AzmnIcons {
     /// `Icons.notifications_none_rounded`, read from the same face.
     public static let notificationsActiveRounded: UInt32 = 0xF0026
     public static let notificationsNoneRounded: UInt32 = 0xF0027
+    /// `Icons.share_rounded`, read from the same face.
+    public static let shareRounded: UInt32 = 0xF016A
 
     /// Registers the bundled face once per process, the same way `AzmnCairo` registers the text face.
     public static func register() {

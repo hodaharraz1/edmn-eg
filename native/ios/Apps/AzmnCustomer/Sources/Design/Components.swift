@@ -532,6 +532,8 @@ struct AzmnNoticeBox: View {
     /// Flutter's `icon:` override. Nil draws the tone's default.
     var icon: UInt32?
     let content: Text
+    /// Flutter's `title:` (`status.dart:409-416`): a bold line in the tone's ink above the message.
+    var title: Text?
 
     private var fill: Color {
         switch tone {
@@ -563,11 +565,18 @@ struct AzmnNoticeBox: View {
     var body: some View {
         HStack(alignment: .top, spacing: AzmnSpacing.xs) {
             AzmnIcons.glyph(icon ?? toneIcon, size: AzmnSizes.icon).foregroundStyle(ink)
-            content
-                .font(AzmnType.secondary.font)
-                .lineSpacing(AzmnType.secondary.lineSpacing)
-                .foregroundStyle(AzmnColors.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                if let title {
+                    title
+                        .font(AzmnCairo.font(size: AzmnType.bodyStrong.size, weight: .bold))
+                        .foregroundStyle(ink)
+                }
+                content
+                    .font(AzmnType.secondary.font)
+                    .lineSpacing(AzmnType.secondary.lineSpacing)
+                    .foregroundStyle(AzmnColors.textPrimary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(AzmnSpacing.sm)
         .background(fill)

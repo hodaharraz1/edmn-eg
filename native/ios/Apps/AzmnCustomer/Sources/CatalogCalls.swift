@@ -79,6 +79,7 @@ extension GeneratedGateway {
                     ratingAvg: p.ratingAvg,
                     ratingCount: p.ratingCount,
                     brandName: p.brand?.name,
+                    brandNameAr: p.brand?.nameAr,
                     storeName: p.store.name,
                     storeSlug: p.store.slug,
                     storeVerified: p.store.verified,
