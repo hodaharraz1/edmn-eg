@@ -415,6 +415,28 @@ private func monitorGlyph(_ id: String) -> UInt32 {
     }
 }
 
+/// Flutter's `ChoiceChip` as the theme draws it (`packages/edmn_design/lib/src/theme.dart`, `chipTheme`): a stadium with a
+/// 1 `border` side, `surface` behind it and `primaryDark` on `bodyStrong` (14 / w600), and `primary` behind the selected
+/// one with `onPrimary` on it.
+private struct AdminChoiceChip: View {
+    let key: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            AdminText(key: key)
+                .font(AzmnCairo.font(size: 14, weight: .semibold))
+                .foregroundStyle(selected ? AzmnColors.onPrimary : AzmnColors.primaryDark)
+                .padding(.horizontal, AzmnSpacing.sm)
+                .padding(.vertical, AzmnSpacing.xs)
+                .background(selected ? AzmnColors.primary : AzmnColors.surface, in: Capsule())
+                .overlay(Capsule().stroke(AzmnColors.border, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 private struct DashboardView: View {
     let model: AdminModel
     @State private var range = "30d"
@@ -431,10 +453,16 @@ private struct DashboardView: View {
             // spacing for the whole column - sm under the range chips, md before the queues title, xs under it, sm before
             // the read-only notice, md before the rankings, sm between them.
             VStack(alignment: .leading, spacing: 0) {
-                Picker("", selection: $range) {
-                    ForEach(Self.ranges, id: \.0) { AdminText(key: $0.1).tag($0.0) }
+                // Flutter draws the five ranges as `ChoiceChip`s in a horizontal `SingleChildScrollView`
+                // (`dashboard_screen.dart:47-61`), so a narrow screen scrolls them instead of shrinking the labels. A
+                // segmented control is the system's own shape, not this one.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: AzmnSpacing.xs) {
+                        ForEach(Self.ranges, id: \.0) { option in
+                            AdminChoiceChip(key: option.1, selected: range == option.0) { range = option.0 }
+                        }
+                    }
                 }
-                .pickerStyle(.segmented)
                 Color.clear.frame(height: AzmnSpacing.sm)
                 if loading {
                     AzmnSpinner().frame(maxWidth: .infinity)

@@ -304,14 +304,17 @@ fun AdminChip(labelRes: Int, literal: String? = null, selected: Boolean, onClick
             .heightIn(min = AzmnSizes.minTouch)
             .clickable { onClick() },
         shape = RoundedCornerShape(AzmnRadii.chip),
-        color = if (selected) AzmnColors.primaryLight else AzmnColors.surface,
-        border = BorderStroke(1.dp, if (selected) AzmnColors.primary else AzmnColors.border),
+        // Flutter's `chipTheme` (`packages/edmn_design/lib/src/theme.dart`): `selectedColor` is `primary`, the background
+        // is `surface`, the side is a 1 `border` in both states, the label is `EdmnType.bodyStrong` (14 / w600) in
+        // `primaryDark`, and the selected label is the `secondaryLabelStyle` in `onPrimary`.
+        color = if (selected) AzmnColors.primary else AzmnColors.surface,
+        border = BorderStroke(1.dp, AzmnColors.border),
     ) {
         Box(Modifier.padding(horizontal = AzmnSpacing.sm, vertical = AzmnSpacing.xs), contentAlignment = Alignment.Center) {
             Text(
                 text = literal ?: stringResource(labelRes),
-                style = AzmnType.secondary.textStyle().copy(fontWeight = FontWeight.W600),
-                color = if (selected) AzmnColors.primary else AzmnColors.textSecondary,
+                style = AzmnType.bodyStrong.textStyle(),
+                color = if (selected) AzmnColors.onPrimary else AzmnColors.primaryDark,
             )
         }
     }
