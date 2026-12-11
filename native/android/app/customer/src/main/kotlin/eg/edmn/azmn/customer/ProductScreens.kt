@@ -41,7 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnBody
@@ -49,6 +51,8 @@ import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnChevronRow
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnField
+import eg.edmn.azmn.core.design.AzmnIconGlyph
+import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnKeyValue
 import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
@@ -58,8 +62,10 @@ import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
+import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnStatusChip
+import eg.edmn.azmn.core.design.AzmnTextStyle
 import eg.edmn.azmn.core.design.AzmnTone
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
@@ -157,6 +163,9 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
     var adding by remember(product.id) { mutableStateOf(false) }
     var buying by remember(product.id) { mutableStateOf(false) }
     val variant = product.variants.getOrNull(variantIndex)
+    // Flutter picks the English title when the app speaks English and the seller wrote one (`browse_screens.dart:432`).
+    val english = AppLanguage.stored(LocalContext.current) == AppLanguage.ENGLISH
+    val title = if (english) (product.titleEn ?: product.titleAr) else product.titleAr
 
     Column(Modifier.fillMaxSize()) {
     LazyColumn(
@@ -177,10 +186,32 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
         }
         item {
             Column(Modifier.padding(horizontal = AzmnSpacing.screen), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
-                Text(product.titleAr, style = AzmnType.pageTitle.toTextStyle(), color = AzmnColors.textPrimary)
+                Text(
+                    text = title,
+                    style = AzmnTextStyle(20f, 27f, FontWeight.W800).toTextStyle(),
+                    color = AzmnColors.textPrimary,
+                )
                 val brand = product.brand
                 if (brand != null) {
                     Text(stringResource(R.string.brand_label, brand.name), style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textSecondary)
+                }
+                if (product.ratingCount > 0) {
+                    val filled = Math.round(product.ratingAvg).toInt()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        for (star in 1..5) {
+                            AzmnIconGlyph(
+                                codepoint = if (star <= filled) AzmnIcons.StarRounded else AzmnIcons.StarBorderRounded,
+                                size = AzmnSizes.icon,
+                                color = AzmnColors.warning,
+                            )
+                        }
+                        Text(
+                            text = "(" + product.ratingCount.toString() + ")",
+                            modifier = Modifier.padding(start = AzmnSpacing.xxs),
+                            style = AzmnType.body.toTextStyle(),
+                            color = AzmnColors.textSecondary,
+                        )
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
                     AzmnStatusChip(
@@ -196,22 +227,42 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                 }
                 if (variant != null) {
                     val flash = variant.flash
-                    AzmnPrice(flash?.dealPricePiastres ?: variant.pricePiastres)
                     val compare = variant.compareAtPricePiastres
-                    if (flash != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+                    ) {
                         Text(
-                            eg.edmn.azmn.core.design.AzmnMoney.egp(variant.pricePiastres),
-                            style = AzmnType.secondary.toTextStyle(),
-                            color = AzmnColors.textSecondary,
-                            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                            text = eg.edmn.azmn.core.design.AzmnMoney.egp(flash?.dealPricePiastres ?: variant.pricePiastres),
+                            style = AzmnType.priceLarge.toTextStyle(),
+                            color = if (flash != null) AzmnColors.error else AzmnColors.textPrimary,
                         )
-                    } else if (compare != null && compare > variant.pricePiastres) {
-                        Text(
-                            eg.edmn.azmn.core.design.AzmnMoney.egp(compare),
-                            style = AzmnType.secondary.toTextStyle(),
-                            color = AzmnColors.textSecondary,
-                            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
-                        )
+                        if (flash != null) {
+                            Text(
+                                text = eg.edmn.azmn.core.design.AzmnMoney.egp(variant.pricePiastres),
+                                style = AzmnType.body.toTextStyle(),
+                                color = AzmnColors.textSecondary,
+                                textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                            )
+                        } else if (compare != null && compare > variant.pricePiastres) {
+                            Text(
+                                text = eg.edmn.azmn.core.design.AzmnMoney.egp(compare),
+                                style = AzmnType.body.toTextStyle(),
+                                color = AzmnColors.textSecondary,
+                                textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                            )
+                        }
+                        if (flash != null) {
+                            Text(
+                                text = stringResource(R.string.flash_deal),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(AzmnRadii.small))
+                                    .background(AzmnColors.error)
+                                    .padding(horizontal = AzmnSpacing.xs, vertical = AzmnSpacing.xxs),
+                                style = AzmnType.caption.copy(weight = FontWeight.W800).toTextStyle(),
+                                color = AzmnColors.onPrimary,
+                            )
+                        }
                     }
                 }
             }
@@ -278,6 +329,24 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                 }
             }
         }
+        val defects = product.defects
+        if (!defects.isNullOrBlank()) {
+            item {
+                Column(Modifier.padding(horizontal = AzmnSpacing.screen)) {
+                    AzmnSectionHeader(stringResource(R.string.defects))
+                    AzmnBody(defects)
+                }
+            }
+        }
+        val accessories = product.includedAccessories
+        if (!accessories.isNullOrBlank()) {
+            item {
+                Column(Modifier.padding(horizontal = AzmnSpacing.screen)) {
+                    AzmnSectionHeader(stringResource(R.string.included_accessories))
+                    AzmnBody(accessories)
+                }
+            }
+        }
         val warranty = product.warrantyInfo
         if (!warranty.isNullOrBlank()) {
             item {
@@ -285,6 +354,17 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                     AzmnSectionHeader(stringResource(R.string.warranty))
                     AzmnBody(warranty)
                 }
+            }
+        }
+        val processingDays = product.processingDays
+        if (processingDays != null) {
+            item {
+                AzmnNotice(
+                    message = stringResource(R.string.processing_days, processingDays),
+                    tone = AzmnTone.Info,
+                    modifier = Modifier.padding(horizontal = AzmnSpacing.screen),
+                    icon = AzmnIcons.LocalShippingOutlined,
+                )
             }
         }
         val specs = (variant?.specs.orEmpty()) + product.specs
@@ -304,15 +384,37 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                         AzmnBody(stringResource(R.string.no_reviews))
                     } else {
                         reviews.value.forEach { review ->
-                            AzmnCard(Modifier.padding(vertical = AzmnSpacing.xxs)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+                            Column(
+                                modifier = Modifier.padding(vertical = AzmnSpacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    for (star in 1..5) {
+                                        AzmnIconGlyph(
+                                            codepoint = if (star <= review.rating) AzmnIcons.StarRounded else AzmnIcons.StarBorderRounded,
+                                            size = AzmnSizes.iconSm,
+                                            color = AzmnColors.warning,
+                                        )
+                                    }
                                     Text(
-                                        text = review.author + "  " + review.rating + "/5",
-                                        style = AzmnType.bodyStrong.toTextStyle(),
-                                        color = AzmnColors.textPrimary,
+                                        text = review.author,
+                                        modifier = Modifier.padding(start = AzmnSpacing.xs),
+                                        style = AzmnType.secondary.toTextStyle(),
+                                        color = AzmnColors.textSecondary,
                                     )
-                                    review.title?.takeIf { it.isNotBlank() }?.let { AzmnBody(it) }
-                                    review.body?.takeIf { it.isNotBlank() }?.let { AzmnBody(it) }
+                                }
+                                review.title?.takeIf { it.isNotBlank() }?.let {
+                                    Text(text = it, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+                                }
+                                review.body?.takeIf { it.isNotBlank() }?.let {
+                                    Text(text = it, style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
+                                }
+                                review.sellerResponse?.takeIf { it.isNotBlank() }?.let {
+                                    Text(
+                                        text = "\u21B3 " + it,
+                                        style = AzmnType.secondary.toTextStyle(),
+                                        color = AzmnColors.textSecondary,
+                                    )
                                 }
                             }
                         }

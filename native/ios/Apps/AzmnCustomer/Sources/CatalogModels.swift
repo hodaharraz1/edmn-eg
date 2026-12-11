@@ -80,10 +80,20 @@ struct ProductData: Identifiable, Sendable {
     let id: UUID
     let slug: String
     let titleAr: String
+    /// The seller's English title, when they wrote one. Flutter shows it only while the app speaks English.
+    let titleEn: String?
     let description: String?
     let isNew: Bool
     let conditionNotes: String?
+    let defects: String?
+    let includedAccessories: String?
     let warrantyInfo: String?
+    /// How many days the seller needs before shipping, when they said.
+    let processingDays: Int?
+    /// The reviews' average out of five, and how many there are. Flutter draws the stars only when the count is above
+    /// zero (`browse_screens.dart:445-452`).
+    let ratingAvg: Double
+    let ratingCount: Int
     let brandName: String?
     let storeName: String
     let storeSlug: String
@@ -91,6 +101,12 @@ struct ProductData: Identifiable, Sendable {
     let images: [ImageData]
     let specs: [SpecData]
     let variants: [VariantData]
+
+    /// Flutter's title pick (`browse_screens.dart:432`): English when the app speaks English and the seller wrote one,
+    /// the Arabic title otherwise.
+    var displayTitle: String {
+        AppLanguage.current == AppLanguage.english ? (titleEn ?? titleAr) : titleAr
+    }
 }
 
 struct ReviewData: Identifiable, Hashable, Sendable {
@@ -99,6 +115,8 @@ struct ReviewData: Identifiable, Hashable, Sendable {
     let title: String?
     let body: String?
     let author: String
+    /// The seller's public answer to the review, shown under it with a leading arrow.
+    let sellerResponse: String?
 }
 
 struct StoreData: Sendable {

@@ -68,10 +68,16 @@ extension GeneratedGateway {
                     id: try parsedId(p.id),
                     slug: p.slug,
                     titleAr: p.titleAr,
+                    titleEn: p.titleEn,
                     description: p.description,
                     isNew: p.condition.rawValue == "NEW",
                     conditionNotes: p.conditionNotes,
+                    defects: p.defects,
+                    includedAccessories: p.includedAccessories,
                     warrantyInfo: p.warrantyInfo,
+                    processingDays: p.processingDays,
+                    ratingAvg: p.ratingAvg,
+                    ratingCount: p.ratingCount,
                     brandName: p.brand?.name,
                     storeName: p.store.name,
                     storeSlug: p.store.slug,
@@ -100,7 +106,14 @@ extension GeneratedGateway {
             let response = try await client.listProductReviews(.init(path: .init(slug: slug), query: .init(limit: limit)))
             if case .ok(let ok) = response {
                 return try ok.body.json.items.map {
-                    ReviewData(id: try parsedId($0.id), rating: $0.rating, title: $0.title, body: $0.body, author: $0.author)
+                    ReviewData(
+                        id: try parsedId($0.id),
+                        rating: $0.rating,
+                        title: $0.title,
+                        body: $0.body,
+                        author: $0.author,
+                        sellerResponse: $0.sellerResponse
+                    )
                 }
             }
             throw Problem.failure(response)

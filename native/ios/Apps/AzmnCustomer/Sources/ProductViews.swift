@@ -47,7 +47,10 @@ private struct ProductBody: View {
                 SafetyMenu(model: model, target: .product(id: product.id, storeSlug: product.storeSlug))
                 section("productDescription", product.description)
                 section("conditionNotes", product.conditionNotes)
+                section("defects", product.defects)
+                section("includedAccessories", product.includedAccessories)
                 section("warranty", product.warrantyInfo)
+                processingDays
                 specs
                 ProductReviews(model: model, slug: product.slug)
                 ProductQuestionsPreview(model: model, router: router, product: product)
@@ -89,12 +92,18 @@ private struct ProductBody: View {
         }
     }
 
+    /// Flutter's header (`browse_screens.dart:432-478`): the title at `section` w800, the brand, the rating stars, the
+    /// condition and stock chips, then the chosen variant's price with the struck price and the flash badge beside it.
     private var header: some View {
         VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
-            Text(product.titleAr).font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
+            Text(product.displayTitle)
+                .font(AzmnCairo.font(size: 20, weight: .heavy))
+                .lineSpacing(7)
+                .foregroundStyle(AzmnColors.textPrimary)
             if let brand = product.brandName {
                 Text("brandLabel \(brand)").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
             }
+            if product.ratingCount > 0 { rating }
             HStack {
                 AzmnStatusChip(key: product.isNew ? "conditionNew" : "conditionUsed", tone: .info)
                 if let variant {
@@ -102,19 +111,67 @@ private struct ProductBody: View {
                 }
             }
             if let variant {
-                AzmnPrice(piastres: variant.dealPricePiastres ?? variant.pricePiastres)
-                if variant.dealPricePiastres != nil {
-                    struck(variant.pricePiastres)
-                } else if let compare = variant.compareAtPricePiastres, compare > variant.pricePiastres {
-                    struck(compare)
+                HStack(spacing: AzmnSpacing.xs) {
+                    Text(AzmnMoney.egp(variant.dealPricePiastres ?? variant.pricePiastres))
+                        .font(AzmnType.priceLarge.font)
+                        .foregroundStyle(variant.dealPricePiastres != nil ? AzmnColors.error : AzmnColors.textPrimary)
+                    if variant.dealPricePiastres != nil {
+                        struck(variant.pricePiastres)
+                        flashBadge
+                    } else if let compare = variant.compareAtPricePiastres, compare > variant.pricePiastres {
+                        struck(compare)
+                    }
                 }
             }
         }
         .padding(.horizontal, AzmnSpacing.screen)
     }
 
+    /// Five stars filled to `ratingAvg.round()` and the review count beside them (`browse_screens.dart:445-452`).
+    private var rating: some View {
+        let filled = Int(product.ratingAvg.rounded())
+        return HStack(spacing: 0) {
+            ForEach(1...5, id: \.self) { star in
+                AzmnIcons.glyph(star <= filled ? AzmnIcons.starRounded : AzmnIcons.starBorderRounded, size: AzmnSizes.icon)
+                    .foregroundStyle(AzmnColors.warning)
+            }
+            Text(verbatim: "(" + String(product.ratingCount) + ")")
+                .font(AzmnType.body.font)
+                .foregroundStyle(AzmnColors.textSecondary)
+                .padding(.leading, AzmnSpacing.xxs)
+        }
+    }
+
+    /// The live flash deal's badge (`browse_screens.dart:466-472`): `error` fill, the small radius, the caption face at
+    /// w800 in `onPrimary`.
+    private var flashBadge: some View {
+        Text("flashDeal")
+            .font(AzmnCairo.font(size: 11, weight: .heavy))
+            .lineSpacing(4.4)
+            .foregroundStyle(AzmnColors.onPrimary)
+            .padding(.horizontal, AzmnSpacing.xs)
+            .padding(.vertical, AzmnSpacing.xxs)
+            .background(AzmnColors.error)
+            .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+    }
+
     private func struck(_ piastres: Int) -> some View {
-        Text(AzmnMoney.egp(piastres)).font(AzmnCairo.footnote).strikethrough().foregroundStyle(AzmnColors.textSecondary)
+        Text(AzmnMoney.egp(piastres))
+            .font(AzmnType.body.font)
+            .strikethrough()
+            .foregroundStyle(AzmnColors.textSecondary)
+    }
+
+    /// Flutter's processing-days line (`browse_screens.dart:512-516`): an info notice with the shipping icon.
+    @ViewBuilder private var processingDays: some View {
+        if let days = product.processingDays {
+            AzmnNoticeBox(
+                tone: .info,
+                icon: AzmnIcons.localShippingOutlined,
+                content: Text(String(format: String(localized: "processingDays"), days))
+            )
+            .padding(.horizontal, AzmnSpacing.screen)
+        }
     }
 
     private var variantPicker: some View {
@@ -294,13 +351,30 @@ private struct ProductReviews: View {
                     Text("noReviews").font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                 } else {
                     ForEach(reviews) { review in
-                        AzmnCard {
-                            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                Text("\(review.author)  \(review.rating)/5").font(AzmnCairo.subheadline(.semibold))
-                                if let title = review.title, !title.isEmpty { Text(title).font(AzmnCairo.body) }
-                                if let body = review.body, !body.isEmpty { Text(body).font(AzmnCairo.body) }
+                        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                            HStack(spacing: 0) {
+                                ForEach(1...5, id: \.self) { star in
+                                    AzmnIcons.glyph(star <= review.rating ? AzmnIcons.starRounded : AzmnIcons.starBorderRounded, size: AzmnSizes.iconSm)
+                                        .foregroundStyle(AzmnColors.warning)
+                                }
+                                Text(review.author)
+                                    .font(AzmnType.secondary.font)
+                                    .foregroundStyle(AzmnColors.textSecondary)
+                                    .padding(.leading, AzmnSpacing.xs)
+                            }
+                            if let title = review.title, !title.isEmpty {
+                                Text(title).font(AzmnType.bodyStrong.font).foregroundStyle(AzmnColors.textPrimary)
+                            }
+                            if let body = review.body, !body.isEmpty {
+                                Text(body).font(AzmnType.body.font).foregroundStyle(AzmnColors.textPrimary)
+                            }
+                            if let response = review.sellerResponse, !response.isEmpty {
+                                Text("\u{21B3} " + response)
+                                    .font(AzmnType.secondary.font)
+                                    .foregroundStyle(AzmnColors.textSecondary)
                             }
                         }
+                        .padding(.vertical, AzmnSpacing.xs)
                     }
                 }
             }
