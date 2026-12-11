@@ -438,6 +438,25 @@ struct OrderDetailView: View {
                         ))
                     }
                 }
+                // Flutter links to the returns and disputes already open on this part (`orders_screens.dart:351-358`).
+                ForEach(row.returns) { entry in
+                    Button {
+                        router.push(.feature(feature: "returns", screen: "detail", args: ["returnId": entry.id.uuidString]))
+                    } label: {
+                        Text(verbatim: String(localized: "returnLabel") + " #" + entry.number)
+                            .font(AzmnCairo.footnote(.semibold))
+                            .foregroundStyle(AzmnColors.primary)
+                    }
+                }
+                ForEach(row.disputes) { entry in
+                    Button {
+                        router.push(.feature(feature: "disputes", screen: "detail", args: ["disputeId": entry.id.uuidString]))
+                    } label: {
+                        Text(verbatim: String(localized: "disputeLabel") + " #" + entry.number)
+                            .font(AzmnCairo.footnote(.semibold))
+                            .foregroundStyle(AzmnColors.primary)
+                    }
+                }
                 if row.allows("CONFIRM_RECEIPT") {
                     AzmnSecondaryButton(key: "confirmReceipt") {
                         router.push(.feature(

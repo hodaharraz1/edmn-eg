@@ -361,6 +361,22 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                                 ),
                             )
                             val actions = sellerOrder.allowedActions.map { it.value }.toSet()
+                            // Flutter links to the returns and disputes already open on this part
+                            // (`orders_screens.dart:351-358`).
+                            sellerOrder.returns.forEach { entry ->
+                                TextButton(onClick = {
+                                    nav.push(Route.Feature("returns", "detail", mapOf("returnId" to entry.id.toString())))
+                                }) {
+                                    Text(stringResource(R.string.return_label) + " #" + entry.number)
+                                }
+                            }
+                            sellerOrder.disputes.forEach { entry ->
+                                TextButton(onClick = {
+                                    nav.push(Route.Feature("disputes", "detail", mapOf("disputeId" to entry.id.toString())))
+                                }) {
+                                    Text(stringResource(R.string.dispute_label) + " #" + entry.number)
+                                }
+                            }
                             if ("CONFIRM_RECEIPT" in actions) {
                                 AzmnPrimaryButton(label = stringResource(R.string.confirm_receipt)) {
                                     nav.push(Route.Feature("orders", "confirmReceipt", mapOf("sellerOrderId" to sellerOrder.id.toString())))

@@ -86,6 +86,12 @@ struct OrderItemRowData: Identifiable, Sendable {
     let productSlug: String?
 }
 
+/// A return or a dispute the buyer can open from the order, by its number.
+struct OrderLinkRowData: Identifiable, Sendable {
+    let id: UUID
+    let number: String
+}
+
 /// One refund against a seller's part of the order, as the buyer sees it.
 struct RefundRowData: Identifiable, Sendable {
     let id: UUID
@@ -113,6 +119,8 @@ struct BuyerSellerOrderRowData: Identifiable, Sendable {
     let openDispute: Bool
     let refunds: [RefundRowData]
     let items: [OrderItemRowData]
+    let returns: [OrderLinkRowData]
+    let disputes: [OrderLinkRowData]
 
     func allows(_ action: String) -> Bool { allowedActions.contains(action) }
 }
@@ -377,6 +385,12 @@ extension GeneratedGateway {
                                     imageUrl: item.imageUrl,
                                     productSlug: item.productSlug
                                 )
+                            },
+                            returns: try row.returns.map { entry in
+                                OrderLinkRowData(id: try parsedId(entry.id), number: entry.number)
+                            },
+                            disputes: try row.disputes.map { entry in
+                                OrderLinkRowData(id: try parsedId(entry.id), number: entry.number)
                             }
                         )
                     }
