@@ -35,7 +35,13 @@ struct AppShell: View {
             }
             AzmnFloatingTabBar(items: barItems, selected: router.tab.rawValue, scroll: navBar) { index in
                 guard let tab = AzmnTab(rawValue: index) else { return }
-                router.tab = tab
+                // Re-tapping the tab in hand pops it to its root, the way Flutter's `goBranch` does; tapping another
+                // tab switches, keeping that tab where the user left it.
+                if tab == router.tab {
+                    router.popToRoot(tab)
+                } else {
+                    router.tab = tab
+                }
             }
             // Feeds the bar from the scroll views on screen. It draws nothing and is not in the way.
             if !router.authOpen {
