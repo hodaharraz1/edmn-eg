@@ -11,6 +11,8 @@ struct AppShell: View {
     @ObservedObject private var hooks = ShellHooks.shared
     /// The floating bar's hide-on-scroll state: the reader feeds it, the bar draws it.
     @StateObject private var navBar = AzmnNavBarScrollModel()
+    /// Flutter's ScaffoldMessenger: one snackbar for the whole shell, drawn above the floating bar.
+    @StateObject private var snackbar = AzmnSnackbarPresenter()
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -42,6 +44,8 @@ struct AppShell: View {
                     .allowsHitTesting(false)
             }
         }
+        .azmnSnackbar(snackbar, bottomInset: AzmnFloatingTabBar.clearance)
+        .environmentObject(snackbar)
         .onChange(of: router.tab) { _, newValue in
             // A tab change always brings the bar back, as `didUpdateWidget` does in Flutter.
             navBar.tabChanged()
