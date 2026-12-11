@@ -1,6 +1,7 @@
 package eg.edmn.azmn.customer
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -40,6 +42,7 @@ import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnMoney
 import eg.edmn.azmn.core.design.AzmnRadii
+import eg.edmn.azmn.core.design.RemoteImage
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSizes
@@ -303,6 +306,28 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                                 )
                                 val (soLabel, soTone) = sellerOrderStatusChip(sellerOrder.status)
                                 AzmnStatusChip(label = soLabel, tone = soTone)
+                            }
+                            // Flutter's thumbnail strip (`orders_screens.dart:265-273`): what was ordered, at `thumb`
+                            // size, in the order it was ordered.
+                            if (sellerOrder.items.isNotEmpty()) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                                    sellerOrder.items.forEach { item ->
+                                        Box(
+                                            modifier = Modifier
+                                                .size(AzmnSizes.thumb)
+                                                .clip(RoundedCornerShape(AzmnRadii.small))
+                                                .background(AzmnColors.surface)
+                                                .border(1.dp, AzmnColors.border, RoundedCornerShape(AzmnRadii.small))
+                                                .padding(AzmnSpacing.xxs),
+                                        ) {
+                                            RemoteImage(
+                                                url = item.imageUrl,
+                                                contentDescription = item.title,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
+                                    }
+                                }
                             }
                             sellerOrder.items.forEach { item ->
                                 Row {

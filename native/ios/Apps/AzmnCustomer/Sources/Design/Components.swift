@@ -458,6 +458,22 @@ struct AzmnKeyValue: View {
     }
 }
 
+/// Flutter's `EdmnThumb` (`media.dart:44-70`): a 56 box on `surface` with a hairline `border`, the `small` radius, an
+/// `xxs` inset, and the photo inside kept whole (`contain`). A missing url draws the tile colour.
+struct AzmnThumb: View {
+    let url: String?
+    var size: CGFloat = AzmnSizes.thumb
+
+    var body: some View {
+        RemoteImage(url: url, fit: .fit)
+            .padding(AzmnSpacing.xxs)
+            .frame(width: size, height: size)
+            .background(AzmnColors.surface)
+            .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+            .overlay(RoundedRectangle(cornerRadius: AzmnRadii.small).stroke(AzmnColors.border, lineWidth: 1))
+    }
+}
+
 /// A remote image that fills its box. A missing or failed url draws the tile colour, never a broken-image glyph.
 struct RemoteImage: View {
     let url: String?

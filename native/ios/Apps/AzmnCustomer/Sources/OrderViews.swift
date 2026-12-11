@@ -353,6 +353,29 @@ struct OrderDetailView: View {
                         AzmnStatusChip(tone: statusTone, raw: row.status)
                     }
                 }
+                // Flutter's thumbnail strip and item lines (`orders_screens.dart:265-289`): what was ordered, in the
+                // order it was ordered, with each line's own total.
+                if !row.items.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: AzmnSpacing.xs) {
+                            ForEach(row.items) { item in
+                                AzmnThumb(url: item.imageUrl)
+                            }
+                        }
+                    }
+                }
+                ForEach(row.items) { item in
+                    HStack(alignment: .top) {
+                        Text(verbatim: "\(item.quantity) x \(item.title)")
+                            .font(AzmnCairo.footnote)
+                            .foregroundStyle(AzmnColors.textPrimary)
+                            .lineLimit(1)
+                        Spacer(minLength: AzmnSpacing.xs)
+                        Text(AzmnMoney.egp(item.lineTotalPiastres))
+                            .font(AzmnCairo.footnote(.bold))
+                            .foregroundStyle(AzmnColors.textPrimary)
+                    }
+                }
                 // Flutter's order-status block (`orders_screens.dart:291-299`): the server's own steps, then the
                 // tracking number when the shipment has one.
                 AzmnSectionHeader(key: "orderStatus")

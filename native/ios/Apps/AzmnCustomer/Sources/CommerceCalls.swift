@@ -76,6 +76,16 @@ struct OrderSummaryData: Identifiable, Sendable {
 
 /// One store's part of an order: the unit a return, a review or a problem is filed against, and the actions the server
 /// says this buyer may take on it right now. The list is the server's answer, never a guess from the order's status.
+/// One line of a seller's part of the order, as the buyer reads it back.
+struct OrderItemRowData: Identifiable, Sendable {
+    let id: UUID
+    let title: String
+    let quantity: Int
+    let lineTotalPiastres: Int
+    let imageUrl: String?
+    let productSlug: String?
+}
+
 /// One refund against a seller's part of the order, as the buyer sees it.
 struct RefundRowData: Identifiable, Sendable {
     let id: UUID
@@ -102,6 +112,7 @@ struct BuyerSellerOrderRowData: Identifiable, Sendable {
     let cancellationPending: Bool
     let openDispute: Bool
     let refunds: [RefundRowData]
+    let items: [OrderItemRowData]
 
     func allows(_ action: String) -> Bool { allowedActions.contains(action) }
 }
@@ -355,6 +366,16 @@ extension GeneratedGateway {
                                     id: try parsedId(refund.id),
                                     amountPiastres: refund.amountPiastres,
                                     status: refund.status
+                                )
+                            },
+                            items: try row.items.map { item in
+                                OrderItemRowData(
+                                    id: try parsedId(item.id),
+                                    title: item.title,
+                                    quantity: item.quantity,
+                                    lineTotalPiastres: item.lineTotalPiastres,
+                                    imageUrl: item.imageUrl,
+                                    productSlug: item.productSlug
                                 )
                             }
                         )
