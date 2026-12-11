@@ -56,9 +56,11 @@ import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.ProductQuery
 import eg.edmn.azmn.core.network.api.apis.CatalogApi
 import eg.edmn.azmn.core.network.api.models.Category
+import eg.edmn.azmn.core.network.api.models.FlashDealCard
 import eg.edmn.azmn.core.network.api.models.ProductCard
 import eg.edmn.azmn.core.network.api.models.PublicCoupon
 import eg.edmn.azmn.core.network.categories
+import eg.edmn.azmn.core.network.flashDeals
 import eg.edmn.azmn.core.network.publicCoupons
 import eg.edmn.azmn.core.network.recentlyViewedItems
 import eg.edmn.azmn.core.network.searchProducts
@@ -123,6 +125,7 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
         if (state.session == null) emptyList() else state.api.recentlyViewedItems().items
     }
     val (coupons, _) = rememberLoad<List<PublicCoupon>>("coupons") { state.api.publicCoupons(installation).items }
+    val (deals, _) = rememberLoad<List<FlashDealCard>>("deals") { state.api.flashDeals(installation).items }
     val blocked = rememberBlockedStoreSlugs(state)
 
     Column(Modifier.fillMaxSize().background(AzmnColors.warmBackground)) {
@@ -155,6 +158,11 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                 // Flutter puts the coupon row right after the deal banner and hides it when the list is empty (`:64`).
                 val c = coupons.value
                 if (c is Load.Ready) CouponsRail(c.value)
+            }
+            item {
+                // Then «عروض اليوم» (`:65`), also hidden when there is nothing to show.
+                val d = deals.value
+                if (d is Load.Ready) FlashDealsRail(d.value) { slug -> nav.push(Route.Product(slug)) }
             }
             item {
                 when (val f = featured.value) {

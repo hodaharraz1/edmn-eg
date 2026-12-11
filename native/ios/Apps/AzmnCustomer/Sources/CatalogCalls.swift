@@ -134,6 +134,31 @@ extension GeneratedGateway {
         }
     }
 
+    /// «عروض اليوم» on the home screen (`catalog_home_screen.dart:749-771`). Browsing works signed out.
+    func flashDeals() async throws -> [FlashDealCardData] {
+        try await Problem.guarded {
+            let response = try await client.listFlashDeals(.init())
+            if case .ok(let ok) = response {
+                return ok.body.json.items.map(Self.flashDeal)
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    private static func flashDeal(_ d: Components.Schemas.FlashDealCard) -> FlashDealCardData {
+        FlashDealCardData(
+            dealId: d.dealId.uuidString,
+            productSlug: d.productSlug,
+            titleAr: d.titleAr,
+            imageUrl: d.imageUrl,
+            dealPricePiastres: d.dealPricePiastres,
+            originalPricePiastres: d.originalPricePiastres,
+            quantityTotal: d.quantityTotal,
+            quantitySold: d.quantitySold,
+            endsAt: d.endsAt
+        )
+    }
+
     /// The public coupon row on the home screen (`catalog_home_screen.dart:697-747`). Browsing works signed out.
     func publicCoupons() async throws -> [PublicCouponData] {
         try await Problem.guarded {

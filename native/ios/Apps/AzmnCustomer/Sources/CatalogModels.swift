@@ -31,6 +31,19 @@ struct PublicCouponData: Hashable, Sendable {
     let endsAt: String
 }
 
+/// A live flash deal on the home rail (`catalog_home_screen.dart:772-835`). Prices are piastres, never a float.
+struct FlashDealCardData: Hashable, Sendable {
+    let dealId: String
+    let productSlug: String
+    let titleAr: String
+    let imageUrl: String?
+    let dealPricePiastres: Int
+    let originalPricePiastres: Int
+    let quantityTotal: Int
+    let quantitySold: Int
+    let endsAt: String
+}
+
 struct ProductPage: Sendable {
     let items: [ProductCardData]
     let page: Int

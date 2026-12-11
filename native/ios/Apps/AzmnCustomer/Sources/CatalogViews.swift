@@ -134,6 +134,8 @@ struct HomeView: View {
                     HomeDealBanner { router.push(.feature(feature: "deals", screen: "root", args: [:])) }
                     // Flutter puts the coupon row right after the deal banner and hides it when the list is empty (`:64`).
                     CouponsRail(model: model)
+                    // Then «عروض اليوم» (`:65`), also hidden when there is nothing to show.
+                    FlashDealsRail(model: model, router: router)
                     // The icons are Flutter's own, at the call site (`catalog_home_screen.dart:73` and `:100`).
                     HomeRail(model: model, router: router, titleKey: "featuredProducts", sort: "recommended", size: 10, icon: AzmnIcons.diamondOutlined)
                     HomeRail(model: model, router: router, titleKey: "latestProducts", sort: "newest", size: 12, icon: AzmnIcons.newReleasesOutlined)
@@ -255,6 +257,144 @@ private struct CouponTile: View {
         default:
             return String(localized: "freeShipping")
         }
+    }
+}
+
+/// «عروض اليوم» (`catalog_home_screen.dart:749-771`): a 240-high row of 160-wide deal cards, hidden entirely when the
+/// list is empty. Each card is Flutter's `_FlashDealCard` (`:772-835`): `card` corners, `EdmnShadows.card`, a 1.35
+/// cover image, the title in `bodyStrong` at w700, the deal price in `price`/`error` over the struck original, a 5-high
+/// `accent` bar on `warmBackground`, then the sold count and the countdown.
+private struct FlashDealsRail: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+
+    var body: some View {
+        LoadView(key: "flashDeals", load: { [gateway = model.gateway] in try await gateway.flashDeals() }) { deals in
+            if !deals.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    AzmnSectionHeader(key: "todaysDeals", icon: AzmnIcons.boltOutlined)
+                        .padding(.horizontal, AzmnSpacing.screen)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: AzmnSpacing.sm) {
+                            ForEach(deals, id: \.dealId) { deal in
+                                FlashDealTile(deal: deal) { router.push(.product(slug: $0)) }
+                            }
+                        }
+                        .padding(.horizontal, AzmnSpacing.screen)
+                    }
+                    .frame(height: 240)
+                }
+            }
+        }
+    }
+}
+
+private struct FlashDealTile: View {
+    let deal: FlashDealCardData
+    let onOpen: (String) -> Void
+
+    var body: some View {
+        Button { onOpen(deal.productSlug) } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                RemoteImage(url: deal.imageUrl)
+                    .aspectRatio(1.35, contentMode: .fit)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(deal.titleAr)
+                        .font(AzmnCairo.font(size: 14, weight: .bold))
+                        .foregroundStyle(AzmnColors.textPrimary)
+                        .lineLimit(1)
+                    HStack(spacing: AzmnSpacing.xxs) {
+                        Text(AzmnMoney.egp(deal.dealPricePiastres))
+                            .font(AzmnType.price.font)
+                            .foregroundStyle(AzmnColors.error)
+                        if deal.originalPricePiastres > deal.dealPricePiastres {
+                            Text(AzmnMoney.egp(deal.originalPricePiastres))
+                                .font(AzmnType.secondary.font)
+                                .foregroundStyle(AzmnColors.textSecondary)
+                                .strikethrough()
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer().frame(height: AzmnSpacing.xxs)
+                    progress
+                    Spacer().frame(height: AzmnSpacing.xxs)
+                    HStack(spacing: AzmnSpacing.xxs) {
+                        Text(String(
+                            format: String(localized: "flashSoldOf"),
+                            String(deal.quantitySold),
+                            String(deal.quantityTotal)
+                        ))
+                        .font(AzmnType.caption.font)
+                        .foregroundStyle(AzmnColors.textSecondary)
+                        Spacer()
+                        FlashDealCountdown(endsAt: deal.endsAt)
+                    }
+                }
+                .padding(AzmnSpacing.xs)
+            }
+            .frame(width: 160)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .background(AzmnColors.surface)
+            .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
+            // Flutter's `EdmnShadows.card` (`tokens.dart:117-121`), the same helper the rest of the app uses.
+            .azmnCardShadow()
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// `LinearProgressIndicator(value: sold/total, minHeight: 5)` on `warmBackground` in `accent` (`:805-808`).
+    private var progress: some View {
+        let ratio = deal.quantityTotal > 0
+            ? min(max(Double(deal.quantitySold) / Double(deal.quantityTotal), 0), 1)
+            : 0
+        return GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: AzmnRadii.small).fill(AzmnColors.warmBackground)
+                RoundedRectangle(cornerRadius: AzmnRadii.small).fill(AzmnColors.accent)
+                    .frame(width: geo.size.width * ratio)
+            }
+        }
+        .frame(height: 5)
+    }
+}
+
+/// Flutter's `_Countdown` (`:836-864`): ticks every 30 seconds, shows days past 24 hours, hours past one, otherwise
+/// minutes plus one, and draws nothing once the deal has ended.
+private struct FlashDealCountdown: View {
+    let endsAt: String
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            if let text = label(at: context.date) {
+                Text(text)
+                    .font(AzmnType.caption.font)
+                    .foregroundStyle(AzmnColors.error)
+            }
+        }
+    }
+
+    private func label(at now: Date) -> String? {
+        guard let end = Self.date(endsAt) else { return nil }
+        let left = end.timeIntervalSince(now)
+        guard left > 0 else { return nil }
+        let hours = Int(left) / 3600
+        let text: String
+        if hours >= 24 {
+            text = "\(Int(left) / 86400) " + String(localized: "daysShort")
+        } else if hours >= 1 {
+            text = "\(hours) " + String(localized: "hoursShort")
+        } else {
+            text = "\((Int(left) / 60) + 1) " + String(localized: "minutesShort")
+        }
+        return String(format: String(localized: "flashEndsIn"), text)
+    }
+
+    /// The server sends an ISO-8601 instant; fractional seconds are tried first because the plain formatter rejects them.
+    private static func date(_ iso: String) -> Date? {
+        let withFraction = ISO8601DateFormatter()
+        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = withFraction.date(from: iso) { return date }
+        return ISO8601DateFormatter().date(from: iso)
     }
 }
 

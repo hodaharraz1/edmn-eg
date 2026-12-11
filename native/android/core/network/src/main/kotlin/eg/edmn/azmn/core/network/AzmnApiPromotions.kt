@@ -1,5 +1,6 @@
 package eg.edmn.azmn.core.network
 
+import eg.edmn.azmn.core.network.api.models.ListFlashDealsResponse
 import eg.edmn.azmn.core.network.api.models.ListPublicCouponsResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -10,4 +11,8 @@ import kotlinx.coroutines.withContext
  */
 suspend fun AzmnApi.publicCoupons(installationId: String?): ListPublicCouponsResponse = withContext(Dispatchers.IO) {
     unwrapCatalog(catalog.listPublicCouponsWithHttpInfo(installationId))
+}
+
+suspend fun AzmnApi.flashDeals(installationId: String?): ListFlashDealsResponse = withContext(Dispatchers.IO) {
+    unwrapCatalog(catalog.listFlashDealsWithHttpInfo(installationId))
 }

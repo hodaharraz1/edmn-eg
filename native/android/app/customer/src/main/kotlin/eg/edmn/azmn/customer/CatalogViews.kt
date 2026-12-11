@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,11 +49,16 @@ import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
+import eg.edmn.azmn.core.design.azmnCardShadow
 import eg.edmn.azmn.core.design.toTextStyle
+import eg.edmn.azmn.core.network.api.models.FlashDealCard
 import eg.edmn.azmn.core.network.api.models.MyBlocksItemsInner
 import eg.edmn.azmn.core.network.api.models.ProductCard
 import eg.edmn.azmn.core.network.api.models.PublicCoupon
 import eg.edmn.azmn.core.network.blocks
+import kotlinx.coroutines.delay
+import java.time.Duration
+import java.time.OffsetDateTime
 
 /**
  * The stores this customer blocked, as public slugs.
@@ -250,6 +256,129 @@ private fun couponHeadline(coupon: PublicCoupon): String = when (coupon.type.val
     "PERCENT" -> stringResource(R.string.discount) + " " + ((coupon.percentBps ?: 0) / 100.0).toString() + "%"
     "FIXED" -> stringResource(R.string.discount) + " " + AzmnMoney.egp(coupon.fixedPiastres ?: 0)
     else -> stringResource(R.string.free_shipping)
+}
+
+/**
+ * «عروض اليوم» (`catalog_home_screen.dart:749-771`): a 240-high row of 160-wide deal cards, hidden entirely when the
+ * list is empty. The card is Flutter's `_FlashDealCard` (`:772-835`): `card` corners, `EdmnShadows.card`, a 1.35 cover
+ * image, the title in `bodyStrong` at w700, the deal price in `price`/`error` over the struck original, a 5-high
+ * `accent` bar on `warmBackground`, then the sold count and the countdown.
+ */
+@Composable
+fun FlashDealsRail(deals: List<FlashDealCard>, onOpen: (String) -> Unit) {
+    if (deals.isEmpty()) return
+    Column {
+        AzmnSectionHeader(
+            title = stringResource(R.string.todays_deals),
+            icon = AzmnIcons.BoltOutlined,
+            modifier = Modifier.padding(horizontal = AzmnSpacing.screen),
+        )
+        LazyRow(
+            modifier = Modifier.height(240.dp),
+            contentPadding = PaddingValues(horizontal = AzmnSpacing.screen),
+            horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+        ) {
+            items(deals, key = { it.dealId.toString() }) { deal -> FlashDealTile(deal, onOpen) }
+        }
+    }
+}
+
+@Composable
+private fun FlashDealTile(deal: FlashDealCard, onOpen: (String) -> Unit) {
+    val shape = RoundedCornerShape(AzmnRadii.card)
+    Column(
+        modifier = Modifier
+            .width(160.dp)
+            .fillMaxHeight()
+            .azmnCardShadow(radius = AzmnRadii.card)
+            .clip(shape)
+            .background(AzmnColors.surface)
+            .clickable { onOpen(deal.productSlug) },
+    ) {
+        AsyncImage(
+            model = deal.imageUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1.35f),
+            contentScale = ContentScale.Crop,
+        )
+        Column(Modifier.padding(AzmnSpacing.xs)) {
+            Text(
+                text = deal.titleAr,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = AzmnType.bodyStrong.toTextStyle().copy(color = AzmnColors.textPrimary, fontWeight = FontWeight.W700),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AzmnPrice(deal.dealPricePiastres, color = AzmnColors.error)
+                if (deal.originalPricePiastres > deal.dealPricePiastres) {
+                    Spacer(Modifier.width(AzmnSpacing.xxs))
+                    Text(
+                        text = AzmnMoney.egp(deal.originalPricePiastres),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = AzmnType.secondary.toTextStyle().copy(
+                            color = AzmnColors.textSecondary,
+                            textDecoration = TextDecoration.LineThrough,
+                        ),
+                    )
+                }
+            }
+            Spacer(Modifier.height(AzmnSpacing.xxs))
+            val progress = if (deal.quantityTotal > 0) {
+                (deal.quantitySold.toFloat() / deal.quantityTotal).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(AzmnRadii.small))
+                    .background(AzmnColors.warmBackground),
+            ) {
+                Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(AzmnColors.accent))
+            }
+            Spacer(Modifier.height(AzmnSpacing.xxs))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    text = stringResource(
+                        R.string.flash_sold_of,
+                        deal.quantitySold.toString(),
+                        deal.quantityTotal.toString(),
+                    ),
+                    style = AzmnType.caption.toTextStyle(),
+                    color = AzmnColors.textSecondary,
+                )
+                FlashDealCountdown(deal.endsAt)
+            }
+        }
+    }
+}
+
+/** Flutter's `_Countdown` (`:836-864`): ticks every 30 seconds, shows days past 24 hours, hours past one, otherwise
+ * minutes plus one, and draws nothing once the deal has ended. */
+@Composable
+private fun FlashDealCountdown(endsAt: String) {
+    var now by remember { mutableStateOf(OffsetDateTime.now()) }
+    LaunchedEffect(endsAt) {
+        while (true) {
+            delay(30_000)
+            now = OffsetDateTime.now()
+        }
+    }
+    val end = remember(endsAt) { runCatching { OffsetDateTime.parse(endsAt) }.getOrNull() } ?: return
+    val left = Duration.between(now, end)
+    if (left.isNegative) return
+    val amount = when {
+        left.toHours() >= 24 -> left.toDays().toString() + " " + stringResource(R.string.days_short)
+        left.toHours() >= 1 -> left.toHours().toString() + " " + stringResource(R.string.hours_short)
+        else -> (left.toMinutes() + 1).toString() + " " + stringResource(R.string.minutes_short)
+    }
+    Text(
+        text = stringResource(R.string.flash_ends_in, amount),
+        style = AzmnType.caption.toTextStyle().copy(fontWeight = FontWeight.W700),
+        color = AzmnColors.error,
+    )
 }
 
 @Composable
