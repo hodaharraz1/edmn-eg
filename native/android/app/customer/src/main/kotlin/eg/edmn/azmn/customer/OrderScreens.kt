@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,12 +29,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnDate
 import eg.edmn.azmn.core.design.AzmnMessageState
+import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnMoney
 import eg.edmn.azmn.core.design.AzmnRadii
@@ -41,6 +45,8 @@ import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnStatusChip
 import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnTextStyle
+import eg.edmn.azmn.core.design.AzmnTone
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.api.models.ListOrders200ResponseItemsInner
@@ -189,23 +195,48 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                 contentPadding = PaddingValues(AzmnSpacing.screen),
                 verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md),
             ) {
+                // Flutter's header (`orders_screens.dart:151-163`): the number in the section face, the grand total in
+                // `priceLarge`, the placed date, and the status as a chip beside them.
                 item {
                     AzmnCard {
-                        Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
-                            Text(stringResource(R.string.order_ref, current.number), style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
-                            Text(orderStatusText(current.status), style = AzmnType.body.toTextStyle(), color = AzmnColors.textSecondary)
-                            Text(AzmnDate.dateTime(current.placedAt.toString()), style = AzmnType.caption.toTextStyle(), color = AzmnColors.textSecondary)
-                            if (cancelled) {
-                                Text(stringResource(R.string.order_cancelled), style = AzmnType.caption.toTextStyle(), color = AzmnColors.success)
+                        Row(verticalAlignment = Alignment.Top) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+                                Text(
+                                    text = stringResource(R.string.order_ref, current.number),
+                                    style = AzmnTextStyle(20f, 27f, FontWeight.W800).toTextStyle(),
+                                    color = AzmnColors.textPrimary,
+                                )
+                                Text(
+                                    text = AzmnMoney.egp(current.grandTotalPiastres),
+                                    style = AzmnType.priceLarge.toTextStyle(),
+                                    color = AzmnColors.textPrimary,
+                                )
+                                Text(
+                                    text = AzmnDate.dateTime(current.placedAt.toString()),
+                                    style = AzmnType.secondary.toTextStyle(),
+                                    color = AzmnColors.textSecondary,
+                                )
+                                if (cancelled) {
+                                    Text(stringResource(R.string.order_cancelled), style = AzmnType.caption.toTextStyle(), color = AzmnColors.success)
+                                }
                             }
+                            val (statusLabel, statusTone) = orderStatusChip(current.status)
+                            AzmnStatusChip(label = statusLabel, tone = statusTone)
                         }
+                    }
+                }
+                current.cancelReasonAr?.let { reason ->
+                    item {
+                        AzmnNotice(message = reason, tone = AzmnTone.Danger)
                     }
                 }
                 item {
                     AzmnSectionHeader(title = stringResource(R.string.order_summary))
-                    TotalRow(stringResource(R.string.subtotal), current.merchandiseTotalPiastres)
+                    // The same rows Flutter draws, in the same order (`orders_screens.dart:174-183`).
+                    TotalRow(stringResource(R.string.items_total), current.merchandiseTotalPiastres)
                     TotalRow(stringResource(R.string.shipping_fee), current.shippingTotalPiastres)
-                    if (current.discountTotalPiastres > 0) TotalRow(stringResource(R.string.coupon_code), -current.discountTotalPiastres)
+                    if (current.buyerFeeTotalPiastres > 0) TotalRow(stringResource(R.string.buyer_fee), current.buyerFeeTotalPiastres)
+                    if (current.discountTotalPiastres > 0) TotalRow(stringResource(R.string.discount), -current.discountTotalPiastres)
                     TotalRow(stringResource(R.string.total), current.grandTotalPiastres, strong = true)
                 }
                 current.payment?.let { payment ->
@@ -340,26 +371,44 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                     item {
                         // One key per cancel: a retry after a lost response must not cancel the order twice.
                         val cancelIntent = remember { MoneyIntent() }
+                        var confirmingCancel by remember { mutableStateOf(false) }
+                        // Flutter asks first (`orders_screens.dart:211-217`): cancelling cannot be undone.
                         AzmnSecondaryButton(
                             label = stringResource(R.string.cancel_order),
                             modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                                scope.launch {
-                                    try {
-                                        state.api.cancelUnpaidOrder(current.id, cancelIntent.key)
-                                        cancelIntent.onSuccess()
-                                        cancelled = true
-                                        load()
-                                    } catch (refused: AuthFailure) {
-                                        cancelIntent.onFailure(refused.code)
-                                        failure = refused.code ?: "network"
-                                    } catch (_: Exception) {
-                                        cancelIntent.onFailure("network")
-                                        failure = "network"
-                                    }
-                                }
-                            },
+                            onClick = { confirmingCancel = true },
                         )
+                        if (confirmingCancel) {
+                            AlertDialog(
+                                onDismissRequest = { confirmingCancel = false },
+                                title = { Text(stringResource(R.string.cancel_order)) },
+                                text = { Text(stringResource(R.string.cancel_order_confirm)) },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        confirmingCancel = false
+                                        scope.launch {
+                                            try {
+                                                state.api.cancelUnpaidOrder(current.id, cancelIntent.key)
+                                                cancelIntent.onSuccess()
+                                                cancelled = true
+                                                load()
+                                            } catch (refused: AuthFailure) {
+                                                cancelIntent.onFailure(refused.code)
+                                                failure = refused.code ?: "network"
+                                            } catch (_: Exception) {
+                                                cancelIntent.onFailure("network")
+                                                failure = "network"
+                                            }
+                                        }
+                                    }) { Text(stringResource(R.string.cancel_order)) }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { confirmingCancel = false }) {
+                                        Text(stringResource(R.string.cancel))
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
                 item { Spacer(Modifier.height(AzmnSpacing.xl)) }
@@ -368,16 +417,21 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
     }
 }
 
-/** The server's order status, in the app's own words. An unknown status shows as the server sent it. */
+/**
+ * The server's order status as Flutter words it (`common/status.dart:8-17`): `PAID` reads as "in progress", and a
+ * status the map does not know - `PROCESSING` included - shows as the server sent it, in the neutral tone.
+ */
 @Composable
-internal fun orderStatusText(status: String): String = when (status.uppercase()) {
-    "PENDING_PAYMENT" -> stringResource(R.string.status_pending_payment)
-    "PAYMENT_UNDER_REVIEW" -> stringResource(R.string.status_payment_under_review)
-    "PAID" -> stringResource(R.string.status_paid)
-    "PROCESSING" -> stringResource(R.string.status_processing)
-    "PARTIALLY_COMPLETED" -> stringResource(R.string.status_partially_completed)
-    "COMPLETED" -> stringResource(R.string.status_completed)
-    "CANCELLED" -> stringResource(R.string.status_cancelled)
-    "CLOSED_UNFULFILLED" -> stringResource(R.string.status_closed_unfulfilled)
-    else -> status
+internal fun orderStatusChip(status: String): Pair<String, AzmnTone> = when (status.uppercase()) {
+    "PENDING_PAYMENT" -> stringResource(R.string.status_pending_payment) to AzmnTone.Warning
+    "PAYMENT_UNDER_REVIEW" -> stringResource(R.string.status_payment_under_review) to AzmnTone.Warning
+    "PAID" -> stringResource(R.string.status_processing) to AzmnTone.Info
+    "PARTIALLY_COMPLETED" -> stringResource(R.string.status_partially_completed) to AzmnTone.Success
+    "COMPLETED" -> stringResource(R.string.status_completed) to AzmnTone.Success
+    "CANCELLED" -> stringResource(R.string.status_cancelled) to AzmnTone.Danger
+    "CLOSED_UNFULFILLED" -> stringResource(R.string.status_closed_unfulfilled) to AzmnTone.Danger
+    else -> status to AzmnTone.Neutral
 }
+
+@Composable
+internal fun orderStatusText(status: String): String = orderStatusChip(status).first

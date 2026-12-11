@@ -69,7 +69,7 @@ import androidx.compose.ui.unit.sp
  */
 
 /** How loud a notice or a status chip is. Maps onto the four semantic colour pairs in the tokens. */
-enum class AzmnTone { Success, Danger, Warning, Info }
+enum class AzmnTone { Success, Danger, Warning, Info, Neutral }
 
 /**
  * A Material codepoint drawn in the icon face: the same glyph Flutter's `Icon` draws, at the size the caller names.
@@ -313,15 +313,17 @@ fun AzmnNotice(
         AzmnTone.Success -> AzmnColors.successLight
         AzmnTone.Danger -> AzmnColors.errorLight
         AzmnTone.Warning -> AzmnColors.warningLight
-        AzmnTone.Info -> AzmnColors.primaryLight
+        // Flutter's notice has no neutral tone; its default branch draws the info colours (`status.dart:390-394`).
+        AzmnTone.Info, AzmnTone.Neutral -> AzmnColors.primaryLight
     }
     val foreground = when (tone) {
         AzmnTone.Success -> AzmnColors.success
         AzmnTone.Danger -> AzmnColors.error
         AzmnTone.Warning -> AzmnColors.warning
-        AzmnTone.Info -> AzmnColors.primaryDark
+        AzmnTone.Info, AzmnTone.Neutral -> AzmnColors.primaryDark
     }
     val toneIcon = when (tone) {
+        AzmnTone.Neutral -> AzmnIcons.InfoOutlineRounded
         AzmnTone.Success -> AzmnIcons.CheckCircleOutlineRounded
         AzmnTone.Danger -> AzmnIcons.ErrorOutlineRounded
         AzmnTone.Warning -> AzmnIcons.HourglassTopRounded
@@ -551,12 +553,15 @@ fun AzmnStatusChip(label: String, tone: AzmnTone, modifier: Modifier = Modifier)
         AzmnTone.Danger -> AzmnColors.errorLight
         AzmnTone.Warning -> AzmnColors.warningLight
         AzmnTone.Info -> AzmnColors.infoLight
+        // Flutter's neutral chip is `subtle` with `textSecondary` ink (`status.dart:21`).
+        AzmnTone.Neutral -> AzmnColors.subtle
     }
     val foreground = when (tone) {
         AzmnTone.Success -> AzmnColors.success
         AzmnTone.Danger -> AzmnColors.error
         AzmnTone.Warning -> AzmnColors.warning
         AzmnTone.Info -> AzmnColors.primaryDark
+        AzmnTone.Neutral -> AzmnColors.textSecondary
     }
     Text(
         text = label,

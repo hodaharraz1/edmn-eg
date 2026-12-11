@@ -7,13 +7,25 @@ func orderStatusKey(_ status: String) -> LocalizedStringKey? {
     switch status.uppercased() {
     case "PENDING_PAYMENT": return "statusPendingPayment"
     case "PAYMENT_UNDER_REVIEW": return "statusPaymentUnderReview"
-    case "PAID": return "statusPaid"
-    case "PROCESSING": return "statusProcessing"
+    // Flutter's map (`common/status.dart:8-17`) has no `PROCESSING` case and words `PAID` as "in progress"; a status
+    // the map does not know is drawn as the server sent it, in the neutral tone.
+    case "PAID": return "statusProcessing"
     case "PARTIALLY_COMPLETED": return "statusPartiallyCompleted"
     case "COMPLETED": return "statusCompleted"
     case "CANCELLED": return "statusCancelled"
     case "CLOSED_UNFULFILLED": return "statusClosedUnfulfilled"
     default: return nil
+    }
+}
+
+/// The tone each order status carries (`common/status.dart:8-17`). An unknown status is neutral.
+func orderStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+    switch status.uppercased() {
+    case "PENDING_PAYMENT", "PAYMENT_UNDER_REVIEW": return .warning
+    case "PAID": return .info
+    case "COMPLETED", "PARTIALLY_COMPLETED": return .success
+    case "CANCELLED", "CLOSED_UNFULFILLED": return .danger
+    default: return .neutral
     }
 }
 
@@ -110,37 +122,55 @@ struct OrderDetailView: View {
     @State private var order: OrderData?
     @State private var failure: String?
     @State private var cancelled = false
+    @State private var confirmingCancel = false
     @State private var cancelIntent = IdempotencyIntent()
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                 if let order {
+                    // Flutter's header (`orders_screens.dart:151-163`): the number in the section face, the grand total
+                    // in `priceLarge`, the placed date, and the status as a chip beside them.
                     AzmnCard {
-                        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                            Text("orderRef \(order.number)").font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
-                            if let key = orderStatusKey(order.status) {
-                                Text(key).font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
-                            } else {
-                                Text(order.status).font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                Text("orderRef \(order.number)")
+                                    .font(AzmnCairo.font(size: 20, weight: .heavy))
+                                    .lineSpacing(7)
+                                    .foregroundStyle(AzmnColors.textPrimary)
+                                Text(AzmnMoney.egp(order.grandTotalPiastres))
+                                    .font(AzmnType.priceLarge.font)
+                                    .foregroundStyle(AzmnColors.textPrimary)
+                                Text(AzmnDate.dateTime(order.placedAt))
+                                    .font(AzmnCairo.caption)
+                                    .foregroundStyle(AzmnColors.textSecondary)
+                                if cancelled {
+                                    Text("orderCancelled").font(AzmnCairo.caption).foregroundStyle(AzmnColors.success)
+                                }
                             }
-                            Text(AzmnDate.date(order.placedAt)).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
-                            if cancelled {
-                                Text("orderCancelled").font(AzmnCairo.caption).foregroundStyle(AzmnColors.success)
+                            Spacer(minLength: AzmnSpacing.xs)
+                            if let key = orderStatusKey(order.status) {
+                                AzmnStatusChip(key: key, tone: orderStatusTone(order.status))
+                            } else {
+                                AzmnStatusChip(tone: orderStatusTone(order.status), raw: order.status)
                             }
                         }
                     }
+                    if let reason = order.cancelReasonAr {
+                        AzmnNoticeBox(tone: .danger, content: Text(reason))
+                    }
                     AzmnSectionHeader(key: "orderSummary")
-                    totalRow("subtotal", order.merchandiseTotalPiastres)
+                    totalRow("itemsTotal", order.merchandiseTotalPiastres)
                     totalRow("shippingFee", order.shippingTotalPiastres)
+                    if order.buyerFeeTotalPiastres > 0 {
+                        totalRow("buyerFee", order.buyerFeeTotalPiastres)
+                    }
                     if order.discountTotalPiastres > 0 {
-                        totalRow("couponCode", -order.discountTotalPiastres)
+                        totalRow("discount", -order.discountTotalPiastres)
                     }
                     totalRow("total", order.grandTotalPiastres, strong: true)
                     if order.canCancelUnpaid {
-                        AzmnSecondaryButton(key: "cancelOrder") {
-                            Task { await cancel() }
-                        }
+                        AzmnSecondaryButton(key: "cancelOrder") { confirmingCancel = true }
                     }
                     if let payment = order.payment {
                         AzmnSectionHeader(key: "paymentTitle")
@@ -196,6 +226,13 @@ struct OrderDetailView: View {
         }
         .background(AzmnColors.background)
         .navigationTitle("orderDetails")
+        // Flutter asks before cancelling (`orders_screens.dart:211-217`): it cannot be undone.
+        .alert("cancelOrder", isPresented: $confirmingCancel) {
+            Button("cancel", role: .cancel) {}
+            Button("cancelOrder", role: .destructive) { Task { await cancel() } }
+        } message: {
+            Text("cancelOrderConfirm")
+        }
         .task { await load() }
     }
 

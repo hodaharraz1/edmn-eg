@@ -95,7 +95,11 @@ struct OrderData: Sendable {
     let merchandiseTotalPiastres: Int
     let shippingTotalPiastres: Int
     let discountTotalPiastres: Int
+    /// What the buyer paid the platform on top of the goods and the delivery.
+    let buyerFeeTotalPiastres: Int
     let grandTotalPiastres: Int
+    /// Why the order was cancelled, when it was.
+    let cancelReasonAr: String?
     let canCancelUnpaid: Bool
     /// The manual payment behind the order: what is still due and whether a receipt may be uploaded now.
     let payment: PaymentSummaryData?
@@ -292,7 +296,9 @@ extension GeneratedGateway {
                     merchandiseTotalPiastres: body.merchandiseTotalPiastres,
                     shippingTotalPiastres: body.shippingTotalPiastres,
                     discountTotalPiastres: body.discountTotalPiastres,
+                    buyerFeeTotalPiastres: body.buyerFeeTotalPiastres,
                     grandTotalPiastres: body.grandTotalPiastres,
+                    cancelReasonAr: body.cancelReasonAr,
                     canCancelUnpaid: body.allowedActions.contains { enumWord($0).contains("CANCEL_UNPAID") },
                     payment: try body.payment.map { payment in
                         PaymentSummaryData(

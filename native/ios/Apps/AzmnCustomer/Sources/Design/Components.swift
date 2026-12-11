@@ -313,15 +313,18 @@ struct AzmnMessageState: View {
 }
 
 struct AzmnStatusChip: View {
-    enum Tone { case success, danger, warning, info }
-    let key: LocalizedStringKey
+    enum Tone { case success, danger, warning, info, neutral }
+    var key: LocalizedStringKey = ""
     let tone: Tone
+    /// A label the catalog does not key - a status the app has no words for - drawn as the server sent it.
+    var raw: String?
 
     private var tint: Color {
         switch tone {
         case .success: return AzmnColors.success
         case .danger: return AzmnColors.error
         case .warning: return AzmnColors.warning
+        case .neutral: return AzmnColors.textSecondary
         // `EdmnStatusChipSmall` puts `primaryDark` on `primaryLight` (`cards.dart:187-205`).
         case .info: return AzmnColors.primaryDark
         }
@@ -333,12 +336,20 @@ struct AzmnStatusChip: View {
         case .success: return AzmnColors.successLight
         case .danger: return AzmnColors.errorLight
         case .warning: return AzmnColors.warningLight
+        // Flutter's neutral chip is `subtle` with `textSecondary` ink (`status.dart:21`).
+        case .neutral: return AzmnColors.subtle
         case .info: return AzmnColors.infoLight
         }
     }
 
     var body: some View {
-        Text(key)
+        Group {
+            if let raw {
+                Text(raw)
+            } else {
+                Text(key)
+            }
+        }
             .font(AzmnCairo.caption(.semibold))
             .foregroundStyle(tint)
             .padding(.horizontal, AzmnSpacing.xs)
