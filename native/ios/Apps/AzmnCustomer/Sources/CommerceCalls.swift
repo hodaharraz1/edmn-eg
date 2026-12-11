@@ -72,6 +72,8 @@ struct OrderSummaryData: Identifiable, Sendable {
     let grandTotalPiastres: Int
     let placedAt: Date?
     let itemCount: Int
+    /// Up to three, the server's own (`ListOrders` -> `thumbnails`, `maxItems: 3`).
+    let thumbnails: [String]
 }
 
 /// One store's part of an order: the unit a return, a review or a problem is filed against, and the actions the server
@@ -332,7 +334,8 @@ extension GeneratedGateway {
                         status: $0.status,
                         grandTotalPiastres: $0.grandTotalPiastres,
                         placedAt: $0.placedAt,
-                        itemCount: $0.itemCount
+                        itemCount: $0.itemCount,
+                        thumbnails: $0.thumbnails
                     )
                 }
             }

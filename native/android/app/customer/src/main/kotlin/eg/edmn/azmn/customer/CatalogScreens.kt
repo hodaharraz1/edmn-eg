@@ -71,11 +71,20 @@ import java.util.UUID
  * placeholder and a clear button once there is text. `subtle` fill, `field` radius 24. The version this replaces was a
  * bordered field with a separate "search" button next to it, which Flutter never draws. */
 @Composable
-fun SearchBar(initial: String, hint: String, onSubmit: (String) -> Unit, modifier: Modifier = Modifier) {
+fun SearchBar(
+    initial: String,
+    hint: String,
+    onSubmit: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    onChanged: ((String) -> Unit)? = null,
+) {
     var text by remember(initial) { mutableStateOf(initial) }
     OutlinedTextField(
         value = text,
-        onValueChange = { text = it },
+        onValueChange = {
+            text = it
+            onChanged?.invoke(it)
+        },
         modifier = modifier.fillMaxWidth().padding(horizontal = AzmnSpacing.screen),
         singleLine = true,
         shape = RoundedCornerShape(AzmnRadii.field),

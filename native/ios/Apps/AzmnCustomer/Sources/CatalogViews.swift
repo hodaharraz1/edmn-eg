@@ -89,12 +89,23 @@ struct ProductRail: View {
 /// field with a separate "search" button next to it, which Flutter never draws.
 struct SearchBar: View {
     let initial: String
+    let hintKey: LocalizedStringKey
     let onSubmit: (String) -> Void
+    let onChange: ((String) -> Void)?
     @State private var text: String
     @FocusState private var focused: Bool
 
-    init(initial: String, onSubmit: @escaping (String) -> Void) {
+    /// [onChange] is for a screen that filters as the user types, which is what the orders tab does
+    /// (`orders_screens.dart:47`); the search screens keep [onSubmit] alone.
+    init(
+        initial: String,
+        hintKey: LocalizedStringKey = "searchProductsHint",
+        onChange: ((String) -> Void)? = nil,
+        onSubmit: @escaping (String) -> Void
+    ) {
         self.initial = initial
+        self.hintKey = hintKey
+        self.onChange = onChange
         self.onSubmit = onSubmit
         _text = State(initialValue: initial)
     }
@@ -103,8 +114,9 @@ struct SearchBar: View {
         HStack(spacing: AzmnSpacing.sm) {
             AzmnIcons.glyph(AzmnIcons.searchRounded, size: AzmnSizes.icon)
                 .foregroundStyle(AzmnColors.textPrimary)
-            TextField("searchProductsHint", text: $text)
+            TextField(hintKey, text: $text)
                 .font(AzmnCairo.body)
+                .onChange(of: text) { _, new in onChange?(new) }
                 .foregroundStyle(AzmnColors.textPrimary)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

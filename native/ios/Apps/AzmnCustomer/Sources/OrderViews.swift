@@ -129,7 +129,32 @@ func trackingSteps(order: OrderData, row: BuyerSellerOrderRowData) -> [AzmnTimel
     ]
 }
 
-/// The orders tab: newest first, the way the server pages them. A tap opens the order.
+/// The four pills, in Flutter's order (`common/status.dart:86-93`).
+enum OrderFilter: CaseIterable {
+    case all, inProgress, delivered, cancelled
+
+    var labelKey: LocalizedStringKey {
+        switch self {
+        case .all: return "all"
+        case .inProgress: return "filterInProgress"
+        case .delivered: return "filterDelivered"
+        case .cancelled: return "filterCancelled"
+        }
+    }
+
+    /// Flutter's `orderMatches` (`common/status.dart:88-93`): the same statuses in the same sets.
+    func matches(_ status: String) -> Bool {
+        switch self {
+        case .all: return true
+        case .inProgress: return ["PENDING_PAYMENT", "PAYMENT_UNDER_REVIEW", "PAID"].contains(status)
+        case .delivered: return ["COMPLETED", "PARTIALLY_COMPLETED"].contains(status)
+        case .cancelled: return ["CANCELLED", "CLOSED_UNFULFILLED"].contains(status)
+        }
+    }
+}
+
+/// The orders tab (`orders_screens.dart:21-99`): search, the four status pills, the order cards, and the load-more
+/// button the server pages with. Signed out it is the way into sign-in, not an empty list.
 struct OrdersView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var router: AzmnRouter
@@ -139,56 +164,108 @@ struct OrdersView: View {
     @State private var loading = true
     @State private var failure: String?
     @State private var more = true
+    @State private var filter = OrderFilter.all
+    @State private var query = ""
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
-                if items.isEmpty && loading {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
-                } else if items.isEmpty, let failure {
-                    AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
-                        Task { await load(1) }
-                    }
-                } else if items.isEmpty {
-                    AzmnMessageState(titleKey: "ordersEmptyTitle", actionKey: "browseProducts") {
-                        router.select(.categories, signedIn: model.session != nil)
+            LazyVStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                if model.session == nil {
+                    // Flutter's signed-out state (`orders_screens.dart:39-41`): the way in, not an empty list.
+                    AzmnMessageState(titleKey: "signInPromptTitle", bodyKey: "signInPromptBody", actionKey: "signIn") {
+                        router.openLogin()
                     }
                 } else {
-                    ForEach(items) { order in
-                        Button {
-                            router.push(.feature(feature: "orders", screen: "detail", args: ["orderId": order.id.uuidString]))
-                        } label: {
-                            row(order)
+                    // The box and the pills narrow the page the server sent; they do not ask the server again.
+                    SearchBar(
+                        initial: "",
+                        hintKey: "searchOrdersHint",
+                        onChange: { query = $0.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() },
+                        onSubmit: { _ in }
+                    )
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: AzmnSpacing.xs) {
+                            ForEach(OrderFilter.allCases, id: \.self) { option in
+                                OrderPill(key: option.labelKey, selected: option == filter) { filter = option }
+                            }
                         }
-                        .buttonStyle(.plain)
                     }
-                    if more {
-                        AzmnSecondaryButton(key: "loadMore") {
-                            Task { await load(page + 1) }
-                        }
-                    }
+                    content
                 }
             }
-            .padding(AzmnSpacing.screen)
+            .padding(.horizontal, AzmnSpacing.screen)
+            .padding(.vertical, AzmnSpacing.md)
         }
         .background(AzmnColors.background)
         .navigationTitle("myOrders")
+        .refreshable { await load(1) }
         .task { await load(1) }
     }
 
-    private func row(_ order: OrderSummaryData) -> some View {
-        HStack {
+    /// Flutter's `shown` (`orders_screens.dart:70`): the pills and the box filter the page in hand.
+    private var shown: [OrderSummaryData] {
+        items.filter { filter.matches($0.status) && (query.isEmpty || $0.number.uppercased().contains(query)) }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if items.isEmpty && loading {
+            ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+        } else if items.isEmpty, let failure {
+            AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+                Task { await load(1) }
+            }
+        } else if shown.isEmpty {
+            // Flutter offers "browse products" only when there is nothing at all, not when a filter hides it.
+            AzmnMessageState(titleKey: "ordersEmptyTitle", actionKey: items.isEmpty ? "browseProducts" : nil) {
+                router.select(.categories, signedIn: model.session != nil)
+            }
+        } else {
+            ForEach(shown) { order in
+                Button {
+                    router.push(.feature(feature: "orders", screen: "detail", args: ["orderId": order.id.uuidString]))
+                } label: {
+                    orderCard(order)
+                }
+                .buttonStyle(.plain)
+            }
+            if more {
+                AzmnSecondaryButton(key: "loadMore") {
+                    Task { await load(page + 1) }
+                }
+            }
+        }
+    }
+
+    /// Flutter's `EdmnOrderCard` (`cards.dart:832-905`): the number with the status chip beside it, the date without a
+    /// time, up to three thumbnails with the total beside them, and the row arrow.
+    private func orderCard(_ order: OrderSummaryData) -> some View {
+        HStack(alignment: .center, spacing: AzmnSpacing.xs) {
             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                Text("orderRef \(order.number)").font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
-                if let key = orderStatusKey(order.status) {
-                    Text(key).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
-                } else {
-                    Text(order.status).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
+                HStack(spacing: AzmnSpacing.xs) {
+                    Text("#\(order.number)")
+                        .font(AzmnCairo.subheadline(.bold))
+                        .foregroundStyle(AzmnColors.textPrimary)
+                    Spacer(minLength: 0)
+                    if let key = orderStatusKey(order.status) {
+                        AzmnStatusChip(key: key, tone: orderStatusTone(order.status))
+                    } else {
+                        AzmnStatusChip(tone: orderStatusTone(order.status), raw: order.status)
+                    }
                 }
                 Text(AzmnDate.date(order.placedAt)).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
+                HStack(spacing: AzmnSpacing.xs) {
+                    ForEach(Array(order.thumbnails.prefix(3).enumerated()), id: \.offset) { thumb in
+                        AzmnThumb(url: thumb.element)
+                    }
+                    Spacer(minLength: 0)
+                    Text(AzmnMoney.egp(order.grandTotalPiastres))
+                        .font(AzmnCairo.subheadline(.semibold))
+                        .foregroundStyle(AzmnColors.textPrimary)
+                }
             }
-            Spacer()
-            Text(AzmnMoney.egp(order.grandTotalPiastres)).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+            AzmnIcons.glyph(AzmnIcons.chevronRightRounded, size: AzmnSizes.icon)
+                .foregroundStyle(AzmnColors.textSecondary)
         }
         .padding(AzmnSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -210,6 +287,26 @@ struct OrdersView: View {
             failure = "network"
         }
         loading = false
+    }
+}
+
+/// Flutter's `EdmnFilterPills` (`controls.dart`, a `ChoiceChip`): the selected pill is the primary fill, the others sit
+/// on the app's surface colour with no border.
+private struct OrderPill: View {
+    let key: LocalizedStringKey
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(key)
+                .font(AzmnCairo.subheadline(.semibold))
+                .padding(.horizontal, AzmnSpacing.sm)
+                .padding(.vertical, AzmnSpacing.xxs)
+        }
+        .foregroundStyle(selected ? AzmnColors.onPrimary : AzmnColors.textPrimary)
+        .background(selected ? AzmnColors.primary : AzmnColors.surface)
+        .clipShape(Capsule())
     }
 }
 

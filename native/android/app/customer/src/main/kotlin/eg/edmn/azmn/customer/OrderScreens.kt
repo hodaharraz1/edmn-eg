@@ -3,6 +3,7 @@ package eg.edmn.azmn.customer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +16,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +43,7 @@ import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnDate
+import eg.edmn.azmn.core.design.AzmnIconGlyph
 import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnNotice
@@ -69,7 +75,30 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-/** The orders tab: newest first, the way the server pages them. A tap opens the order. */
+/** The four pills on the orders tab, in Flutter's order (`common/status.dart:86-93`). */
+private enum class OrderFilter { All, InProgress, Delivered, Cancelled }
+
+/** Flutter's `orderMatches` (`common/status.dart:88-93`): the same statuses in the same sets. */
+private fun orderMatches(filter: OrderFilter, status: String): Boolean = when (filter) {
+    OrderFilter.All -> true
+    OrderFilter.InProgress -> status == "PENDING_PAYMENT" || status == "PAYMENT_UNDER_REVIEW" || status == "PAID"
+    OrderFilter.Delivered -> status == "COMPLETED" || status == "PARTIALLY_COMPLETED"
+    OrderFilter.Cancelled -> status == "CANCELLED" || status == "CLOSED_UNFULFILLED"
+}
+
+/** The pills' labels, in Flutter's order. */
+private fun orderFilterLabel(filter: OrderFilter): Int = when (filter) {
+    OrderFilter.All -> R.string.all
+    OrderFilter.InProgress -> R.string.filter_in_progress
+    OrderFilter.Delivered -> R.string.filter_delivered
+    OrderFilter.Cancelled -> R.string.filter_cancelled
+}
+
+/**
+ * The orders tab (`orders_screens.dart:21-99`): search, the four status pills, the order cards, and the load-more
+ * button the server pages with. Signed out it is the way into sign-in, not an empty list.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OrdersScreen(state: AppState, nav: AzmnNavigator) {
     val scope = rememberCoroutineScope()
@@ -78,6 +107,9 @@ fun OrdersScreen(state: AppState, nav: AzmnNavigator) {
     var loading by remember { mutableStateOf(true) }
     var failure by remember { mutableStateOf<String?>(null) }
     var more by remember { mutableStateOf(true) }
+    var filter by remember { mutableStateOf(OrderFilter.All) }
+    var query by remember { mutableStateOf("") }
+    var refreshing by remember { mutableStateOf(false) }
 
     suspend fun load(next: Int) {
         loading = true
@@ -102,6 +134,44 @@ fun OrdersScreen(state: AppState, nav: AzmnNavigator) {
 
     Column(Modifier.fillMaxSize()) {
         ScreenTitle(stringResource(R.string.my_orders))
+        if (state.session == null) {
+            // Flutter's signed-out state (`orders_screens.dart:39-41`): the way in, not an empty list.
+            AzmnMessageState(
+                title = stringResource(R.string.sign_in_prompt_title),
+                body = stringResource(R.string.sign_in_prompt_body),
+                actionLabel = stringResource(R.string.sign_in),
+                onAction = { nav.push(Route.Login) },
+            )
+            return
+        }
+        // Flutter's search box (`orders_screens.dart:43-49`) and the pills under it (`:50-56`). The box narrows the page
+        // the server sent; it does not ask the server again.
+        SearchBar(
+            initial = "",
+            hint = stringResource(R.string.search_orders_hint),
+            onSubmit = {},
+            onChanged = { query = it.trim().uppercase() },
+        )
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = AzmnSpacing.screen),
+            horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+        ) {
+            OrderFilter.entries.forEach { option ->
+                FilterChip(
+                    selected = option == filter,
+                    onClick = { filter = option },
+                    label = {
+                        Text(
+                            text = stringResource(orderFilterLabel(option)),
+                            style = AzmnType.caption.toTextStyle(),
+                        )
+                    },
+                )
+            }
+        }
+        val shown = items.filter {
+            orderMatches(filter, it.status) && (query.isEmpty() || it.number.uppercase().contains(query))
+        }
         when {
             loading && items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 eg.edmn.azmn.core.design.AzmnLoading()
@@ -112,24 +182,41 @@ fun OrdersScreen(state: AppState, nav: AzmnNavigator) {
                 actionLabel = stringResource(R.string.retry),
                 onAction = { scope.launch { load(1) } },
             )
-            items.isEmpty() -> AzmnMessageState(
+            shown.isEmpty() -> AzmnMessageState(
                 title = stringResource(R.string.orders_empty_title),
-                actionLabel = stringResource(R.string.browse_products),
+                // Flutter offers "browse products" only when there is nothing at all, not when a filter hides it.
+                actionLabel = if (items.isEmpty()) stringResource(R.string.browse_products) else null,
                 onAction = { nav.select(Tab.Categories) },
             )
-            else -> LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(AzmnSpacing.screen),
-                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+            else -> PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = {
+                    scope.launch {
+                        refreshing = true
+                        load(1)
+                        refreshing = false
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
             ) {
-                items(items, key = { it.id.toString() }) { order -> OrderRow(order) { nav.push(Route.Feature("orders", "detail", mapOf("orderId" to order.id.toString()))) } }
-                if (more) {
-                    item {
-                        AzmnSecondaryButton(
-                            label = stringResource(R.string.load_more),
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = { scope.launch { load(page + 1) } },
-                        )
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(AzmnSpacing.screen),
+                    verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+                ) {
+                    items(shown, key = { it.id.toString() }) { order ->
+                        OrderCard(order) {
+                            nav.push(Route.Feature("orders", "detail", mapOf("orderId" to order.id.toString())))
+                        }
+                    }
+                    if (more) {
+                        item {
+                            AzmnSecondaryButton(
+                                label = stringResource(R.string.load_more),
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { scope.launch { load(page + 1) } },
+                            )
+                        }
                     }
                 }
             }
@@ -137,8 +224,12 @@ fun OrdersScreen(state: AppState, nav: AzmnNavigator) {
     }
 }
 
+/**
+ * Flutter's `EdmnOrderCard` (`cards.dart:832-905`): the number in `cardTitle` w700 with the status chip beside it, the
+ * date without a time, up to three thumbnails with the total beside them, and the row arrow.
+ */
 @Composable
-private fun OrderRow(order: ListOrders200ResponseItemsInner, onClick: () -> Unit) {
+private fun OrderCard(order: ListOrders200ResponseItemsInner, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -149,11 +240,47 @@ private fun OrderRow(order: ListOrders200ResponseItemsInner, onClick: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
-            Text(stringResource(R.string.order_ref, order.number), style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
-            Text(orderStatusText(order.status), style = AzmnType.caption.toTextStyle(), color = AzmnColors.textSecondary)
-            Text(AzmnDate.dateTime(order.placedAt.toString()), style = AzmnType.caption.toTextStyle(), color = AzmnColors.textSecondary)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "#" + order.number,
+                    style = AzmnType.cardTitle.toTextStyle().copy(fontWeight = FontWeight.W700),
+                    color = AzmnColors.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                val (label, tone) = orderStatusChip(order.status)
+                AzmnStatusChip(label = label, tone = tone)
+            }
+            Text(
+                text = AzmnDate.date(order.placedAt.toString()),
+                style = AzmnType.secondary.toTextStyle(),
+                color = AzmnColors.textSecondary,
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+            ) {
+                order.thumbnails.take(3).forEach { url ->
+                    Box(
+                        modifier = Modifier
+                            .size(AzmnSizes.thumb)
+                            .clip(RoundedCornerShape(AzmnRadii.small))
+                            .background(AzmnColors.surface)
+                            .border(1.dp, AzmnColors.border, RoundedCornerShape(AzmnRadii.small))
+                            .padding(AzmnSpacing.xxs),
+                    ) {
+                        RemoteImage(url = url, contentDescription = null, modifier = Modifier.fillMaxSize())
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = AzmnMoney.egp(order.grandTotalPiastres),
+                    style = AzmnType.price.toTextStyle(),
+                    color = AzmnColors.textPrimary,
+                )
+            }
         }
-        Text(AzmnMoney.egp(order.grandTotalPiastres), style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+        Spacer(Modifier.width(AzmnSpacing.xs))
+        AzmnIconGlyph(AzmnIcons.ChevronRightRounded, AzmnSizes.icon, AzmnColors.textSecondary)
     }
 }
 
