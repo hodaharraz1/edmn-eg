@@ -296,18 +296,24 @@ fun AzmnField(
     }
 }
 
+/**
+ * Flutter's `EdmnNotice`: a tinted box carrying a tone icon and the message. The tone picks the `*Light` fill and the
+ * matching ink, info takes the primary pair, and the message itself stays `textPrimary` while the icon takes the tone
+ * colour. The icon is the tone's own unless the caller names one, which is Flutter's optional `icon:` argument.
+ */
 @Composable
 fun AzmnNotice(
     message: String,
     tone: AzmnTone,
     modifier: Modifier = Modifier,
     title: String? = null,
+    icon: Int? = null,
 ) {
     val background = when (tone) {
         AzmnTone.Success -> AzmnColors.successLight
         AzmnTone.Danger -> AzmnColors.errorLight
         AzmnTone.Warning -> AzmnColors.warningLight
-        AzmnTone.Info -> AzmnColors.infoLight
+        AzmnTone.Info -> AzmnColors.primaryLight
     }
     val foreground = when (tone) {
         AzmnTone.Success -> AzmnColors.success
@@ -315,18 +321,33 @@ fun AzmnNotice(
         AzmnTone.Warning -> AzmnColors.warning
         AzmnTone.Info -> AzmnColors.primaryDark
     }
-    Column(
+    val toneIcon = when (tone) {
+        AzmnTone.Success -> AzmnIcons.CheckCircleOutlineRounded
+        AzmnTone.Danger -> AzmnIcons.ErrorOutlineRounded
+        AzmnTone.Warning -> AzmnIcons.HourglassTopRounded
+        AzmnTone.Info -> AzmnIcons.InfoOutlineRounded
+    }
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(AzmnRadii.small))
             .background(background)
             .padding(AzmnSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+        verticalAlignment = Alignment.Top,
     ) {
-        if (title != null) {
-            Text(text = title, style = AzmnType.bodyStrong.toTextStyle(), color = foreground)
-            Spacer(modifier = Modifier.height(AzmnSpacing.xxs))
+        AzmnIconGlyph(codepoint = icon ?: toneIcon, size = AzmnSizes.icon, color = foreground)
+        Column(modifier = Modifier.weight(1f)) {
+            if (title != null) {
+                Text(
+                    text = title,
+                    style = AzmnType.bodyStrong.copy(weight = FontWeight.W700).toTextStyle(),
+                    color = foreground,
+                )
+                Spacer(modifier = Modifier.height(AzmnSpacing.xxs))
+            }
+            Text(text = message, style = AzmnType.secondary.toTextStyle(), color = AzmnColors.textPrimary)
         }
-        Text(text = message, style = AzmnType.secondary.toTextStyle(), color = foreground)
     }
 }
 

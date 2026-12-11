@@ -59,6 +59,19 @@ public enum AzmnIcons {
     public static let localOfferOutlined: UInt32 = 0xF184
     public static let boltOutlined: UInt32 = 0xEEDD
 
+    // The product page's rating stars (`browse_screens.dart:449-452`), read from the same face: Flutter's
+    // `Icons.star_rounded` and `Icons.star_border_rounded`.
+    public static let starRounded: UInt32 = 0xF01D4
+    public static let starBorderRounded: UInt32 = 0xF01CF
+    /// Flutter's `Icons.local_shipping_outlined`, the icon on the processing-days notice (`browse_screens.dart:512`).
+    public static let localShippingOutlined: UInt32 = 0xF18E
+
+    // The four tones' own icons, the defaults `EdmnNotice` draws when a caller passes no icon (`layout.dart`).
+    public static let checkCircleOutlineRounded: UInt32 = 0xF634
+    public static let errorOutlineRounded: UInt32 = 0xF712
+    public static let hourglassTopRounded: UInt32 = 0xF800
+    public static let infoOutlineRounded: UInt32 = 0xF815
+
     /// Registers the bundled face once per process, the same way `AzmnCairo` registers the text face.
     public static func register() {
         _ = registered

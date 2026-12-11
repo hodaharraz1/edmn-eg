@@ -505,28 +505,67 @@ struct CategoryPhoto: View {
     }
 }
 
-/// A coloured line of text for success, danger or info messages. The text is a generated key.
+/// Flutter's `EdmnNotice`: a tinted box carrying a tone icon and the message. The tone picks the `*Light` fill and the
+/// matching ink, info takes the primary pair, and the message itself stays `textPrimary` while the icon takes the tone
+/// colour. The icon is the tone's own unless the caller names one, which is Flutter's optional `icon:` argument.
 struct AzmnNotice: View {
     let key: LocalizedStringKey
     let tone: AzmnStatusChip.Tone
+    /// Flutter's `icon:` override. Nil draws the tone's default.
+    var icon: UInt32?
 
-    private var tint: Color {
+    var body: some View {
+        AzmnNoticeBox(tone: tone, icon: icon, content: Text(key))
+    }
+}
+
+/// The notice itself, taking the message as a `Text` so a string that carries a value (`processingDays 3`) can use it
+/// too: Flutter's notice takes a plain `String`, and a key with a positional format cannot be spelled as a key here.
+struct AzmnNoticeBox: View {
+    let tone: AzmnStatusChip.Tone
+    /// Flutter's `icon:` override. Nil draws the tone's default.
+    var icon: UInt32?
+    let content: Text
+
+    private var fill: Color {
+        switch tone {
+        case .success: return AzmnColors.successLight
+        case .danger: return AzmnColors.errorLight
+        case .warning: return AzmnColors.warningLight
+        case .info: return AzmnColors.primaryLight
+        }
+    }
+
+    private var ink: Color {
         switch tone {
         case .success: return AzmnColors.success
         case .danger: return AzmnColors.error
         case .warning: return AzmnColors.warning
-        case .info: return AzmnColors.primary
+        case .info: return AzmnColors.primaryDark
+        }
+    }
+
+    private var toneIcon: UInt32 {
+        switch tone {
+        case .success: return AzmnIcons.checkCircleOutlineRounded
+        case .danger: return AzmnIcons.errorOutlineRounded
+        case .warning: return AzmnIcons.hourglassTopRounded
+        case .info: return AzmnIcons.infoOutlineRounded
         }
     }
 
     var body: some View {
-        Text(key)
-            .font(AzmnCairo.subheadline)
-            .foregroundStyle(tint)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(AzmnSpacing.sm)
-            .background(tint.opacity(0.1))
-            .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+        HStack(alignment: .top, spacing: AzmnSpacing.xs) {
+            AzmnIcons.glyph(icon ?? toneIcon, size: AzmnSizes.icon).foregroundStyle(ink)
+            content
+                .font(AzmnType.secondary.font)
+                .lineSpacing(AzmnType.secondary.lineSpacing)
+                .foregroundStyle(AzmnColors.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(AzmnSpacing.sm)
+        .background(fill)
+        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
     }
 }
 

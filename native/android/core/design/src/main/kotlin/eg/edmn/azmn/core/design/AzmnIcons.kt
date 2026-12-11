@@ -63,6 +63,18 @@ object AzmnIcons {
     const val LocalOfferOutlined = 0xF184
     const val BoltOutlined = 0xEEDD
 
+    /** The product page's rating stars (`browse_screens.dart:449-452`): `Icons.star_rounded` and `star_border_rounded`. */
+    const val StarRounded = 0xF01D4
+    const val StarBorderRounded = 0xF01CF
+    /** Flutter's `Icons.local_shipping_outlined`, the icon on the processing-days notice (`browse_screens.dart:512`). */
+    const val LocalShippingOutlined = 0xF18E
+
+    /** The four tones' own icons, the defaults `EdmnNotice` draws when a caller passes no icon. */
+    const val CheckCircleOutlineRounded = 0xF634
+    const val ErrorOutlineRounded = 0xF712
+    const val HourglassTopRounded = 0xF800
+    const val InfoOutlineRounded = 0xF815
+
     /** The character a codepoint names. A private-use glyph only draws in the icon face, so the family is set with it. */
     fun glyph(codepoint: Int): String = String(Character.toChars(codepoint))
 }
