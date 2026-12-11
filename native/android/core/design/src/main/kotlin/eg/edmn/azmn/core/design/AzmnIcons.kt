@@ -31,6 +31,8 @@ object AzmnIcons {
 
     // The home header, the deal banner and the account rows. Same source as the five above.
     const val FavoriteRounded = 0xF738
+    /** Flutter's `Icons.favorite_border_rounded`, the empty heart `EdmnSaveButton` draws when nothing is saved. */
+    const val FavoriteBorderRounded = 0xF737
     const val KeyboardArrowDownRounded = 0xF82B
     const val PersonOutlineRounded = 0xF006C
     const val SearchRounded = 0xF013D

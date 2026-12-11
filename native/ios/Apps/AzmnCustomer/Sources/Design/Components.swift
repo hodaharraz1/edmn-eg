@@ -4,6 +4,28 @@ import SwiftUI
 /// The shared building blocks, in the same order as the Android `AzmnComponents`. Every word they draw is passed in as a
 /// generated key (rule 7), never typed here.
 
+/// Flutter's `EdmnSaveButton` (`cards.dart:1072-1102`): a 32 circle on `surface` with a 1pt `border` side, the filled
+/// heart in `brandRed` when saved and the outline heart in `textSecondary` when not, the glyph at `size * 0.56`.
+struct AzmnSaveButton: View {
+    let saved: Bool
+    let label: LocalizedStringKey
+    var size: CGFloat = 32
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            AzmnIcons.glyph(saved ? AzmnIcons.favoriteRounded : AzmnIcons.favoriteBorderRounded, size: size * 0.56)
+                .foregroundStyle(saved ? AzmnColors.brandRed : AzmnColors.textSecondary)
+                .frame(width: size, height: size)
+                .background(Circle().fill(AzmnColors.surface))
+                .overlay(Circle().strokeBorder(AzmnColors.border, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(saved ? [.isSelected] : [])
+    }
+}
+
 struct AzmnPrimaryButton: View {
     let key: LocalizedStringKey
     var loading = false

@@ -273,7 +273,12 @@ private struct FeaturedHero: View {
             try await gateway.searchProducts(ProductQuery(sort: "recommended"), page: 1, pageSize: 8).items
         }) { items in
             if !items.isEmpty {
-                HeroCarousel(items: items) { router.push(.product(slug: $0)) }
+                HeroCarousel(
+                    items: items,
+                    wishlist: model.wishlist,
+                    signedIn: model.session != nil,
+                    router: router
+                ) { router.push(.product(slug: $0)) }
             }
         }
     }
@@ -283,6 +288,10 @@ private struct FeaturedHero: View {
 /// first eight products, each page padded `screen` on the leading side and `xs` on the other three, then the dots.
 private struct HeroCarousel: View {
     let items: [ProductCardData]
+    /// Observed directly: the store publishes the saved set, `AppModel` does not republish it.
+    @ObservedObject var wishlist: WishlistStore
+    let signedIn: Bool
+    @ObservedObject var router: AzmnRouter
     let onOpen: (String) -> Void
 
     @State private var page: String?
@@ -294,7 +303,18 @@ private struct HeroCarousel: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(shown) { product in
-                        HeroCard(product: product) { onOpen($0) }
+                        HeroCard(
+                            product: product,
+                            saved: wishlist.isSaved(product.id),
+                            onSave: {
+                                toggleSave(
+                                    wishlist: wishlist,
+                                    signedIn: signedIn,
+                                    router: router,
+                                    productId: product.id
+                                )
+                            }
+                        ) { onOpen($0) }
                             .padding(.leading, AzmnSpacing.screen)
                             .padding(.trailing, AzmnSpacing.xs)
                             .padding(.vertical, AzmnSpacing.xs)
@@ -318,6 +338,8 @@ private struct HeroCarousel: View {
 /// `promoRed`, and the title over the price at the bottom, all on `onPrimary` because they sit on the scrim.
 private struct HeroCard: View {
     let product: ProductCardData
+    let saved: Bool
+    let onSave: () -> Void
     let onOpen: (String) -> Void
 
     private var percent: Int? {
@@ -376,7 +398,29 @@ private struct HeroCard: View {
             .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
         }
         .buttonStyle(.plain)
+        // Flutter puts the heart top-trailing at `sm` (`:534-543`), over the scrim and clear of the badge. It sits above
+        // the card's own button so the tap saves instead of opening the product.
+        .overlay(alignment: .topTrailing) {
+            AzmnSaveButton(
+                saved: saved,
+                label: saved ? "wishlistRemove" : "wishlistAdd",
+                action: onSave
+            )
+            .padding(AzmnSpacing.sm)
+        }
     }
+}
+
+/// Flutter's `toggleWishlist` (`wishlist_screens.dart:48-61`): signed out the heart is a way into sign-in, not a write;
+/// signed in the store toggles and takes the server's answer. Flutter also shows a message on success; the native hero
+/// has no snackbar to show it in yet, so the heart itself is the answer.
+@MainActor
+private func toggleSave(wishlist: WishlistStore, signedIn: Bool, router: AzmnRouter, productId: UUID) {
+    guard signedIn else {
+        router.openLogin()
+        return
+    }
+    Task { await wishlist.toggle(productId: productId) }
 }
 
 /// Flutter's `_Dots` (`:467-487`): 6 high, the current one 18 wide, `sunburstText` against `disabled`, `fast` motion.

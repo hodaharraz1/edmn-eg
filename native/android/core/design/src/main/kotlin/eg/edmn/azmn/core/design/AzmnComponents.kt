@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -83,6 +84,35 @@ fun AzmnIconGlyph(codepoint: Int, size: Dp, color: Color) {
             color = color,
         ),
     )
+}
+
+/**
+ * Flutter's `EdmnSaveButton` (`cards.dart:1072-1102`): a 32 circle on `surface` with a 1pt `border` side, the filled
+ * heart in `brandRed` when saved and the outline heart in `textSecondary` when not, the glyph at `size * 0.56`.
+ */
+@Composable
+fun AzmnSaveButton(
+    saved: Boolean,
+    label: String,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 32.dp,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(AzmnColors.surface)
+            .border(1.dp, AzmnColors.border, CircleShape)
+            .clickable(onClickLabel = label) { onToggle() },
+        contentAlignment = Alignment.Center,
+    ) {
+        AzmnIconGlyph(
+            codepoint = if (saved) AzmnIcons.FavoriteRounded else AzmnIcons.FavoriteBorderRounded,
+            size = size * 0.56f,
+            color = if (saved) AzmnColors.brandRed else AzmnColors.textSecondary,
+        )
+    }
 }
 
 /**

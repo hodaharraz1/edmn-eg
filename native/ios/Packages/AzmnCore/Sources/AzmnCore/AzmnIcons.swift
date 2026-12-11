@@ -27,6 +27,8 @@ public enum AzmnIcons {
 
     // The home header, the deal banner and the account rows. Same source as the five above.
     public static let favoriteRounded: UInt32 = 0xF738
+    /// Flutter's `Icons.favorite_border_rounded`, the empty heart `EdmnSaveButton` draws when nothing is saved.
+    public static let favoriteBorderRounded: UInt32 = 0xF737
     public static let keyboardArrowDownRounded: UInt32 = 0xF82B
     public static let personOutlineRounded: UInt32 = 0xF006C
     public static let searchRounded: UInt32 = 0xF013D

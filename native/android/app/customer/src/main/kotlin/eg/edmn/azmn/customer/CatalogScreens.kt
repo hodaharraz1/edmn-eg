@@ -127,6 +127,7 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
     val (coupons, _) = rememberLoad<List<PublicCoupon>>("coupons") { state.api.publicCoupons(installation).items }
     val (deals, _) = rememberLoad<List<FlashDealCard>>("deals") { state.api.flashDeals(installation).items }
     val blocked = rememberBlockedStoreSlugs(state)
+    val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(AzmnColors.warmBackground)) {
         // The header is pinned: it stays put while the content scrolls, as in the Flutter home.
@@ -154,7 +155,21 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
             item {
                 // Flutter draws the hero from the featured list right after the chips (`:60-70`).
                 val f = featured.value
-                if (f is Load.Ready) HeroCarousel(f.value) { slug -> nav.push(Route.Product(slug)) }
+                if (f is Load.Ready) {
+                    HeroCarousel(
+                        items = f.value,
+                        onOpen = { slug -> nav.push(Route.Product(slug)) },
+                        savedIds = state.wishlist.ids,
+                        onSave = { product ->
+                            // Flutter's `toggleWishlist`: signed out the heart is a way into sign-in, not a write.
+                            if (state.session == null) {
+                                nav.push(Route.Login)
+                            } else {
+                                scope.launch { state.wishlist.toggle(product.id) }
+                            }
+                        },
+                    )
+                }
             }
             item {
                 HomeDealBanner { nav.push(Route.Feature("deals", "root")) }

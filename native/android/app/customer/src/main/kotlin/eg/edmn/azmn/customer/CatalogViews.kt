@@ -53,6 +53,7 @@ import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnMoney
 import eg.edmn.azmn.core.design.AzmnPrice
 import eg.edmn.azmn.core.design.AzmnRadii
+import eg.edmn.azmn.core.design.AzmnSaveButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
@@ -271,7 +272,12 @@ private fun couponHeadline(coupon: PublicCoupon): String = when (coupon.type.val
  * first eight products, each page padded `screen` on the leading side and `xs` on the other three, then the dots.
  */
 @Composable
-fun HeroCarousel(items: List<ProductCard>, onOpen: (String) -> Unit) {
+fun HeroCarousel(
+    items: List<ProductCard>,
+    onOpen: (String) -> Unit,
+    savedIds: Set<String>,
+    onSave: (ProductCard) -> Unit,
+) {
     val shown = items.take(8)
     if (shown.isEmpty()) return
     val state = rememberPagerState(pageCount = { shown.size })
@@ -285,6 +291,8 @@ fun HeroCarousel(items: List<ProductCard>, onOpen: (String) -> Unit) {
                 HeroCard(
                     product = shown[page],
                     onOpen = onOpen,
+                    saved = savedIds.contains(shown[page].id.toString()),
+                    onSave = { onSave(shown[page]) },
                     modifier = Modifier.padding(
                         start = AzmnSpacing.screen,
                         end = AzmnSpacing.xs,
@@ -302,7 +310,13 @@ fun HeroCarousel(items: List<ProductCard>, onOpen: (String) -> Unit) {
 /** Flutter's `_HeroCard` (`:489-560`): the photo under a scrim from 45% down, the discount badge top-leading in
  * `promoRed`, and the title over the price at the bottom, all on `onPrimary` because they sit on the scrim. */
 @Composable
-private fun HeroCard(product: ProductCard, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun HeroCard(
+    product: ProductCard,
+    onOpen: (String) -> Unit,
+    saved: Boolean,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val price = product.minPricePiastres
     val compareAt = product.compareAtPricePiastres
     val percent = if (price != null && compareAt != null && compareAt > price) {
@@ -345,6 +359,13 @@ private fun HeroCard(product: ProductCard, onOpen: (String) -> Unit, modifier: M
                 ),
             )
         }
+        // Flutter puts the heart top-trailing at `sm` (`:534-543`), over the scrim and clear of the badge.
+        AzmnSaveButton(
+            saved = saved,
+            label = stringResource(if (saved) R.string.wishlist_remove else R.string.wishlist_add),
+            onToggle = onSave,
+            modifier = Modifier.align(Alignment.TopEnd).padding(AzmnSpacing.sm),
+        )
         Column(Modifier.align(Alignment.BottomStart).padding(AzmnSpacing.md)) {
             Text(
                 text = product.titleAr,
