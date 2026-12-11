@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +49,7 @@ import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnSpinner
 import eg.edmn.azmn.core.design.AzmnTextStyle
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
@@ -439,7 +439,7 @@ fun AdminTimeline(entries: List<TimelineEntry>) {
 @Composable
 fun AdminLoading() {
     Box(Modifier.fillMaxWidth().padding(AzmnSpacing.xxl), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = AzmnColors.primary)
+        AzmnSpinner()
     }
 }
 

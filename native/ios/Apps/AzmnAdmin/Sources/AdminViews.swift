@@ -382,7 +382,7 @@ private struct DashboardView: View {
                 .pickerStyle(.segmented)
                 Color.clear.frame(height: AzmnSpacing.sm)
                 if loading {
-                    ProgressView().frame(maxWidth: .infinity)
+                    AzmnSpinner().frame(maxWidth: .infinity)
                 } else if let failure {
                     Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                     Button { Task { await load() } } label: { AdminText(key: "retry") }
@@ -605,7 +605,7 @@ private struct MonitorListView: View {
                 LazyVStack(spacing: AzmnSpacing.xs) {
                     infoNotice("adminDecisionsOnWeb")
                     if loading {
-                        ProgressView().frame(maxWidth: .infinity).padding(.top, AzmnSpacing.xxl)
+                        AzmnSpinner().frame(maxWidth: .infinity).padding(.top, AzmnSpacing.xxl)
                     } else if let failure, rows.isEmpty {
                         VStack(spacing: AzmnSpacing.sm) {
                             Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
@@ -624,7 +624,7 @@ private struct MonitorListView: View {
                         }
                         if nextPage != nil {
                             if loadingMore {
-                                ProgressView().padding(AzmnSpacing.sm)
+                                AzmnSpinner().padding(AzmnSpacing.sm)
                             } else {
                                 Button { Task { await more() } } label: { AdminText(key: "adminLoadMore") }
                             }
@@ -741,7 +741,7 @@ private struct DetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                 if loading {
-                    ProgressView().frame(maxWidth: .infinity)
+                    AzmnSpinner().frame(maxWidth: .infinity)
                 } else if let failure {
                     Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                 } else if let detail {
@@ -981,7 +981,7 @@ private struct SafetyView: View {
             .padding(.horizontal, AzmnSpacing.sm)
             .padding(.top, AzmnSpacing.xs)
             if let done { AdminText(key: done).padding(.horizontal, AzmnSpacing.sm).foregroundStyle(AzmnColors.success) }
-            if loading { ProgressView().frame(maxHeight: .infinity) }
+            if loading { AzmnSpinner().frame(maxHeight: .infinity) }
             else if let failure {
                 Text(adminErrorKey(failure.code)).padding(.horizontal, AzmnSpacing.sm).foregroundStyle(AzmnColors.error)
             }
@@ -1134,7 +1134,7 @@ private struct SessionsView: View {
     var body: some View {
         List {
             Button { Task { await revokeOthers() } } label: { AdminText(key: "signOutOtherDevices") }
-            if loading { ProgressView() }
+            if loading { AzmnSpinner() }
             else if let failure { Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
             else {
                 ForEach(rows) { session in
@@ -1205,7 +1205,7 @@ private struct ClassifiedsView: View {
             }
             .pickerStyle(.segmented)
             if let done { AdminText(key: done).foregroundStyle(AzmnColors.success) }
-            if loading { ProgressView().frame(maxHeight: .infinity) }
+            if loading { AzmnSpinner().frame(maxHeight: .infinity) }
             else if let failure { Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
             else if let page {
                 if page.rows.isEmpty { AdminText(key: "classifiedsEmptyTitle").foregroundStyle(AzmnColors.textSecondary) }
@@ -1362,7 +1362,7 @@ private struct AdminLegalView: View {
                         Text(adminErrorKey(failure)).foregroundStyle(AzmnColors.error)
                         Button { Task { await load() } } label: { AdminText(key: "retry") }
                     } else if loading {
-                        ProgressView()
+                        AzmnSpinner()
                     } else {
                         ForEach(documents, id: \.slug) { document in
                             VStack(alignment: .leading, spacing: AzmnSpacing.xs) {

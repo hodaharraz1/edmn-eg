@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnSpinner
 import eg.edmn.azmn.core.design.AzmnType
 import kotlinx.coroutines.launch
 
@@ -169,7 +169,12 @@ fun MfaScreen(model: AdminModel) {
         Spacer(Modifier.height(AzmnSpacing.lg))
         if (model.busy) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = AzmnColors.primary)
+                // Every admin loading state in Flutter is a bare `CircularProgressIndicator()`
+                // (`apps/admin_mobile/lib/src/features/home/home_screen.dart:41`): 36 across, stroke 4, theme primary.
+                // NOTE: Flutter's MFA screen draws nothing at all while it submits -- it only disables the button
+                // (`apps/admin_mobile/lib/src/features/auth/mfa_screen.dart`, `_busy ? null : _verify`). This block is a
+                // native-only addition, and NATIVE-ADMIN-AUTH-2 removes it.
+                AzmnSpinner()
             }
         } else {
             AdminButton(
