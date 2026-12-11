@@ -211,7 +211,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.listWalletActivity(query: .init(kind: nil, q: nil, page: page, pageSize: nil))
             if case .ok(let ok) = response {
-                return ok.body.json.items.map {
+                return try ok.body.json.items.map {
                     walletActivityRow(
                         id: $0.id,
                         kind: walletWord($0.kind),
@@ -275,7 +275,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.getWalletActivity(path: .init(activityId: id.uuidString))
             if case .ok(let ok) = response {
-                let item = ok.body.json
+                let item = try ok.body.json
                 return walletActivityRow(
                     id: item.id,
                     kind: walletWord(item.kind),

@@ -157,7 +157,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.listFlashDeals(.init())
             if case .ok(let ok) = response {
-                return ok.body.json.items.map(Self.flashDeal)
+                return try ok.body.json.items.map(Self.flashDeal)
             }
             throw Problem.failure(response)
         }
@@ -182,7 +182,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.listPublicCoupons(.init())
             if case .ok(let ok) = response {
-                return ok.body.json.items.map(Self.publicCoupon)
+                return try ok.body.json.items.map(Self.publicCoupon)
             }
             throw Problem.failure(response)
         }
