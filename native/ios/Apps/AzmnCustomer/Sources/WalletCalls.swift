@@ -233,6 +233,43 @@ extension GeneratedGateway {
         }
     }
 
+    /// One page of the history, filtered by kind and reference on the server (`wallet_screens.dart:512-560`). The kind
+    /// goes as the server's own enum, not a set this build made up.
+    func walletActivityPage(page: Int, kind: String?, q: String?) async throws -> (items: [WalletActivityData], hasMore: Bool) {
+        try await Problem.guarded {
+            let response = try await client.listWalletActivity(query: .init(
+                kind: kind.flatMap { .init(rawValue: $0) },
+                q: q,
+                page: page,
+                pageSize: 20
+            ))
+            if case .ok(let ok) = response {
+                let body = try ok.body.json
+                return (
+                    items: body.items.map {
+                        walletActivityRow(
+                            id: $0.id,
+                            kind: walletWord($0.kind),
+                            ref: $0.ref,
+                            status: $0.status,
+                            direction: walletWord($0.direction),
+                            createdAt: $0.createdAt,
+                            amountPiastres: $0.amountPiastres,
+                            method: $0.method,
+                            reference: $0.reference,
+                            note: $0.note,
+                            isTest: $0.isTest,
+                            linkKind: $0.link.map { walletWord($0.kind) },
+                            linkId: $0.link?.id
+                        )
+                    },
+                    hasMore: body.hasMore
+                )
+            }
+            throw Problem.failure(response)
+        }
+    }
+
     /// One entry by its id: the reference the support desk asks for (`wallet_screens.dart:567-571`).
     func walletActivityEntry(id: UUID) async throws -> WalletActivityData {
         try await Problem.guarded {

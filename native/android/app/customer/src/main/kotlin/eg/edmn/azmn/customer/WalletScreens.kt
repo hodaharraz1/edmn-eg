@@ -2,6 +2,7 @@ package eg.edmn.azmn.customer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -355,24 +357,32 @@ internal fun activityStatusTone(status: String): AzmnTone = when (status.upperca
     else -> AzmnTone.Info
 }
 
-/** D26/D27: the full history, paged, and one entry with the reference the support desk asks for. */
+/** D26: the full history, filtered and paged (`wallet_screens.dart:509-565`). The kind and the reference are the
+ * server's own query, so a page always holds what the filter says, and a page replaces the one before it. */
 @Composable
 fun WalletActivityScreen(state: AppState, nav: AzmnNavigator) {
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf<List<ListWalletActivity200ResponseItemsInner>>(emptyList()) }
     var page by remember { mutableStateOf(1) }
+    var kind by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var failure by remember { mutableStateOf<String?>(null) }
-    var more by remember { mutableStateOf(true) }
+    var more by remember { mutableStateOf(false) }
 
     suspend fun load(next: Int) {
         loading = true
         failure = null
         try {
-            val result = state.api.walletActivity(page = next, pageSize = 20)
-            items = if (next == 1) result.items else items + result.items
+            val result = state.api.walletActivity(
+                page = next,
+                pageSize = 20,
+                kind = kind,
+                q = query.ifEmpty { null },
+            )
+            items = result.items
             page = next
-            more = result.items.size >= result.pageSize
+            more = result.hasMore
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (refused: AuthFailure) {
@@ -391,9 +401,39 @@ fun WalletActivityScreen(state: AppState, nav: AzmnNavigator) {
             AzmnBackButton(onBack = { nav.pop() })
             ScreenTitle(stringResource(R.string.transaction_history))
         }
+        // Flutter asks the server on submit, not on every keystroke (`wallet_screens.dart:531-539`).
+        SearchBar(
+            initial = "",
+            hint = stringResource(R.string.search_by_reference),
+            onSubmit = { value ->
+                query = value.trim()
+                scope.launch { load(1) }
+            },
+        )
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = AzmnSpacing.screen),
+            horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+        ) {
+            activityKinds.forEach { option ->
+                FilterChip(
+                    selected = option.first == kind,
+                    onClick = {
+                        kind = option.first
+                        scope.launch { load(1) }
+                    },
+                    label = {
+                        Text(
+                            text = stringResource(option.second),
+                            style = AzmnType.caption.toTextStyle(),
+                        )
+                    },
+                )
+            }
+        }
+        Spacer(Modifier.height(AzmnSpacing.sm))
         when {
-            loading && items.isEmpty() -> AzmnSkeletonList()
-            failure != null && items.isEmpty() -> AzmnMessageState(
+            loading -> AzmnSkeletonList()
+            failure != null -> AzmnMessageState(
                 title = stringResource(R.string.state_error_title),
                 body = stringResource(errorText(failure)),
                 actionLabel = stringResource(R.string.retry),
@@ -410,8 +450,15 @@ fun WalletActivityScreen(state: AppState, nav: AzmnNavigator) {
                 }
                 if (more) {
                     item {
-                        AzmnSecondaryButton(label = stringResource(R.string.load_more), modifier = Modifier.fillMaxWidth()) {
+                        AzmnSecondaryButton(label = stringResource(R.string.next), modifier = Modifier.fillMaxWidth()) {
                             scope.launch { load(page + 1) }
+                        }
+                    }
+                }
+                if (page > 1) {
+                    item {
+                        AzmnSecondaryButton(label = stringResource(R.string.previous_page), modifier = Modifier.fillMaxWidth()) {
+                            scope.launch { load(page - 1) }
                         }
                     }
                 }
@@ -419,6 +466,14 @@ fun WalletActivityScreen(state: AppState, nav: AzmnNavigator) {
         }
     }
 }
+
+/** Flutter's four pills (`wallet_screens.dart:541-545`), in its order: everything, then each kind of entry. */
+private val activityKinds: List<Pair<String?, Int>> = listOf(
+    null to R.string.filter_all,
+    "PAYMENT" to R.string.filter_payments,
+    "REFUND" to R.string.filter_refunds,
+    "PAYOUT" to R.string.filter_payouts,
+)
 
 @Composable
 fun WalletActivityDetailScreen(state: AppState, nav: AzmnNavigator, activityId: String) {

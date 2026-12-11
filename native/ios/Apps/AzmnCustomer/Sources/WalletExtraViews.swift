@@ -241,71 +241,134 @@ struct ReceivingAccountsView: View {
 }
 
 /// The wallet's own ledger: every payment, refund and payout the server recorded, newest first.
+/// D26: the full history, filtered and paged (`wallet_screens.dart:509-565`). The kind and the reference are the
+/// server's own query, so a page always holds what the filter says, and a page replaces the one before it.
 struct WalletActivityView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var router: AzmnRouter
 
     @State private var entries: [WalletActivityData] = []
+    @State private var page = 1
+    @State private var kind: String?
+    @State private var query = ""
     @State private var loading = true
     @State private var failure: String?
+    @State private var more = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                // Flutter asks the server on submit, not on every keystroke (`wallet_screens.dart:531-539`).
+                SearchBar(
+                    initial: "",
+                    hintKey: "searchByReference",
+                    onChange: { _ in },
+                    onSubmit: { value in
+                        query = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                        Task { await load(1) }
+                    }
+                )
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: AzmnSpacing.xs) {
+                        ForEach(activityKindOptions) { option in
+                            OrderPill(key: option.labelKey, selected: option.value == kind) {
+                                kind = option.value
+                                Task { await load(1) }
+                            }
+                        }
+                    }
+                }
                 if loading {
                     ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                } else if let failure {
+                    AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+                        Task { await load(1) }
+                    }
                 } else if entries.isEmpty {
                     AzmnMessageState(titleKey: "noActivity")
                 } else {
-                    ForEach(entries) { entry in
-                        // Flutter's `ActivityRow` (`wallet_screens.dart:490-507`): the entry in the app's words with
-                        // its own status chip, a signed amount, and a tap that opens the reference support asks for.
-                        Button {
-                            router.push(.feature(feature: "wallet", screen: "activityDetail", args: ["activityId": entry.id]))
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                    Text(activityTitleKey(entry.kind, entry.ref))
-                                        .font(AzmnCairo.subheadline(.semibold))
-                                        .foregroundStyle(AzmnColors.textPrimary)
-                                    Text(AzmnDate.dateTime(entry.createdAt))
-                                        .font(AzmnCairo.caption)
-                                        .foregroundStyle(AzmnColors.textSecondary)
-                                    if let key = activityStatusChip(entry.kind, entry.status).0 {
-                                        AzmnStatusChip(key: key, tone: activityStatusChip(entry.kind, entry.status).1)
-                                    } else {
-                                        AzmnStatusChip(tone: activityStatusChip(entry.kind, entry.status).1, raw: entry.status)
+                    AzmnCard {
+                        VStack(alignment: .leading, spacing: 0) {
+                            // Flutter's `ActivityRow` (`wallet_screens.dart:490-507`): the entry in the app's words with
+                            // its own status chip, a signed amount, and a tap that opens the reference support asks for.
+                            ForEach(entries) { entry in
+                                Button {
+                                    router.push(.feature(feature: "wallet", screen: "activityDetail", args: ["activityId": entry.id]))
+                                } label: {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                            Text(activityTitleKey(entry.kind, entry.ref))
+                                                .font(AzmnCairo.subheadline(.semibold))
+                                                .foregroundStyle(AzmnColors.textPrimary)
+                                            Text(AzmnDate.dateTime(entry.createdAt))
+                                                .font(AzmnCairo.caption)
+                                                .foregroundStyle(AzmnColors.textSecondary)
+                                            if let key = activityStatusChip(entry.kind, entry.status).0 {
+                                                AzmnStatusChip(key: key, tone: activityStatusChip(entry.kind, entry.status).1)
+                                            } else {
+                                                AzmnStatusChip(tone: activityStatusChip(entry.kind, entry.status).1, raw: entry.status)
+                                            }
+                                        }
+                                        Spacer()
+                                        Text(signedEgp(entry.inbound ? entry.amountPiastres : -entry.amountPiastres))
+                                            .font(AzmnCairo.subheadline(.semibold))
+                                            .foregroundStyle(entry.inbound ? AzmnColors.success : AzmnColors.textPrimary)
                                     }
+                                    .padding(.vertical, AzmnSpacing.xs)
                                 }
-                                Spacer()
-                                Text(signedEgp(entry.inbound ? entry.amountPiastres : -entry.amountPiastres))
-                                    .font(AzmnCairo.subheadline(.semibold))
-                                    .foregroundStyle(entry.inbound ? AzmnColors.success : AzmnColors.textPrimary)
+                                .buttonStyle(.plain)
                             }
-                            .padding(.vertical, AzmnSpacing.xxs)
                         }
-                        .buttonStyle(.plain)
                     }
-                }
-                if let failure {
-                    AzmnNotice(key: problemKey(failure), tone: .danger)
+                    if more {
+                        AzmnSecondaryButton(key: "next") { Task { await load(page + 1) } }
+                    }
+                    if page > 1 {
+                        AzmnSecondaryButton(key: "previousPage") { Task { await load(page - 1) } }
+                    }
                 }
             }
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("recentActivity")
-        .task(id: model.session?.userId) { await load() }
+        .navigationTitle("transactionHistory")
+        .task(id: model.session?.userId) { await load(1) }
     }
 
-    private func load() async {
+    private func load(_ next: Int) async {
         loading = true
-        do { entries = try await model.gateway.walletActivity() }
-        catch let failureCode as AuthFailure { failure = AppModel.problemCode(failureCode) }
-        catch { failure = "network" }
+        failure = nil
+        do {
+            let response = try await model.gateway.walletActivityPage(
+                page: next,
+                kind: kind,
+                q: query.isEmpty ? nil : query
+            )
+            entries = response.items
+            page = next
+            more = response.hasMore
+        } catch let refused as AuthFailure {
+            failure = AppModel.problemCode(refused)
+        } catch {
+            failure = "network"
+        }
         loading = false
     }
 }
+
+/// Flutter's four pills (`wallet_screens.dart:541-545`), in its order: everything, then each kind of entry.
+private struct ActivityKindOption: Identifiable {
+    let value: String?
+    let labelKey: LocalizedStringKey
+    var id: String { value ?? "ALL" }
+}
+
+private let activityKindOptions: [ActivityKindOption] = [
+    ActivityKindOption(value: nil, labelKey: "filterAll"),
+    ActivityKindOption(value: "PAYMENT", labelKey: "filterPayments"),
+    ActivityKindOption(value: "REFUND", labelKey: "filterRefunds"),
+    ActivityKindOption(value: "PAYOUT", labelKey: "filterPayouts"),
+]
 
 func receivingStatusKey(_ status: String) -> LocalizedStringKey {
     let word = status.uppercased()

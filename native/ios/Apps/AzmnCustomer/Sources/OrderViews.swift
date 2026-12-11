@@ -296,7 +296,8 @@ struct OrdersView: View {
 
 /// Flutter's `EdmnFilterPills` (`controls.dart`, a `ChoiceChip`): the selected pill is the primary fill, the others sit
 /// on the app's surface colour with no border.
-private struct OrderPill: View {
+/// Flutter's `EdmnFilterPills` (`controls.dart`): one option of a pill row, drawn the same on every tab that has one.
+struct OrderPill: View {
     let key: LocalizedStringKey
     let selected: Bool
     let action: () -> Void
