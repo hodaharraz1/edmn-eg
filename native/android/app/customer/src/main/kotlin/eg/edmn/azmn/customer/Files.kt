@@ -128,6 +128,25 @@ fun rememberFileSaver(): (String, ByteArray) -> Unit {
     }
 }
 
+/**
+ * Flutter's `share_plus` file share (`share.dart:24-25`): the bytes go to one file in the app cache, the FileProvider
+ * the camera already uses exposes it, and the chooser takes the uri with a read grant. A receipt would otherwise pile up
+ * in the cache, so the folder is emptied before each write: only the file being shared is ever there.
+ */
+fun shareFile(context: Context, name: String, mimeType: String, bytes: ByteArray) {
+    val folder = File(context.cacheDir, "shared")
+    folder.mkdirs()
+    folder.listFiles()?.forEach { it.delete() }
+    val file = File(folder, name)
+    file.writeBytes(bytes)
+    val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+        .setType(mimeType)
+        .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    context.startActivity(android.content.Intent.createChooser(send, null))
+}
+
 private fun readBytes(context: Context, uri: Uri): ByteArray? = try {
     context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
 } catch (_: Exception) {

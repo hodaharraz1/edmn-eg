@@ -224,6 +224,8 @@ struct OrderDetailView: View {
     @State private var cancelled = false
     @State private var confirmingCancel = false
     @State private var cancelIntent = IdempotencyIntent()
+    @State private var receiptBusy = false
+    @State private var receiptFailure = false
 
     var body: some View {
         ScrollView {
@@ -255,6 +257,17 @@ struct OrderDetailView: View {
                                 AzmnStatusChip(tone: orderStatusTone(order.status), raw: order.status)
                             }
                         }
+                    }
+                    // Flutter's download button (`orders_screens.dart:142-153`), directly under the header and above
+                    // any cancellation reason. The bytes come from the server; nothing is built on the phone.
+                    AzmnSecondaryButton(key: "downloadReceipt", loading: receiptBusy, icon: AzmnIcons.receiptLongRounded) {
+                        Task { await downloadReceipt(order) }
+                    }
+                    if receiptFailure {
+                        // Flutter shows this in a snackbar (`orders_screens.dart:149-151`); the native app has no
+                        // snackbar host, so the same words sit under the button in the danger tone and clear on the
+                        // next attempt.
+                        AzmnNoticeBox(tone: .danger, content: Text("receiptFailed"))
                     }
                     if let reason = order.cancelReasonAr {
                         AzmnNoticeBox(tone: .danger, content: Text(reason))
@@ -486,6 +499,22 @@ struct OrderDetailView: View {
             failure = AppModel.problemCode(failureCode)
         } catch {
             failure = "network"
+        }
+    }
+
+    /// Flutter's download (`orders_screens.dart:145-152`): fetch the bytes, then hand them to the system sheet under
+    /// the order's own file name. A failure is a notice, not a silent no-op. Main actor because the sheet and the
+    /// button's state are the UI's.
+    @MainActor
+    private func downloadReceipt(_ order: OrderData) async {
+        receiptFailure = false
+        receiptBusy = true
+        defer { receiptBusy = false }
+        do {
+            let bytes = try await model.gateway.orderReceipt(id: order.id)
+            FilePicking.shared.share(name: "receipt-\(order.number).pdf", bytes: bytes)
+        } catch {
+            receiptFailure = true
         }
     }
 

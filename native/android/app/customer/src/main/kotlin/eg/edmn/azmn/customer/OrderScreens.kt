@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,7 @@ import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnDate
+import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
@@ -60,6 +62,7 @@ import eg.edmn.azmn.core.network.api.models.Order
 import eg.edmn.azmn.core.network.cancelUnpaidOrder
 import eg.edmn.azmn.core.network.order
 import eg.edmn.azmn.core.network.openOrderConversation
+import eg.edmn.azmn.core.network.orderReceiptFile
 import eg.edmn.azmn.core.network.orders
 import eg.edmn.azmn.core.session.AuthFailure
 import kotlinx.coroutines.CancellationException
@@ -162,6 +165,9 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
     var order by remember { mutableStateOf<Order?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
     var cancelled by remember { mutableStateOf(false) }
+    var receiptBusy by remember { mutableStateOf(false) }
+    var receiptFailure by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     suspend fun load() {
         failure = null
@@ -230,6 +236,41 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                             AzmnStatusChip(label = statusLabel, tone = statusTone)
                         }
                     }
+                }
+                // Flutter's download button (`orders_screens.dart:142-153`), directly under the header and above any
+                // cancellation reason. The bytes come from the server; nothing is built on the phone.
+                item {
+                    AzmnSecondaryButton(
+                        label = stringResource(R.string.download_receipt),
+                        icon = AzmnIcons.ReceiptLongRounded,
+                        loading = receiptBusy,
+                        onClick = {
+                            receiptFailure = false
+                            receiptBusy = true
+                            scope.launch {
+                                try {
+                                    val file = state.api.orderReceiptFile(current.id)
+                                    val bytes = try {
+                                        file.readBytes()
+                                    } finally {
+                                        file.delete()
+                                    }
+                                    shareFile(context, "receipt-" + current.number + ".pdf", "application/pdf", bytes)
+                                } catch (cancelledEx: CancellationException) {
+                                    throw cancelledEx
+                                } catch (_: Exception) {
+                                    receiptFailure = true
+                                } finally {
+                                    receiptBusy = false
+                                }
+                            }
+                        },
+                    )
+                }
+                if (receiptFailure) {
+                    // Flutter shows this in a snackbar (`orders_screens.dart:149-151`); the native app has no snackbar
+                    // host, so the same words sit under the button in the danger tone and clear on the next attempt.
+                    item { AzmnNotice(message = stringResource(R.string.receipt_failed), tone = AzmnTone.Danger) }
                 }
                 current.cancelReasonAr?.let { reason ->
                     item {

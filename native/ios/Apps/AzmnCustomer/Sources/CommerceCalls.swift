@@ -304,6 +304,23 @@ extension GeneratedGateway {
 
     // MARK: orders
 
+    /// The receipt the buyer asked for (`orders_screens.dart:142-153`): the orders route answers with the id of the
+    /// file it keeps, and the bytes come from the files route - the same two calls Flutter makes
+    /// (`mobile_client.dart:195-198`). Nothing is written to disk here; the screen shares the bytes.
+    func orderReceipt(id: UUID) async throws -> Data {
+        try await Problem.guarded {
+            let receipt = try await client.getOrderReceipt(path: .init(orderId: id.uuidString))
+            guard case .ok(let ok) = receipt else { throw Problem.failure(receipt) }
+            let file = try await client.getFile(path: .init(fileId: ok.body.json.fileId))
+            guard case .ok(let okFile) = file else { throw Problem.failure(file) }
+            var data = Data()
+            for try await chunk in okFile.body.applicationOctetStream {
+                data.append(contentsOf: chunk)
+            }
+            return data
+        }
+    }
+
     func orders(page: Int) async throws -> [OrderSummaryData] {
         try await Problem.guarded {
             let response = try await client.listOrders(query: .init(page: page))

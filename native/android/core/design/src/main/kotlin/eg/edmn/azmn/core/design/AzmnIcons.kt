@@ -83,6 +83,9 @@ object AzmnIcons {
     const val NotificationsActiveRounded = 0xF0026
     const val NotificationsNoneRounded = 0xF0027
     const val ShareRounded = 0xF016A
+    /** Flutter's `Icons.receipt_long_rounded`, the icon on the order's download-receipt button
+     * (`orders_screens.dart:142-143`). */
+    const val ReceiptLongRounded = 0xF00E1
 
     /** The tracking timeline's dots (`status.dart:85-106`). `Icons.circle` is drawn with the rounded face the font
      * carries, which is the same shape. */
