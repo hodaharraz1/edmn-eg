@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -833,7 +834,9 @@ fun ReorderScreen(state: AppState, nav: AzmnNavigator) {
 @Composable
 private fun ReorderCard(state: AppState, summary: ListOrders200ResponseItemsInner) {
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    // Lint's `LocalContextGetResourceValueCall`: a context read in composition is not configuration-aware, so the
+    // resources are taken from `LocalResources` and read inside the coroutine (`FeatureMessages.kt` does the same).
+    val resources = LocalResources.current
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var messageIsError by remember { mutableStateOf(false) }
@@ -897,18 +900,18 @@ private fun ReorderCard(state: AppState, summary: ListOrders200ResponseItemsInne
                             state.cart.refresh()
                             messageIsError = added == 0
                             message = if (failed == 0) {
-                                context.getString(R.string.reorder_added, added)
+                                resources.getString(R.string.reorder_added, added)
                             } else {
-                                context.getString(R.string.reorder_partial, added, failed)
+                                resources.getString(R.string.reorder_partial, added, failed)
                             }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (refused: AuthFailure) {
                             messageIsError = true
-                            message = context.getString(errorText(refused.code))
+                            message = resources.getString(errorText(refused.code))
                         } catch (_: Exception) {
                             messageIsError = true
-                            message = context.getString(errorText(null))
+                            message = resources.getString(errorText(null))
                         } finally {
                             busy = false
                         }

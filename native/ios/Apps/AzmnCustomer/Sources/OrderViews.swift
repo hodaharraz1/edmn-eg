@@ -185,7 +185,7 @@ struct OrdersView: View {
                     )
                     // Flutter's "order again" entry, between the box and the pills (`orders_screens.dart:47-49`).
                     AzmnSecondaryButton(key: "reorder", icon: AzmnIcons.replayRounded) {
-                        router.push(.feature(feature: "orders", screen: "reorder"))
+                        router.push(.feature(feature: "orders", screen: "reorder", args: [:]))
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: AzmnSpacing.xs) {

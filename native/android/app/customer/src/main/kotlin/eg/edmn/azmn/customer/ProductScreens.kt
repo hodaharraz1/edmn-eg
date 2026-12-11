@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -543,7 +544,8 @@ private data class InstallmentLineData(val title: String, val message: String)
 
 @Composable
 internal fun InstallmentLine(state: AppState, amountPiastres: Int) {
-    val context = LocalContext.current
+    // Lint's `LocalContextGetResourceValueCall`: read through `LocalResources` so the line follows a configuration change.
+    val resources = LocalResources.current
     var data by remember(amountPiastres) { mutableStateOf<InstallmentLineData?>(null) }
     LaunchedEffect(amountPiastres) {
         data = null
@@ -556,12 +558,12 @@ internal fun InstallmentLine(state: AppState, amountPiastres: Int) {
                 null
             } else {
                 InstallmentLineData(
-                    title = context.getString(
+                    title = resources.getString(
                         R.string.installment_line,
                         plan.months,
                         eg.edmn.azmn.core.design.AzmnMoney.egp(plan.monthlyPiastres),
                     ),
-                    message = (quote.providerNameAr ?: "") + " \u00B7 " + context.getString(R.string.installment_mock_note),
+                    message = (quote.providerNameAr ?: "") + " \u00B7 " + resources.getString(R.string.installment_mock_note),
                 )
             }
         }.getOrNull()
