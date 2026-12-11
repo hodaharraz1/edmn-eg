@@ -39,7 +39,7 @@ struct CartView: View {
                         router.push(.feature(feature: "cart", screen: "checkout", args: [:]))
                     }
                 } else if store.loading {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 } else if let code = store.errorCode {
                     AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(code), actionKey: "retry") {
                         Task { await store.refresh() }
@@ -286,7 +286,7 @@ struct CheckoutView: View {
                             AzmnNotice(key: placeErrorKey(placeError), tone: .danger)
                         }
                     } else if loading {
-                        ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                        AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                     } else if let failure {
                         AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
                             Task { await load() }
@@ -329,7 +329,7 @@ struct CheckoutView: View {
     private func locationStep(_ current: CheckoutData) -> some View {
         AzmnSectionHeader(key: "governorate")
         if provinces.isEmpty {
-            ProgressView()
+            AzmnSpinner()
         } else {
             VStack(spacing: AzmnSpacing.xxs) {
                 ForEach(provinces) { province in
@@ -847,7 +847,7 @@ struct AddressFormView: View {
                 AzmnField(key: "phoneOnlyHint", text: $phone, isError: tried && !phoneOk, supporting: tried && !phoneOk ? "invalidPhone" : nil, keyboard: .phonePad)
                 AzmnSectionHeader(key: "governorate")
                 if provinces.isEmpty {
-                    ProgressView()
+                    AzmnSpinner()
                 } else {
                     ForEach(provinces) { province in
                         Button {

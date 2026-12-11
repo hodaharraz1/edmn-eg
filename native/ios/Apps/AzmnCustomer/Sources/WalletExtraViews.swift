@@ -101,7 +101,7 @@ struct PayoutView: View {
                         }
                     }
                 } else if loading {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 }
             }
             .padding(AzmnSpacing.screen)
@@ -184,7 +184,7 @@ struct ReceivingAccountsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                 if loading {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 } else if accounts.isEmpty {
                     AzmnMessageState(titleKey: "noReceivingAccounts", bodyKey: "receivingAccountsNote")
                 } else {
@@ -279,7 +279,7 @@ struct WalletActivityView: View {
                     }
                 }
                 if loading {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 } else if let failure {
                     AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
                         Task { await load(1) }
@@ -511,7 +511,7 @@ struct WalletActivityDetailView: View {
                         Task { await load() }
                     }
                 } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 }
             }
             .padding(AzmnSpacing.screen)

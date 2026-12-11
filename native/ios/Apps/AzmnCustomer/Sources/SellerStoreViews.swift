@@ -26,7 +26,7 @@ struct StoreSettingsView: View {
                     Task { await save(draft) }
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)
@@ -215,7 +215,7 @@ struct ShippingRatesView: View {
                     action: { Task { await load() } }
                 )
             } else if !loaded {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: AzmnSpacing.sm) {

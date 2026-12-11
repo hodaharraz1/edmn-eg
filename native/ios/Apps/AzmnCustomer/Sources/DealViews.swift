@@ -33,7 +33,7 @@ struct DealsView: View {
                     }
                 }
                 if loading {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 } else if let failure {
                     AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
                         Task { await load() }
@@ -181,7 +181,7 @@ struct DealDetailView: View {
                     }
                     actions(deal)
                 } else if loading {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 } else if let failure {
                     AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
                         Task { await load() }

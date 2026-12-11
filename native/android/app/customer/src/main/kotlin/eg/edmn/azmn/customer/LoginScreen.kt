@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -38,6 +36,7 @@ import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnSpinner
 import kotlinx.coroutines.launch
 
 /**
@@ -143,11 +142,10 @@ fun LoginScreen(
                     .height(AzmnSizes.buttonHeight),
             ) {
                 if (state.busy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(AzmnSizes.iconSm),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
+                    // Flutter's sign-in button is an `EdmnPrimaryButton`: 22 across, stroke 2.4, `EdmnColors.disabled`
+                    // (`packages/edmn_design/lib/src/components/controls.dart:38-44`, used at
+                    // `apps/customer_mobile/lib/src/features/auth/sign_in_screen.dart:192`).
+                    AzmnSpinner(size = 22.dp, stroke = 2.4.dp, color = AzmnColors.disabled)
                 } else {
                     Text(stringResource(R.string.sign_in), style = MaterialTheme.typography.labelLarge)
                 }

@@ -299,7 +299,7 @@ struct HomeGovernoratePicker: View {
         NavigationStack {
             List {
                 if loading {
-                    HStack { Spacer(); ProgressView(); Spacer() }
+                    HStack { Spacer(); AzmnSpinner(); Spacer() }
                 } else if failed {
                     Text("state_error_title")
                         .font(AzmnCairo.font(size: 14, weight: .regular))

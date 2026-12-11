@@ -290,7 +290,7 @@ struct SupportTicketView: View {
                     .padding(.vertical, AzmnSpacing.sm)
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)

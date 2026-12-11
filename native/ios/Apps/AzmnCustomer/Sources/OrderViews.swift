@@ -214,7 +214,7 @@ struct OrdersView: View {
     @ViewBuilder
     private var content: some View {
         if items.isEmpty && loading {
-            ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+            AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
         } else if items.isEmpty, let failure {
             AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
                 Task { await load(1) }
@@ -327,7 +327,8 @@ struct OrderDetailView: View {
     @State private var confirmingCancel = false
     @State private var cancelIntent = IdempotencyIntent()
     @State private var receiptBusy = false
-    @State private var receiptFailure = false
+    /// Flutter's ScaffoldMessenger, provided by AppShell.
+    @EnvironmentObject private var snackbar: AzmnSnackbarPresenter
 
     var body: some View {
         ScrollView {
@@ -364,12 +365,6 @@ struct OrderDetailView: View {
                     // any cancellation reason. The bytes come from the server; nothing is built on the phone.
                     AzmnSecondaryButton(key: "downloadReceipt", loading: receiptBusy, icon: AzmnIcons.receiptLongRounded) {
                         Task { await downloadReceipt(order) }
-                    }
-                    if receiptFailure {
-                        // Flutter shows this in a snackbar (`orders_screens.dart:149-151`); the native app has no
-                        // snackbar host, so the same words sit under the button in the danger tone and clear on the
-                        // next attempt.
-                        AzmnNoticeBox(tone: .danger, content: Text("receiptFailed"))
                     }
                     if let reason = order.cancelReasonAr {
                         AzmnNoticeBox(tone: .danger, content: Text(reason))
@@ -434,7 +429,7 @@ struct OrderDetailView: View {
                         Task { await load() }
                     }
                 } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 }
             }
             .padding(AzmnSpacing.screen)
@@ -609,14 +604,15 @@ struct OrderDetailView: View {
     /// button's state are the UI's.
     @MainActor
     private func downloadReceipt(_ order: OrderData) async {
-        receiptFailure = false
         receiptBusy = true
         defer { receiptBusy = false }
         do {
             let bytes = try await model.gateway.orderReceipt(id: order.id)
             FilePicking.shared.share(name: "receipt-\(order.number).pdf", bytes: bytes)
         } catch {
-            receiptFailure = true
+            // Flutter's `ScaffoldMessenger.showSnackBar` on the receipt failure (`orders_screens.dart:149-151`). That
+            // call passes no `backgroundColor`, so it is the theme's plain snackbar, not the error-coloured one.
+            snackbar.show(String(localized: "receiptFailed"))
         }
     }
 
@@ -668,7 +664,7 @@ struct ReorderView: View {
                         }
                     }
                 } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 }
             }
             .padding(.horizontal, AzmnSpacing.screen)
@@ -699,9 +695,8 @@ private struct ReorderCard: View {
     let summary: OrderSummaryData
 
     @State private var busy = false
-    @State private var message: String?
-    @State private var messageKey: LocalizedStringKey?
-    @State private var messageIsError = false
+    /// Flutter's ScaffoldMessenger, provided by AppShell.
+    @EnvironmentObject private var snackbar: AzmnSnackbarPresenter
 
     var body: some View {
         AzmnCard {
@@ -725,12 +720,6 @@ private struct ReorderCard: View {
                 AzmnSecondaryButton(key: "orderAgain", loading: busy, icon: AzmnIcons.replayRounded) {
                     Task { await reorder() }
                 }
-                if let message {
-                    // Native has no snackbar host, so Flutter's message is drawn inline in the card (flagged in the body).
-                    AzmnNoticeBox(tone: messageIsError ? .danger : .success, icon: nil, content: Text(message), title: nil)
-                } else if let messageKey {
-                    AzmnNoticeBox(tone: .danger, icon: nil, content: Text(messageKey), title: nil)
-                }
             }
         }
     }
@@ -738,8 +727,6 @@ private struct ReorderCard: View {
     /// Flutter's action (`orders_screens.dart:570-587`): read the whole order, add every line at today's price, count
     /// what the server took and what it refused. A refused line is reported, never swapped for something else.
     private func reorder() async {
-        message = nil
-        messageKey = nil
         busy = true
         defer { busy = false }
         var added = 0
@@ -762,15 +749,14 @@ private struct ReorderCard: View {
                 }
             }
             await model.cart.refresh()
-            messageIsError = added == 0
+            // Flutter's `showEdmnMessage(..., error: added == 0)` (`orders_screens.dart:583`).
             if failed == 0 {
-                message = String(format: String(localized: "reorderAdded"), added)
+                snackbar.show(String(format: String(localized: "reorderAdded"), added), error: added == 0)
             } else {
-                message = String(format: String(localized: "reorderPartial"), added, failed)
+                snackbar.show(String(format: String(localized: "reorderPartial"), added, failed), error: added == 0)
             }
         } catch {
-            messageIsError = true
-            messageKey = problemKey("network")
+            snackbar.show(String(localized: "errorNetwork"), error: true)
         }
     }
 }

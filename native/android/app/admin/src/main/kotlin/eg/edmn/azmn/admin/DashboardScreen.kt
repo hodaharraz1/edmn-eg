@@ -1,5 +1,6 @@
 package eg.edmn.azmn.admin
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +52,12 @@ fun DashboardScreen(model: AdminModel, onBack: () -> Unit) {
             ),
         ) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                // Flutter wraps the five chips in a horizontal `SingleChildScrollView`
+                // (`dashboard_screen.dart:47-61`), so a narrow screen scrolls them instead of clipping the last one.
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+                ) {
                     for (choice in RANGES) {
                         AdminChip(labelRes = choice.second, selected = range.value == choice.first, onClick = { range.value = choice.first })
                     }

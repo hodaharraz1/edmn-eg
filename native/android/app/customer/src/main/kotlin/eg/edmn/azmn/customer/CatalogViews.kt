@@ -680,7 +680,9 @@ private fun HeroCard(
         )
         if (percent != null) {
             Text(
-                text = stringResource(R.string.discount_percent_label, percent.toString()),
+                // `discount_percent_label` is `%1$d` (`scripts/native/generate-native-l10n.ts:148`, from the `int` placeholder in
+                // `app_ar.arb:1672-1678`), so it takes the Int itself, not `percent.toString()`.
+                text = stringResource(R.string.discount_percent_label, percent),
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(AzmnSpacing.sm)

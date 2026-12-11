@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +49,7 @@ import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnSpinner
 import eg.edmn.azmn.core.design.AzmnTextStyle
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
@@ -304,14 +304,17 @@ fun AdminChip(labelRes: Int, literal: String? = null, selected: Boolean, onClick
             .heightIn(min = AzmnSizes.minTouch)
             .clickable { onClick() },
         shape = RoundedCornerShape(AzmnRadii.chip),
-        color = if (selected) AzmnColors.primaryLight else AzmnColors.surface,
-        border = BorderStroke(1.dp, if (selected) AzmnColors.primary else AzmnColors.border),
+        // Flutter's `chipTheme` (`packages/edmn_design/lib/src/theme.dart`): `selectedColor` is `primary`, the background
+        // is `surface`, the side is a 1 `border` in both states, the label is `EdmnType.bodyStrong` (14 / w600) in
+        // `primaryDark`, and the selected label is the `secondaryLabelStyle` in `onPrimary`.
+        color = if (selected) AzmnColors.primary else AzmnColors.surface,
+        border = BorderStroke(1.dp, AzmnColors.border),
     ) {
         Box(Modifier.padding(horizontal = AzmnSpacing.sm, vertical = AzmnSpacing.xs), contentAlignment = Alignment.Center) {
             Text(
                 text = literal ?: stringResource(labelRes),
-                style = AzmnType.secondary.textStyle().copy(fontWeight = FontWeight.W600),
-                color = if (selected) AzmnColors.primary else AzmnColors.textSecondary,
+                style = AzmnType.bodyStrong.textStyle(),
+                color = if (selected) AzmnColors.onPrimary else AzmnColors.primaryDark,
             )
         }
     }
@@ -439,7 +442,7 @@ fun AdminTimeline(entries: List<TimelineEntry>) {
 @Composable
 fun AdminLoading() {
     Box(Modifier.fillMaxWidth().padding(AzmnSpacing.xxl), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = AzmnColors.primary)
+        AzmnSpinner()
     }
 }
 

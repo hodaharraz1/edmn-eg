@@ -143,7 +143,7 @@ struct WishlistView: View {
                     .padding(.vertical, AzmnSpacing.sm)
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)
@@ -251,7 +251,7 @@ struct AddressBookView: View {
                     .padding(.vertical, AzmnSpacing.sm)
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)
@@ -354,7 +354,7 @@ struct BlocksView: View {
                     .padding(.vertical, AzmnSpacing.sm)
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)
@@ -452,7 +452,7 @@ struct SessionsView: View {
                     .padding(.vertical, AzmnSpacing.sm)
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)
@@ -575,7 +575,7 @@ struct AccountDeletionView: View {
                     .padding(.vertical, AzmnSpacing.sm)
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)

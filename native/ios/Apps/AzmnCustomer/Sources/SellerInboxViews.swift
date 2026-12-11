@@ -29,7 +29,7 @@ struct SellerQuestionsView: View {
             } else if let inbox {
                 content(inbox)
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)
@@ -206,7 +206,7 @@ struct StoreReturnView: View {
             } else if let item {
                 content(item)
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)
@@ -366,7 +366,7 @@ struct StoreDisputeView: View {
             } else if let item {
                 content(item)
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)

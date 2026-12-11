@@ -35,7 +35,7 @@ private struct MessagingInboxScreen: View {
     var body: some View {
         Group {
             if loading, conversations.isEmpty {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let failure, conversations.isEmpty {
                 AzmnMessageState(titleKey: problemKey(failure), actionKey: "retry") { Task { await load() } }
             } else {
@@ -107,7 +107,7 @@ private struct MessagingThreadScreen: View {
             } else if let failure {
                 AzmnMessageState(titleKey: problemKey(failure), actionKey: "retry") { Task { await refresh() } }
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)

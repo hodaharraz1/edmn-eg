@@ -40,7 +40,7 @@ private struct ClassifiedsHubScreen: View {
         Group {
             switch taxonomy {
             case .loading:
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .failed(let code):
                 AzmnMessageState(titleKey: problemKey(code), actionKey: "retry") { attempt += 1 }
             case .ready(let data):
@@ -86,7 +86,7 @@ private struct ClassifiedsBrowseScreen: View {
                     Task { await load(reset: true) }
                 }
             } else if loading, cards.isEmpty {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ClassifiedsBrowseView(
                     title: title,
@@ -150,7 +150,7 @@ private struct ClassifiedsListScreen: View {
     var body: some View {
         Group {
             if loading {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let failure {
                 AzmnMessageState(titleKey: problemKey(failure), actionKey: "retry") { attempt += 1 }
             } else if cards.isEmpty {
@@ -205,7 +205,7 @@ private struct ClassifiedsListingScreen: View {
         Group {
             switch listing {
             case .loading:
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .failed(let code):
                 AzmnMessageState(titleKey: problemKey(code), actionKey: "retry") { attempt += 1 }
             case .ready(let data):

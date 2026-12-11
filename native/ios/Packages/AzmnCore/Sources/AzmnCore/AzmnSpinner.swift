@@ -51,12 +51,16 @@ public enum AzmnSpinnerGeometry {
 }
 
 /// The spinner itself: one arc with a square cap, redrawn every frame from the geometry above.
+///
+/// The defaults are Flutter's own for a bare `CircularProgressIndicator()`: 36 across and a 4 stroke, in the colour of
+/// `progressIndicatorTheme` (`packages/edmn_design/lib/src/theme.dart:143-145`, `EdmnColors.primary`). The button and
+/// splash call sites pass their own numbers, exactly as their Flutter counterparts do.
 public struct AzmnSpinner: View {
     public var size: CGFloat
     public var stroke: CGFloat
     public var color: Color
 
-    public init(size: CGFloat = 22, stroke: CGFloat = 2.4, color: Color = AzmnColors.disabled) {
+    public init(size: CGFloat = 36, stroke: CGFloat = 4, color: Color = AzmnColors.primary) {
         self.size = size
         self.stroke = stroke
         self.color = color

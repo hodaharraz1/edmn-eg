@@ -40,7 +40,7 @@ struct SellerProductsView: View {
                 router.push(.feature(feature: "seller", screen: "productNew", args: [:]))
             }
             if loading && items.isEmpty {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let failure, items.isEmpty {
                 AzmnMessageState(
                     titleKey: "stateErrorTitle",
@@ -165,7 +165,7 @@ struct SellerProductEditorView: View {
             } else if let product {
                 editor(product)
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)

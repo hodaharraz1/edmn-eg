@@ -70,6 +70,18 @@ final class AzmnRouter: ObservableObject {
         }
     }
 
+    /// Flutter's `goBranch(i, initialLocation: i == shell.currentIndex)` (`apps/customer_mobile/lib/src/router.dart:187`):
+    /// tapping the tab you are already on pops that tab's stack back to its root instead of doing nothing.
+    func popToRoot(_ target: AzmnTab) {
+        switch target {
+        case .home: homePath.removeAll()
+        case .categories: categoriesPath.removeAll()
+        case .wallet: walletPath.removeAll()
+        case .cart: cartPath.removeAll()
+        case .orders: ordersPath.removeAll()
+        }
+    }
+
     func push(_ route: Route) {
         switch tab {
         case .home: homePath.append(route)

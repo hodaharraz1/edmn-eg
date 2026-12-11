@@ -1,3 +1,4 @@
+import AzmnCore
 import AzmnSessionKit
 import SwiftUI
 
@@ -34,7 +35,7 @@ struct LoadView<Key: Equatable & Sendable, T: Sendable, Content: View>: View {
         Group {
             switch state {
             case .loading:
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .failed(let code):
                 AzmnMessageState(
                     titleKey: "stateErrorTitle",

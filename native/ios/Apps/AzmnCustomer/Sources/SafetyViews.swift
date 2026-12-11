@@ -111,7 +111,7 @@ private struct ReportSheet: View {
                     Text("reportContentBody").font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textSecondary)
                     switch reasons {
                     case .loading:
-                        ProgressView().frame(maxWidth: .infinity)
+                        AzmnSpinner().frame(maxWidth: .infinity)
                     case .failed:
                         Text("reportReasonLoadFailed").font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textSecondary)
                         AzmnSecondaryButton(key: "retry") { attempt += 1 }

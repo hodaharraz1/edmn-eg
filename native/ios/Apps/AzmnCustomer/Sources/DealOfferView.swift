@@ -44,7 +44,7 @@ struct DealOfferView: View {
                     AzmnField(key: "fullNameHint", text: $fullName)
                     AzmnSectionHeader(key: "governorate")
                     if provinces.isEmpty {
-                        ProgressView()
+                        AzmnSpinner()
                     } else {
                         ForEach(provinces) { province in
                             Button {

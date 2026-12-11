@@ -54,6 +54,8 @@ import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSizes
+import eg.edmn.azmn.core.design.LocalSnackbarHostState
+import eg.edmn.azmn.core.design.showAzmnMessage
 import eg.edmn.azmn.core.design.AzmnStatusChip
 import eg.edmn.azmn.core.design.AzmnStepState
 import eg.edmn.azmn.core.design.AzmnSpacing
@@ -303,7 +305,9 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
     var failure by remember { mutableStateOf<String?>(null) }
     var cancelled by remember { mutableStateOf(false) }
     var receiptBusy by remember { mutableStateOf(false) }
-    var receiptFailure by remember { mutableStateOf(false) }
+    // Flutter's snackbar needs the words before the coroutine starts, so they are read in composition.
+    val receiptFailedText = stringResource(R.string.receipt_failed)
+    val snackbar = LocalSnackbarHostState.current
     val context = LocalContext.current
 
     suspend fun load() {
@@ -382,7 +386,6 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                         icon = AzmnIcons.ReceiptLongRounded,
                         loading = receiptBusy,
                         onClick = {
-                            receiptFailure = false
                             receiptBusy = true
                             scope.launch {
                                 try {
@@ -396,18 +399,15 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                                 } catch (cancelledEx: CancellationException) {
                                     throw cancelledEx
                                 } catch (_: Exception) {
-                                    receiptFailure = true
+                                    // Flutter's `ScaffoldMessenger.showSnackBar` on the receipt failure
+                                    // (`orders_screens.dart:149-151`).
+                                    snackbar.showAzmnMessage(receiptFailedText)
                                 } finally {
                                     receiptBusy = false
                                 }
                             }
                         },
                     )
-                }
-                if (receiptFailure) {
-                    // Flutter shows this in a snackbar (`orders_screens.dart:149-151`); the native app has no snackbar
-                    // host, so the same words sit under the button in the danger tone and clear on the next attempt.
-                    item { AzmnNotice(message = stringResource(R.string.receipt_failed), tone = AzmnTone.Danger) }
                 }
                 current.cancelReasonAr?.let { reason ->
                     item {
@@ -837,9 +837,9 @@ private fun ReorderCard(state: AppState, summary: ListOrders200ResponseItemsInne
     // Lint's `LocalContextGetResourceValueCall`: a context read in composition is not configuration-aware, so the
     // resources are taken from `LocalResources` and read inside the coroutine (`FeatureMessages.kt` does the same).
     val resources = LocalResources.current
+    // Flutter reports the result in a snackbar (`orders_screens.dart:583`), not in the card.
+    val snackbar = LocalSnackbarHostState.current
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var messageIsError by remember { mutableStateOf(false) }
 
     AzmnCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
@@ -877,7 +877,6 @@ private fun ReorderCard(state: AppState, summary: ListOrders200ResponseItemsInne
                 icon = AzmnIcons.ReplayRounded,
                 loading = busy,
                 onClick = {
-                    message = null
                     busy = true
                     scope.launch {
                         var added = 0
@@ -898,30 +897,27 @@ private fun ReorderCard(state: AppState, summary: ListOrders200ResponseItemsInne
                                 }
                             }
                             state.cart.refresh()
-                            messageIsError = added == 0
-                            message = if (failed == 0) {
-                                resources.getString(R.string.reorder_added, added)
-                            } else {
-                                resources.getString(R.string.reorder_partial, added, failed)
-                            }
+                            snackbar.showAzmnMessage(
+                                message = if (failed == 0) {
+                                    resources.getString(R.string.reorder_added, added)
+                                } else {
+                                    resources.getString(R.string.reorder_partial, added, failed)
+                                },
+                                // Flutter's `error: added == 0` (`orders_screens.dart:583`).
+                                error = added == 0,
+                            )
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (refused: AuthFailure) {
-                            messageIsError = true
-                            message = resources.getString(errorText(refused.code))
+                            snackbar.showAzmnMessage(resources.getString(errorText(refused.code)), error = true)
                         } catch (_: Exception) {
-                            messageIsError = true
-                            message = resources.getString(errorText(null))
+                            snackbar.showAzmnMessage(resources.getString(errorText(null)), error = true)
                         } finally {
                             busy = false
                         }
                     }
                 },
             )
-            message?.let { text ->
-                // Native has no snackbar host, so Flutter's message is drawn inline in the card (flagged in the body).
-                AzmnNotice(message = text, tone = if (messageIsError) AzmnTone.Danger else AzmnTone.Success)
-            }
         }
     }
 }

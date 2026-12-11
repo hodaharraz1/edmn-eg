@@ -54,7 +54,7 @@ struct CaptchaSheet: View {
                             loading = false
                         }
                     )
-                    if loading { ProgressView() }
+                    if loading { AzmnSpinner() }
                 }
             }
         }

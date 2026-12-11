@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +26,8 @@ import eg.edmn.azmn.core.design.AzmnFloatingTabBar
 import eg.edmn.azmn.core.design.AzmnFloatingTabItem
 import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnNavBarScroll
+import eg.edmn.azmn.core.design.AzmnSnackbar
+import eg.edmn.azmn.core.design.LocalSnackbarHostState
 import eg.edmn.azmn.core.network.ProductQuery
 
 private data class TabSpec(val tab: Tab, val glyph: Int, val activeGlyph: Int, val label: Int)
@@ -45,6 +50,9 @@ private fun Tab.needsAccount(): Boolean = this == Tab.Wallet || this == Tab.Cart
 @Composable
 fun AppShell(state: AppState, startAtLogin: Boolean = false) {
     val nav = remember { AzmnNavigator() }
+    // One host for the whole shell, in the Scaffold's own snackbar slot: Flutter's ScaffoldMessenger draws it in the
+    // same place, above the bottom bar.
+    val snackbarHostState = remember { SnackbarHostState() }
 
     // The onboarding's sign-in link hands over here: the app has no route of its own above the shell.
     LaunchedEffect(Unit) { if (startAtLogin) nav.push(Route.Login) }
@@ -97,6 +105,7 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) { data -> AzmnSnackbar(data) } },
         bottomBar = {
             if (!nav.inOverlay()) {
                 // The floating pill stands in for the docked bar (EdmnMotionNavigation in Flutter). It sits in the
@@ -126,8 +135,10 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).nestedScroll(barConnection)) {
-            val route = nav.current()
-            if (route != null) Screen(route, state, nav) else TabRoot(nav.tab, state, nav)
+            CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
+                val route = nav.current()
+                if (route != null) Screen(route, state, nav) else TabRoot(nav.tab, state, nav)
+            }
         }
     }
 }

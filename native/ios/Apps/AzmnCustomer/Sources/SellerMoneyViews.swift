@@ -95,7 +95,7 @@ struct SellerPayoutsView: View {
                     action: { Task { await load() } }
                 )
             } else if !loaded {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 content
             }

@@ -26,7 +26,7 @@ struct SellerPromotionsView: View {
             } else if let coupons {
                 content(coupons)
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AzmnColors.background)
