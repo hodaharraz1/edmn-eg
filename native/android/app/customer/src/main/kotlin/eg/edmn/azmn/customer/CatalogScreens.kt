@@ -57,7 +57,9 @@ import eg.edmn.azmn.core.network.ProductQuery
 import eg.edmn.azmn.core.network.api.apis.CatalogApi
 import eg.edmn.azmn.core.network.api.models.Category
 import eg.edmn.azmn.core.network.api.models.ProductCard
+import eg.edmn.azmn.core.network.api.models.PublicCoupon
 import eg.edmn.azmn.core.network.categories
+import eg.edmn.azmn.core.network.publicCoupons
 import eg.edmn.azmn.core.network.recentlyViewedItems
 import eg.edmn.azmn.core.network.searchProducts
 import kotlinx.coroutines.launch
@@ -120,6 +122,7 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
     val (viewed, _) = rememberLoad(state.session?.accessToken) {
         if (state.session == null) emptyList() else state.api.recentlyViewedItems().items
     }
+    val (coupons, _) = rememberLoad<List<PublicCoupon>>("coupons") { state.api.publicCoupons(installation).items }
     val blocked = rememberBlockedStoreSlugs(state)
 
     Column(Modifier.fillMaxSize().background(AzmnColors.warmBackground)) {
@@ -147,6 +150,11 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
             }
             item {
                 HomeDealBanner { nav.push(Route.Feature("deals", "root")) }
+            }
+            item {
+                // Flutter puts the coupon row right after the deal banner and hides it when the list is empty (`:64`).
+                val c = coupons.value
+                if (c is Load.Ready) CouponsRail(c.value)
             }
             item {
                 when (val f = featured.value) {

@@ -20,6 +20,17 @@ struct ProductCardData: Identifiable, Hashable, Sendable {
     let imageUrl: String?
 }
 
+/// A publicly advertised platform coupon (`catalog_home_screen.dart:697-747`). `type` stays a string, as Flutter keeps
+/// it for forward compatibility: `PERCENT`, `FIXED` or `FREE_SHIPPING`.
+struct PublicCouponData: Hashable, Sendable {
+    let code: String
+    let type: String
+    let percentBps: Int?
+    let fixedPiastres: Int?
+    let minOrderPiastres: Int
+    let endsAt: String
+}
+
 struct ProductPage: Sendable {
     let items: [ProductCardData]
     let page: Int

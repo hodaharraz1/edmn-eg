@@ -134,6 +134,28 @@ extension GeneratedGateway {
         }
     }
 
+    /// The public coupon row on the home screen (`catalog_home_screen.dart:697-747`). Browsing works signed out.
+    func publicCoupons() async throws -> [PublicCouponData] {
+        try await Problem.guarded {
+            let response = try await client.listPublicCoupons(.init())
+            if case .ok(let ok) = response {
+                return ok.body.json.items.map(Self.publicCoupon)
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    private static func publicCoupon(_ c: Components.Schemas.PublicCoupon) -> PublicCouponData {
+        PublicCouponData(
+            code: c.code,
+            type: c.type.rawValue,
+            percentBps: c.percentBps,
+            fixedPiastres: c.fixedPiastres,
+            minOrderPiastres: c.minOrderPiastres,
+            endsAt: c.endsAt
+        )
+    }
+
     func recentlyViewed() async throws -> [ProductCardData] {
         try await Problem.guarded {
             let response = try await client.getRecentlyViewed(.init())

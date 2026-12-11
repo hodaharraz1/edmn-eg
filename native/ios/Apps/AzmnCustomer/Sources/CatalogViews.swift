@@ -132,6 +132,8 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                     CategoryChips(model: model, router: router)
                     HomeDealBanner { router.push(.feature(feature: "deals", screen: "root", args: [:])) }
+                    // Flutter puts the coupon row right after the deal banner and hides it when the list is empty (`:64`).
+                    CouponsRail(model: model)
                     // The icons are Flutter's own, at the call site (`catalog_home_screen.dart:73` and `:100`).
                     HomeRail(model: model, router: router, titleKey: "featuredProducts", sort: "recommended", size: 10, icon: AzmnIcons.diamondOutlined)
                     HomeRail(model: model, router: router, titleKey: "latestProducts", sort: "newest", size: 12, icon: AzmnIcons.newReleasesOutlined)
@@ -188,6 +190,71 @@ private struct HomeRail: View {
             ProductRail(titleKey: titleKey, icon: icon, items: items) { router.push(.product(slug: $0.slug)) }
         }
         .frame(minHeight: 0)
+    }
+}
+
+/// «كوبونات ليك» (`catalog_home_screen.dart:697-747`): an 84-high row of 220-wide coupon tiles, hidden entirely when the
+/// list is empty. The tile is `surface` with a 1pt `primary` border at 40%, `card` corners and `sm` padding; the code is
+/// `bodyStrong` at w800 in `primaryDark` with 1pt of letter spacing and an LTR direction, the headline under it is
+/// `secondary` in `textSecondary`.
+private struct CouponsRail: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        LoadView(key: "coupons", load: { [gateway = model.gateway] in try await gateway.publicCoupons() }) { coupons in
+            if !coupons.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    AzmnSectionHeader(key: "availableCoupons", icon: AzmnIcons.localOfferOutlined)
+                        .padding(.horizontal, AzmnSpacing.screen)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: AzmnSpacing.sm) {
+                            ForEach(coupons, id: \.code) { coupon in CouponTile(coupon: coupon) }
+                        }
+                        .padding(.horizontal, AzmnSpacing.screen)
+                    }
+                    .frame(height: 84)
+                }
+            }
+        }
+    }
+}
+
+private struct CouponTile: View {
+    let coupon: PublicCouponData
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+            Text(coupon.code)
+                .font(AzmnCairo.font(size: 14, weight: .heavy))
+                .tracking(1)
+                .foregroundStyle(AzmnColors.primaryDark)
+                .environment(\.layoutDirection, .leftToRight)
+            Text(headline)
+                .font(AzmnType.secondary.font)
+                .foregroundStyle(AzmnColors.textSecondary)
+        }
+        .padding(AzmnSpacing.sm)
+        .frame(width: 220, alignment: .leading)
+        .frame(maxHeight: .infinity)
+        .background(AzmnColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
+        .overlay(
+            RoundedRectangle(cornerRadius: AzmnRadii.card)
+                .stroke(AzmnColors.primary.opacity(0.4), lineWidth: 1)
+        )
+    }
+
+    /// Flutter builds this line as `discount` plus a percent or a money amount (`:708-712`). The percent is a double in
+    /// Flutter, so 1500 bps renders as `15.0%` there and is kept as it is here.
+    private var headline: String {
+        switch coupon.type {
+        case "PERCENT":
+            return String(localized: "discount") + " " + String(Double(coupon.percentBps ?? 0) / 100) + "%"
+        case "FIXED":
+            return String(localized: "discount") + " " + AzmnMoney.egp(coupon.fixedPiastres ?? 0)
+        default:
+            return String(localized: "freeShipping")
+        }
     }
 }
 
