@@ -802,3 +802,125 @@ fun AzmnSkeletonList(rows: Int = 4, rowHeight: Dp = 88.dp, modifier: Modifier = 
         }
     }
 }
+
+/**
+ * Flutter's `EdmnStepper` (`status.dart:188-275`): one circle per step with a connector between them, the number while
+ * the step is current or still to come, a check once it is behind, and the label under each circle.
+ */
+@Composable
+fun AzmnStepper(labels: List<String>, current: Int, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        labels.forEachIndexed { i, label ->
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(2.dp)
+                            .background(if (i == 0) Color.Transparent else if (i <= current) AzmnColors.primary else AzmnColors.border),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(if (i <= current) AzmnColors.primary else AzmnColors.border),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (i < current) {
+                            AzmnIconGlyph(AzmnIcons.CheckRounded, 18.dp, AzmnColors.onPrimary)
+                        } else {
+                            Text(
+                                text = (i + 1).toString(),
+                                style = AzmnType.secondary.toTextStyle().copy(fontWeight = FontWeight.W700),
+                                color = if (i == current) AzmnColors.onPrimary else AzmnColors.textSecondary,
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(2.dp)
+                            .background(
+                                if (i == labels.lastIndex) Color.Transparent else if (i < current) AzmnColors.primary else AzmnColors.border,
+                            ),
+                    )
+                }
+                Spacer(Modifier.height(AzmnSpacing.xxs))
+                Text(
+                    text = label,
+                    style = AzmnType.secondary.toTextStyle().copy(fontWeight = FontWeight.W700),
+                    color = if (i <= current) AzmnColors.primaryDark else AzmnColors.disabled,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Flutter's `EdmnAmountSummary` (`status.dart:277-355`): one row per amount, then the total in its own highlighted box.
+ * Every figure is the server's; nothing here is added up.
+ */
+@Composable
+fun AzmnAmountSummary(
+    rows: List<Pair<String, Int?>>,
+    totalLabel: String,
+    totalPiastres: Int?,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        rows.forEach { (label, value) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AzmnSpacing.xxs, vertical = AzmnSpacing.xxs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    style = AzmnType.body.toTextStyle(),
+                    color = AzmnColors.textSecondary,
+                )
+                Text(
+                    text = AzmnMoney.egp(value),
+                    style = AzmnType.bodyStrong.toTextStyle().copy(fontWeight = FontWeight.W700),
+                    color = AzmnColors.textPrimary,
+                )
+            }
+        }
+        Spacer(Modifier.height(AzmnSpacing.xs))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(AzmnRadii.small))
+                .background(AzmnColors.primaryLight)
+                .padding(horizontal = AzmnSpacing.md, vertical = AzmnSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = totalLabel,
+                modifier = Modifier.weight(1f),
+                style = AzmnType.cardTitle.toTextStyle().copy(fontWeight = FontWeight.W800),
+                color = AzmnColors.textPrimary,
+            )
+            Text(
+                text = AzmnMoney.egp(totalPiastres),
+                style = AzmnType.priceLarge.toTextStyle(),
+                color = AzmnColors.textPrimary,
+            )
+        }
+        if (note != null) {
+            Text(
+                text = note,
+                modifier = Modifier.padding(top = AzmnSpacing.xs),
+                style = AzmnType.secondary.toTextStyle(),
+                color = AzmnColors.textSecondary,
+            )
+        }
+    }
+}

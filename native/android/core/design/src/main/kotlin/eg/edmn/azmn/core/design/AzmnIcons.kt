@@ -96,6 +96,26 @@ object AzmnIcons {
      * `:580`). */
     const val ReplayRounded = 0xF00FC
 
+    /** The checkout's own icons (`checkout_screen.dart`), read from the same face: the location buttons, the payment
+     * method marks, the notice icons and the recipient form's field icons. */
+    const val LocationOnOutlined = 0xF193
+    const val AddLocationAltOutlined = 0xEE44
+    const val BoltRounded = 0xF5CA
+    const val PhoneIphoneRounded = 0xF007F
+    const val PaymentsOutlined = 0xF266
+    const val AccountBalanceOutlined = 0xEE32
+    const val ScheduleRounded = 0xF012B
+    const val BadgeOutlined = 0xEEB8
+    const val PhoneOutlined = 0xF290
+    const val SignpostOutlined = 0xF0660
+    const val LocationCityOutlined = 0xF190
+    const val DomainOutlined = 0xEFE3
+    const val StairsOutlined = 0xF3DB
+    const val FlagOutlined = 0xF07B
+    const val ExpandMoreRounded = 0xF720
+    const val ExpandLessRounded = 0xF71F
+    const val GavelRounded = 0xF7AD
+
     /** The character a codepoint names. A private-use glyph only draws in the icon face, so the family is set with it. */
     fun glyph(codepoint: Int): String = String(Character.toChars(codepoint))
 }

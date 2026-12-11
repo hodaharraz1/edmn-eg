@@ -542,7 +542,7 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
 private data class InstallmentLineData(val title: String, val message: String)
 
 @Composable
-private fun InstallmentLine(state: AppState, amountPiastres: Int) {
+internal fun InstallmentLine(state: AppState, amountPiastres: Int) {
     val context = LocalContext.current
     var data by remember(amountPiastres) { mutableStateOf<InstallmentLineData?>(null) }
     LaunchedEffect(amountPiastres) {
