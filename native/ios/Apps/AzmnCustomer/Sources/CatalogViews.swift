@@ -925,7 +925,7 @@ struct ProductListView: View {
     @ViewBuilder
     private var footer: some View {
         if loading {
-            ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.md)
+            AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.md)
         } else if let failure {
             AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
                 Task { await load(reset: false) }

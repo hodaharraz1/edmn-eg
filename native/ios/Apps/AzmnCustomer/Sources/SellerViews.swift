@@ -188,7 +188,7 @@ struct SellerOrdersView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
             if loading && items.isEmpty {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let failure, items.isEmpty {
                 AzmnMessageState(
                     titleKey: "stateErrorTitle",
@@ -303,7 +303,7 @@ struct SellerOrderView: View {
             } else if let order {
                 content(order)
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .padding(.horizontal, AzmnSpacing.screen)

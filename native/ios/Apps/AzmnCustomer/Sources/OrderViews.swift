@@ -214,7 +214,7 @@ struct OrdersView: View {
     @ViewBuilder
     private var content: some View {
         if items.isEmpty && loading {
-            ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+            AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
         } else if items.isEmpty, let failure {
             AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
                 Task { await load(1) }
@@ -429,7 +429,7 @@ struct OrderDetailView: View {
                         Task { await load() }
                     }
                 } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 }
             }
             .padding(AzmnSpacing.screen)
@@ -664,7 +664,7 @@ struct ReorderView: View {
                         }
                     }
                 } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                    AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 }
             }
             .padding(.horizontal, AzmnSpacing.screen)

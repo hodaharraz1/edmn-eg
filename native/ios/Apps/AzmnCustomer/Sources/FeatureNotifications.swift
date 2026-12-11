@@ -28,7 +28,7 @@ private struct NotificationsCentreScreen: View {
     var body: some View {
         Group {
             if loading, notifications.isEmpty {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let failure, notifications.isEmpty {
                 AzmnMessageState(titleKey: problemKey(failure), actionKey: "retry") { Task { await load() } }
             } else {

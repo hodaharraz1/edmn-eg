@@ -20,7 +20,7 @@ struct LegalView: View {
                 } else if let failure {
                     AzmnNotice(key: problemKey(failure), tone: .danger)
                 } else {
-                    ProgressView()
+                    AzmnSpinner()
                 }
             }
             .padding(AzmnSpacing.screen)

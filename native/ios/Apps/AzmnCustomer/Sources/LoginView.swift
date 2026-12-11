@@ -71,7 +71,7 @@ struct LoginView: View {
                 } label: {
                     ZStack {
                         if model.busy {
-                            ProgressView().tint(AzmnColors.onPrimary)
+                            AzmnSpinner(size: 22, stroke: 2.4, color: AzmnColors.disabled)
                         } else {
                             Text("signIn").font(AzmnCairo.headline)
                         }

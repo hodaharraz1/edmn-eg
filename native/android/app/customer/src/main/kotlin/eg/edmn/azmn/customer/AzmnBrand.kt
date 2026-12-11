@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,6 +22,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnSpinner
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 
@@ -114,11 +113,9 @@ fun AzmnSplash(modifier: Modifier = Modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             AzmnMarketLockup(height = 150.dp)
             Spacer(Modifier.height(AzmnSpacing.xxl))
-            CircularProgressIndicator(
-                modifier = Modifier.size(24.dp),
-                strokeWidth = 2.5.dp,
-                color = AzmnColors.onPrimary,
-            )
+            // Flutter's splash spinner: 24 across, stroke 2.5, in `onPrimary`
+            // (`apps/customer_mobile/lib/src/features/auth/splash_onboarding.dart:54`).
+            AzmnSpinner(size = 24.dp, stroke = 2.5.dp, color = AzmnColors.onPrimary)
         }
     }
 }

@@ -29,7 +29,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -162,7 +161,9 @@ fun AzmnPrimaryButton(
         ),
     ) {
         if (loading) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = contentColor, strokeWidth = 2.dp)
+            // Flutter's `EdmnPrimaryButton` draws its busy spinner at 22 across, stroke 2.4, in `EdmnColors.disabled`
+            // (`packages/edmn_design/lib/src/components/controls.dart:38-44`).
+            AzmnSpinner(size = 22.dp, stroke = 2.4.dp, color = AzmnColors.disabled)
         } else {
             if (icon != null) {
                 AzmnIconGlyph(icon, AzmnSizes.icon, contentColor)
@@ -201,7 +202,9 @@ fun AzmnSecondaryButton(
         colors = ButtonDefaults.outlinedButtonColors(contentColor = tint),
     ) {
         if (loading) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = tint, strokeWidth = 2.dp)
+            // Flutter's `EdmnSecondaryButton` draws 18 across, stroke 2, and takes the colour from
+            // `progressIndicatorTheme` (`controls.dart:91-94`, `theme.dart:143-145`: `EdmnColors.primary`).
+            AzmnSpinner(size = 18.dp, stroke = 2.dp, color = AzmnColors.primary)
         } else {
             if (icon != null) {
                 AzmnIconGlyph(icon, if (compact) AzmnSizes.iconSm else AzmnSizes.icon, tint)
@@ -531,7 +534,8 @@ fun AzmnMessageState(
 @Composable
 fun AzmnLoading(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxWidth().heightIn(min = AzmnSizes.minTouch * 2), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = AzmnColors.primary, strokeWidth = 2.dp)
+        // Flutter's `EdmnLoadingState` is a bare `CircularProgressIndicator()` (`states.dart:19`): 36, stroke 4, primary.
+        AzmnSpinner()
     }
 }
 
