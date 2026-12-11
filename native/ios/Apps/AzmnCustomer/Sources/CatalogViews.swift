@@ -680,7 +680,8 @@ private struct FlashDealTile: View {
 /// Flutter's `_Countdown` (`:836-864`): ticks every 30 seconds, shows days past 24 hours, hours past one, otherwise
 /// minutes plus one, and draws nothing once the deal has ended.
 private struct FlashDealCountdown: View {
-    let endsAt: String
+    /// The generated `FlashDealCard.endsAt` is already a `Date`, so nothing is parsed here.
+    let endsAt: Date
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -693,8 +694,7 @@ private struct FlashDealCountdown: View {
     }
 
     private func label(at now: Date) -> String? {
-        guard let end = Self.date(endsAt) else { return nil }
-        let left = end.timeIntervalSince(now)
+        let left = endsAt.timeIntervalSince(now)
         guard left > 0 else { return nil }
         let hours = Int(left) / 3600
         let text: String
@@ -706,14 +706,6 @@ private struct FlashDealCountdown: View {
             text = "\((Int(left) / 60) + 1) " + String(localized: "minutesShort")
         }
         return String(format: String(localized: "flashEndsIn"), text)
-    }
-
-    /// The server sends an ISO-8601 instant; fractional seconds are tried first because the plain formatter rejects them.
-    private static func date(_ iso: String) -> Date? {
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = withFraction.date(from: iso) { return date }
-        return ISO8601DateFormatter().date(from: iso)
     }
 }
 

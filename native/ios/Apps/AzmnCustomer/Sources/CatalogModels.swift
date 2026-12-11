@@ -34,7 +34,8 @@ struct PublicCouponData: Hashable, Sendable {
     let percentBps: Int?
     let fixedPiastres: Int?
     let minOrderPiastres: Int
-    let endsAt: String
+    /// The generated `PublicCoupon.endsAt` is a `date-time`, which swift-openapi-generator maps to `Date`.
+    let endsAt: Date
 }
 
 /// A live flash deal on the home rail (`catalog_home_screen.dart:772-835`). Prices are piastres, never a float.
@@ -47,7 +48,8 @@ struct FlashDealCardData: Hashable, Sendable {
     let originalPricePiastres: Int
     let quantityTotal: Int
     let quantitySold: Int
-    let endsAt: String
+    /// The generated `FlashDealCard.endsAt` is a `date-time`, which swift-openapi-generator maps to `Date`.
+    let endsAt: Date
 }
 
 struct ProductPage: Sendable {

@@ -347,7 +347,7 @@ extension GeneratedGateway {
             let file = try await client.getFile(path: .init(fileId: ok.body.json.fileId))
             guard case .ok(let okFile) = file else { throw Problem.failure(file) }
             var data = Data()
-            for try await chunk in okFile.body.applicationOctetStream {
+            for try await chunk in okFile.body.binary {
                 data.append(contentsOf: chunk)
             }
             return data
@@ -391,7 +391,6 @@ extension GeneratedGateway {
                     grandTotalPiastres: body.grandTotalPiastres,
                     cancelReasonAr: body.cancelReasonAr,
                     canCancelUnpaid: body.allowedActions.contains { enumWord($0).contains("CANCEL_UNPAID") },
-                    paymentConfirmedAt: body.payment?.confirmedAt,
                     payment: try body.payment.map { payment in
                         PaymentSummaryData(
                             id: try parsedId(payment.id),
@@ -404,6 +403,7 @@ extension GeneratedGateway {
                             }
                         )
                     },
+                    paymentConfirmedAt: body.payment?.confirmedAt,
                     sellerOrders: try body.sellerOrders.map { row in
                         BuyerSellerOrderRowData(
                             id: try parsedId(row.id),
@@ -439,10 +439,10 @@ extension GeneratedGateway {
                                 )
                             },
                             returns: try row.returns.map { entry in
-                                OrderLinkRowData(id: try parsedId(entry.id), number: entry.number)
+                                OrderLinkRowData(id: try parsedId(entry.id), number: String(entry.number))
                             },
                             disputes: try row.disputes.map { entry in
-                                OrderLinkRowData(id: try parsedId(entry.id), number: entry.number)
+                                OrderLinkRowData(id: try parsedId(entry.id), number: String(entry.number))
                             }
                         )
                     }

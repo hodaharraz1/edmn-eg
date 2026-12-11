@@ -647,6 +647,9 @@ struct AzmnNoticeBox: View {
         case .danger: return AzmnColors.errorLight
         case .warning: return AzmnColors.warningLight
         case .info: return AzmnColors.primaryLight
+        // Flutter's `EdmnNotice` folds neutral into its info arm (`status.dart:374-395`: the `_ =>` case draws
+        // `primaryLight` fill, `primaryDark` ink and `info_outline_rounded`).
+        case .neutral: return AzmnColors.primaryLight
         }
     }
 
@@ -656,6 +659,8 @@ struct AzmnNoticeBox: View {
         case .danger: return AzmnColors.error
         case .warning: return AzmnColors.warning
         case .info: return AzmnColors.primaryDark
+        // Same info arm as the fill above (`status.dart:390-394`).
+        case .neutral: return AzmnColors.primaryDark
         }
     }
 
@@ -665,6 +670,8 @@ struct AzmnNoticeBox: View {
         case .danger: return AzmnIcons.errorOutlineRounded
         case .warning: return AzmnIcons.hourglassTopRounded
         case .info: return AzmnIcons.infoOutlineRounded
+        // Same info arm as the fill above (`status.dart:390-394`).
+        case .neutral: return AzmnIcons.infoOutlineRounded
         }
     }
 

@@ -165,7 +165,7 @@ extension GeneratedGateway {
 
     private static func flashDeal(_ d: Components.Schemas.FlashDealCard) -> FlashDealCardData {
         FlashDealCardData(
-            dealId: d.dealId.uuidString,
+            dealId: d.dealId,
             productSlug: d.productSlug,
             titleAr: d.titleAr,
             imageUrl: d.imageUrl,
@@ -191,7 +191,7 @@ extension GeneratedGateway {
     private static func publicCoupon(_ c: Components.Schemas.PublicCoupon) -> PublicCouponData {
         PublicCouponData(
             code: c.code,
-            type: c.type.rawValue,
+            type: c.type,
             percentBps: c.percentBps,
             fixedPiastres: c.fixedPiastres,
             minOrderPiastres: c.minOrderPiastres,
