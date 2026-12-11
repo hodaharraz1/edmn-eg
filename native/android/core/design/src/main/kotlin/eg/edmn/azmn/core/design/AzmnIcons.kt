@@ -33,7 +33,10 @@ object AzmnIcons {
     const val FavoriteRounded = 0xF738
     /** Flutter's `Icons.favorite_border_rounded`, the empty heart `EdmnSaveButton` draws when nothing is saved. */
     const val FavoriteBorderRounded = 0xF737
-    /** Flutter's `Icons.add_shopping_cart_rounded`, the add button on a product card. */
+    /**
+     * Flutter's `Icons.add_shopping_cart_rounded`: the add button on a product card, and the product page's bottom bar
+     * (`browse_screens.dart:387-418`). Declared once - a second `const val` of the same name is a redeclaration error.
+     */
     const val AddShoppingCartRounded = 0xF538
     const val KeyboardArrowDownRounded = 0xF82B
     const val PersonOutlineRounded = 0xF006C
@@ -43,8 +46,6 @@ object AzmnIcons {
     /** Flutter's cart stepper buttons (`motion_quantity_stepper.dart:60-70`). */
     const val AddRounded = 0xF537
     const val RemoveRounded = 0xF00F1
-    /** The product page's bottom bar (`browse_screens.dart:387-418`). */
-    const val AddShoppingCartRounded = 0xF538
     const val FlashOnRounded = 0xF76D
     /** Declares `matchTextDirection` in Flutter, so a right-to-left layout mirrors it. */
     const val ChevronRightRounded = 0xF63B
