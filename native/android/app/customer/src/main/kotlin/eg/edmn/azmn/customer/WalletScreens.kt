@@ -2,6 +2,8 @@ package eg.edmn.azmn.customer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +41,7 @@ import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
+import eg.edmn.azmn.core.design.AzmnTestMoneyNotice
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSkeletonList
 import eg.edmn.azmn.core.design.AzmnSpacing
@@ -453,23 +456,100 @@ fun WalletActivityDetailScreen(state: AppState, nav: AzmnNavigator, activityId: 
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }
             }
         } else {
-            Column(Modifier.padding(AzmnSpacing.screen), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
-                Text(
-                    text = AzmnMoney.egp(if (current.direction.value == "IN") current.amountPiastres else -current.amountPiastres),
-                    style = AzmnType.balance.toTextStyle(),
-                    color = AzmnColors.textPrimary,
-                )
-                Text(activityTitle(current.kind.value, current.ref), style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
-                Text(AzmnDate.dateTime(current.createdAt.toString()), style = AzmnType.caption.toTextStyle(), color = AzmnColors.textSecondary)
-                val status = activityStatusText(current.kind.value, current.status)
-                if (status != null) AzmnStatusChip(label = stringResource(status), tone = activityStatusTone(current.status))
-                current.method?.let { AzmnKeyValue(stringResource(R.string.payment_method), it) }
-                current.reference?.let { AzmnKeyValue(stringResource(R.string.transfer_reference), it) }
-                current.note?.let { AzmnKeyValue(stringResource(R.string.note_label), it) }
+            val inbound = current.direction.value == "IN"
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(AzmnSpacing.screen),
+                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+            ) {
+                AzmnCard {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+                    ) {
+                        Text(
+                            text = activityTitle(current.kind.value, current.ref),
+                            style = AzmnType.bodyStrong.toTextStyle(),
+                            color = AzmnColors.textSecondary,
+                        )
+                        Text(
+                            text = signedEgp(if (inbound) current.amountPiastres else -current.amountPiastres),
+                            style = AzmnType.balance.toTextStyle(),
+                            color = if (inbound) AzmnColors.success else AzmnColors.textPrimary,
+                        )
+                        val status = activityStatusText(current.kind.value, current.status)
+                        if (status != null) AzmnStatusChip(label = stringResource(status), tone = activityStatusTone(current.status))
+                    }
+                }
+                // Flutter's three notices (`wallet_screens.dart:601-608`): test money, an unknown money mode, and a
+                // transfer the bank has not confirmed. Each is drawn only in its own case.
                 if (current.isTest == true) {
-                    AzmnStatusChip(label = stringResource(R.string.test_tag), tone = AzmnTone.Warning)
+                    AzmnTestMoneyNotice(message = stringResource(R.string.activity_test_notice))
+                }
+                if (current.isTest == null) {
+                    AzmnNotice(message = stringResource(R.string.activity_money_mode_unknown), tone = AzmnTone.Info)
+                }
+                if (current.kind.value == "PAYOUT" && current.status == "TRANSFER_UNCERTAIN") {
+                    AzmnNotice(message = stringResource(R.string.payout_uncertain_note), tone = AzmnTone.Warning)
+                }
+                AzmnCard {
+                    Column(Modifier.fillMaxWidth()) {
+                        AzmnKeyValue(stringResource(R.string.reference_number), ltrValue(current.ref))
+                        AzmnKeyValue(stringResource(R.string.date_label), AzmnDate.dateTime(current.createdAt.toString()))
+                        current.method?.let { AzmnKeyValue(stringResource(R.string.payment_method), methodLabel(it)) }
+                        current.reference?.let { AzmnKeyValue(stringResource(R.string.transfer_reference), ltrValue(it)) }
+                        current.note?.takeIf { it.isNotEmpty() }?.let { note ->
+                            AzmnKeyValue(
+                                stringResource(if (current.kind.value == "PAYOUT") R.string.destination_label else R.string.note_label),
+                                note,
+                            )
+                        }
+                    }
+                }
+                current.link?.let { link ->
+                    val target = link.id.toString()
+                    AzmnSecondaryButton(
+                        label = stringResource(activityLinkLabel(link.kind.value)),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            when (link.kind.value) {
+                                "PAYMENT" -> nav.push(Route.Feature("payments", "payment", mapOf("paymentId" to target)))
+                                "DEAL" -> nav.push(Route.Feature("deals", "detail", mapOf("dealId" to target)))
+                                else -> nav.push(Route.Feature("orders", "detail", mapOf("orderId" to target)))
+                            }
+                        },
+                    )
                 }
             }
         }
     }
+}
+
+/** Flutter's `EgpText(signed: true)` (`money_text.dart:26-31`): a credit carries a plus, a debit already has its minus. */
+private fun signedEgp(piastres: Int): String =
+    if (piastres > 0) "+" + AzmnMoney.egp(piastres) else AzmnMoney.egp(piastres)
+
+/** Flutter's `ltrCode` (`wallet_screens.dart:481-482`): a code inside Arabic text is isolated so it never reverses. */
+private fun ltrValue(value: String): String = "\u2066" + value + "\u2069"
+
+/** Flutter's `methodLabel` (`wallet_screens.dart:642-652`): the server's code in the app's words. A code the app does
+ * not know is shown as the server sent it. */
+@Composable
+private fun methodLabel(code: String): String = when (code.uppercase()) {
+    "INSTAPAY" -> stringResource(R.string.method_instapay)
+    "VODAFONE_CASH", "ORANGE_CASH", "ETISALAT_CASH", "WE_PAY", "BM_WALLET", "MOBILE_WALLET" ->
+        stringResource(R.string.method_wallet)
+    "BANK_TRANSFER", "BANK_ACCOUNT" -> stringResource(R.string.method_bank)
+    "COD" -> stringResource(R.string.payment_cash)
+    else -> code
+}
+
+/** Flutter's link labels (`wallet_screens.dart:624-627`): the payment, the deal or the order the entry belongs to. */
+private fun activityLinkLabel(kind: String): Int = when (kind) {
+    "PAYMENT" -> R.string.payment_title
+    "DEAL" -> R.string.protected_deal
+    else -> R.string.order_details
 }

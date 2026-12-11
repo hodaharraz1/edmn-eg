@@ -13,7 +13,13 @@ struct WalletFeature: AzmnFeature {
         case "accounts":
             return AnyView(ReceivingAccountsView(model: env.model))
         case "activity":
-            return AnyView(WalletActivityView(model: env.model))
+            return AnyView(WalletActivityView(model: env.model, router: env.router))
+        case "activityDetail":
+            return AnyView(WalletActivityDetailView(
+                model: env.model,
+                router: env.router,
+                activityId: args["activityId"] ?? ""
+            ))
         case "deposit":
             return AnyView(AzmnMessageState(titleKey: "depositTitle", bodyKey: "noPrepaidBalance"))
         default:

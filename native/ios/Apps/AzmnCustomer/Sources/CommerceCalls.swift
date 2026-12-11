@@ -153,12 +153,25 @@ struct OrderData: Sendable {
 
 struct WalletActivityData: Identifiable, Sendable {
     let id: String
+    /// `PAYMENT`, `REFUND` or `PAYOUT`: which words the entry's status is read in (`wallet_screens.dart:476-491`).
+    let kind: String
     let ref: String
     let status: String
     /// The ledger's `createdAt` is `format: date-time`, so the generated client hands back a `Date`.
     let createdAt: Date?
     let amountPiastres: Int
     let inbound: Bool
+    /// The server's own method code; the app words it, and an unknown code is shown as sent.
+    let method: String?
+    /// The transfer reference the buyer typed, when there was one.
+    let reference: String?
+    /// The payout's destination, or the note the ledger kept.
+    let note: String?
+    /// Nil when the server did not say, which is a different state from a test entry: the screen says so.
+    let isTest: Bool?
+    /// What the entry points at, when it points anywhere: `PAYMENT`, `DEAL` or `ORDER` and its id.
+    let linkKind: String?
+    let linkId: String?
 }
 
 struct WalletData: Sendable {
