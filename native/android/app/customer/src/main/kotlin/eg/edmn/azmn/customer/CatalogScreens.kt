@@ -128,6 +128,30 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
     val (deals, _) = rememberLoad<List<FlashDealCard>>("deals") { state.api.flashDeals(installation).items }
     val blocked = rememberBlockedStoreSlugs(state)
     val scope = rememberCoroutineScope()
+    // Flutter spins the add button on the card that is being added, and only on that one.
+    var addingId by remember { mutableStateOf<String?>(null) }
+    // `toggleWishlist` (`wishlist_screens.dart:48-61`): signed out the heart is a way into sign-in, not a write.
+    val onSave: (ProductCard) -> Unit = { card ->
+        if (state.session == null) nav.push(Route.Login) else scope.launch { state.wishlist.toggle(card.id) }
+    }
+    // `ProductCardTile.onAdd` (`catalog_home_screen.dart:652-660`): one variant adds straight to the cart, otherwise the
+    // buyer picks one on the product page.
+    val onAdd: (ProductCard) -> Unit = { card ->
+        val variant = card.defaultVariantId
+        if (card.inStock && variant != null && card.variantCount <= 1) {
+            if (state.session == null) {
+                nav.push(Route.Login)
+            } else {
+                scope.launch {
+                    addingId = card.id.toString()
+                    state.cart.add(variant)
+                    addingId = null
+                }
+            }
+        } else {
+            nav.push(Route.Product(card.slug))
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(AzmnColors.warmBackground)) {
         // The header is pinned: it stays put while the content scrolls, as in the Flutter home.
@@ -188,6 +212,11 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                 when (val f = featured.value) {
                     is Load.Ready -> ProductRail(
                         title = stringResource(R.string.featured_products),
+                        savedIds = state.wishlist.ids,
+                        onSave = onSave,
+                        addLabel = stringResource(R.string.add),
+                        addingId = addingId,
+                        onAdd = onAdd,
                         // `catalog_home_screen.dart:73` passes `Icons.diamond_outlined`.
                         icon = AzmnIcons.DiamondOutlined,
                         items = f.value.withoutBlockedStores(blocked),
@@ -209,6 +238,11 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                 if (v is Load.Ready) {
                     ProductRail(
                         title = stringResource(R.string.recently_viewed_title),
+                        savedIds = state.wishlist.ids,
+                        onSave = onSave,
+                        addLabel = stringResource(R.string.add),
+                        addingId = addingId,
+                        onAdd = onAdd,
                         // `recently_viewed.dart:135` passes `Icons.history_rounded`.
                         icon = AzmnIcons.HistoryRounded,
                         items = v.value.withoutBlockedStores(blocked),
@@ -221,6 +255,11 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                 when (val l = latest.value) {
                     is Load.Ready -> ProductRail(
                         title = stringResource(R.string.latest_products),
+                        savedIds = state.wishlist.ids,
+                        onSave = onSave,
+                        addLabel = stringResource(R.string.add),
+                        addingId = addingId,
+                        onAdd = onAdd,
                         // `catalog_home_screen.dart:100` passes `Icons.new_releases_outlined`.
                         icon = AzmnIcons.NewReleasesOutlined,
                         items = l.value.withoutBlockedStores(blocked),

@@ -293,7 +293,12 @@ fun ProductTile(
     )
 }
 
-/** A horizontal rail of product tiles with its section header. Nothing is drawn for an empty list. */
+/**
+ * A horizontal rail of product tiles with its section header. Nothing is drawn for an empty list.
+ *
+ * The heart and the add button are drawn only when the caller wires them ([onSave], [onAdd]), which is the same rule
+ * Flutter's `EdmnProductCard` follows with its nullable `saved` and `addLabel`.
+ */
 @Composable
 fun ProductRail(
     title: String,
@@ -301,6 +306,11 @@ fun ProductRail(
     onOpen: (ProductCard) -> Unit,
     onSeeAll: (() -> Unit)? = null,
     icon: Int? = null,
+    savedIds: Set<String> = emptySet(),
+    onSave: ((ProductCard) -> Unit)? = null,
+    addLabel: String? = null,
+    addingId: String? = null,
+    onAdd: ((ProductCard) -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
     Column {
@@ -316,7 +326,19 @@ fun ProductRail(
             horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
         ) {
             items(items, key = { it.id.toString() }) { card ->
-                ProductTile(card, onClick = { onOpen(card) }, modifier = Modifier.width(160.dp))
+                val key = card.id.toString()
+                val saved = if (onSave != null) savedIds.contains(key) else null
+                ProductTile(
+                    card = card,
+                    onClick = { onOpen(card) },
+                    modifier = Modifier.width(160.dp),
+                    saved = saved,
+                    saveLabel = stringResource(if (saved == true) R.string.wishlist_remove else R.string.wishlist_add),
+                    onToggleSaved = { onSave?.invoke(card) },
+                    addLabel = addLabel,
+                    adding = addingId == key,
+                    onAdd = { onAdd?.invoke(card) },
+                )
             }
         }
     }

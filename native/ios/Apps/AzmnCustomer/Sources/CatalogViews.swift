@@ -47,6 +47,13 @@ struct ProductRail: View {
     let items: [ProductCardData]
     let onOpen: (ProductCardData) -> Void
     var onSeeAll: (() -> Void)?
+    /// The saved set, already resolved by the caller: a nil `onSave` means the rail draws no heart, as Flutter's
+    /// nullable `saved` does.
+    var savedIds: Set<String>? = nil
+    var onSave: ((ProductCardData) -> Void)? = nil
+    var addLabel: LocalizedStringKey? = nil
+    var addingId: UUID? = nil
+    var onAdd: ((ProductCardData) -> Void)? = nil
 
     var body: some View {
         if !items.isEmpty {
@@ -56,7 +63,17 @@ struct ProductRail: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: AzmnSpacing.sm) {
                         ForEach(items) { card in
-                            ProductTile(card: card, width: 160, onTap: { onOpen(card) })
+                            ProductTile(
+                                card: card,
+                                width: 160,
+                                saved: savedIds.map { $0.contains(card.id.uuidString) },
+                                saveLabel: savedIds?.contains(card.id.uuidString) == true ? "wishlistRemove" : "wishlistAdd",
+                                onToggleSaved: { onSave?(card) },
+                                addLabel: addLabel,
+                                adding: addingId == card.id,
+                                onAdd: { onAdd?(card) },
+                                onTap: { onOpen(card) }
+                            )
                         }
                     }
                     .padding(.horizontal, AzmnSpacing.screen)
@@ -126,6 +143,27 @@ struct HomeView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var router: AzmnRouter
 
+    /// The card whose add is in flight: Flutter spins the button on that card only.
+    @State private var addingId: UUID?
+
+    /// `ProductCardTile.onAdd` (`catalog_home_screen.dart:652-660`): one variant adds straight to the cart, otherwise the
+    /// buyer picks one on the product page; signed out it opens sign-in instead of writing.
+    private func add(_ card: ProductCardData) {
+        guard card.inStock, let variant = card.defaultVariantId, card.variantCount <= 1 else {
+            router.push(.product(slug: card.slug))
+            return
+        }
+        guard model.session != nil else {
+            router.openLogin()
+            return
+        }
+        addingId = card.id
+        Task {
+            _ = await model.cart.add(variantId: variant)
+            addingId = nil
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             // The header is pinned: it stays put while the content scrolls, as in the Flutter home.
@@ -149,10 +187,13 @@ struct HomeView: View {
                         size: 10,
                         icon: AzmnIcons.diamondOutlined,
                         // Flutter's header action is `see all` to `/search` with no sort (`:70-76`).
-                        onSeeAll: { router.push(.search("", sort: nil)) }
+                        onSeeAll: { router.push(.search("", sort: nil)) },
+                        wishlist: model.wishlist,
+                        addingId: addingId,
+                        onAdd: { add($0) }
                     )
                     // Flutter puts recently viewed between the featured rail and the latest header (`:88-89`).
-                    RecentlyViewedRail(model: model, router: router)
+                    RecentlyViewedRail(model: model, router: router, wishlist: model.wishlist)
                     HomeRail(
                         model: model,
                         router: router,
@@ -161,7 +202,10 @@ struct HomeView: View {
                         size: 12,
                         icon: AzmnIcons.newReleasesOutlined,
                         // Flutter's header action is `see all` to `/search?sort=newest` (`:97-103`).
-                        onSeeAll: { router.push(.search("", sort: "newest")) }
+                        onSeeAll: { router.push(.search("", sort: "newest")) },
+                        wishlist: model.wishlist,
+                        addingId: addingId,
+                        onAdd: { add($0) }
                     )
                 }
                 .padding(.vertical, AzmnSpacing.md)
@@ -208,12 +252,29 @@ private struct HomeRail: View {
     let size: Int
     let icon: UInt32?
     var onSeeAll: (() -> Void)? = nil
+    /// Observed here, not in the rail: the store publishes the saved set, `AppModel` does not republish it.
+    @ObservedObject var wishlist: WishlistStore
+    var addingId: UUID? = nil
+    var onAdd: ((ProductCardData) -> Void)? = nil
 
     var body: some View {
         LoadView(key: sort, load: { [gateway = model.gateway, sort, size] in
             try await gateway.searchProducts(ProductQuery(sort: sort), page: 1, pageSize: size).items
         }) { items in
-            ProductRail(titleKey: titleKey, icon: icon, items: items, onOpen: { router.push(.product(slug: $0.slug)) }, onSeeAll: onSeeAll)
+            ProductRail(
+                titleKey: titleKey,
+                icon: icon,
+                items: items,
+                onOpen: { router.push(.product(slug: $0.slug)) },
+                onSeeAll: onSeeAll,
+                savedIds: wishlist.ids,
+                onSave: { card in
+                    toggleSave(wishlist: wishlist, signedIn: model.session != nil, router: router, productId: card.id)
+                },
+                addLabel: "add",
+                addingId: addingId,
+                onAdd: onAdd
+            )
         }
         .frame(minHeight: 0)
     }
@@ -604,13 +665,24 @@ private struct FlashDealCountdown: View {
 private struct RecentlyViewedRail: View {
     @ObservedObject var model: AppModel
     @ObservedObject var router: AzmnRouter
+    /// Observed so a save repaints the hearts on this rail too, the same way the home rails do it.
+    @ObservedObject var wishlist: WishlistStore
 
     var body: some View {
         if model.session != nil {
             LoadView(key: model.session?.accessToken ?? "", load: { [gateway = model.gateway] in try await gateway.recentlyViewed() }) { items in
-                ProductRail(titleKey: "recentlyViewedTitle", icon: AzmnIcons.historyRounded, items: items, onOpen: { router.push(.product(slug: $0.slug)) }) {
-                    router.push(.recentlyViewed)
-                }
+                ProductRail(
+                    titleKey: "recentlyViewedTitle",
+                    icon: AzmnIcons.historyRounded,
+                    items: items,
+                    onOpen: { router.push(.product(slug: $0.slug)) },
+                    onSeeAll: { router.push(.recentlyViewed) },
+                    savedIds: wishlist.ids,
+                    onSave: { card in
+                        toggleSave(wishlist: wishlist, signedIn: model.session != nil, router: router, productId: card.id)
+                    },
+                    addLabel: "add"
+                )
             }
             .frame(minHeight: 0)
         }
