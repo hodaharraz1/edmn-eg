@@ -58,6 +58,10 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        # Flutter defines no `darkTheme` and no `themeMode` (`apps/admin_mobile/lib`), so the Flutter admin app is
+        # always light whatever the phone is set to. Without this key every system surface followed the phone's dark
+        # mode under our light tokens.
+        INFOPLIST_KEY_UIUserInterfaceStyle: Light
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_STRICT_CONCURRENCY: complete
         # NATIVE-11: same answer the Flutter apps gave (ITSAppUsesNonExemptEncryption = false) so TestFlight does

@@ -119,6 +119,11 @@ private struct AdminFieldChrome: ViewModifier {
     func body(content: Content) -> some View {
         content
             .textFieldStyle(.plain)
+            // Flutter's field text is `EdmnType.body` in `textPrimary` and the cursor is `primary`
+            // (`packages/edmn_design/lib/src/theme.dart`, `inputDecorationTheme`): written here so the field never
+            // depends on the system scheme.
+            .foregroundStyle(AzmnColors.textPrimary)
+            .tint(AzmnColors.primary)
             .padding(.horizontal, AzmnSpacing.md)
             .padding(.vertical, 14)
             .frame(minHeight: 52)
