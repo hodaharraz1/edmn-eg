@@ -100,6 +100,10 @@ jobs:
           node --experimental-strip-types scripts/native/generate-native-l10n.ts
           node --experimental-strip-types scripts/native/generate-native-brand.ts
           node --experimental-strip-types scripts/native/generate-native-api.ts --stage
+          # The category photos the Flutter app bundles: 126 files copied from `apps/customer_mobile/assets/categories`
+          # into the iOS imagesets and the Android drawables, byte for byte. They are binary, so they are produced here
+          # with the other generated sources and stay out of the tree (see .gitignore) instead of being committed.
+          bash scripts/native/copy-category-photos.sh
       # Optional push, the same shape android-play.yml uses for Flutter: the secret becomes google-services.json on the
       # runner only, before Gradle configures the module (the module reads the file at configuration time), and it is
       # removed again below. Without the secret the module builds with PUSH_ENABLED=false - push off, no failure.

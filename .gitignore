@@ -53,6 +53,10 @@ native/ios/Apps/*/Resources/Localizable.xcstrings
 # Written by scripts/native/generate-native-brand.ts from packages/edmn_design/assets/brand/, byte copies at each
 # density: the Flutter package stays the one source of truth for the artwork.
 native/android/app/*/src/main/res/drawable-*/brand_*.png
+# Written by scripts/native/copy-category-photos.sh from apps/customer_mobile/assets/categories/: the same pictures
+# the Flutter app bundles, copied per build like the brand assets above, never committed.
+native/android/app/customer/src/main/res/drawable-nodpi/cat_*.jpg
+native/ios/Apps/AzmnCustomer/Assets.xcassets/cat_*.imageset/
 native/ios/Apps/*/Sources/Resources/brand/
 native/android/core/network/spec/
 native/ios/Spec/

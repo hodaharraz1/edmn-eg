@@ -75,6 +75,16 @@ fun RegisterScreen(state: AppState, onDone: () -> Unit, onBack: () -> Unit, onLe
             isError = showRequired && nameBlank,
             supporting = if (showRequired && nameBlank) stringResource(R.string.field_required) else null,
         )
+        // Flutter's register screen puts the phone before the email (`sign_in_screen.dart:276-296`) and its hint is
+        // `phoneOnlyHint` (`:279`), not the sign-in screen's `phoneHint`.
+        AzmnField(
+            value = phone,
+            onValueChange = { phone = it },
+            label = stringResource(R.string.phone_only_hint),
+            keyboardType = KeyboardType.Phone,
+            isError = showRequired && phoneBlank,
+            supporting = if (showRequired && phoneBlank) stringResource(R.string.field_required) else null,
+        )
         AzmnField(
             value = email,
             onValueChange = { email = it },
@@ -82,14 +92,6 @@ fun RegisterScreen(state: AppState, onDone: () -> Unit, onBack: () -> Unit, onLe
             keyboardType = KeyboardType.Email,
             isError = showRequired && emailBlank,
             supporting = if (showRequired && emailBlank) stringResource(R.string.field_required) else null,
-        )
-        AzmnField(
-            value = phone,
-            onValueChange = { phone = it },
-            label = stringResource(R.string.phone_hint),
-            keyboardType = KeyboardType.Phone,
-            isError = showRequired && phoneBlank,
-            supporting = if (showRequired && phoneBlank) stringResource(R.string.field_required) else null,
         )
         AzmnField(
             value = password,

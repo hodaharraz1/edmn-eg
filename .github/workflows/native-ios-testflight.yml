@@ -92,6 +92,10 @@ jobs:
           node --experimental-strip-types scripts/native/generate-native-l10n.ts
           node --experimental-strip-types scripts/native/generate-native-brand.ts
           node --experimental-strip-types scripts/native/generate-native-api.ts --stage
+          # The category photos the Flutter app bundles: 126 files copied from `apps/customer_mobile/assets/categories`
+          # into the iOS imagesets and the Android drawables, byte for byte. They are binary, so they are produced here
+          # with the other generated sources and stay out of the tree (see .gitignore) instead of being committed.
+          bash scripts/native/copy-category-photos.sh
       - name: Generate the Xcode project
         working-directory: native/ios/Apps/${{ matrix.app }}
         run: xcodegen generate
