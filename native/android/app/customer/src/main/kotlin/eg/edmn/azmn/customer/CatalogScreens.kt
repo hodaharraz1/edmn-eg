@@ -157,6 +157,10 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                 }
             }
             item {
+                // Flutter puts the classifieds strip between the chips and the hero (`:59-60`).
+                ClassifiedsStrip { nav.push(Route.Feature("classifieds", "root")) }
+            }
+            item {
                 // Flutter draws the hero from the featured list right after the chips (`:60-70`).
                 val f = featured.value
                 if (f is Load.Ready) {

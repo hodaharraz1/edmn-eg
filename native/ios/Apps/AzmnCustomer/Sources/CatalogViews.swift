@@ -157,6 +157,8 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                     CategoryChips(model: model, router: router)
+                    // Flutter puts the classifieds strip between the chips and the hero (`:59-60`).
+                    ClassifiedsStrip { router.push(.feature(feature: "classifieds", screen: "root", args: [:])) }
                     // Flutter draws the hero from the featured list right after the chips (`:60-70`).
                     FeaturedHero(model: model, router: router)
                     HomeDealBanner { router.push(.feature(feature: "deals", screen: "root", args: [:])) }
@@ -199,6 +201,41 @@ struct HomeView: View {
             }
         }
         .background(AzmnColors.warmBackground)
+    }
+}
+
+/// Flutter's `_ClassifiedsStrip` (`catalog_home_screen.dart:868-905`): one card under the category chips that opens the
+/// classifieds, a 56 photo on `small` corners, the title and tagline beside it, and the arrow on the far side.
+private struct ClassifiedsStrip: View {
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(spacing: AzmnSpacing.sm) {
+                CategoryPhoto(slug: "vehicles")
+                    .frame(width: 56, height: 56)
+                    .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+                VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                    Text("classifieds")
+                        .font(AzmnType.bodyStrong.font)
+                        .foregroundStyle(AzmnColors.textPrimary)
+                    Text("classifiedsTagline")
+                        .font(AzmnType.caption.font)
+                        .foregroundStyle(AzmnColors.textPrimary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 0)
+                AzmnIcons.glyph(AzmnIcons.chevronLeft, size: 24)
+                    .foregroundStyle(AzmnColors.textSecondary)
+            }
+            .padding(AzmnSpacing.sm)
+            .background(RoundedRectangle(cornerRadius: AzmnRadii.card).fill(AzmnColors.surface))
+            .overlay(RoundedRectangle(cornerRadius: AzmnRadii.card).strokeBorder(AzmnColors.border, lineWidth: 1))
+            .azmnCardShadow()
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, AzmnSpacing.screen)
+        .padding(.top, AzmnSpacing.sm)
     }
 }
 

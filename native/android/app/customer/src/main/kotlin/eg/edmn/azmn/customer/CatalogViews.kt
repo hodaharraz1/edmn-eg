@@ -2,6 +2,7 @@ package eg.edmn.azmn.customer
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -50,6 +53,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import eg.edmn.azmn.core.design.AzmnColors
+import eg.edmn.azmn.core.design.AzmnIconGlyph
 import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
@@ -115,6 +119,79 @@ fun <T> LoadView(load: Load<T>, retry: Retry, content: @Composable (T) -> Unit) 
             onAction = retry.again,
         )
         is Load.Ready -> content(load.value)
+    }
+}
+
+/**
+ * Flutter's `categoryImage(slug)` (`apps/customer_mobile/lib/src/common/category_images.dart`): the photo bundled for a
+ * category slug, or the tile colour when none is bundled, which is Flutter's own fallback.
+ *
+ * The photos are generated into `res/drawable-nodpi` by `scripts/native/copy-category-photos.sh`; until that has run for a
+ * slug the tile colour is drawn, so the screen is correct either way.
+ */
+@Composable
+fun CategoryPhoto(slug: String?, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val id = remember(slug) {
+        if (slug.isNullOrBlank()) {
+            0
+        } else {
+            context.resources.getIdentifier("cat_" + slug.replace('-', '_'), "drawable", context.packageName)
+        }
+    }
+    if (id != 0) {
+        Image(
+            painter = painterResource(id),
+            contentDescription = null,
+            modifier = modifier,
+            contentScale = ContentScale.Crop,
+        )
+    } else {
+        Box(modifier.background(AzmnColors.subtle))
+    }
+}
+
+/**
+ * Flutter's `_ClassifiedsStrip` (`catalog_home_screen.dart:868-905`): one card under the category chips that opens the
+ * classifieds, a 56 photo on `small` corners, the title and tagline beside it, and the arrow on the far side.
+ */
+@Composable
+fun ClassifiedsStrip(onOpen: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = AzmnSpacing.screen, end = AzmnSpacing.screen, top = AzmnSpacing.sm)
+            .azmnCardShadow(radius = AzmnRadii.card)
+            .clip(RoundedCornerShape(AzmnRadii.card))
+            .background(AzmnColors.surface)
+            .border(1.dp, AzmnColors.border, RoundedCornerShape(AzmnRadii.card))
+            .clickable(onClick = onOpen)
+            .padding(AzmnSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CategoryPhoto(
+            slug = "vehicles",
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(AzmnRadii.small)),
+        )
+        Spacer(Modifier.width(AzmnSpacing.sm))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.classifieds),
+                style = AzmnType.bodyStrong.toTextStyle(),
+                color = AzmnColors.textPrimary,
+            )
+            Spacer(Modifier.height(AzmnSpacing.xxs))
+            Text(
+                text = stringResource(R.string.classifieds_tagline),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = AzmnType.caption.toTextStyle(),
+                color = AzmnColors.textPrimary,
+            )
+        }
+        AzmnIconGlyph(codepoint = AzmnIcons.ChevronLeft, size = 24.dp, color = AzmnColors.textSecondary)
     }
 }
 

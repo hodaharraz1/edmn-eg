@@ -1,5 +1,6 @@
 import AzmnCore
 import SwiftUI
+import UIKit
 
 /// The shared building blocks, in the same order as the Android `AzmnComponents`. Every word they draw is passed in as a
 /// generated key (rule 7), never typed here.
@@ -483,6 +484,23 @@ struct AzmnProductCard: View {
             stack.aspectRatio(1, contentMode: .fit)
         } else {
             stack.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+/// Flutter's `categoryImage(slug)` (`apps/customer_mobile/lib/src/common/category_images.dart`): the photo bundled for a
+/// category slug, or the tile colour when none is bundled, which is Flutter's own fallback.
+///
+/// The photos are generated into the asset catalog by `scripts/native/copy-category-photos.sh`; until that has run for a
+/// slug the tile colour is drawn, so the screen is correct either way.
+struct CategoryPhoto: View {
+    let slug: String?
+
+    var body: some View {
+        if let slug, let image = UIImage(named: "cat_" + slug.replacingOccurrences(of: "-", with: "_")) {
+            Image(uiImage: image).resizable().scaledToFill()
+        } else {
+            AzmnColors.subtle
         }
     }
 }

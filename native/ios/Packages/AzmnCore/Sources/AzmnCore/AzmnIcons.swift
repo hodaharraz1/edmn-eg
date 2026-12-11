@@ -44,6 +44,8 @@ public enum AzmnIcons {
     public static let flashOnRounded: UInt32 = 0xF76D
     /// Declares `matchTextDirection` in Flutter, so a right-to-left layout mirrors it.
     public static let chevronRightRounded: UInt32 = 0xF63B
+    /// Flutter's `Icons.chevron_left` (the baseline face), the row arrow on the classifieds strip.
+    public static let chevronLeft: UInt32 = 0xE15E
 
     // The password eye, read the same way from the same face: Flutter's `Icons.visibility_outlined` and
     // `Icons.visibility_off_outlined` (`controls.dart:200-211`).
