@@ -877,7 +877,6 @@ private fun ReorderCard(state: AppState, summary: ListOrders200ResponseItemsInne
                 icon = AzmnIcons.ReplayRounded,
                 loading = busy,
                 onClick = {
-                    message = null
                     busy = true
                     scope.launch {
                         var added = 0
