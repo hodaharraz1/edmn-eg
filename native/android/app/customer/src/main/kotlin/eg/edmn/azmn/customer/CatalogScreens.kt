@@ -152,6 +152,11 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                 }
             }
             item {
+                // Flutter draws the hero from the featured list right after the chips (`:60-70`).
+                val f = featured.value
+                if (f is Load.Ready) HeroCarousel(f.value) { slug -> nav.push(Route.Product(slug)) }
+            }
+            item {
                 HomeDealBanner { nav.push(Route.Feature("deals", "root")) }
             }
             item {

@@ -131,6 +131,8 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                     CategoryChips(model: model, router: router)
+                    // Flutter draws the hero from the featured list right after the chips (`:60-70`).
+                    FeaturedHero(model: model, router: router)
                     HomeDealBanner { router.push(.feature(feature: "deals", screen: "root", args: [:])) }
                     // Flutter puts the coupon row right after the deal banner and hides it when the list is empty (`:64`).
                     CouponsRail(model: model)
@@ -257,6 +259,141 @@ private struct CouponTile: View {
         default:
             return String(localized: "freeShipping")
         }
+    }
+}
+
+/// The hero pager, fed by the same featured query the rail uses. Flutter reads one cached provider for both; SwiftUI's
+/// `LoadView` does not cache across instances, so this is its own request for the first eight products.
+private struct FeaturedHero: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+
+    var body: some View {
+        LoadView(key: "hero", load: { [gateway = model.gateway] in
+            try await gateway.searchProducts(ProductQuery(sort: "recommended"), page: 1, pageSize: 8).items
+        }) { items in
+            if !items.isEmpty {
+                HeroCarousel(items: items) { router.push(.product(slug: $0)) }
+            }
+        }
+    }
+}
+
+/// Flutter's `_HeroCarousel` (`catalog_home_screen.dart:427-465`): a 380-high pager at `viewportFraction: 0.82`, the
+/// first eight products, each page padded `screen` on the leading side and `xs` on the other three, then the dots.
+private struct HeroCarousel: View {
+    let items: [ProductCardData]
+    let onOpen: (String) -> Void
+
+    @State private var page: String?
+
+    private var shown: [ProductCardData] { Array(items.prefix(8)) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(shown) { product in
+                        HeroCard(product: product) { onOpen($0) }
+                            .padding(.leading, AzmnSpacing.screen)
+                            .padding(.trailing, AzmnSpacing.xs)
+                            .padding(.vertical, AzmnSpacing.xs)
+                            .containerRelativeFrame(.horizontal, count: 100, span: 82, spacing: 0)
+                            .id(product.slug)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $page)
+            .frame(height: 380)
+            Spacer().frame(height: AzmnSpacing.xs)
+            HeroDots(count: shown.count, index: shown.firstIndex(where: { $0.slug == page }) ?? 0)
+        }
+        .onAppear { if page == nil { page = shown.first?.slug } }
+    }
+}
+
+/// Flutter's `_HeroCard` (`:489-560`): the photo under a scrim from 45% down, the discount badge top-leading in
+/// `promoRed`, and the title over the price at the bottom, all on `onPrimary` because they sit on the scrim.
+private struct HeroCard: View {
+    let product: ProductCardData
+    let onOpen: (String) -> Void
+
+    private var percent: Int? {
+        guard let price = product.minPricePiastres,
+              let compareAt = product.compareAtPricePiastres,
+              compareAt > price
+        else { return nil }
+        return Int(((Double(compareAt - price) / Double(compareAt)) * 100).rounded())
+    }
+
+    var body: some View {
+        Button { onOpen(product.slug) } label: {
+            ZStack(alignment: .bottomLeading) {
+                RemoteImage(url: product.imageUrl)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+                LinearGradient(
+                    gradient: Gradient(stops: [
+                        .init(color: AzmnColors.imageScrimTop, location: 0.45),
+                        .init(color: AzmnColors.imageScrimBottom, location: 1.0),
+                    ]),
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                if let percent {
+                    Text(String(format: String(localized: "discountPercentLabel"), String(percent)))
+                        .font(AzmnCairo.font(size: 14, weight: .heavy))
+                        .foregroundStyle(AzmnColors.onPrimary)
+                        .padding(.horizontal, AzmnSpacing.sm)
+                        .padding(.vertical, AzmnSpacing.xxs)
+                        .background(RoundedRectangle(cornerRadius: AzmnRadii.small).fill(AzmnColors.promoRed))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .padding(AzmnSpacing.sm)
+                }
+                VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                    Text(product.titleAr)
+                        .font(AzmnCairo.font(size: 16, weight: .heavy))
+                        .foregroundStyle(AzmnColors.onPrimary)
+                        .lineLimit(2)
+                    HStack(spacing: AzmnSpacing.xs) {
+                        Text(AzmnMoney.egp(product.minPricePiastres))
+                            .font(AzmnCairo.font(size: 18, weight: .heavy))
+                            .foregroundStyle(AzmnColors.onPrimary)
+                        if percent != nil {
+                            Text(AzmnMoney.egp(product.compareAtPricePiastres))
+                                .font(AzmnType.secondary.font)
+                                .foregroundStyle(AzmnColors.onPrimary.opacity(0.75))
+                                .strikethrough()
+                        }
+                    }
+                }
+                .padding(AzmnSpacing.md)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(AzmnColors.subtle)
+            .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Flutter's `_Dots` (`:467-487`): 6 high, the current one 18 wide, `sunburstText` against `disabled`, `fast` motion.
+private struct HeroDots: View {
+    let count: Int
+    let index: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(0..<count, id: \.self) { i in
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(i == index ? AzmnColors.sunburstText : AzmnColors.disabled)
+                    .frame(width: i == index ? 18 : 6, height: 6)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .animation(.easeInOut(duration: AzmnMotion.fast), value: index)
     }
 }
 

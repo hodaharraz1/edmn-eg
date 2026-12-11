@@ -1,23 +1,29 @@
 package eg.edmn.azmn.customer
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +65,7 @@ import eg.edmn.azmn.core.network.api.models.PublicCoupon
 import eg.edmn.azmn.core.network.blocks
 import kotlinx.coroutines.delay
 import java.time.Duration
+import kotlin.math.roundToInt
 import java.time.OffsetDateTime
 
 /**
@@ -256,6 +264,148 @@ private fun couponHeadline(coupon: PublicCoupon): String = when (coupon.type.val
     "PERCENT" -> stringResource(R.string.discount) + " " + ((coupon.percentBps ?: 0) / 100.0).toString() + "%"
     "FIXED" -> stringResource(R.string.discount) + " " + AzmnMoney.egp(coupon.fixedPiastres ?: 0)
     else -> stringResource(R.string.free_shipping)
+}
+
+/**
+ * Flutter's `_HeroCarousel` (`catalog_home_screen.dart:427-465`): a 380-high pager at `viewportFraction: 0.82`, the
+ * first eight products, each page padded `screen` on the leading side and `xs` on the other three, then the dots.
+ */
+@Composable
+fun HeroCarousel(items: List<ProductCard>, onOpen: (String) -> Unit) {
+    val shown = items.take(8)
+    if (shown.isEmpty()) return
+    val state = rememberPagerState(pageCount = { shown.size })
+    Column {
+        BoxWithConstraints {
+            HorizontalPager(
+                state = state,
+                modifier = Modifier.height(380.dp),
+                pageSize = PageSize.Fixed(maxWidth * 0.82f),
+            ) { page ->
+                HeroCard(
+                    product = shown[page],
+                    onOpen = onOpen,
+                    modifier = Modifier.padding(
+                        start = AzmnSpacing.screen,
+                        end = AzmnSpacing.xs,
+                        top = AzmnSpacing.xs,
+                        bottom = AzmnSpacing.xs,
+                    ),
+                )
+            }
+        }
+        Spacer(Modifier.height(AzmnSpacing.xs))
+        HeroDots(count = shown.size, index = state.currentPage)
+    }
+}
+
+/** Flutter's `_HeroCard` (`:489-560`): the photo under a scrim from 45% down, the discount badge top-leading in
+ * `promoRed`, and the title over the price at the bottom, all on `onPrimary` because they sit on the scrim. */
+@Composable
+private fun HeroCard(product: ProductCard, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+    val price = product.minPricePiastres
+    val compareAt = product.compareAtPricePiastres
+    val percent = if (price != null && compareAt != null && compareAt > price) {
+        ((compareAt - price).toDouble() / compareAt * 100).roundToInt()
+    } else {
+        null
+    }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(AzmnRadii.card))
+            .background(AzmnColors.subtle)
+            .clickable { onOpen(product.slug) },
+    ) {
+        AsyncImage(
+            model = product.imageUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(0.45f to AzmnColors.imageScrimTop, 1f to AzmnColors.imageScrimBottom),
+                ),
+            ),
+        )
+        if (percent != null) {
+            Text(
+                text = stringResource(R.string.discount_percent_label, percent.toString()),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(AzmnSpacing.sm)
+                    .clip(RoundedCornerShape(AzmnRadii.small))
+                    .background(AzmnColors.promoRed)
+                    .padding(horizontal = AzmnSpacing.sm, vertical = AzmnSpacing.xxs),
+                style = AzmnType.bodyStrong.toTextStyle().copy(
+                    color = AzmnColors.onPrimary,
+                    fontWeight = FontWeight.W800,
+                ),
+            )
+        }
+        Column(Modifier.align(Alignment.BottomStart).padding(AzmnSpacing.md)) {
+            Text(
+                text = product.titleAr,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = AzmnType.cardTitle.toTextStyle().copy(
+                    color = AzmnColors.onPrimary,
+                    fontWeight = FontWeight.W800,
+                ),
+            )
+            Spacer(Modifier.height(AzmnSpacing.xxs))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+            ) {
+                Text(
+                    text = AzmnMoney.egp(price),
+                    style = AzmnType.price.toTextStyle().copy(
+                        color = AzmnColors.onPrimary,
+                        fontWeight = FontWeight.W800,
+                    ),
+                )
+                if (percent != null) {
+                    Text(
+                        text = AzmnMoney.egp(compareAt),
+                        style = AzmnType.secondary.toTextStyle().copy(
+                            color = AzmnColors.onPrimary.copy(alpha = 0.75f),
+                            textDecoration = TextDecoration.LineThrough,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Flutter's `_Dots` (`:467-487`): 6 high, the current one 18 wide, `sunburstText` against `disabled`, `fast` motion. */
+@Composable
+private fun HeroDots(count: Int, index: Int) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(count) { i ->
+            val active = i == index
+            val width by animateDpAsState(
+                targetValue = if (active) 18.dp else 6.dp,
+                animationSpec = tween(durationMillis = 150),
+                label = "heroDot",
+            )
+            Box(
+                Modifier
+                    .padding(horizontal = 2.dp)
+                    .height(6.dp)
+                    .width(width)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(if (active) AzmnColors.sunburstText else AzmnColors.disabled),
+            )
+        }
+    }
 }
 
 /**
