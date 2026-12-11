@@ -183,6 +183,10 @@ struct OrdersView: View {
                         onChange: { query = $0.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() },
                         onSubmit: { _ in }
                     )
+                    // Flutter's "order again" entry, between the box and the pills (`orders_screens.dart:47-49`).
+                    AzmnSecondaryButton(key: "reorder", icon: AzmnIcons.replayRounded) {
+                        router.push(.feature(feature: "orders", screen: "reorder"))
+                    }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: AzmnSpacing.xs) {
                             ForEach(OrderFilter.allCases, id: \.self) { option in
@@ -628,6 +632,144 @@ struct OrderDetailView: View {
         } catch {
             cancelIntent.onFailure(code: nil)
             failure = "network"
+        }
+    }
+}
+
+/// "Reorder" (`orders_screens.dart:506-534`): the completed orders, each line re-added at today's server price. Nothing
+/// is priced here: every line is a plain add-to-cart and the server answers with what it took.
+struct ReorderView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var router: AzmnRouter
+
+    @State private var items: [OrderSummaryData]?
+    @State private var failure: String?
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                if model.session == nil {
+                    // Flutter's signed-out state (`orders_screens.dart:517-524`): the way in, not an empty list.
+                    AzmnMessageState(titleKey: "signInPromptTitle", bodyKey: "signInPromptBody", actionKey: "signIn") {
+                        router.openLogin()
+                    }
+                } else if let failure {
+                    AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+                        Task { await load() }
+                    }
+                } else if let items {
+                    if items.isEmpty {
+                        AzmnMessageState(titleKey: "reorderEmptyTitle", bodyKey: "reorderEmptyBody")
+                    } else {
+                        AzmnNotice(key: "reorderNotice", tone: .info)
+                        ForEach(items) { summary in
+                            ReorderCard(model: model, summary: summary)
+                        }
+                    }
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                }
+            }
+            .padding(.horizontal, AzmnSpacing.screen)
+            .padding(.vertical, AzmnSpacing.md)
+        }
+        .background(AzmnColors.background)
+        .navigationTitle("reorder")
+        .refreshable { await load() }
+        .task { await load() }
+    }
+
+    /// Flutter's `done` (`orders_screens.dart:526`): only what the delivered pill would show.
+    private func load() async {
+        failure = nil
+        do {
+            items = try await model.gateway.orders(page: 1).filter { OrderFilter.delivered.matches($0.status) }
+        } catch let refused as AuthFailure {
+            failure = AppModel.problemCode(refused)
+        } catch {
+            failure = "network"
+        }
+    }
+}
+
+/// Flutter's `_ReorderCard` (`orders_screens.dart:536-594`): the number, the date, the thumbnails, one button.
+private struct ReorderCard: View {
+    @ObservedObject var model: AppModel
+    let summary: OrderSummaryData
+
+    @State private var busy = false
+    @State private var message: String?
+    @State private var messageKey: LocalizedStringKey?
+    @State private var messageIsError = false
+
+    var body: some View {
+        AzmnCard {
+            VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+                HStack(spacing: AzmnSpacing.xs) {
+                    Text("#\(summary.number)")
+                        .font(AzmnCairo.subheadline(.bold))
+                        .foregroundStyle(AzmnColors.textPrimary)
+                    Spacer(minLength: 0)
+                    Text(AzmnDate.date(summary.placedAt))
+                        .font(AzmnCairo.caption)
+                        .foregroundStyle(AzmnColors.textSecondary)
+                }
+                if !summary.thumbnails.isEmpty {
+                    HStack(spacing: AzmnSpacing.xs) {
+                        ForEach(Array(summary.thumbnails.enumerated()), id: \.offset) { thumb in
+                            AzmnThumb(url: thumb.element)
+                        }
+                    }
+                }
+                AzmnSecondaryButton(key: "orderAgain", loading: busy, icon: AzmnIcons.replayRounded) {
+                    Task { await reorder() }
+                }
+                if let message {
+                    // Native has no snackbar host, so Flutter's message is drawn inline in the card (flagged in the body).
+                    AzmnNoticeBox(tone: messageIsError ? .danger : .success, icon: nil, content: Text(message), title: nil)
+                } else if let messageKey {
+                    AzmnNoticeBox(tone: .danger, icon: nil, content: Text(messageKey), title: nil)
+                }
+            }
+        }
+    }
+
+    /// Flutter's action (`orders_screens.dart:570-587`): read the whole order, add every line at today's price, count
+    /// what the server took and what it refused. A refused line is reported, never swapped for something else.
+    private func reorder() async {
+        message = nil
+        messageKey = nil
+        busy = true
+        defer { busy = false }
+        var added = 0
+        var failed = 0
+        do {
+            let full = try await model.gateway.order(id: summary.id)
+            for sellerOrder in full.sellerOrders {
+                for item in sellerOrder.items {
+                    do {
+                        _ = try await model.gateway.addToCart(
+                            variantId: item.variantId,
+                            quantity: item.quantity,
+                            idempotencyKey: UUID().uuidString
+                        )
+                        added += 1
+                    } catch {
+                        // Sold out or withdrawn since: counted and reported, never swapped.
+                        failed += 1
+                    }
+                }
+            }
+            await model.cart.refresh()
+            messageIsError = added == 0
+            if failed == 0 {
+                message = String(format: String(localized: "reorderAdded"), added)
+            } else {
+                message = String(format: String(localized: "reorderPartial"), added, failed)
+            }
+        } catch {
+            messageIsError = true
+            messageKey = problemKey("network")
         }
     }
 }

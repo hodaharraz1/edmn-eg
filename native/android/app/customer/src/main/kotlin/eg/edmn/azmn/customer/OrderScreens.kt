@@ -65,6 +65,7 @@ import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.api.models.ListOrders200ResponseItemsInner
 import eg.edmn.azmn.core.network.api.models.Order
+import eg.edmn.azmn.core.network.addToCart
 import eg.edmn.azmn.core.network.cancelUnpaidOrder
 import eg.edmn.azmn.core.network.order
 import eg.edmn.azmn.core.network.openOrderConversation
@@ -151,6 +152,15 @@ fun OrdersScreen(state: AppState, nav: AzmnNavigator) {
             hint = stringResource(R.string.search_orders_hint),
             onSubmit = {},
             onChanged = { query = it.trim().uppercase() },
+        )
+        // Flutter's "order again" entry, between the box and the pills (`orders_screens.dart:47-49`).
+        AzmnSecondaryButton(
+            label = stringResource(R.string.reorder),
+            modifier = Modifier
+                .padding(start = AzmnSpacing.screen, end = AzmnSpacing.screen, bottom = AzmnSpacing.sm)
+                .fillMaxWidth(),
+            icon = AzmnIcons.ReplayRounded,
+            onClick = { nav.push(Route.Feature("orders", "reorder")) },
         )
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = AzmnSpacing.screen),
@@ -751,4 +761,165 @@ private fun trackingSteps(
             if (rank >= 6) AzmnStepState.Done else if (rank == 5) AzmnStepState.Current else AzmnStepState.Pending,
         ),
     )
+}
+
+/**
+ * "Reorder" (`orders_screens.dart:506-534`): the completed orders, each line re-added at today's server price. Nothing
+ * is priced here: every line is a plain add-to-cart and the server answers with what it took.
+ */
+@Composable
+fun ReorderScreen(state: AppState, nav: AzmnNavigator) {
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf<List<ListOrders200ResponseItemsInner>?>(null) }
+    var failure by remember { mutableStateOf<String?>(null) }
+
+    suspend fun load() {
+        failure = null
+        try {
+            items = state.api.orders(1).items.filter { orderMatches(OrderFilter.Delivered, it.status) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (refused: AuthFailure) {
+            failure = refused.code ?: "network"
+        } catch (_: Exception) {
+            failure = "network"
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) { load() }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AzmnBackButton(onBack = { nav.pop() })
+            ScreenTitle(stringResource(R.string.reorder))
+        }
+        if (state.session == null) {
+            // Flutter's signed-out state (`orders_screens.dart:517-524`): the way in, not an empty list.
+            AzmnMessageState(
+                title = stringResource(R.string.sign_in_prompt_title),
+                body = stringResource(R.string.sign_in_prompt_body),
+                actionLabel = stringResource(R.string.sign_in),
+                onAction = { nav.push(Route.Login) },
+            )
+            return
+        }
+        val list = items
+        when {
+            failure != null -> AzmnMessageState(
+                title = stringResource(R.string.state_error_title),
+                body = stringResource(errorText(failure)),
+                actionLabel = stringResource(R.string.retry),
+                onAction = { scope.launch { load() } },
+            )
+            list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                eg.edmn.azmn.core.design.AzmnLoading()
+            }
+            list.isEmpty() -> AzmnMessageState(
+                title = stringResource(R.string.reorder_empty_title),
+                body = stringResource(R.string.reorder_empty_body),
+            )
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(AzmnSpacing.screen),
+                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+            ) {
+                item { AzmnNotice(message = stringResource(R.string.reorder_notice), tone = AzmnTone.Info) }
+                items(list, key = { it.id.toString() }) { summary -> ReorderCard(state, summary) }
+            }
+        }
+    }
+}
+
+/** Flutter's `_ReorderCard` (`orders_screens.dart:536-594`): the number, the date, the thumbnails, one button. */
+@Composable
+private fun ReorderCard(state: AppState, summary: ListOrders200ResponseItemsInner) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var messageIsError by remember { mutableStateOf(false) }
+
+    AzmnCard(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "#" + summary.number,
+                    style = AzmnType.cardTitle.toTextStyle().copy(fontWeight = FontWeight.W700),
+                    color = AzmnColors.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = AzmnDate.date(summary.placedAt.toString()),
+                    style = AzmnType.secondary.toTextStyle(),
+                    color = AzmnColors.textSecondary,
+                )
+            }
+            if (summary.thumbnails.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                    summary.thumbnails.forEach { url ->
+                        Box(
+                            modifier = Modifier
+                                .size(AzmnSizes.thumb)
+                                .clip(RoundedCornerShape(AzmnRadii.small))
+                                .background(AzmnColors.surface)
+                                .border(1.dp, AzmnColors.border, RoundedCornerShape(AzmnRadii.small))
+                                .padding(AzmnSpacing.xxs),
+                        ) {
+                            RemoteImage(url = url, contentDescription = null, modifier = Modifier.fillMaxSize())
+                        }
+                    }
+                }
+            }
+            AzmnSecondaryButton(
+                label = stringResource(R.string.order_again),
+                icon = AzmnIcons.ReplayRounded,
+                loading = busy,
+                onClick = {
+                    message = null
+                    busy = true
+                    scope.launch {
+                        var added = 0
+                        var failed = 0
+                        try {
+                            val full = state.api.order(summary.id)
+                            full.sellerOrders.forEach { sellerOrder ->
+                                sellerOrder.items.forEach { item ->
+                                    try {
+                                        state.api.addToCart(item.variantId, item.quantity, MoneyIntent().key)
+                                        added += 1
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        // Sold out or withdrawn since: counted and reported, never swapped.
+                                        failed += 1
+                                    }
+                                }
+                            }
+                            state.cart.refresh()
+                            messageIsError = added == 0
+                            message = if (failed == 0) {
+                                context.getString(R.string.reorder_added, added)
+                            } else {
+                                context.getString(R.string.reorder_partial, added, failed)
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (refused: AuthFailure) {
+                            messageIsError = true
+                            message = context.getString(errorText(refused.code))
+                        } catch (_: Exception) {
+                            messageIsError = true
+                            message = context.getString(errorText(null))
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            )
+            message?.let { text ->
+                // Native has no snackbar host, so Flutter's message is drawn inline in the card (flagged in the body).
+                AzmnNotice(message = text, tone = if (messageIsError) AzmnTone.Danger else AzmnTone.Success)
+            }
+        }
+    }
 }

@@ -87,6 +87,9 @@ public enum AzmnIcons {
     /// carries, which is the same shape.
     public static let checkRounded: UInt32 = 0xF636
     public static let circleRounded: UInt32 = 0xF640
+    /// Flutter's `Icons.replay_rounded`, the icon on the "order again" entry and buttons (`orders_screens.dart:48`,
+    /// `:580`).
+    public static let replayRounded: UInt32 = 0xF00FC
 
     /// Registers the bundled face once per process, the same way `AzmnCairo` registers the text face.
     public static func register() {

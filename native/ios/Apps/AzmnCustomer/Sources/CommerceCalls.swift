@@ -81,6 +81,8 @@ struct OrderSummaryData: Identifiable, Sendable {
 /// One line of a seller's part of the order, as the buyer reads it back.
 struct OrderItemRowData: Identifiable, Sendable {
     let id: UUID
+    /// The variant the buyer actually bought: what "order again" sends back to the cart (`orders_screens.dart:577`).
+    let variantId: UUID
     let title: String
     let quantity: Int
     let lineTotalPiastres: Int
@@ -399,6 +401,7 @@ extension GeneratedGateway {
                             items: try row.items.map { item in
                                 OrderItemRowData(
                                     id: try parsedId(item.id),
+                                    variantId: try parsedId(item.variantId),
                                     title: item.title,
                                     quantity: item.quantity,
                                     lineTotalPiastres: item.lineTotalPiastres,

@@ -92,6 +92,10 @@ object AzmnIcons {
     const val CheckRounded = 0xF636
     const val CircleRounded = 0xF640
 
+    /** Flutter's `Icons.replay_rounded`, the icon on the "order again" entry and buttons (`orders_screens.dart:48`,
+     * `:580`). */
+    const val ReplayRounded = 0xF00FC
+
     /** The character a codepoint names. A private-use glyph only draws in the icon face, so the family is set with it. */
     fun glyph(codepoint: Int): String = String(Character.toChars(codepoint))
 }
