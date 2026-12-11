@@ -76,6 +76,13 @@ struct OrderSummaryData: Identifiable, Sendable {
 
 /// One store's part of an order: the unit a return, a review or a problem is filed against, and the actions the server
 /// says this buyer may take on it right now. The list is the server's answer, never a guess from the order's status.
+/// One refund against a seller's part of the order, as the buyer sees it.
+struct RefundRowData: Identifiable, Sendable {
+    let id: UUID
+    let amountPiastres: Int
+    let status: String
+}
+
 struct BuyerSellerOrderRowData: Identifiable, Sendable {
     let id: UUID
     let number: String
@@ -83,6 +90,18 @@ struct BuyerSellerOrderRowData: Identifiable, Sendable {
     let storeName: String
     let storeSlug: String
     let allowedActions: [String]
+    /// The timestamps the buyer's timeline reads. Nil until the server records the step.
+    let shippedAt: Date?
+    let deliveredAt: Date?
+    let cancelledAt: Date?
+    /// Why the store's part was cancelled, when it was.
+    let cancelReasonAr: String?
+    /// The shipment's own status: `IN_TRANSIT` renames the shipping step.
+    let shipmentStatus: String?
+    let trackingNumber: String?
+    let cancellationPending: Bool
+    let openDispute: Bool
+    let refunds: [RefundRowData]
 
     func allows(_ action: String) -> Bool { allowedActions.contains(action) }
 }
@@ -103,6 +122,8 @@ struct OrderData: Sendable {
     let canCancelUnpaid: Bool
     /// The manual payment behind the order: what is still due and whether a receipt may be uploaded now.
     let payment: PaymentSummaryData?
+    /// When the platform confirmed the receipt: the second step of the buyer's timeline.
+    let paymentConfirmedAt: Date?
     /// The order split by store, with each store's own allowed actions.
     let sellerOrders: [BuyerSellerOrderRowData]
 }
@@ -300,6 +321,7 @@ extension GeneratedGateway {
                     grandTotalPiastres: body.grandTotalPiastres,
                     cancelReasonAr: body.cancelReasonAr,
                     canCancelUnpaid: body.allowedActions.contains { enumWord($0).contains("CANCEL_UNPAID") },
+                    paymentConfirmedAt: body.payment?.confirmedAt,
                     payment: try body.payment.map { payment in
                         PaymentSummaryData(
                             id: try parsedId(payment.id),
@@ -319,7 +341,22 @@ extension GeneratedGateway {
                             status: row.status,
                             storeName: row.store.name,
                             storeSlug: row.store.slug,
-                            allowedActions: row.allowedActions.map { enumWord($0) }
+                            allowedActions: row.allowedActions.map { enumWord($0) },
+                            shippedAt: row.shippedAt,
+                            deliveredAt: row.deliveredAt,
+                            cancelledAt: row.cancelledAt,
+                            cancelReasonAr: row.cancelReasonAr,
+                            shipmentStatus: row.shipment?.status,
+                            trackingNumber: row.shipment?.trackingNumber,
+                            cancellationPending: row.cancellationPending,
+                            openDispute: row.openDispute,
+                            refunds: try row.refunds.map { refund in
+                                RefundRowData(
+                                    id: try parsedId(refund.id),
+                                    amountPiastres: refund.amountPiastres,
+                                    status: refund.status
+                                )
+                            }
                         )
                     }
                 )

@@ -1,4 +1,5 @@
 import AzmnCore
+import UIKit
 import AzmnSessionKit
 import SwiftUI
 
@@ -27,6 +28,105 @@ func orderStatusTone(_ status: String) -> AzmnStatusChip.Tone {
     case "CANCELLED", "CLOSED_UNFULFILLED": return .danger
     default: return .neutral
     }
+}
+
+/// One store's part of the order in Flutter's words (`common/status.dart:19-31`): the steps as the buyer meets them,
+/// not the server's own words. An unknown status is neutral.
+func sellerOrderStatusChip(_ status: String) -> (LocalizedStringKey?, AzmnStatusChip.Tone) {
+    switch status.uppercased() {
+    case "PENDING_PAYMENT": return ("statusPendingPayment", .warning)
+    case "PAYMENT_UNDER_REVIEW": return ("statusPaymentUnderReview", .warning)
+    case "PAID": return ("stepPaymentConfirmed", .info)
+    case "SELLER_CONFIRMED": return ("stepOrderConfirmed", .info)
+    case "PROCESSING", "READY_TO_SHIP": return ("stepPreparing", .info)
+    case "SHIPPED": return ("stepOnTheWay", .info)
+    case "AWAITING_BUYER_RESPONSE", "DELIVERED": return ("stepDelivered", .success)
+    case "COMPLETED": return ("statusCompleted", .success)
+    case "DELIVERY_FAILED": return ("deliveryFailed", .danger)
+    case "CANCELLED": return ("statusCancelled", .danger)
+    default: return (nil, .neutral)
+    }
+}
+
+/// Which refund state the chip words and tones (`common/status.dart:77-83`).
+func refundStatusChip(_ status: String) -> (LocalizedStringKey, AzmnStatusChip.Tone) {
+    switch status.uppercased() {
+    // Neither paid nor failed: shown as "being verified", never as success or failure.
+    case "TRANSFER_UNCERTAIN": return ("refundUncertain", .warning)
+    case "COMPLETED", "PAID": return ("refundCompleted", .success)
+    case "REJECTED", "FAILED", "CANCELLED": return ("refundNotPaid", .danger)
+    default: return ("refundInProgress", .info)
+    }
+}
+
+/// Where each server status sits on the buyer's timeline (`common/status.dart:95-105`).
+private let orderRank: [String: Int] = [
+    "PENDING_PAYMENT": 0,
+    "PAYMENT_UNDER_REVIEW": 0,
+    "PAID": 1,
+    "SELLER_CONFIRMED": 2,
+    "PROCESSING": 3,
+    "READY_TO_SHIP": 3,
+    "SHIPPED": 4,
+    "AWAITING_BUYER_RESPONSE": 5,
+    "DELIVERED": 5,
+    "COMPLETED": 6,
+]
+
+/// Flutter's `trackingSteps` (`common/status.dart:111-141`): a step is done only when the server's status has reached
+/// it, the next one is current and the rest wait. A cancelled order or a failed delivery ends the timeline with one
+/// failed step carrying the reason. A step with no server time carries no time line.
+func trackingSteps(order: OrderData, row: BuyerSellerOrderRowData) -> [AzmnTimelineStep] {
+    if row.status == "CANCELLED" || row.status == "DELIVERY_FAILED" {
+        return [
+            AzmnTimelineStep(
+                title: String(localized: "stepOrderPlaced"),
+                state: .done,
+                time: AzmnDate.dateTime(order.placedAt)
+            ),
+            AzmnTimelineStep(
+                title: String(localized: row.status == "CANCELLED" ? "statusCancelled" : "deliveryFailed"),
+                state: .failed,
+                time: row.cancelledAt.map { AzmnDate.dateTime($0) },
+                detail: row.cancelReasonAr
+            ),
+        ]
+    }
+    let rank = orderRank[row.status.uppercased()] ?? 0
+    func at(_ needed: Int) -> AzmnStepState {
+        if rank >= needed { return .done }
+        return rank == needed - 1 ? .current : .pending
+    }
+    let onTheWay = row.shipmentStatus == "IN_TRANSIT"
+    return [
+        AzmnTimelineStep(
+            title: String(localized: "stepOrderPlaced"),
+            state: .done,
+            time: AzmnDate.dateTime(order.placedAt)
+        ),
+        AzmnTimelineStep(
+            title: String(localized: "stepPaymentConfirmed"),
+            state: at(1),
+            time: order.paymentConfirmedAt.map { AzmnDate.dateTime($0) }
+        ),
+        AzmnTimelineStep(title: String(localized: "stepOrderConfirmed"), state: at(2)),
+        AzmnTimelineStep(title: String(localized: "stepPreparing"), state: at(3)),
+        AzmnTimelineStep(
+            title: String(localized: onTheWay ? "stepOnTheWay" : "stepShipped"),
+            state: at(4),
+            time: row.shippedAt.map { AzmnDate.dateTime($0) },
+            detail: row.trackingNumber.map { String(format: String(localized: "trackingNumber"), $0) }
+        ),
+        AzmnTimelineStep(
+            title: String(localized: "stepDelivered"),
+            state: at(5),
+            time: row.deliveredAt.map { AzmnDate.dateTime($0) }
+        ),
+        AzmnTimelineStep(
+            title: String(localized: "stepCompleted"),
+            state: rank >= 6 ? .done : (rank == 5 ? .current : .pending)
+        ),
+    ]
 }
 
 /// The orders tab: newest first, the way the server pages them. A tap opens the order.
@@ -212,7 +312,7 @@ struct OrderDetailView: View {
                         }
                     }
                     ForEach(order.sellerOrders) { row in
-                        sellerOrderCard(row)
+                        sellerOrderCard(row, order: order)
                     }
                 } else if let failure {
                     AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
@@ -238,16 +338,46 @@ struct OrderDetailView: View {
 
     /// One store's part of the order and the actions the server allows on it. A button exists only when the server's
     /// `allowedActions` names it, so the app never offers a step the order is not in.
-    private func sellerOrderCard(_ row: BuyerSellerOrderRowData) -> some View {
+    private func sellerOrderCard(_ row: BuyerSellerOrderRowData, order: OrderData) -> some View {
         AzmnCard {
             VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
-                Text("sellerOrderLabel \(row.storeName)")
-                    .font(AzmnCairo.subheadline(.semibold))
-                    .foregroundStyle(AzmnColors.textPrimary)
-                if let key = orderStatusKey(row.status) {
-                    Text(key).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
-                } else {
-                    Text(row.status).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
+                HStack {
+                    Text("sellerOrderLabel \(row.storeName)")
+                        .font(AzmnCairo.subheadline(.semibold))
+                        .foregroundStyle(AzmnColors.textPrimary)
+                    Spacer(minLength: AzmnSpacing.xs)
+                    let (statusKey, statusTone) = sellerOrderStatusChip(row.status)
+                    if let statusKey {
+                        AzmnStatusChip(key: statusKey, tone: statusTone)
+                    } else {
+                        AzmnStatusChip(tone: statusTone, raw: row.status)
+                    }
+                }
+                // Flutter's order-status block (`orders_screens.dart:291-299`): the server's own steps, then the
+                // tracking number when the shipment has one.
+                AzmnSectionHeader(key: "orderStatus")
+                AzmnTrackingTimeline(steps: trackingSteps(order: order, row: row))
+                if let tracking = row.trackingNumber {
+                    AzmnSecondaryButton(key: "copyTrackingNumber") {
+                        UIPasteboard.general.string = tracking
+                    }
+                }
+                if row.cancellationPending {
+                    AzmnNoticeBox(tone: .warning, content: Text("cancellationRequested"))
+                }
+                if row.openDispute {
+                    AzmnNoticeBox(tone: .warning, content: Text("disputeOpen"))
+                }
+                ForEach(row.refunds) { refund in
+                    HStack {
+                        Text("refundStatus").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
+                        Spacer(minLength: AzmnSpacing.xs)
+                        Text(AzmnMoney.egp(refund.amountPiastres))
+                            .font(AzmnCairo.footnote(.bold))
+                            .foregroundStyle(AzmnColors.textPrimary)
+                        let (refundKey, refundTone) = refundStatusChip(refund.status)
+                        AzmnStatusChip(key: refundKey, tone: refundTone)
+                    }
                 }
                 if row.allows("REQUEST_RETURN") {
                     AzmnSecondaryButton(key: "requestReturn") {
