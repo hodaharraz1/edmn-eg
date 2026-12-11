@@ -72,6 +72,10 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "أضمن محتاج الكاميرا علشان تصوّر منتجك أو المشكلة اللي فيه."
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        # Flutter defines no `darkTheme` and no `themeMode` (`apps/customer_mobile/lib`, `packages/edmn_design/lib`),
+        # so the Flutter apps are always light whatever the phone is set to. Without this key every system surface
+        # (fields, sheets, pickers, alerts) followed the phone's dark mode under our light tokens, and text vanished.
+        INFOPLIST_KEY_UIUserInterfaceStyle: Light
         INFOPLIST_KEY_AZMN_API_BASE_URL: "$(AZMN_API_BASE_URL)"
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_STRICT_CONCURRENCY: complete

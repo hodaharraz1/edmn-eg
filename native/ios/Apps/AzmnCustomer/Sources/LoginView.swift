@@ -33,7 +33,12 @@ struct LoginView: View {
                     .foregroundStyle(AzmnColors.textSecondary)
                     .multilineTextAlignment(.center)
 
-                TextField("phoneHint", text: $identifier)
+                // The colours are written on the field instead of being left to the system scheme: Flutter's field
+                // text is `EdmnType.body` in `textPrimary`, the hint is the same size in `textSecondary`, and the
+                // cursor is `primary` (`packages/edmn_design/lib/src/theme.dart`, `inputDecorationTheme`).
+                TextField("", text: $identifier, prompt: Text("phoneHint").foregroundColor(AzmnColors.textSecondary))
+                    .foregroundStyle(AzmnColors.textPrimary)
+                    .tint(AzmnColors.primary)
                     .textContentType(.username)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
@@ -47,7 +52,9 @@ struct LoginView: View {
                     ))
                     .padding(.top, AzmnSpacing.xl)
 
-                SecureField("passwordLabel", text: $password)
+                SecureField("", text: $password, prompt: Text("passwordLabel").foregroundColor(AzmnColors.textSecondary))
+                    .foregroundStyle(AzmnColors.textPrimary)
+                    .tint(AzmnColors.primary)
                     .textContentType(.password)
                     .padding()
                     .frame(height: AzmnSizes.fieldHeight)
