@@ -1594,8 +1594,7 @@
   "socialAppleFailed": "Apple sign-in failed. Try again or sign in with your email.",
   "socialLinkFailed": "Could not link the account. Try again.",
   "socialEmailRegisteredTitle": "This email is already registered",
-  "socialEmailRegisteredBody": "{email}
-Enter your account password so we can link the two accounts.",
+  "socialEmailRegisteredBody": "{email}\nEnter your account password so we can link the two accounts.",
   "@socialEmailRegisteredBody": {
     "placeholders": {
       "email": {

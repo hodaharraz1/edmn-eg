@@ -1759,8 +1759,7 @@
   "socialAppleFailed": "تعذّر الدخول بآبل. جرّب تاني أو ادخل بالإيميل.",
   "socialLinkFailed": "تعذّر ربط الحساب. جرّب تاني.",
   "socialEmailRegisteredTitle": "الإيميل ده متسجل عندنا",
-  "socialEmailRegisteredBody": "{email}
-اكتب كلمة مرور حسابك عشان نربط الحسابين.",
+  "socialEmailRegisteredBody": "{email}\nاكتب كلمة مرور حسابك عشان نربط الحسابين.",
   "@socialEmailRegisteredBody": {
     "placeholders": {
       "email": {
