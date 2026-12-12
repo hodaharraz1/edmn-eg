@@ -88,27 +88,97 @@ class _MfaState extends ConsumerState<MfaScreen> {
   }
 }
 
-/// Fresh 2FA prompt for sensitive actions. Returns true when the server accepted the code (valid 10 minutes).
+/// Fresh 2FA prompt for sensitive actions. Returns true only when the server accepted the code (valid 10 minutes).
+///
+/// FIX-STEPUP-01: the dialog stays open while the code is checked and reports the failure inside itself.
+/// A rejected code and a network failure read differently, and the dialog closes only on success.
 Future<bool> promptStepUp(BuildContext context, WidgetRef ref) async {
-  final t = EdmnLocalizations.of(context);
-  final code = TextEditingController();
-  final ok = await showDialog<bool>(
+  final accepted = await showDialog<bool>(
     context: context,
-    builder: (c) => AlertDialog(
-      title: Text(t.mfaTitle),
-      content: TextField(key: const Key('step-up-code'), controller: code, keyboardType: TextInputType.number, maxLength: 6, textDirection: TextDirection.ltr, decoration: InputDecoration(helperText: t.mfaEnterCode)),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
-        FilledButton(key: const Key('step-up-confirm'), onPressed: () => Navigator.pop(c, true), child: Text(t.verify)),
-      ],
-    ),
+    barrierDismissible: false,
+    builder: (_) => _StepUpDialog(stepUp: (code) => ref.read(adminApiProvider).stepUp(code)),
   );
-  if (ok != true) return false;
-  try {
-    await ref.read(adminApiProvider).stepUp(code.text.trim());
-    return true;
-  } catch (e) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
-    return false;
+  return accepted == true;
+}
+
+class _StepUpDialog extends StatefulWidget {
+  const _StepUpDialog({required this.stepUp});
+
+  final Future<void> Function(String code) stepUp;
+
+  @override
+  State<_StepUpDialog> createState() => _StepUpDialogState();
+}
+
+class _StepUpDialogState extends State<_StepUpDialog> {
+  final _code = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final t = EdmnLocalizations.of(context);
+    final code = _code.text.trim();
+    if (code.isEmpty) {
+      setState(() => _error = t.mfaEnterCode);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.stepUp(code);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      // A network failure did not reach the server, so it is reported as connectivity, not as a bad code.
+      final network = e is ApiFailure && e.code == ApiErrorCode.network;
+      setState(() {
+        _busy = false;
+        _error = network ? t.errorNetwork : apiErrorMessage(context, e);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EdmnLocalizations.of(context);
+    return AlertDialog(
+      title: Text(t.mfaTitle),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(
+          key: const Key('step-up-code'),
+          controller: _code,
+          enabled: !_busy,
+          keyboardType: TextInputType.number,
+          maxLength: 6,
+          textDirection: TextDirection.ltr,
+          decoration: InputDecoration(helperText: t.mfaEnterCode),
+          onSubmitted: (_) => _submit(),
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ),
+      ]),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: Text(t.cancel)),
+        FilledButton(
+          key: const Key('step-up-confirm'),
+          onPressed: _busy ? null : _submit,
+          child: _busy
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(t.verify),
+        ),
+      ],
+    );
   }
 }
