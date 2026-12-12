@@ -199,8 +199,10 @@ final monitorSpecs = <MonitorSpec>[
         MonitorRow(
           id: _str(c['id']),
           title: _str(c['code']),
+          // FIX-COUPONTYPE-01: the row carried the raw server tokens (FIXED / FREE_SHIPPING) into an Arabic
+          // screen. The loader keeps a token and _RowTile turns it into the localized label.
           subtitle: switch (c['type']) {
-            'PERCENT' => '${(_num(c['percentBps']) ?? 0) / 100}%',
+            'PERCENT' => 'PERCENT:${(_num(c['percentBps']) ?? 0) / 100}',
             'FIXED' => 'FIXED',
             _ => 'FREE_SHIPPING',
           },
@@ -510,6 +512,15 @@ class _MonitorListScreenState extends ConsumerState<MonitorListScreen> {
   }
 }
 
+/// FIX-COUPONTYPE-01: coupon rows arrive with a discount-type token instead of English copy.
+String? _couponTypeLabel(EdmnLocalizations t, String? raw) {
+  if (raw == null) return null;
+  if (raw == 'FIXED') return t.typeFixed;
+  if (raw == 'FREE_SHIPPING') return t.typeFreeShipping;
+  if (raw.startsWith('PERCENT:')) return t.discountPercentLabel(int.tryParse(raw.substring(8).split('.').first) ?? 0);
+  return null;
+}
+
 class _RowTile extends StatelessWidget {
   const _RowTile({required this.row, this.onOpen});
   final MonitorRow row;
@@ -519,6 +530,7 @@ class _RowTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EdmnLocalizations.of(context);
     final (label, tone) = adminStatus(t, row.status);
+    final subtitle = _couponTypeLabel(t, row.subtitle) ?? row.subtitle;
     final badge = switch (row.badge) {
       'docs-ok' => t.adminDocsComplete,
       'docs-missing' => t.adminDocsMissing,
@@ -538,9 +550,9 @@ class _RowTile extends StatelessWidget {
             const SizedBox(width: EdmnSpacing.xs),
             EdmnStatusChip(label: label, tone: tone),
           ]),
-          if (row.subtitle != null && row.subtitle!.isNotEmpty) ...[
+          if (subtitle != null && subtitle.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(row.subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: EdmnType.secondary.copyWith(color: EdmnColors.textSecondary)),
+            Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: EdmnType.secondary.copyWith(color: EdmnColors.textSecondary)),
           ],
           const SizedBox(height: 4),
           Row(children: [
