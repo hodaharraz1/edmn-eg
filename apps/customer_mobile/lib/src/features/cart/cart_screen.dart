@@ -55,7 +55,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           ? null
           : Padding(
               // The cart is a main tab: keep «إتمام الشراء» above the floating bar.
-              padding: const EdgeInsetsDirectional.only(bottom: EdmnFloatingNavigation.barHeight + EdmnSpacing.sm),
+              // FIX-CARTCLEARANCE-01: barHeight + sm is shorter than the bar's real footprint (it also carries the
+              // bottom safe-area inset), so on a phone with a home indicator the button sat under the bar. Every
+              // other screen reserves clearanceOf; the cart does now too.
+              padding: EdgeInsetsDirectional.only(bottom: EdmnFloatingNavigation.clearanceOf(context)),
               child: EdmnPrimaryButton(
                 key: const Key('checkout'),
                 label: t.checkoutCta,
