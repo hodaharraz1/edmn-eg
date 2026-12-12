@@ -842,6 +842,7 @@
   "payoutBlockIdentity": "Verify your identity before requesting a payout.",
   "payoutBlockNoAccount": "Add a receiving account and wait for verification first.",
   "payoutBlockNothing": "Nothing is available to withdraw right now.",
+  "payoutBlockUnknown": "We can't request a payout from this account right now. Contact support.",
   "payoutDestination": "Pay out to",
   "payoutDoesNotFit": "The amount exceeds what is available for this destination.",
   "payoutPreviewNote": "Server estimate; the final split is set at approval.",

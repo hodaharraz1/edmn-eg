@@ -145,6 +145,9 @@ func payoutBlockKey(_ reason: String) -> LocalizedStringKey {
     case "IDENTITY": return "payoutBlockIdentity"
     case "NO_DESTINATION": return "payoutBlockNoAccount"
     case "DEBT": return "payoutBlockDebt"
-    default: return "payoutBlockNothing"
+    case "NOTHING_AVAILABLE": return "payoutBlockNothing"
+    // FIX-PAYOUTBLOCK-01: an unrecognised reason used to fall through to "nothing available", which tells the user their
+    // balance is empty when the server blocked the payout for a reason this build does not know yet.
+    default: return "payoutBlockUnknown"
     }
 }

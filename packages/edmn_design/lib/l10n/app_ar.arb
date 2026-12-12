@@ -1007,6 +1007,7 @@
   "payoutBlockIdentity": "لازم تتحقق من هويتك قبل طلب أي سحب.",
   "payoutBlockNoAccount": "أضف حساب استلام واستنى التحقق منه قبل السحب.",
   "payoutBlockNothing": "مفيش رصيد متاح للسحب دلوقتي.",
+  "payoutBlockUnknown": "مش قادرين نطلب سحب من الحساب ده دلوقتي. كلّم الدعم.",
   "payoutDestination": "هيتحوّل على",
   "payoutDoesNotFit": "المبلغ أكبر من المتاح للسحب على الوجهة دي.",
   "payoutPreviewNote": "ده تقدير من الخادم. التوزيع النهائي بيتحدد وقت الاعتماد.",

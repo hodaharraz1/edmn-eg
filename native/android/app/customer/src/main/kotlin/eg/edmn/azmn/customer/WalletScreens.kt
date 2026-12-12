@@ -292,7 +292,9 @@ internal fun payoutBlockText(reason: String): Int = when (reason) {
     "NO_DESTINATION" -> R.string.payout_block_no_account
     "DEBT" -> R.string.payout_block_debt
     "NOTHING_AVAILABLE" -> R.string.payout_block_nothing
-    else -> R.string.error_unknown
+    // FIX-PAYOUTBLOCK-01: an unrecognised reason used to fall through to the generic "something went wrong", which
+    // gives the user nothing to act on for a block that is not a glitch.
+    else -> R.string.payout_block_unknown
 }
 
 @Composable
