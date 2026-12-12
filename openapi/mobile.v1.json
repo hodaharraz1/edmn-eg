@@ -33836,7 +33836,6 @@
                     ]
                   },
                   "returnConditionKeys": {
-                    "default": [],
                     "maxItems": 4,
                     "type": "array",
                     "items": {
@@ -33850,7 +33849,6 @@
                     }
                   },
                   "returnShippingPayer": {
-                    "default": null,
                     "anyOf": [
                       {
                         "type": "string",
@@ -33866,31 +33864,18 @@
                     ]
                   },
                   "returnPolicyNotes": {
-                    "default": "",
                     "type": "string",
                     "maxLength": 1000
                   },
                   "seoTitle": {
-                    "default": "",
                     "type": "string",
                     "maxLength": 120
                   },
                   "seoDescription": {
-                    "default": "",
                     "type": "string",
                     "maxLength": 300
                   }
-                },
-                "required": [
-                  "weightGrams",
-                  "lengthCm",
-                  "widthCm",
-                  "heightCm",
-                  "processingDays",
-                  "returnPolicyOverride",
-                  "acceptsVoluntaryReturns",
-                  "voluntaryReturnDays"
-                ]
+                }
               }
             }
           }

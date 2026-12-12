@@ -78,6 +78,43 @@ describe('product moderation', () => {
     expect(p.status).toBe('LIVE');
   });
 
+  it('FIX-LOGISTICS-PARTIAL-01: saving the return policy alone keeps the weight, dimensions, processing days and SEO', async () => {
+    const { actor: seller } = await makeSeller(admin);
+    const { productId } = await makeProduct(seller, admin);
+    // A complete save first, so there is something that can be lost.
+    await updateLogistics(seller, productId, {
+      weightGrams: 1200,
+      lengthCm: 20,
+      widthCm: 10,
+      heightCm: 5,
+      processingDays: 2,
+      returnPolicyOverride: false,
+      acceptsVoluntaryReturns: null,
+      voluntaryReturnDays: null,
+      returnConditionKeys: ['ORIGINAL_PACKAGING'],
+      returnShippingPayer: 'SELLER',
+      returnPolicyNotes: 'ملاحظة الإرجاع',
+      seoTitle: 'عنوان للبحث',
+      seoDescription: 'وصف للبحث',
+    });
+    // The return policy alone, every other key absent: what the editor sends when only the policy changed.
+    await updateLogistics(seller, productId, { returnPolicyOverride: true, acceptsVoluntaryReturns: true, voluntaryReturnDays: 14 });
+    const [after] = await db.select().from(products).where(eq(products.id, productId));
+    expect(after.weightGrams).toBe(1200);
+    expect(after.lengthCm).toBe(20);
+    expect(after.widthCm).toBe(10);
+    expect(after.heightCm).toBe(5);
+    expect(after.processingDays).toBe(2);
+    expect(after.returnConditionKeys).toEqual(['ORIGINAL_PACKAGING']);
+    expect(after.returnShippingPayer).toBe('SELLER');
+    expect(after.returnPolicyNotes).toBe('ملاحظة الإرجاع');
+    expect(after.seoTitle).toBe('عنوان للبحث');
+    expect(after.seoDescription).toBe('وصف للبحث');
+    expect(after.returnPolicyOverride).toBe(true);
+    expect(after.voluntaryReturnDays).toBe(14);
+    expect(after.returnPolicyConfirmed).toBe(true);
+  });
+
   it('EDGE 14 — used product without enough actual-item photos cannot be submitted', async () => {
     const { actor: seller } = await makeSeller(admin);
     const cat = await categoryId('mobile-phones');
