@@ -340,7 +340,15 @@ class _FlashFormSheetState extends ConsumerState<_FlashFormSheet> {
 
   Future<void> _submit() async {
     final t = EdmnLocalizations.of(context);
-    final price = _price.text.trim().isEmpty ? 0 : (double.parse(_price.text.trim()) * 100).round();
+    // FIX-FLASHSALE-01: a non-numeric price used to throw FormatException before the try block, so the
+    // button did nothing and no message appeared. Parse safely and say what is wrong.
+    final typedPrice = _price.text.trim();
+    final parsedPrice = typedPrice.isEmpty ? null : double.tryParse(typedPrice);
+    if (typedPrice.isNotEmpty && parsedPrice == null) {
+      showEdmnMessage(context, t.errorValidation, error: true);
+      return;
+    }
+    final price = parsedPrice == null ? 0 : (parsedPrice * 100).round();
     final qty = int.tryParse(_qty.text.trim()) ?? 0;
     final days = int.tryParse(_days.text.trim()) ?? 0;
     if (_productId == null || price <= 0 || qty <= 0 || days < 1) return;
