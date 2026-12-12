@@ -373,6 +373,12 @@ class _SheetFormState extends ConsumerState<_SheetForm> {
           loading: _busy,
           onPressed: () async {
             if (!_form.currentState!.validate()) return;
+            // FIX-OWNERGOV-01: the governorate picker is not a FormField, so nothing stopped an empty
+            // selection; the value then reached the save callback as the string "null" and threw.
+            if (widget.governorate != null && _gov == null) {
+              showEdmnMessage(context, t.fieldRequired, error: true);
+              return;
+            }
             setState(() => _busy = true);
             final values = {for (final e in _c.entries) e.key: e.value.text.trim(), if (widget.governorate != null) widget.governorate!.$1: '$_gov'};
             final ok = await runAction(context, () => widget.save(values), success: t.saved);
@@ -403,7 +409,11 @@ class _OwnerForm extends ConsumerWidget {
         ('city', t.cityHint, seller.city ?? '', true, null),
       ],
       governorate: ('governorateId', seller.governorateId),
-      save: (v) => ref.read(mobileApiProvider).saveApplicationIdentity({...v, 'type': seller.type, 'governorateId': int.parse(v['governorateId']!)}),
+      save: (v) {
+        final gov = int.tryParse(v['governorateId'] ?? '');
+        if (gov == null) throw const FormatException('governorateId');
+        return ref.read(mobileApiProvider).saveApplicationIdentity({...v, 'type': seller.type, 'governorateId': gov});
+      },
     );
   }
 }
