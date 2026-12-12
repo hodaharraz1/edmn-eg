@@ -133,7 +133,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 (t.shippingFee, q.cart.shippingResolved ? q.cart.shippingTotalPiastres : null),
                 if (q.cart.buyerFeeTotalPiastres > 0) (t.buyerFee, q.cart.buyerFeeTotalPiastres),
                 if (q.cart.discountTotalPiastres > 0) (t.discount, -q.cart.discountTotalPiastres),
-                if (_method == 'COD' && q.codFeePiastres > 0) (languageOf(context) == 'en' ? 'COD collection fee' : 'رسوم الدفع عند الاستلام', q.codFeePiastres),
+                // FIX-CODFEE-01: the fee label was written in the code (two literals) instead of the shared
+                // localizations; t.codFee already carries the same text in both languages.
+                if (_method == 'COD' && q.codFeePiastres > 0) (t.codFee, q.codFeePiastres),
               ],
               totalLabel: t.total,
               totalPiastres: q.cart.grandTotalPiastres + (_method == 'COD' ? q.codFeePiastres : 0),
