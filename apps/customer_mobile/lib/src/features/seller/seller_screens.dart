@@ -11,6 +11,7 @@ import '../../common/ui.dart';
 import '../../providers.dart';
 import '../messages/messages_screens.dart' show openConversation;
 import 'seller_dashboard.dart';
+import 'seller_status_tone.dart';
 import 'seller_questions.dart';
 
 /// Seller Center inside the same app. The store and its permissions come from the server (membership of the
@@ -452,7 +453,7 @@ class SellerProductsScreen extends ConsumerWidget {
                         EdmnThumb(url: p.imageUrl),
                         const SizedBox(width: EdmnSpacing.sm),
                         Expanded(child: Text(p.titleAr, maxLines: 2, overflow: TextOverflow.ellipsis, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary, fontWeight: FontWeight.w700))),
-                        EdmnStatusChip(label: productStatusLabel(t, p.status), tone: p.status == 'LIVE' ? EdmnTone.success : EdmnTone.neutral),
+                        EdmnStatusChip(label: productStatusLabel(t, p.status), tone: productStatusTone(p.status)),
                       ]),
                       const Divider(height: EdmnSpacing.lg),
                       for (final v in p.variants)

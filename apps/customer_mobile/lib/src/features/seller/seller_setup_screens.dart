@@ -12,6 +12,7 @@ import '../../common/ui.dart';
 import '../../providers.dart';
 import '../catalog/catalog_providers.dart';
 import 'seller_screens.dart';
+import 'seller_status_tone.dart';
 
 /// Seller setup screens: identity (KYC), seller application wizard, product editor, shipping rates, store settings
 /// and payout REQUESTS. Every form posts to the server, which validates and decides; the app only shows results.
@@ -683,7 +684,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
           return ListView(padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen), children: [
             Row(children: [
               Expanded(child: Text(e.titleAr, style: EdmnType.section.copyWith(color: EdmnColors.textPrimary, fontWeight: FontWeight.w800))),
-              EdmnStatusChip(label: productStatusLabel(t, e.status), tone: e.status == 'LIVE' ? EdmnTone.success : (e.status == 'REJECTED' ? EdmnTone.danger : EdmnTone.warning)),
+              EdmnStatusChip(label: productStatusLabel(t, e.status), tone: productStatusTone(e.status)),
             ]),
             if (e.moderationNote != null) ...[_gap(), EdmnNotice(title: t.moderationNote, message: e.moderationNote!, tone: EdmnTone.danger)],
             if (e.pendingRevision) ...[_gap(), EdmnNotice(message: t.revisionPending, tone: EdmnTone.warning)],
