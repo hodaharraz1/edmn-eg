@@ -91,9 +91,11 @@ class _SellerHome extends ConsumerWidget {
     return RefreshIndicator(
       // FIX-SELLERREFRESH-01: pull-to-refresh only refreshed the summary numbers, so the sales dashboard
       // below kept its stale figures; the seller pulls exactly to update those.
-      onRefresh: () async {
+      // FIX-SELLERREFRESH-02: `await ref.refresh(...)` discarded the future and tripped `unused_result`
+      // in flutter analyze. Returning it consumes the value and still keeps the indicator waiting.
+      onRefresh: () {
         ref.invalidate(sellerDashboardProvider);
-        await ref.refresh(sellerHomeProvider.future);
+        return ref.refresh(sellerHomeProvider.future);
       },
       child: ListView(padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen), children: [
         EdmnCard(
