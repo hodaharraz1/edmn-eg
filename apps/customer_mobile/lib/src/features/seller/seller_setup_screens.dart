@@ -1131,6 +1131,10 @@ class _StoreMediaCard extends ConsumerStatefulWidget {
 }
 
 class _StoreMediaCardState extends ConsumerState<_StoreMediaCard> {
+  // FIX-EDITORKEY-02: one stable key per field, so a retry after a retryable failure repeats the same
+  // upload instead of looking like a new one.
+  final _logoIntent = IntentKey();
+  final _bannerIntent = IntentKey();
   String? _busy;
 
   Future<void> _change(String field) async {
@@ -1141,7 +1145,7 @@ class _StoreMediaCardState extends ConsumerState<_StoreMediaCard> {
     final file = (f.bytes, f.name);
     await runAction(
       context,
-      () => ref.read(mobileApiProvider).saveStoreMedia(logo: field == 'logo' ? file : null, banner: field == 'banner' ? file : null, idempotencyKey: newKey()),
+      () => ref.read(mobileApiProvider).saveStoreMedia(logo: field == 'logo' ? file : null, banner: field == 'banner' ? file : null, idempotencyKey: field == 'logo' ? _logoIntent.value : _bannerIntent.value),
       success: t.storeMediaSaved,
     );
     ref.invalidate(storeSettingsProvider);
@@ -1245,11 +1249,20 @@ final storePayoutAccountProvider = FutureProvider.autoDispose<GetSellerPayoutAcc
       _ => (s, EdmnTone.neutral),
     };
 
-class PayoutRequestsScreen extends ConsumerWidget {
+class PayoutRequestsScreen extends ConsumerStatefulWidget {
   const PayoutRequestsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PayoutRequestsScreen> createState() => _PayoutRequestsScreenState();
+}
+
+class _PayoutRequestsScreenState extends ConsumerState<PayoutRequestsScreen> {
+  // FIX-EDITORKEY-02: cancelling a payout minted a fresh key on every tap; one key per request id keeps a
+  // retry of the same cancellation idempotent.
+  final Map<String, IntentKey> _cancelKeys = {};
+
+  @override
+  Widget build(BuildContext context) {
     final t = EdmnLocalizations.of(context);
     final list = ref.watch(payoutRequestsProvider);
     final funds = ref.watch(sellerFundsProvider);
@@ -1317,7 +1330,7 @@ class PayoutRequestsScreen extends ConsumerWidget {
                         onPressed: () async {
                           if (!await showEdmnConfirmation(context, title: t.cancelRequest, message: t.cancelPayoutConfirm, confirmLabel: t.cancelRequest, destructive: true)) return;
                           if (!context.mounted) return;
-                          await runAction(context, () => ref.read(mobileApiProvider).cancelPayoutRequest(w.id, idempotencyKey: newKey()));
+                          await runAction(context, () => ref.read(mobileApiProvider).cancelPayoutRequest(w.id, idempotencyKey: (_cancelKeys[w.id] ??= IntentKey()).value));
                           ref.invalidate(payoutRequestsProvider);
                           ref.invalidate(sellerFundsProvider);
                         },
