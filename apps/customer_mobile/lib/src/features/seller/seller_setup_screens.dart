@@ -659,8 +659,10 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
             title: Text(title),
             content: Text(body),
             actions: [
-              TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(t.adminCancel)),
-              FilledButton(key: const Key('confirm'), onPressed: () => Navigator.of(c).pop(true), child: Text(t.confirmAction)),
+              // FIX-CUSTSTRINGS-01: the customer app was showing admin-worded buttons; both keys are the
+              // customer app's own strings now (the admin copy stays untouched for the admin app).
+              TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(t.cancel)),
+              FilledButton(key: const Key('confirm'), onPressed: () => Navigator.of(c).pop(true), child: Text(t.confirm)),
             ],
           ),
         ) ??
