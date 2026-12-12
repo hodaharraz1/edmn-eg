@@ -127,11 +127,12 @@ class _SellerAnswerFormState extends ConsumerState<_SellerAnswerForm> {
       Navigator.of(context).pop();
       ref.invalidate(sellerQaInboxProvider);
       ref.invalidate(sellerQaPendingProvider);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.status == 'PENDING' ? (r.heldMessage ?? t.qaStatusPending) : t.qaAnswerPublished)));
+      // FIX-SNACKBARS-01: shared helper for the success message too.
+      showEdmnMessage(context, r.status == 'PENDING' ? (r.heldMessage ?? t.qaStatusPending) : t.qaAnswerPublished);
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
+        showEdmnMessage(context, apiErrorMessage(context, e), error: true);
       }
     }
   }

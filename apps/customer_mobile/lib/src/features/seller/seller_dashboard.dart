@@ -52,7 +52,8 @@ class _SellerDashboardSectionState extends ConsumerState<SellerDashboardSection>
       final r = await ref.read(mobileApiProvider).sellerOrdersCsv(period: _period);
       await ref.read(shareServiceProvider).shareFile(utf8.encode(r), fileName: 'orders-$_period.csv', mimeType: 'text/csv');
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
+      // FIX-SNACKBARS-01: use the shared message helper so the error looks and lasts like every other one.
+      if (mounted) showEdmnMessage(context, apiErrorMessage(context, e), error: true);
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
