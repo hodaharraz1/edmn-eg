@@ -92,6 +92,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
   bool _busy = false;
   String? _notice;
   List<({String label, double lat, double lng})> _results = const [];
+  bool _searching = false;
   double _accuracy = 0;
 
   bool get _inEgypt => insideEgypt(_center.latitude, _center.longitude);
@@ -153,10 +154,29 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
   }
 
   Future<void> _runSearch() async {
+    // FIX-MAPSEARCH-01: the search had no error handling, no in-flight state and no "no results" message,
+    // and a query shorter than two characters returned silently.
+    final t = EdmnLocalizations.of(context);
     final q = _search.text.trim();
-    if (q.length < 2) return;
-    final r = await widget.searchFn(q);
-    if (mounted) setState(() => _results = r);
+    if (q.length < 2) {
+      showEdmnMessage(context, t.fieldRequired, error: true);
+      return;
+    }
+    if (_searching) return;
+    setState(() {
+      _searching = true;
+      _results = const [];
+    });
+    try {
+      final r = await widget.searchFn(q);
+      if (!mounted) return;
+      setState(() => _results = r);
+      if (r.isEmpty) showEdmnMessage(context, t.noResults);
+    } catch (e) {
+      if (mounted) showEdmnMessage(context, apiErrorMessage(context, e), error: true);
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
   }
 
   @override
@@ -205,6 +225,12 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
               icon: Icons.search,
               onSubmitted: (_) => _runSearch(),
             ),
+            if (_searching)
+              const Padding(
+                key: Key('map-search-loading'),
+                padding: EdgeInsetsDirectional.only(top: 4),
+                child: LinearProgressIndicator(),
+              ),
             if (_results.isNotEmpty)
               Card(
                 key: const Key('map-search-results'),
