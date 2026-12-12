@@ -32,6 +32,13 @@ class _ClassifiedsWizardScreenState extends ConsumerState<ClassifiedsWizardScree
   int _step = 0;
   bool _busy = false;
 
+  // FIX-CLS-01: keep the idempotency keys and the created listing id across retries, so a failed publish
+  // retries against the same listing instead of creating a duplicate draft.
+  String? _createdId;
+  String? _createKey;
+  String? _updateKey;
+  String? _publishKey;
+
   // step 1
   String? _section;
   String? _category;
@@ -183,10 +190,17 @@ class _ClassifiedsWizardScreenState extends ConsumerState<ClassifiedsWizardScree
         'area': _area.text.trim(),
         'specs': jsonEncode(_specs()),
       };
-      final created = await api.createClassifiedListing(fields: fields, photos: _photos, idempotencyKey: newIdempotencyKey());
-      final published = await api.publishClassifiedListing(created.id, idempotencyKey: newIdempotencyKey());
+      final String createdId;
+      if (_createdId == null) {
+        createdId = (await api.createClassifiedListing(fields: fields, photos: _photos, idempotencyKey: _createKey ??= newIdempotencyKey())).id;
+        _createdId = createdId;
+      } else {
+        createdId = _createdId!;
+        await api.updateClassifiedListing(createdId, fields: fields, photos: _photos, idempotencyKey: _updateKey ??= newIdempotencyKey());
+      }
+      final published = await api.publishClassifiedListing(createdId, idempotencyKey: _publishKey ??= newIdempotencyKey());
       if (!mounted) return;
-      refreshClassifieds(ref, listingId: created.id);
+      refreshClassifieds(ref, listingId: createdId);
       showEdmnMessage(context, published.reviewRequired ? t.classifiedsPublishedReview : t.classifiedsPublishedLive);
       context.pushReplacement('/classifieds/mine');
     } catch (e) {
