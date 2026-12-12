@@ -10,11 +10,11 @@ import 'package:edmn_core/edmn_core.dart' show formatEgp;
 import 'package:edmn_design/edmn_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../common/share.dart';
 import '../../common/ui.dart';
 import '../../providers.dart';
-import 'seller_questions.dart' show sellerQaInboxProvider;
 
 const _periods = ['today', '7d', '30d', '90d'];
 
@@ -215,13 +215,15 @@ class _DashboardBody extends ConsumerWidget {
             for (final q in d.attention.staleQuestions)
               _AttentionRow(
                 text: t.dashAttentionQuestion(q.productTitle),
-                onTap: () => ref.invalidate(sellerQaInboxProvider),
+                // FIX-DASHQA-01: the row and the button below only invalidated a provider and never moved
+                // the seller to the inbox, so they looked like navigation and did nothing visible.
+                onTap: () => context.push('/seller/questions'),
               ),
             Padding(
               padding: const EdgeInsetsDirectional.only(top: EdmnSpacing.xs),
               child: TextButton(
                 key: const Key('dash-attention-open'),
-                onPressed: () => ref.invalidate(sellerQaInboxProvider),
+                onPressed: () => context.push('/seller/questions'),
                 child: Text(t.sellerQaTitle),
               ),
             ),
