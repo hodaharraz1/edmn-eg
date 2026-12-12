@@ -171,7 +171,13 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
       body: Column(children: [
         const SizedBox(height: EdmnSpacing.md),
         EdmnFilterPills<String?>(
-          options: [('PAID', t.soNew), ('SELLER_CONFIRMED', t.soAccepted), ('PROCESSING', t.soPreparing), ('READY_TO_SHIP', t.soReady), ('SHIPPED', t.soShipped), ('COMPLETED', t.soCompleted), ('CANCELLED', t.soCancelled), (null, t.all)],
+          // FIX-ORDERFILTERS-01: five order states had no pill, so orders sitting in them were only
+          // reachable under "all". The labels come from the shared status helper, so no new strings.
+          options: <(String?, String)>[
+            for (final s in const ['PENDING_PAYMENT', 'PAYMENT_UNDER_REVIEW', 'PAID', 'SELLER_CONFIRMED', 'PROCESSING', 'READY_TO_SHIP', 'SHIPPED', 'AWAITING_BUYER_RESPONSE', 'DELIVERED', 'COMPLETED', 'DELIVERY_FAILED', 'CANCELLED'])
+              (s, sellerOrderStatusChip(t, s).$1),
+            (null, t.all),
+          ],
           selected: _status,
           onSelected: (s) => setState(() => _status = s),
         ),
