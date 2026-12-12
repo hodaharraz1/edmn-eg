@@ -630,7 +630,9 @@ String methodLabel(EdmnLocalizations t, String m) => switch (m) {
       'INSTAPAY' => t.methodInstapay,
       'VODAFONE_CASH' || 'ORANGE_CASH' || 'ETISALAT_CASH' || 'WE_PAY' || 'BM_WALLET' || 'MOBILE_WALLET' => t.methodWallet,
       'BANK_TRANSFER' || 'BANK_ACCOUNT' => t.methodBank,
-      'COD' => 'الدفع عند الاستلام',
+      // FIX-METHODLABEL-01: the COD label was hardcoded in Arabic, so an English user saw an Arabic
+      // payment-method name while every other method came from the localizations.
+      'COD' => t.adminCod,
       _ => m,
     };
 
