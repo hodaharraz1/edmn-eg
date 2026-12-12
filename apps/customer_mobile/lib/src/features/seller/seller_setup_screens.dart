@@ -900,7 +900,9 @@ class _VariantForm extends ConsumerWidget {
             'compareAtPrice': ?compare,
             'stockOnHand': stock,
             'lowStockThreshold': v?.lowStockThreshold ?? 2,
-            'isActive': true,
+            // FIX-VAR-01: keep the variant's current active flag; a hardcoded true re-listed an inactive
+            // variant (and a product with no active variants) as soon as any price or stock edit was saved.
+            'isActive': v?.isActive ?? true,
           },
         ]);
         ref.invalidate(sellerProductEditorProvider(p.id));
