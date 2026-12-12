@@ -141,28 +141,35 @@ fun MonitorScreen(model: AdminModel, spec: MonitorSpec?, onBack: () -> Unit) {
                         }
                         if (nextPage.value != null) {
                             item {
-                                AdminButton(
-                                    textRes = R.string.admin_load_more,
-                                    primary = false,
-                                    enabled = !loadingMore.value,
-                                    onClick = {
-                                        val page = nextPage.value
-                                        if (page != null) {
-                                            loadingMore.value = true
-                                            scope.launch {
-                                                try {
-                                                    val more = model.gateway.monitor(spec.id, tab.value, query.value.trim(), page)
-                                                    rows.value = rows.value + more.rows
-                                                    nextPage.value = more.nextPage
-                                                } catch (e: AdminFailure) {
-                                                    failure.value = e
-                                                } finally {
-                                                    loadingMore.value = false
+                                // NPAR-LOADMORE-01 (parity for FIX-LOADMORE-01): a failed next page used to be silent,
+                                // because the full-screen error only draws while the list is empty. The rows stay and
+                                // the failure is reported here instead.
+                                Column {
+                                    failure.value?.let { AdminError(it) { failure.value = null } }
+                                    AdminButton(
+                                        textRes = R.string.admin_load_more,
+                                        primary = false,
+                                        enabled = !loadingMore.value,
+                                        onClick = {
+                                            val page = nextPage.value
+                                            if (page != null) {
+                                                loadingMore.value = true
+                                                failure.value = null
+                                                scope.launch {
+                                                    try {
+                                                        val more = model.gateway.monitor(spec.id, tab.value, query.value.trim(), page)
+                                                        rows.value = rows.value + more.rows
+                                                        nextPage.value = more.nextPage
+                                                    } catch (e: AdminFailure) {
+                                                        failure.value = e
+                                                    } finally {
+                                                        loadingMore.value = false
+                                                    }
                                                 }
                                             }
-                                        }
-                                    },
-                                )
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
