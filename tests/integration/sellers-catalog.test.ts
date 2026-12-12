@@ -140,6 +140,22 @@ describe('product moderation', () => {
     expect(row.barcode).toBe('6221030000001');
   });
 
+  it('FIX-NATIONALID-OPTIONAL-01: a save without the number keeps the one on file, and the first save still needs it', async () => {
+    const u = await makeUser();
+    const a = customerActor(u.id);
+    await startApplication(a, 'INDIVIDUAL');
+    const identity = { type: 'INDIVIDUAL' as const, legalName: 'اسم قانوني كامل', mobile: u.phone!, email: u.email!, addressLine: 'عنوان كامل', city: 'القاهرة', governorateId: 1 };
+    // Nothing on file yet: the number is still required.
+    await expect(saveIdentity(a, identity)).rejects.toThrow(/الرقم القومي/);
+    await saveIdentity(a, { ...identity, nationalId: '29001011234567' });
+    // A later save that does not carry it keeps the stored number instead of failing or wiping it.
+    await saveIdentity(a, { ...identity, legalName: 'اسم قانوني معدل' });
+    const [row] = await db.select().from(sellers).where(eq(sellers.ownerUserId, u.id));
+    expect(row.legalName).toBe('اسم قانوني معدل');
+    expect(row.nationalIdLast4).toBe('4567');
+    expect(row.nationalIdEnc).toBeTruthy();
+  });
+
   it('EDGE 14 — used product without enough actual-item photos cannot be submitted', async () => {
     const { actor: seller } = await makeSeller(admin);
     const cat = await categoryId('mobile-phones');

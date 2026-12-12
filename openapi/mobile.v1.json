@@ -25906,7 +25906,6 @@
                 "required": [
                   "type",
                   "legalName",
-                  "nationalId",
                   "mobile",
                   "email",
                   "addressLine",
