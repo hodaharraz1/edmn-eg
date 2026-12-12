@@ -1004,6 +1004,9 @@ class _ShippingRatesScreenState extends ConsumerState<ShippingRatesScreen> {
               label: t.save,
               loading: _busy,
               onPressed: () async {
+                // FIX-SHIPRATES-01: the route carries no idempotency key (server side), so a second tap before
+                // the rebuild could send the save twice. The guard makes the button single-shot.
+                if (_busy) return;
                 final items = <Map<String, dynamic>>[];
                 final active = {for (final g in govs) g.id};
                 // Only governorates in the authoritative active list are sent; a deactivated one can't be offered.
