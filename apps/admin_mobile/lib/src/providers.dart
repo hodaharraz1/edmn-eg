@@ -74,10 +74,14 @@ class AdminSession extends Notifier<AdminSessionState> {
 
 final adminSessionProvider = NotifierProvider<AdminSession, AdminSessionState>(AdminSession.new);
 
-/// Whether the account still has to enrol an authenticator (from the login response).
+/// Whether the account still has to enrol an authenticator (from the login response or the profile).
+///
+/// FIX-TOTP-01: the default is "not enrolled". Assuming the opposite let a restored session skip the
+/// enrolment screen and sit on a code field the account could not satisfy; the real state is read from the
+/// server before any decision (see MfaScreen).
 class TotpEnrolled extends Notifier<bool> {
   @override
-  bool build() => true;
+  bool build() => false;
   void set(bool v) => state = v;
 }
 

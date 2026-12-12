@@ -25,12 +25,28 @@ class _MfaState extends ConsumerState<MfaScreen> {
   @override
   void initState() {
     super.initState();
+    _bootstrap();
+  }
+
+  /// FIX-TOTP-01: the flag defaults to "not enrolled", so the server is asked before anything else. A
+  /// restored session therefore never creates a second authenticator for an account that already has one.
+  Future<void> _bootstrap() async {
+    final api = ref.read(adminApiProvider);
     if (!ref.read(totpEnrolledProvider)) {
-      ref.read(adminApiProvider).enrollTotp().then((r) {
-        if (mounted) setState(() => _secret = r.secret);
-      }, onError: (Object e) {
+      try {
+        final me = await api.me();
+        ref.read(totpEnrolledProvider.notifier).set(me.totpEnrolled);
+      } catch (e) {
         if (mounted) setState(() => _error = e);
-      });
+        return;
+      }
+    }
+    if (ref.read(totpEnrolledProvider)) return;
+    try {
+      final r = await api.enrollTotp();
+      if (mounted) setState(() => _secret = r.secret);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
     }
   }
 
