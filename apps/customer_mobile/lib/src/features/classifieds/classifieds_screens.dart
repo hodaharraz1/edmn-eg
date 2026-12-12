@@ -1064,22 +1064,40 @@ class ClassifiedsFavoritesScreen extends ConsumerWidget {
   }
 }
 
-class ClassifiedsPhoneRequestsScreen extends ConsumerWidget {
+class ClassifiedsPhoneRequestsScreen extends ConsumerStatefulWidget {
   const ClassifiedsPhoneRequestsScreen({super.key});
 
-  Future<void> _decide(BuildContext context, WidgetRef ref, String id, String decision) async {
+  @override
+  ConsumerState<ClassifiedsPhoneRequestsScreen> createState() => _ClassifiedsPhoneRequestsScreenState();
+}
+
+class _ClassifiedsPhoneRequestsScreenState extends ConsumerState<ClassifiedsPhoneRequestsScreen> {
+  // FIX-PHONEREQ-01: declining was one unconfirmed tap and a double tap sent two requests with different
+  // keys; the row is now confirmed before it is declined and locked while its call is in flight.
+  final Set<String> _busy = {};
+
+  Future<void> _decide(BuildContext context, MyClassifiedPhoneRequestsResponseItemsItem r, String decision) async {
     final t = EdmnLocalizations.of(context);
+    if (_busy.contains(r.id)) return;
+    if (decision == 'DECLINED' &&
+        !await showEdmnConfirmation(context, title: t.classifiedsDecline, message: '${r.requesterName} · ${r.listingTitle}', confirmLabel: t.confirmAction, destructive: true)) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy.add(r.id));
     try {
-      await ref.read(mobileApiProvider).decideClassifiedPhoneRequest(id, decision, idempotencyKey: newIdempotencyKey());
+      await ref.read(mobileApiProvider).decideClassifiedPhoneRequest(r.id, decision, idempotencyKey: newIdempotencyKey());
       if (context.mounted) showEdmnMessage(context, t.classifiedsDecisionDone);
       refreshClassifieds(ref);
     } catch (e) {
       if (context.mounted) showEdmnMessage(context, apiErrorMessage(context, e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy.remove(r.id));
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = EdmnLocalizations.of(context);
     return EdmnAppScaffold(
       title: t.classifiedsPhoneRequests,
@@ -1110,7 +1128,7 @@ class ClassifiedsPhoneRequestsScreen extends ConsumerWidget {
                             label: t.classifiedsApprove,
                             icon: Icons.check,
                             compact: true,
-                            onPressed: () => _decide(context, ref, r.id, 'APPROVED'),
+                            onPressed: _busy.contains(r.id) ? null : () => _decide(context, r, 'APPROVED'),
                           ),
                         ),
                         const SizedBox(width: EdmnSpacing.xs),
@@ -1120,7 +1138,7 @@ class ClassifiedsPhoneRequestsScreen extends ConsumerWidget {
                             icon: Icons.close,
                             compact: true,
                             destructive: true,
-                            onPressed: () => _decide(context, ref, r.id, 'DECLINED'),
+                            onPressed: _busy.contains(r.id) ? null : () => _decide(context, r, 'DECLINED'),
                           ),
                         ),
                       ]),
