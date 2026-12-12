@@ -88,7 +88,12 @@ class _SellerHome extends ConsumerWidget {
     final home = ref.watch(sellerHomeProvider);
     final p = membership.permissions.toSet();
     return RefreshIndicator(
-      onRefresh: () => ref.refresh(sellerHomeProvider.future),
+      // FIX-SELLERREFRESH-01: pull-to-refresh only refreshed the summary numbers, so the sales dashboard
+      // below kept its stale figures; the seller pulls exactly to update those.
+      onRefresh: () async {
+        ref.invalidate(sellerDashboardProvider);
+        await ref.refresh(sellerHomeProvider.future);
+      },
       child: ListView(padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen), children: [
         EdmnCard(
           child: EdmnSellerSummary(
