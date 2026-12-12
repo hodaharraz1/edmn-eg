@@ -385,7 +385,9 @@ class _ClassifiedsWizardScreenState extends ConsumerState<ClassifiedsWizardScree
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(_title.text.trim(), style: EdmnType.cardTitle),
                     const SizedBox(height: EdmnSpacing.xxs),
-                    Text(_price.text.trim(), style: EdmnType.price.copyWith(color: EdmnColors.primary)),
+                    // FIX-CLSPRICE-01: the review card printed the typed price as raw text ("12000") while the
+                    // card and the details screen of the same listing use the shared money format.
+                    Text(formatEgp(parseEgpToPiastres(_price.text), languageCode: languageOf(context)), style: EdmnType.price.copyWith(color: EdmnColors.primary)),
                     if (_negotiable) Text(t.classifiedsNegotiable, style: EdmnType.caption),
                     const SizedBox(height: EdmnSpacing.xs),
                     Text('${section?.label ?? ''} · ${section?.categories.where((c) => c.slug == _category).map((c) => c.label).firstOrNull ?? ''}', style: EdmnType.secondary),
