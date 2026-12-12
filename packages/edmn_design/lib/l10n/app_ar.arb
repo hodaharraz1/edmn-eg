@@ -1935,6 +1935,7 @@
   "classifiedsEmptyFavoritesMessage": "اضغط على علامة الحفظ في أي إعلان وهتلاقيه هنا.",
   "classifiedsEmptyPhoneRequestsTitle": "مفيش طلبات أرقام",
   "classifiedsEmptyPhoneRequestsMessage": "لما حد يطلب رقمك على إعلانك هيظهر هنا.",
+  "classifiedsPhoneApproveConfirm": "الموافقة بتفتح رقمك للمشتري ومش هتقدر ترجعها. متأكد؟",
   "classifiedsFilters": "فلتر",
   "classifiedsFiltersApply": "طبّق",
   "classifiedsFiltersClear": "امسح الفلاتر",

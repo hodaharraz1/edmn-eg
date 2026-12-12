@@ -1760,6 +1760,7 @@
   "classifiedsEmptyFavoritesMessage": "Tap save on any ad and it lands here.",
   "classifiedsEmptyPhoneRequestsTitle": "No number requests",
   "classifiedsEmptyPhoneRequestsMessage": "When someone asks for your number on your ad it shows here.",
+  "classifiedsPhoneApproveConfirm": "Approving reveals your number to the buyer and cannot be undone. Continue?",
   "classifiedsFilters": "Filters",
   "classifiedsFiltersApply": "Apply",
   "classifiedsFiltersClear": "Clear filters",
