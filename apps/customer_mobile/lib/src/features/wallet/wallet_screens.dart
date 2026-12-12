@@ -34,7 +34,9 @@ String _blockReason(EdmnLocalizations t, String? r) => switch (r) {
       'NO_DESTINATION' => t.payoutBlockNoAccount,
       'DEBT' => t.payoutBlockDebt,
       'NOTHING_AVAILABLE' => t.payoutBlockNothing,
-      _ => '',
+      // FIX-PAYOUTBLOCK-01: an unknown or missing reason rendered a notice with no body at all, so the
+      // user saw an empty warning and no idea why a payout was blocked.
+      _ => t.errorUnknown,
     };
 
 /* ───────────────────────── PKG-WALLET-01 deposit (only reachable while topUp.enabled) ───────────────────────── */
