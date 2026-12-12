@@ -661,12 +661,13 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
         false;
   }
 
-  Future<void> _run(Future<Object?> Function() f, {String? success}) async {
+  Future<bool> _run(Future<Object?> Function() f, {String? success}) async {
     setState(() => _busy = true);
-    await runAction(context, () async => f(), success: success);
+    final ok = await runAction(context, () async => f(), success: success);
     ref.invalidate(sellerProductEditorProvider(widget.id));
     ref.invalidate(sellerProductsProvider);
     if (mounted) setState(() => _busy = false);
+    return ok;
   }
 
   @override
@@ -722,8 +723,10 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                         : () async {
                             final f = await pickPhoto(context, ref);
                             if (f == null) return;
-                            await _run(() => api.addProductImages(e.id, [(f.bytes, f.name)], actualItem: e.condition == 'USED', idempotencyKey: _imgIntent.value));
-                            _imgIntent.reset();
+                            // FIX-IMGKEY-01: the key was reset after every attempt, so a retry after a
+                            // network failure could upload the same photo twice. Keep it until it succeeds.
+                            final ok = await _run(() => api.addProductImages(e.id, [(f.bytes, f.name)], actualItem: e.condition == 'USED', idempotencyKey: _imgIntent.value));
+                            if (ok) _imgIntent.reset();
                           },
                     child: Container(
                       width: 88,
