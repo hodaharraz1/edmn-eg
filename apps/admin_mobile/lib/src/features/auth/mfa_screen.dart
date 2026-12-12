@@ -52,6 +52,8 @@ class _MfaState extends ConsumerState<MfaScreen> {
 
   @override
   void dispose() {
+    // FIX-TOTPSECRET-01: never leave the enrolment secret behind when the screen goes away.
+    _secret = null;
     _code.dispose();
     super.dispose();
   }
@@ -63,6 +65,9 @@ class _MfaState extends ConsumerState<MfaScreen> {
     });
     try {
       await ref.read(adminApiProvider).verifyTotp(_code.text.trim());
+      // FIX-TOTPSECRET-01: the enrolment secret is only needed until the code is confirmed; drop it from
+      // the widget state instead of keeping it in memory for the rest of the session.
+      if (mounted) setState(() => _secret = null);
       ref.read(adminSessionProvider.notifier).set(AdminSessionState.ready);
       // Push token registration (PKG-PUSH-01): no-op until a push SDK is wired — the default provider has no token.
       final api = ref.read(adminApiProvider);
