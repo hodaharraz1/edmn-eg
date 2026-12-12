@@ -181,6 +181,8 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
     var failure by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf<String?>(null) }
     var showShipment by remember { mutableStateOf(false) }
+    /** Set while the seller is typing the reason an accepted cancellation needs. */
+    var askCancelReason by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     // One key per step and one per shipment: a retry after a lost response must not send either twice.
     val stepIntents = remember { mutableMapOf<String, MoneyIntent>() }
@@ -203,7 +205,7 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
 
     LaunchedEffect(sellerOrderId) { load() }
 
-    suspend fun step(name: String) {
+    suspend fun step(name: String, note: String? = null) {
         if (id == null) return
         val intent = stepIntents.getOrPut(name) { MoneyIntent() }
         busy = name
@@ -211,10 +213,11 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
         try {
             order = state.api.runSellerOrderStep(
                 id,
-                RunSellerOrderStepRequest(RunSellerOrderStepRequest.Step.valueOf(name)),
+                RunSellerOrderStepRequest(RunSellerOrderStepRequest.Step.valueOf(name), note = note),
                 intent.key,
             )
             intent.onSuccess()
+            if (name == "ACCEPT_CANCELLATION") askCancelReason = false
             notice = R.string.seller_step_confirm
         } catch (refused: AuthFailure) {
             intent.onFailure(refused.code)
@@ -395,7 +398,22 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
                         modifier = Modifier.fillMaxWidth(),
                         loading = busy == name,
                         enabled = busy == null,
-                        onClick = { scope.launch { step(name) } },
+                        // FIX-CANCELREASON-01: accepting a cancellation needs the seller's own reason, so it opens
+                        // the form instead of running straight away.
+                        onClick = {
+                            if (name == "ACCEPT_CANCELLATION") {
+                                askCancelReason = true
+                            } else {
+                                scope.launch { step(name) }
+                            }
+                        },
+                    )
+                }
+                if (askCancelReason) {
+                    CancellationReasonForm(
+                        busy = busy == "ACCEPT_CANCELLATION",
+                        onCancel = { askCancelReason = false },
+                        onConfirm = { reason -> scope.launch { step("ACCEPT_CANCELLATION", reason) } },
                     )
                 }
                 if (current.allowedActions.contains("SAVE_SHIPMENT") && !showShipment) {
@@ -468,6 +486,58 @@ private fun SellerShipmentForm(
                 loading = busy,
                 enabled = carrierName.trim().length >= 2 && !busy,
                 onClick = { onSave(carrierName.trim(), trackingNumber.trim()) },
+            )
+        }
+    }
+}
+
+/**
+ * FIX-CANCELREASON-01: the seller types the reason the server requires, in the same card the shipment form uses. The
+ * confirm button stays disabled until the text passes [AzmnCancellationReason], so the app can never send a note the
+ * server would refuse, and it never invents one.
+ */
+@Composable
+private fun CancellationReasonForm(
+    busy: Boolean,
+    onCancel: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var reason by remember { mutableStateOf("") }
+    val note = AzmnCancellationReason.note(reason)
+    AzmnCard {
+        AzmnSectionHeader(stringResource(R.string.step_accept_cancellation))
+        Text(
+            text = stringResource(R.string.accept_cancellation_confirm),
+            style = AzmnType.secondary.toTextStyle(),
+            color = AzmnColors.textSecondary,
+        )
+        Spacer(Modifier.height(AzmnSpacing.xs))
+        AzmnField(
+            value = reason,
+            onValueChange = { reason = it },
+            label = stringResource(R.string.cancellation_reason_hint),
+        )
+        if (reason.isNotEmpty() && note == null) {
+            Spacer(Modifier.height(AzmnSpacing.xxs))
+            Text(
+                text = stringResource(R.string.field_required),
+                style = AzmnType.caption.toTextStyle(),
+                color = AzmnColors.error,
+            )
+        }
+        Spacer(Modifier.height(AzmnSpacing.sm))
+        Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+            AzmnSecondaryButton(
+                label = stringResource(R.string.cancel),
+                modifier = Modifier.weight(1f),
+                onClick = onCancel,
+            )
+            AzmnPrimaryButton(
+                label = stringResource(R.string.step_accept_cancellation),
+                modifier = Modifier.weight(1f),
+                loading = busy,
+                enabled = note != null && !busy,
+                onClick = { note?.let(onConfirm) },
             )
         }
     }

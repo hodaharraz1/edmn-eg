@@ -288,7 +288,14 @@ extension GeneratedGateway {
 
     /// The step the seller runs next. The server refuses one it did not offer, so the screen only sends the ones it
     /// read from `allowedActions`.
-    func runSellerOrderStep(_ sellerOrderId: UUID, step: String, idempotencyKey: String) async throws -> SellerOrderData {
+    /// `note` carries the seller's own words for a step that needs a reason (accepting a cancellation: the server runs
+    /// `requireReason` on it). It used to be hard-wired to nil, so that step could never succeed.
+    func runSellerOrderStep(
+        _ sellerOrderId: UUID,
+        step: String,
+        note: String?,
+        idempotencyKey: String
+    ) async throws -> SellerOrderData {
         guard SellerSteps.order.contains(step) else { throw AuthFailure.refused(code: "validation") }
         return try await Problem.guarded {
             let response = try await client.runSellerOrderStep(.init(
@@ -296,7 +303,7 @@ extension GeneratedGateway {
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
                     step: .init(rawValue: step) ?? .init(rawValue: "CONFIRM_ORDER")!,
-                    note: nil
+                    note: note
                 ))
             ))
             if case .ok(let ok) = response {
