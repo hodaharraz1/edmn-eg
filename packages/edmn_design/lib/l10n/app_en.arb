@@ -1775,6 +1775,7 @@
   "classifiedsSavedAd": "Saved",
   "classifiedsSavedToast": "Saved — you will find it in your saved ads",
   "classifiedsUnsavedToast": "Removed from saved ads",
+  "classifiedsDiscardDraftConfirm": "Leave and discard this ad? The draft will be lost.",
   "classifiedsReport": "Report ad",
   "classifiedsReportReason": "Reason",
   "classifiedsReportNote": "More details (optional)",

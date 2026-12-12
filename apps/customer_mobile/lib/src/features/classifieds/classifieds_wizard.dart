@@ -229,7 +229,20 @@ class _ClassifiedsWizardScreenState extends ConsumerState<ClassifiedsWizardScree
     final steps = [t.classifiedsStepSection, t.classifiedsSpecs, t.classifiedsStepPhotos, t.classifiedsStepPrice, t.classifiedsStepReview];
     return EdmnAppScaffold(
       title: t.classifiedsWizardTitle,
-      onBack: _step == 0 ? null : () => setState(() => _step -= 1),
+      // FIX-WIZARDBACK-01: leaving from the first step dropped the whole ad (photos included) with no
+      // question; it now asks first, and step navigation is unchanged.
+      onBack: _step == 0
+          ? () async {
+              final leave = await showEdmnConfirmation(
+                context,
+                title: t.classifiedsWizardTitle,
+                message: t.classifiedsDiscardDraftConfirm,
+                confirmLabel: t.confirmAction,
+                destructive: true,
+              );
+              if (leave && context.mounted) Navigator.of(context).maybePop();
+            }
+          : () => setState(() => _step -= 1),
       body: AsyncView(
         value: ref.watch(classifiedTaxonomyProvider),
         onRetry: () => ref.invalidate(classifiedTaxonomyProvider),

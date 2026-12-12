@@ -4847,6 +4847,9 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get classifiedsUnsavedToast => 'Removed from saved ads';
 
   @override
+  String get classifiedsDiscardDraftConfirm => 'Leave and discard this ad? The draft will be lost.';
+
+  @override
   String get classifiedsReport => 'Report ad';
 
   @override

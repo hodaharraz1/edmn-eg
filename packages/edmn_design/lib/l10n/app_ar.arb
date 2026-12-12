@@ -1957,6 +1957,7 @@
   "classifiedsSavedAd": "متحفظ",
   "classifiedsSavedToast": "اتحفظ — هتلاقيه في المحفوظة",
   "classifiedsUnsavedToast": "اتشال من المحفوظة",
+  "classifiedsDiscardDraftConfirm": "لو خرجت هتفقد الإعلان اللي بدأته. تخرج؟",
   "classifiedsReport": "بلّغ عن الإعلان",
   "classifiedsReportReason": "سبب البلاغ",
   "classifiedsReportNote": "تفاصيل إضافية (اختياري)",

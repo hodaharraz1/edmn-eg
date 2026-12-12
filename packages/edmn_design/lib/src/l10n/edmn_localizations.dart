@@ -9110,6 +9110,12 @@ abstract class EdmnLocalizations {
   /// **'اتشال من المحفوظة'**
   String get classifiedsUnsavedToast;
 
+  /// FIX-WIZARDBACK-01: asked before leaving the ad wizard from its first step.
+  ///
+  /// In ar, this message translates to:
+  /// **'لو خرجت هتفقد الإعلان اللي بدأته. تخرج؟'**
+  String get classifiedsDiscardDraftConfirm;
+
   /// No description provided for @classifiedsReport.
   ///
   /// In ar, this message translates to:

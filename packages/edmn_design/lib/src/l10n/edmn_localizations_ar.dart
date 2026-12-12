@@ -4802,6 +4802,9 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get classifiedsUnsavedToast => 'اتشال من المحفوظة';
 
   @override
+  String get classifiedsDiscardDraftConfirm => 'لو خرجت هتفقد الإعلان اللي بدأته. تخرج؟';
+
+  @override
   String get classifiedsReport => 'بلّغ عن الإعلان';
 
   @override
