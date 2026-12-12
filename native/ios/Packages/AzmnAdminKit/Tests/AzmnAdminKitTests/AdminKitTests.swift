@@ -86,7 +86,9 @@ private final class FakeSession: AdminSessionPort, @unchecked Sendable {
         signedIn += 1
         self.captchaToken = captchaToken
     }
-    func signOut() async { signedOut += 1 }
+    /// FIX-SIGNOUT-01: the port reports whether the server confirmed; the fake says yes unless a test asks otherwise.
+    var signOutConfirmed = true
+    func signOut() async -> Bool { signedOut += 1; return signOutConfirmed }
 }
 
 private struct FakeAuth: AdminAuthFlow {

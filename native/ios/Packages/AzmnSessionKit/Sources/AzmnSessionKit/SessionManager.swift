@@ -77,11 +77,21 @@ public actor SessionManager {
     }
 
     /// Local first, server best effort: a failed logout must never leave the user signed in on this device.
-    public func signOut() async {
+    ///
+    /// FIX-SIGNOUT-01: the answer says whether the SERVER confirmed the logout. It used to be `try?`, so a call that never
+    /// arrived was indistinguishable from a revoked session and the screen could not tell the user that the session may
+    /// still be open on the server. The local session is cleared either way.
+    @discardableResult
+    public func signOut() async -> Bool {
         let current = store.read()
         store.clear()
-        guard let current else { return }
-        try? await gateway.signOut(accessToken: current.accessToken)
+        guard let current else { return true }
+        do {
+            try await gateway.signOut(accessToken: current.accessToken)
+            return true
+        } catch {
+            return false
+        }
     }
 
     private func performRefresh() async throws -> AzmnSession? {
