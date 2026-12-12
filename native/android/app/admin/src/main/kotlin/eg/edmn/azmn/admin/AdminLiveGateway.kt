@@ -173,8 +173,9 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                     MonitorRow(
                         id = item.str("id") ?: "",
                         title = item.str("code") ?: "",
+                        // NPAR-COUPONTYPE-01: keep the type as a token; the row renders the localized label.
                         subtitle = when (item.str("type")) {
-                            "PERCENT" -> "${(item.num("percentBps") ?: 0) / 100}%"
+                            "PERCENT" -> "PERCENT:${(item.num("percentBps") ?: 0) / 100}"
                             "FIXED" -> "FIXED"
                             else -> "FREE_SHIPPING"
                         },

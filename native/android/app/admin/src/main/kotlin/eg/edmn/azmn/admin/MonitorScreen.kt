@@ -172,6 +172,18 @@ fun MonitorScreen(model: AdminModel, spec: MonitorSpec?, onBack: () -> Unit) {
     }
 }
 
+/**
+ * NPAR-COUPONTYPE-01 (parity for FIX-COUPONTYPE-01): coupon rows arrive with a discount-type token instead of display
+ * copy, so the row turns it into the localized label here rather than in the gateway.
+ */
+@Composable
+private fun couponTypeLabel(raw: String): String = when {
+    raw == "FIXED" -> stringResource(R.string.type_fixed)
+    raw == "FREE_SHIPPING" -> stringResource(R.string.type_free_shipping)
+    raw.startsWith("PERCENT:") -> stringResource(R.string.discount_percent_label, raw.removePrefix("PERCENT:").substringBefore('.').toIntOrNull() ?: 0)
+    else -> raw
+}
+
 @Composable
 private fun MonitorRowCard(row: MonitorRow, opensDetail: Boolean, onClick: () -> Unit) {
     AdminCard(onClick = if (opensDetail) onClick else null) {
@@ -185,7 +197,7 @@ private fun MonitorRowCard(row: MonitorRow, opensDetail: Boolean, onClick: () ->
                 )
                 AdminStatusChip(code = row.status)
             }
-            val subtitle = row.subtitle
+            val subtitle = row.subtitle?.let { couponTypeLabel(it) }
             if (!subtitle.isNullOrBlank()) {
                 Text(subtitle, style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
             }
