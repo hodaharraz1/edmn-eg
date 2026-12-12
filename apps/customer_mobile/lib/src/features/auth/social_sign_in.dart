@@ -57,9 +57,9 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
       if (token == null) throw StateError('no id token');
       await _send('GOOGLE', token, account.displayName);
     } on GoogleSignInException catch (e) {
-      if (e.code != GoogleSignInExceptionCode.canceled) _error('تعذّر الدخول بجوجل. جرّب تاني أو ادخل بالإيميل.');
+      if (e.code != GoogleSignInExceptionCode.canceled) _error((t) => t.socialGoogleFailed);
     } catch (_) {
-      _error('تعذّر الدخول بجوجل. جرّب تاني أو ادخل بالإيميل.');
+      _error((t) => t.socialGoogleFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -79,9 +79,9 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
       final name = [cred.givenName, cred.familyName].whereType<String>().join(' ').trim();
       await _send('APPLE', token, name.isEmpty ? null : name, nonce: nonce);
     } on SignInWithAppleAuthorizationException catch (e) {
-      if (e.code != AuthorizationErrorCode.canceled) _error('تعذّر الدخول بآبل. جرّب تاني أو ادخل بالإيميل.');
+      if (e.code != AuthorizationErrorCode.canceled) _error((t) => t.socialAppleFailed);
     } catch (_) {
-      _error('تعذّر الدخول بآبل. جرّب تاني أو ادخل بالإيميل.');
+      _error((t) => t.socialAppleFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -108,7 +108,7 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
         if (!mounted) return;
         _afterSignIn();
       } else {
-        _error('تعذّر ربط الحساب. جرّب تاني.');
+        _error((t) => t.socialLinkFailed);
       }
     }
   }
@@ -118,15 +118,15 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
         builder: (ctx) {
           final c = TextEditingController();
           return AlertDialog(
-            title: const Text('الإيميل ده متسجل عندنا'),
+            title: Text(EdmnLocalizations.of(ctx).socialEmailRegisteredTitle),
             content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${email ?? ''}\nاكتب كلمة مرور حسابك عشان نربط الحسابين.', style: EdmnType.body),
+              Text(EdmnLocalizations.of(ctx).socialEmailRegisteredBody(email ?? ''), style: EdmnType.body),
               const SizedBox(height: EdmnSpacing.sm),
-              TextField(controller: c, obscureText: true, autofocus: true, decoration: const InputDecoration(labelText: 'كلمة المرور')),
+              TextField(controller: c, obscureText: true, autofocus: true, decoration: InputDecoration(labelText: EdmnLocalizations.of(ctx).passwordLabel)),
             ]),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-              TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('ربط الحساب')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(EdmnLocalizations.of(ctx).cancel)),
+              TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(EdmnLocalizations.of(ctx).socialLinkAccount)),
             ],
           );
         },
@@ -138,15 +138,15 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
       builder: (ctx) {
         final c = TextEditingController();
         return AlertDialog(
-          title: const Text('رقم الموبايل'),
+          title: Text(EdmnLocalizations.of(ctx).socialPhoneTitle),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('محتاجين رقم موبايلك عشان الطلبات والتوصيل.', style: TextStyle(height: 1.5)),
+            Text(EdmnLocalizations.of(ctx).socialPhoneBody, style: const TextStyle(height: 1.5)),
             const SizedBox(height: EdmnSpacing.sm),
             TextField(controller: c, keyboardType: TextInputType.phone, autofocus: true, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: '01xxxxxxxxx')),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بعدين')),
-            TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('حفظ')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(EdmnLocalizations.of(ctx).later)),
+            TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(EdmnLocalizations.of(ctx).save)),
           ],
         );
       },
@@ -155,7 +155,7 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
     try {
       await ref.read(mobileApiProvider).setMyPhone(phone.trim());
     } catch (_) {
-      _error('الرقم مش صحيح أو متسجل على حساب تاني.');
+      _error((t) => t.socialPhoneInvalid);
     }
   }
 
@@ -165,9 +165,11 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
     context.go('/');
   }
 
-  void _error(String message) {
+  // FIX-SOCIALSTRINGS-01: every message on this screen was written in the code (Arabic and English) instead of
+  // ARB, so it could not be translated or edited from one place. Messages arrive as a lookup now.
+  void _error(String Function(EdmnLocalizations t) message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message(EdmnLocalizations.of(context)))));
   }
 
   @override
@@ -179,7 +181,7 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
       const SizedBox(height: EdmnSpacing.lg),
       Row(children: [
         const Expanded(child: Divider()),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: EdmnSpacing.sm), child: Text('أو', style: EdmnType.caption)),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: EdmnSpacing.sm), child: Text(EdmnLocalizations.of(context).or, style: EdmnType.caption)),
         const Expanded(child: Divider()),
       ]),
       const SizedBox(height: EdmnSpacing.md),
@@ -188,7 +190,7 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
           key: const Key('social-google'),
           onPressed: _busy ? null : _google,
           icon: const Icon(Icons.g_mobiledata, size: 28),
-          label: const Text('الدخول بحساب Google'),
+          label: Text(EdmnLocalizations.of(context).socialSignInGoogle),
         ),
       if (showApple) ...[
         const SizedBox(height: EdmnSpacing.sm),
@@ -196,7 +198,7 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
           key: const Key('social-apple'),
           onPressed: _busy ? null : _apple,
           icon: const Icon(Icons.apple, size: 22),
-          label: const Text('الدخول بحساب Apple'),
+          label: Text(EdmnLocalizations.of(context).socialSignInApple),
         ),
       ],
     ]);

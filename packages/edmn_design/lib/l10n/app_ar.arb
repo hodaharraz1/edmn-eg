@@ -1755,6 +1755,26 @@
   "deliveryEgyptOnly": "التوصيل داخل مصر بس",
   "openSettings": "افتح الإعدادات",
   "locationAutoFillNote": "اتملت من الخريطة — كمّل رقم العمارة والدور والشقة",
+  "socialGoogleFailed": "تعذّر الدخول بجوجل. جرّب تاني أو ادخل بالإيميل.",
+  "socialAppleFailed": "تعذّر الدخول بآبل. جرّب تاني أو ادخل بالإيميل.",
+  "socialLinkFailed": "تعذّر ربط الحساب. جرّب تاني.",
+  "socialEmailRegisteredTitle": "الإيميل ده متسجل عندنا",
+  "socialEmailRegisteredBody": "{email}
+اكتب كلمة مرور حسابك عشان نربط الحسابين.",
+  "@socialEmailRegisteredBody": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "socialLinkAccount": "ربط الحساب",
+  "socialPhoneTitle": "رقم الموبايل",
+  "socialPhoneBody": "محتاجين رقم موبايلك عشان الطلبات والتوصيل.",
+  "socialPhoneInvalid": "الرقم مش صحيح أو متسجل على حساب تاني.",
+  "socialSignInGoogle": "الدخول بحساب Google",
+  "socialSignInApple": "الدخول بحساب Apple",
+  "later": "بعدين",
   "productSuspendedNotice": "المنتج موقوف من فريق أضمن، والتعديل عليه مقفول لحد ما المراجعة تخلص.",
   "shareProductText": "شوف ده على أضمن: {name} بـ {price} {link}",
   "@shareProductText": {

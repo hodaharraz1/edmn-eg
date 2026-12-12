@@ -8318,6 +8318,78 @@ abstract class EdmnLocalizations {
   /// **'اتملت من الخريطة — كمّل رقم العمارة والدور والشقة'**
   String get locationAutoFillNote;
 
+  /// No description provided for @socialGoogleFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر الدخول بجوجل. جرّب تاني أو ادخل بالإيميل.'**
+  String get socialGoogleFailed;
+
+  /// No description provided for @socialAppleFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر الدخول بآبل. جرّب تاني أو ادخل بالإيميل.'**
+  String get socialAppleFailed;
+
+  /// No description provided for @socialLinkFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر ربط الحساب. جرّب تاني.'**
+  String get socialLinkFailed;
+
+  /// No description provided for @socialEmailRegisteredTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإيميل ده متسجل عندنا'**
+  String get socialEmailRegisteredTitle;
+
+  /// No description provided for @socialEmailRegisteredBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'{email}\nاكتب كلمة مرور حسابك عشان نربط الحسابين.'**
+  String socialEmailRegisteredBody(String email);
+
+  /// No description provided for @socialLinkAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'ربط الحساب'**
+  String get socialLinkAccount;
+
+  /// No description provided for @socialPhoneTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الموبايل'**
+  String get socialPhoneTitle;
+
+  /// No description provided for @socialPhoneBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'محتاجين رقم موبايلك عشان الطلبات والتوصيل.'**
+  String get socialPhoneBody;
+
+  /// No description provided for @socialPhoneInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرقم مش صحيح أو متسجل على حساب تاني.'**
+  String get socialPhoneInvalid;
+
+  /// No description provided for @socialSignInGoogle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدخول بحساب Google'**
+  String get socialSignInGoogle;
+
+  /// No description provided for @socialSignInApple.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدخول بحساب Apple'**
+  String get socialSignInApple;
+
+  /// No description provided for @later.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعدين'**
+  String get later;
+
   /// No description provided for @productSuspendedNotice.
   ///
   /// In ar, this message translates to:

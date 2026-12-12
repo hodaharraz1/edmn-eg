@@ -4427,6 +4427,44 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
       'Filled from the map — add the building, floor and apartment numbers';
 
   @override
+  String get socialGoogleFailed => 'Google sign-in failed. Try again or sign in with your email.';
+
+  @override
+  String get socialAppleFailed => 'Apple sign-in failed. Try again or sign in with your email.';
+
+  @override
+  String get socialLinkFailed => 'Could not link the account. Try again.';
+
+  @override
+  String get socialEmailRegisteredTitle => 'This email is already registered';
+
+  @override
+  String socialEmailRegisteredBody(String email) {
+    return '$email\nEnter your account password so we can link the two accounts.';
+  }
+
+  @override
+  String get socialLinkAccount => 'Link account';
+
+  @override
+  String get socialPhoneTitle => 'Mobile number';
+
+  @override
+  String get socialPhoneBody => 'We need your mobile number for orders and delivery.';
+
+  @override
+  String get socialPhoneInvalid => 'The number is not valid or is already used by another account.';
+
+  @override
+  String get socialSignInGoogle => 'Continue with Google';
+
+  @override
+  String get socialSignInApple => 'Continue with Apple';
+
+  @override
+  String get later => 'Later';
+
+  @override
   String get productSuspendedNotice => 'This product is suspended by EDMN and editing is locked until the review is done.';
 
   @override

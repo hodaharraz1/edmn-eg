@@ -4385,6 +4385,44 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
       'اتملت من الخريطة — كمّل رقم العمارة والدور والشقة';
 
   @override
+  String get socialGoogleFailed => 'تعذّر الدخول بجوجل. جرّب تاني أو ادخل بالإيميل.';
+
+  @override
+  String get socialAppleFailed => 'تعذّر الدخول بآبل. جرّب تاني أو ادخل بالإيميل.';
+
+  @override
+  String get socialLinkFailed => 'تعذّر ربط الحساب. جرّب تاني.';
+
+  @override
+  String get socialEmailRegisteredTitle => 'الإيميل ده متسجل عندنا';
+
+  @override
+  String socialEmailRegisteredBody(String email) {
+    return '$email\nاكتب كلمة مرور حسابك عشان نربط الحسابين.';
+  }
+
+  @override
+  String get socialLinkAccount => 'ربط الحساب';
+
+  @override
+  String get socialPhoneTitle => 'رقم الموبايل';
+
+  @override
+  String get socialPhoneBody => 'محتاجين رقم موبايلك عشان الطلبات والتوصيل.';
+
+  @override
+  String get socialPhoneInvalid => 'الرقم مش صحيح أو متسجل على حساب تاني.';
+
+  @override
+  String get socialSignInGoogle => 'الدخول بحساب Google';
+
+  @override
+  String get socialSignInApple => 'الدخول بحساب Apple';
+
+  @override
+  String get later => 'بعدين';
+
+  @override
   String get productSuspendedNotice => 'المنتج موقوف من فريق أضمن، والتعديل عليه مقفول لحد ما المراجعة تخلص.';
 
   @override
