@@ -75,19 +75,27 @@ struct AzmnFloatingTabBar: View {
             let inner = max(0, geometry.size.width - 2)
             let slot = items.isEmpty ? 0 : inner / CGFloat(items.count)
             let rtl = layoutDirection == .rightToLeft
-            let centre = { (index: Int) -> CGFloat in
-                CGFloat(rtl ? items.count - 1 - index : index) * slot + slot / 2 + 1
-            }
             // The circle's place is a function of the SELECTED tab alone. Flutter's `_from`/`_to` are set together in
             // `didUpdateWidget` and its controller always finishes at 1, so its resting place is `centerOf(_to)` too
             // (`motion_navigation.dart:47-61, 113-118`). Driving the offset from `travel` instead meant that any dropped
             // or coalesced animation left the circle sitting on the tab the user had just left, while the icon highlight
             // was already on the new one -- the wrong-tab report from the phone.
-            let x = centre(selected)
+            // FIX-TABBAR-RTL-01: the place comes from `AzmnTabBarGeometry` as an offset from the middle of the bar, and the
+            // stack below centres its children, so the right-to-left layout cannot move the circle a second time. Before this
+            // the index flip and the direction-aware `.topLeading` alignment both moved it, and in Arabic the circle landed
+            // on the wrong tab.
+            let x = AzmnTabBarGeometry.circleOffsetFromCentre(
+                index: Double(selected),
+                count: items.count,
+                width: geometry.size.width,
+                slot: slot,
+                inset: 1,
+                rtl: rtl
+            )
             let lift = sin(travel * .pi)
             // The circle turns against the direction of travel, as the Flutter bar does.
             let direction: Double = ((selected > from) != rtl) ? -1 : 1
-            ZStack(alignment: .topLeading) {
+            ZStack(alignment: .top) {
                 Circle()
                     .fill(AzmnColors.primary)
                     .frame(width: Self.circle, height: Self.circle)
@@ -98,7 +106,7 @@ struct AzmnFloatingTabBar: View {
                         axis: (x: 0, y: 1, z: 0),
                         perspective: 1.0 / 260.0
                     )
-                    .offset(x: x - Self.circle / 2, y: 2)
+                    .offset(x: x, y: 2)
                     // Flutter's 460ms cubic (0.45, 0.05, 0.25, 1) over the move itself.
                     .animation(
                         reduceMotion ? nil : .timingCurve(0.45, 0.05, 0.25, 1, duration: 0.46),
