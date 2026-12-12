@@ -30,7 +30,8 @@ Every change to this repo arrives as a package on https://github.com/hodaharraz1
 ### 3. Gates that must pass
 - `npx tsc --noEmit`
 - `npx eslint .` (whole repo, not the changed files)
-- The package's own tests: `flutter analyze` and `flutter test` per package and per app (`packages/edmn_core`, `packages/edmn_design`, `packages/edmn_api`, `apps/customer_mobile`, `apps/admin_mobile`); `npx vitest run` for server work.
+- The package's own tests: `npx vitest run` for server work, and the `native` workflow (`.github/workflows/native-ci.yml`) for anything under `native/`. That workflow is the native gate in full: its `generators` job re-runs `generate-native-tokens`, `generate-native-l10n` and `generate-native-brand` with `--check` and verifies the API specs against `native/api-spec.lock`; its `android` job runs `:core:design:testDebugUnitTest`, `:core:session:testDebugUnitTest`, `:core:network:testDebugUnitTest`, `:app:customer:testDebugUnitTest`, `:app:admin:testDebugUnitTest`, both `assembleDebug` builds and `:app:customer:lintDebug`; its `ios` job runs `swift test` for `AzmnCore` and `AzmnSessionKit`, the simulator run for `AzmnAdminKit`, and the app schemes.
+- Flutter is not part of this standard. The apps ship from `native/`, `apps/customer_mobile` and `apps/admin_mobile` are behaviour references only, and no Flutter package is accepted on Issue #12 (owner decision, Dec 12 11:20 PM). A change that would need a Flutter gate to pass is a change to report, not to patch.
 - `npx tsx scripts/secret-scan.ts` (0 findings).
 - Playwright when the environment can host it — it needs a production `next build` and a seeded Postgres. When it cannot run, say so in one plain sentence and name what that leaves unverified. Never present a modelled result as a measurement.
 
