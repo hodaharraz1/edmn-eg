@@ -7,6 +7,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../providers.dart';
 
+/// FIX-MONITORCAST-01: the coupon loader read the payload with `as String` / `as num?`, so any change in the
+/// server shape threw at runtime instead of showing a row. These two readers never throw.
+String _str(Object? v) => v == null ? '' : '$v';
+
+num? _num(Object? v) => v is num ? v : (v is String ? num.tryParse(v) : null);
+
 /// One row of any monitoring list, already mapped from the server payload. Nothing here is computed from money or
 /// status on the device: amounts are server piastres, statuses are server codes mapped to a label and a tone.
 class MonitorRow {
@@ -191,16 +197,16 @@ final monitorSpecs = <MonitorSpec>[
     load: (api, tab, _) async => MonitorPage([
       for (final c in (await api.adminCoupons(status: tab == 'all' ? null : tab)).items)
         MonitorRow(
-          id: c['id'] as String,
-          title: c['code'] as String,
+          id: _str(c['id']),
+          title: _str(c['code']),
           subtitle: switch (c['type']) {
-            'PERCENT' => '${((c['percentBps'] as num?) ?? 0) / 100}%',
+            'PERCENT' => '${(_num(c['percentBps']) ?? 0) / 100}%',
             'FIXED' => 'FIXED',
             _ => 'FREE_SHIPPING',
           },
-          status: c['status'] as String,
-          amount: c['type'] == 'FIXED' ? (c['fixedPiastres'] as num?)?.toInt() : null,
-          at: (c['endsAt'] as String?)?.substring(0, 10),
+          status: _str(c['status']),
+          amount: c['type'] == 'FIXED' ? _num(c['fixedPiastres'])?.toInt() : null,
+          at: c['endsAt'] == null ? null : _str(c['endsAt']).split('T').first,
         ),
     ]),
   ),
