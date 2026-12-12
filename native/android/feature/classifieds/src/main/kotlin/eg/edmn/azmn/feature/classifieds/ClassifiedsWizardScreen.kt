@@ -21,7 +21,6 @@ import eg.edmn.azmn.core.network.api.models.GetClassifiedTaxonomy200Response
 import eg.edmn.azmn.core.strings.R
 import kotlinx.coroutines.launch
 import java.io.File
-import java.util.UUID
 
 /** One picked photo, kept in memory until submit: the bytes are what the create call streams. */
 private class PickedPhoto(val name: String, val bytes: ByteArray)
@@ -40,7 +39,9 @@ fun ClassifiedsWizard(env: ClassifiedsEnv) {
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     var noticeTone by remember { mutableStateOf(AzmnTone.Danger) }
-    var submitKey by remember { mutableStateOf(UUID.randomUUID().toString()) }
+    // FIX-CLSPUBLISH-01: the create and publish keys live in one state object so a failed publish keeps the draft and
+    // the key that made it; the next tap publishes that draft instead of creating a second ad.
+    val submit = remember { ClassifiedsSubmitState() }
     var governorateOpen by remember { mutableStateOf(false) }
     var categoryOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -199,7 +200,8 @@ fun ClassifiedsWizard(env: ClassifiedsEnv) {
                             val files = mutableListOf<File>()
                             try {
                                 for (photo in photos) files += env.photoFile(photo.bytes, photo.name)
-                                val created = env.api.createClassifiedListing(
+                                val draftId = submit.createdId
+                                val created = if (draftId != null) null else env.api.createClassifiedListing(
                                     section = section.slug,
                                     category = category,
                                     title = draft.title.trim(),
@@ -210,10 +212,15 @@ fun ClassifiedsWizard(env: ClassifiedsEnv) {
                                     specsJson = draft.specsJson(),
                                     negotiable = draft.negotiable,
                                     photos = files,
-                                    idempotencyKey = submitKey,
+                                    idempotencyKey = submit.submitKey,
                                 )
-                                submitKey = UUID.randomUUID().toString()
-                                val published = env.api.publishClassifiedListing(created.id, UUID.randomUUID().toString())
+                                created?.let { submit.onCreated(it.id) }
+                                val listingId = created?.id ?: submit.createdId
+                                // A retry of a draft that no longer exists cannot publish; the seller stays on the
+                                // screen with the notice below instead of the coroutine dying on a null.
+                                if (listingId == null) return@launch
+                                val published = env.api.publishClassifiedListing(listingId, submit.publishKey)
+                                submit.onPublished()
                                 env.nav.mine()
                                 notice = env.text(if (published.reviewRequired) R.string.classifieds_published_review else R.string.classifieds_published_live)
                                 noticeTone = AzmnTone.Success
