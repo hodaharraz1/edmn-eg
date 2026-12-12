@@ -419,7 +419,12 @@ class _MonitorListScreenState extends ConsumerState<MonitorListScreen> {
         _next = p.next;
       });
     } catch (e) {
-      if (mounted && gen == _generation) setState(() => _error = e);
+      if (mounted && gen == _generation) {
+        setState(() => _error = e);
+        // FIX-LOADMORE-01: the error view only renders while the list is empty, so a failed "load more" was
+        // silent. Report it and keep the rows already on screen.
+        if (_rows.isNotEmpty) showEdmnMessage(context, apiErrorMessage(context, e), error: true);
+      }
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }
