@@ -3755,6 +3755,9 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get copyPhone => 'Copy phone number';
 
   @override
+  String get copiedToClipboard => 'Copied';
+
+  @override
   String get copyTrackingNumber => 'Copy tracking number';
 
   @override

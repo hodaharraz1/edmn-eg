@@ -274,7 +274,14 @@ class _SellerOrderScreenState extends ConsumerState<SellerOrderScreen> {
                 if (a.phone != null)
                   Row(children: [
                     Text(a.phone!, textDirection: TextDirection.ltr, style: EdmnType.body.copyWith(color: EdmnColors.textPrimary)),
-                    IconButton(icon: Icon(Icons.copy_rounded, size: EdmnSizes.iconSm, color: EdmnColors.primary, semanticLabel: t.copyPhone), onPressed: () => Clipboard.setData(ClipboardData(text: a.phone!))),
+                    IconButton(
+                      icon: Icon(Icons.copy_rounded, size: EdmnSizes.iconSm, color: EdmnColors.primary, semanticLabel: t.copyPhone),
+                      // FIX-COPYPHONE-01: copying gave no feedback at all, so the seller could paste the wrong thing.
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: a.phone!));
+                        showEdmnMessage(context, t.copiedToClipboard);
+                      },
+                    ),
                   ]),
                 Text([a.street, a.building, a.floor, a.apartment, a.district, a.city, a.governorate].whereType<String>().where((x) => x.isNotEmpty).join('، '), style: EdmnType.body.copyWith(color: EdmnColors.textPrimary)),
                 if (a.landmark != null) Text(a.landmark!, style: EdmnType.secondary.copyWith(color: EdmnColors.textSecondary)),

@@ -7082,6 +7082,12 @@ abstract class EdmnLocalizations {
   /// **'نسخ رقم الهاتف'**
   String get copyPhone;
 
+  /// FIX-COPYPHONE-01: shown after a copy so the user can see it happened.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم النسخ'**
+  String get copiedToClipboard;
+
   /// No description provided for @copyTrackingNumber.
   ///
   /// In ar, this message translates to:

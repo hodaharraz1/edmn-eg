@@ -3719,6 +3719,9 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get copyPhone => 'نسخ رقم الهاتف';
 
   @override
+  String get copiedToClipboard => 'تم النسخ';
+
+  @override
   String get copyTrackingNumber => 'نسخ رقم التتبع';
 
   @override
