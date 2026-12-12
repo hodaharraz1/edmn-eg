@@ -64,9 +64,12 @@ class _DetailScaffoldState<T> extends ConsumerState<DetailScaffold<T>> {
       if (mounted) {
         setState(() {
           _error = e;
-          _data = null; // never keep showing a record the server just refused
+          // FIX-ADMINDETAIL-01: a failed pull-to-refresh dropped the record the staff member was reading and
+          // replaced it with a full-screen error. Keep the loaded record and report the failure instead; the
+          // record is only withheld when the first load never succeeded.
           _loading = false;
         });
+        if (_data != null) showEdmnMessage(context, apiErrorMessage(context, e), error: true);
       }
     }
   }
