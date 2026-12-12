@@ -530,7 +530,7 @@ fun LtrText(text: String, style: TextStyle = AzmnType.body.textStyle(), color: C
  * so a refused call draws the sentence and the retry instead of taking the screen down.
  */
 @Composable
-fun <T : Any> LoadOnce(key: Any?, load: suspend () -> T, content: @Composable (T) -> Unit) {
+fun <T : Any> LoadOnce(key: Any?, load: suspend () -> T, keepOnFailure: Boolean = false, content: @Composable (T) -> Unit) {
     val attempt = remember { mutableStateOf(0) }
     val data = remember { mutableStateOf<T?>(null) }
     val failure = remember { mutableStateOf<AdminFailure?>(null) }
@@ -550,6 +550,13 @@ fun <T : Any> LoadOnce(key: Any?, load: suspend () -> T, content: @Composable (T
     }
     val value = data.value
     when {
+        // FIX-ADMINDETAIL-KEEP-01: a reload that failed used to replace the record with a full-screen error, so an action
+        // that had just succeeded on the server looked like it had wiped the dispute. With keepOnFailure the record
+        // stays and the reason appears above it; the full-screen state is only for a first load that never arrived.
+        keepOnFailure && value != null -> Column {
+            failure.value?.let { AdminError(it) { attempt.value += 1 } }
+            content(value)
+        }
         loading.value -> AdminLoading()
         failure.value != null -> AdminError(failure.value) { attempt.value += 1 }
         value != null -> content(value)

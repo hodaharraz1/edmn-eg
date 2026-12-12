@@ -75,7 +75,7 @@ fun DetailScreen(model: AdminModel, kind: String, id: String, onBack: () -> Unit
             ),
         ) {
             item {
-                LoadOnce(listOf(kind, id, reload.value.toString()), { model.gateway.detail(kind, id) }) { detail ->
+                LoadOnce(listOf(kind, id, reload.value.toString()), { model.gateway.detail(kind, id) }, keepOnFailure = true) { detail ->
                     Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
                         AdminCard {
                             Row(Modifier.fillMaxWidth()) {

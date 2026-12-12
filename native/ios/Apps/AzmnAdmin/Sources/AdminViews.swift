@@ -878,11 +878,17 @@ private struct DetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
-                if loading {
+                // FIX-ADMINDETAIL-KEEP-01: a reload that failed used to replace the record with one error line, so an
+                // action that had just succeeded on the server looked like it had wiped the dispute. The record stays
+                // and the reason appears above it; the full-screen state is only for a first load that never arrived.
+                if detail == nil, loading {
                     AzmnSpinner().frame(maxWidth: .infinity)
-                } else if let failure {
+                } else if detail == nil, let failure {
                     Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                 } else if let detail {
+                    if let failure {
+                        Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                    }
                     HStack { Spacer(); AdminStatusChip(code: detail.status) }
                     if let notice = detail.noticeKey { adminNotice(notice, tone: .warning) }
                     if kind == "disputes" {
