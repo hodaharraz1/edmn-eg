@@ -115,7 +115,12 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
   }
 
   void _onMoved(MapCamera cam, bool gesture) {
-    setState(() => _center = cam.center);
+    setState(() {
+      _center = cam.center;
+      // FIX-MAPACCURACY-01: the accuracy reading belongs to the device fix, not to a point the customer
+      // dragged the map to. Keeping it sent a wrong accuracy for the chosen point.
+      if (gesture) _accuracy = 0;
+    });
     _debounce?.cancel();
     // The card refreshes only after the map has been still for 600 ms.
     _debounce = Timer(const Duration(milliseconds: 600), _refreshAddress);
@@ -241,7 +246,11 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                       dense: true,
                       title: Text(r.label, maxLines: 2, overflow: TextOverflow.ellipsis),
                       onTap: () {
-                        setState(() => _results = const []);
+                        // FIX-MAPACCURACY-01: a search result is not the device fix either.
+                        setState(() {
+                          _results = const [];
+                          _accuracy = 0;
+                        });
                         _map.move(LatLng(r.lat, r.lng), 16);
                       },
                     ),
