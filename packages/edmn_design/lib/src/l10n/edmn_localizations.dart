@@ -7484,6 +7484,12 @@ abstract class EdmnLocalizations {
   /// **'البريد الإلكتروني'**
   String get adminFieldEmail;
 
+  /// No description provided for @adminFieldUserId.
+  ///
+  /// In ar, this message translates to:
+  /// **'معرف المستخدم'**
+  String get adminFieldUserId;
+
   /// No description provided for @adminFieldPhone.
   ///
   /// In ar, this message translates to:

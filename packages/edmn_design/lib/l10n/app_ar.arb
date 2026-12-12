@@ -1561,6 +1561,7 @@
   "adminFieldDecision": "سبب القرار",
   "adminFieldInspection": "ملاحظة الفحص",
   "adminFieldEmail": "البريد الإلكتروني",
+  "adminFieldUserId": "معرف المستخدم",
   "adminFieldPhone": "الموبايل",
   "adminVerified": "موثّق",
   "adminNotVerified": "غير موثّق",

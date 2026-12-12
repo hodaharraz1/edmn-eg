@@ -3970,6 +3970,9 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get adminFieldEmail => 'Email';
 
   @override
+  String get adminFieldUserId => 'User ID';
+
+  @override
   String get adminFieldPhone => 'Mobile';
 
   @override

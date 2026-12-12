@@ -3931,6 +3931,9 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get adminFieldEmail => 'البريد الإلكتروني';
 
   @override
+  String get adminFieldUserId => 'معرف المستخدم';
+
+  @override
   String get adminFieldPhone => 'الموبايل';
 
   @override

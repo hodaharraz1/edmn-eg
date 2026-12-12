@@ -1396,6 +1396,7 @@
   "adminFieldDecision": "Decision reason",
   "adminFieldInspection": "Inspection note",
   "adminFieldEmail": "Email",
+  "adminFieldUserId": "User ID",
   "adminFieldPhone": "Mobile",
   "adminVerified": "verified",
   "adminNotVerified": "not verified",
