@@ -211,7 +211,7 @@ struct SupportTicketsView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             sendIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }
@@ -331,7 +331,7 @@ struct SupportTicketView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             replyIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }

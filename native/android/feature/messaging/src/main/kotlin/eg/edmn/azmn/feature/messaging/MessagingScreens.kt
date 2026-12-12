@@ -277,11 +277,30 @@ fun MessagingThread(env: MessagingEnv, conversationId: String) {
 }
 
 /** The failure code as a string resource id, so a callback can read copy without a composable context. */
+/**
+ * FIX-ERRTEXT-01: the fallback used to be the network line, so a conflict, a validation refusal, an insufficient stock or a
+ * status this build cannot read all told the user to check the connection. The list is `errors.dart` in
+ * `packages/edmn_design`; `network` is the only code that says that now, and a code this build does not know says the
+ * generic line. Each module keeps its own copy because `R.string` belongs to the module that reads it (`core/strings` is
+ * resources only), which is the same reason the mapper was already repeated here.
+ */
 fun errorStringIdFor(code: String?): Int = when (code) {
     "unauthenticated" -> R.string.error_unauthenticated
+    "validation_failed", "validation" -> R.string.error_validation
     "forbidden" -> R.string.error_forbidden
     "not_found" -> R.string.error_not_found
-    "validation" -> R.string.error_validation
+    "conflict" -> R.string.error_conflict
+    "invalid_state" -> R.string.error_invalid_state
+    "insufficient_stock" -> R.string.error_insufficient_stock
+    "insufficient_balance" -> R.string.error_insufficient_balance
     "rate_limited" -> R.string.error_rate_limited
-    else -> R.string.error_network
+    "idempotency_in_progress", "idempotency_key_reused" -> R.string.error_idempotency
+    "mfa_required" -> R.string.error_mfa_required
+    "step_up_required" -> R.string.error_step_up_required
+    "identity_required" -> R.string.error_identity_required
+    "seller_required" -> R.string.error_seller_required
+    "feature_disabled" -> R.string.error_feature_disabled
+    "server_error", "internal_error" -> R.string.error_internal
+    "network" -> R.string.error_network
+    else -> R.string.error_unknown
 }

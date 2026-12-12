@@ -287,7 +287,7 @@ struct SellerProductEditorView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             intent?.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }

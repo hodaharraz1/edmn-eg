@@ -242,7 +242,7 @@ struct SellerPayoutsView: View {
         } catch let refused as AuthFailure {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }
@@ -268,7 +268,7 @@ struct SellerPayoutsView: View {
         } catch let refused as AuthFailure {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }
@@ -284,7 +284,7 @@ struct SellerPayoutsView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             cancelIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }

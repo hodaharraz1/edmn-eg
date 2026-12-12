@@ -175,7 +175,7 @@ struct WishlistView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             removeIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busyId = nil
     }
@@ -283,7 +283,7 @@ struct AddressBookView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             deleteIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }
@@ -386,7 +386,7 @@ struct BlocksView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             unblockIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }
@@ -483,7 +483,7 @@ struct SessionsView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             revokeIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }
@@ -500,7 +500,7 @@ struct SessionsView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             revokeOthersIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }
@@ -609,7 +609,7 @@ struct AccountDeletionView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             requestIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }
@@ -627,7 +627,7 @@ struct AccountDeletionView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             cancelIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }

@@ -500,7 +500,7 @@ struct SellerOrderView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             intent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = nil
     }
@@ -523,7 +523,7 @@ struct SellerOrderView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             shipmentIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = nil
     }

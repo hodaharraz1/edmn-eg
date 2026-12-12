@@ -9,17 +9,44 @@ enum Loadable<T> {
     case failed(String)
 }
 
-/// Server problem codes to the ARB keys the app ships.
-func problemKey(_ code: String) -> LocalizedStringKey {
+/// Server problem codes to the ARB key names the app ships: the list is `errors.dart` in `packages/edmn_design`, plus the
+/// transport codes this app adds (`network`, `server_error`, `http_<status>`).
+///
+/// FIX-ERRTEXT-01: the fallback used to be the network line, so a conflict, a validation refusal, an insufficient stock or a
+/// status this build cannot read all told the user to check the connection. Only a code that really is a transport failure
+/// says that now (`Problem.code` answers `network` for anything that never reached the server), and a code this build does
+/// not know says the generic line.
+func problemKeyName(_ code: String) -> String {
     switch code {
     case "unauthenticated": return "errorUnauthenticated"
-    case "validation": return "errorValidation"
-    case "rate_limited": return "errorRateLimited"
+    case "validation_failed", "validation": return "errorValidation"
     case "forbidden": return "errorForbidden"
     case "not_found": return "errorNotFound"
-    case "server_error": return "errorInternal"
-    default: return "errorNetwork"
+    case "conflict": return "errorConflict"
+    case "invalid_state": return "errorInvalidState"
+    case "insufficient_stock": return "errorInsufficientStock"
+    case "insufficient_balance": return "errorInsufficientBalance"
+    case "rate_limited": return "errorRateLimited"
+    case "idempotency_in_progress", "idempotency_key_reused": return "errorIdempotency"
+    case "mfa_required": return "errorMfaRequired"
+    case "step_up_required": return "errorStepUpRequired"
+    case "identity_required": return "errorIdentityRequired"
+    case "seller_required": return "errorSellerRequired"
+    case "feature_disabled": return "errorFeatureDisabled"
+    case "server_error", "internal_error": return "errorInternal"
+    case "network": return "errorNetwork"
+    default: return "errorUnknown"
     }
+}
+
+/// The same key as a `LocalizedStringKey`, for the views that build a `Text` from it.
+func problemKey(_ code: String) -> LocalizedStringKey {
+    LocalizedStringKey(problemKeyName(code))
+}
+
+/// The localized sentence, for the places that need a `String` (a snackbar) rather than a `LocalizedStringKey`.
+func problemText(_ code: String) -> String {
+    NSLocalizedString(problemKeyName(code), bundle: .main, comment: "")
 }
 
 /// Runs `load` when the view appears or `key` changes, and again when the user taps retry. Cancellation is not a failure.

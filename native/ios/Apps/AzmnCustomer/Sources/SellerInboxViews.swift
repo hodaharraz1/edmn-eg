@@ -135,7 +135,7 @@ struct SellerQuestionsView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             answerIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busyId = nil
     }
@@ -295,7 +295,7 @@ struct StoreReturnView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             intent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }
@@ -446,7 +446,7 @@ struct StoreDisputeView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             replyIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }
