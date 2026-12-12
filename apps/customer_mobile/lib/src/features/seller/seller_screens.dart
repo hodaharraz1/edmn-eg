@@ -428,7 +428,7 @@ class _ShipmentFormState extends ConsumerState<_ShipmentForm> {
             final ok = await runAction(
               context,
               () => ref.read(mobileApiProvider).saveSellerShipment(widget.orderId,
-                  carrierName: _carrier.text.trim(), trackingNumber: _tracking.text.trim(), shippedAt: DateTime.now(), waybill: _waybill?.bytes, waybillName: _waybill?.name, idempotencyKey: _intent.value),
+                  carrierName: _carrier.text.trim(), trackingNumber: _tracking.text.trim().isEmpty ? null : _tracking.text.trim(), shippedAt: DateTime.now(), waybill: _waybill?.bytes, waybillName: _waybill?.name, idempotencyKey: _intent.value),
               success: t.saved,
             );
             if (mounted) setState(() => _busy = false);
