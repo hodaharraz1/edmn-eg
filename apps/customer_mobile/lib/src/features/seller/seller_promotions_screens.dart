@@ -206,9 +206,24 @@ class _CouponFormSheetState extends ConsumerState<_CouponFormSheet> {
       showEdmnMessage(context, t.errorValidation, error: true);
       return;
     }
-    if (_code.text.trim().length < 3 || days < 1) return;
-    if (_type == 'PERCENT' && (double.tryParse(_percent.text.trim()) ?? 0) <= 0) return;
-    if (_type == 'FIXED' && (_egp(_amount.text) ?? 0) <= 0) return;
+    // FIX-SILENTVALID-01: these four checks returned silently, so the save button looked dead. Each one
+    // now says what is missing before it returns.
+    if (_code.text.trim().length < 3) {
+      showEdmnMessage(context, t.couponCode, error: true);
+      return;
+    }
+    if (days < 1) {
+      showEdmnMessage(context, t.fieldRequired, error: true);
+      return;
+    }
+    if (_type == 'PERCENT' && (double.tryParse(_percent.text.trim()) ?? 0) <= 0) {
+      showEdmnMessage(context, t.errorValidation, error: true);
+      return;
+    }
+    if (_type == 'FIXED' && (_egp(_amount.text) ?? 0) <= 0) {
+      showEdmnMessage(context, t.errorValidation, error: true);
+      return;
+    }
     setState(() => _busy = true);
     final now = DateTime.now();
     try {
@@ -351,7 +366,15 @@ class _FlashFormSheetState extends ConsumerState<_FlashFormSheet> {
     final price = parsedPrice == null ? 0 : (parsedPrice * 100).round();
     final qty = int.tryParse(_qty.text.trim()) ?? 0;
     final days = int.tryParse(_days.text.trim()) ?? 0;
-    if (_productId == null || price <= 0 || qty <= 0 || days < 1) return;
+    // FIX-SILENTVALID-01: same silent return as the coupon sheet.
+    if (_productId == null) {
+      showEdmnMessage(context, t.fieldRequired, error: true);
+      return;
+    }
+    if (price <= 0 || qty <= 0 || days < 1) {
+      showEdmnMessage(context, t.errorValidation, error: true);
+      return;
+    }
     setState(() => _busy = true);
     final now = DateTime.now();
     try {
