@@ -281,9 +281,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       const SizedBox(height: EdmnSpacing.sm),
       if (_method == 'COD')
         EdmnNotice(
+          // FIX-COD-01: the amount was printed as a raw division (1234.5) instead of the shared money format.
           message: en
-              ? 'You pay ${(q.cart.grandTotalPiastres + q.codFeePiastres) / 100} EGP in cash to the courier on delivery.'
-              : 'هتدفع ${(q.cart.grandTotalPiastres + q.codFeePiastres) / 100} ج.م نقدًا للمندوب عند الاستلام.',
+              ? 'You pay ${formatEgp(q.cart.grandTotalPiastres + q.codFeePiastres, languageCode: 'en', fixed: true)} in cash to the courier on delivery.'
+              : 'هتدفع ${formatEgp(q.cart.grandTotalPiastres + q.codFeePiastres, fixed: true)} نقدًا للمندوب عند الاستلام.',
           icon: Icons.payments_outlined,
         )
       else
