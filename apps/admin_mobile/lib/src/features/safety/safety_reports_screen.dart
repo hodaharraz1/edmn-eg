@@ -49,14 +49,17 @@ class _SafetyReportsState extends ConsumerState<SafetyReportsScreen> {
       if (e.code == ApiErrorCode.stepUpRequired && !afterStepUp && mounted) {
         if (await promptStepUp(context, ref)) return _run(action, done, afterStepUp: true);
       }
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(apiErrorMessage(context, e)),
+        action: SnackBarAction(label: EdmnLocalizations.of(context).retry, onPressed: () => _run(action, done)),
+      ));
     }
   }
 
   Future<void> _decide(AdminListSafetyReportsResponseItemsItem r, String decision) async {
     final t = EdmnLocalizations.of(context);
     final note = TextEditingController();
-    final key = newIdempotencyKey();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -70,6 +73,9 @@ class _SafetyReportsState extends ConsumerState<SafetyReportsScreen> {
     );
     final text = note.text.trim();
     if (ok != true || text.length < 3 || !mounted) return;
+    // FIX-NOTEKEY-01: the key was minted before the dialog; it now belongs to the decision note, and the
+    // retry action in the error snackbar replays it instead of deciding twice.
+    final key = newIdempotencyKey();
     await _run(() => ref.read(adminApiProvider).decideSafetyReport(r.id, decision: decision, note: text, idempotencyKey: key), t.adminSafetyDecided);
   }
 

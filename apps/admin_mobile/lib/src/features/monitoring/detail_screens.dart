@@ -410,11 +410,13 @@ class DisputeDetailScreen extends ConsumerWidget {
     final t = EdmnLocalizations.of(context);
     final api = ref.read(adminApiProvider);
     final messenger = ScaffoldMessenger.of(context);
-    // One key per note intent: a retry after a dropped response replays instead of storing the note twice.
-    final key = newIdempotencyKey();
     final text = await showDialog<String>(context: context, builder: (context) => const _NoteDialog());
     if (text == null || text.length < 2) return;
     if (!context.mounted) return;
+    // FIX-NOTEKEY-01: the key was minted before the dialog, so a cancelled dialog burned one and a retry
+    // after a dropped response minted a new one and could store the same note twice. It is minted once the
+    // note text exists, and the retry action in the error snackbar replays that same key.
+    final key = newIdempotencyKey();
     await _run(context, messenger, () => api.addDisputeNote(d.id, text, idempotencyKey: key), t.adminNoteAdded, reload);
   }
 
@@ -425,7 +427,13 @@ class DisputeDetailScreen extends ConsumerWidget {
       await reload();
     } on ApiFailure catch (e) {
       // The server's refusal (not eligible, closed, no permission, session ended) in the user's language.
-      if (context.mounted) messenger.showSnackBar(SnackBar(key: const Key('action-error'), content: Text(apiErrorMessage(context, e))));
+      if (!context.mounted) return;
+      // FIX-NOTEKEY-01: retry replays the same closure, so the idempotency key captured in it is reused.
+      messenger.showSnackBar(SnackBar(
+        key: const Key('action-error'),
+        content: Text(apiErrorMessage(context, e)),
+        action: SnackBarAction(label: EdmnLocalizations.of(context).retry, onPressed: () => _run(context, messenger, action, done, reload)),
+      ));
     }
   }
 }
@@ -605,10 +613,11 @@ class SupportTicketDetailScreen extends ConsumerWidget {
     final t = EdmnLocalizations.of(context);
     final api = ref.read(adminApiProvider);
     final messenger = ScaffoldMessenger.of(context);
-    // One key per reply intent: a retry after a dropped response replays instead of posting the reply twice.
-    final key = newIdempotencyKey();
     final text = await showDialog<String>(context: context, builder: (context) => const _ReplyDialog());
     if (text == null || text.length < 2) return;
+    // FIX-NOTEKEY-01: same as the dispute note: the key belongs to the reply text, minted after the dialog,
+    // and the retry action in the error snackbar replays it instead of posting the reply twice.
+    final key = newIdempotencyKey();
     try {
       await api.replySupportTicket(d.id, text, idempotencyKey: key);
       messenger.showSnackBar(SnackBar(key: const Key('reply-sent'), content: Text(t.adminReplySent)));
