@@ -419,8 +419,8 @@ struct SellerOrderView: View {
                         tracking: order.shipment?.trackingNumber ?? "",
                         busy: busy == "SHIPMENT",
                         onCancel: { showShipment = false },
-                        onSave: { carrier, tracking in
-                            Task { await saveShipment(carrier: carrier, tracking: tracking) }
+                        onSave: { carrier, tracking, shippedAt in
+                            Task { await saveShipment(carrier: carrier, tracking: tracking, shippedAt: shippedAt) }
                         }
                     )
                 }
@@ -521,7 +521,7 @@ struct SellerOrderView: View {
         busy = nil
     }
 
-    private func saveShipment(carrier: String, tracking: String) async {
+    private func saveShipment(carrier: String, tracking: String, shippedAt: Date) async {
         guard let id else { return }
         busy = "SHIPMENT"
         notice = nil
@@ -530,6 +530,7 @@ struct SellerOrderView: View {
                 id,
                 carrier: carrier,
                 tracking: tracking.isEmpty ? nil : tracking,
+                shippedAt: shippedAt,
                 idempotencyKey: shipmentIntent.key
             )
             shipmentIntent.onSuccess()
@@ -545,16 +546,18 @@ struct SellerOrderView: View {
     }
 }
 
-/// The two fields the shipment needs: who carried it, and the number the carrier gave. The day is now.
+/// The shipment fields: who carried it, the number the carrier gave, and the day it went out. The day used to be whatever
+/// the device clock said; it is now the seller's own choice, defaulting to today.
 private struct SellerShipmentForm: View {
     let carrier: String
     let tracking: String
     let busy: Bool
     let onCancel: () -> Void
-    let onSave: (String, String) -> Void
+    let onSave: (String, String, Date) -> Void
 
     @State private var carrierName = ""
     @State private var trackingNumber = ""
+    @State private var shippedAt = Date()
 
     var body: some View {
         AzmnCard {
@@ -562,6 +565,14 @@ private struct SellerShipmentForm: View {
                 AzmnSectionHeader(key: "shipmentDetails")
                 AzmnField(key: "carrierHint", text: $carrierName)
                 AzmnField(key: "trackingHint", text: $trackingNumber)
+                DatePicker(
+                    "dateLabel",
+                    selection: $shippedAt,
+                    in: ...AzmnShipDate.latest(today: Date()),
+                    displayedComponents: .date
+                )
+                .datePickerStyle(.compact)
+                .font(AzmnCairo.body(.regular))
                 HStack(spacing: AzmnSpacing.sm) {
                     AzmnSecondaryButton(key: "cancel", action: onCancel)
                     AzmnPrimaryButton(
@@ -571,7 +582,8 @@ private struct SellerShipmentForm: View {
                     ) {
                         onSave(
                             carrierName.trimmingCharacters(in: .whitespaces),
-                            trackingNumber.trimmingCharacters(in: .whitespaces)
+                            trackingNumber.trimmingCharacters(in: .whitespaces),
+                            shippedAt
                         )
                     }
                 }

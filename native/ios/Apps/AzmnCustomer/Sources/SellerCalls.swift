@@ -313,10 +313,16 @@ extension GeneratedGateway {
         }
     }
 
-    /// The shipment: who carried it and the number the carrier gave. The waybill file stays nil - the picker is not in
-    /// this package, and a shipment without a waybill is a complete shipment.
-    func saveSellerShipment(_ sellerOrderId: UUID, carrier: String, tracking: String?, idempotencyKey: String) async throws -> SellerOrderData {
-        let now = ISO8601DateFormatter().string(from: Date())
+    /// The shipment: who carried it, the number the carrier gave, and the day the seller says it went out. The waybill file
+    /// stays nil - the picker is not in this package, and a shipment without a waybill is a complete shipment.
+    func saveSellerShipment(
+        _ sellerOrderId: UUID,
+        carrier: String,
+        tracking: String?,
+        shippedAt: Date,
+        idempotencyKey: String
+    ) async throws -> SellerOrderData {
+        let now = AzmnShipDate.iso(shippedAt)
         return try await Problem.guarded {
             var parts: [Operations.saveSellerShipment.Input.Body.multipartFormPayload] = [
                 .carrierName(.init(payload: .init(body: HTTPBody(carrier)))),

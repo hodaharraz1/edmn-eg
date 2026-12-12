@@ -19,6 +19,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +65,9 @@ import eg.edmn.azmn.core.session.AuthFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 /** The store's orders: the server's page of them, newest first, with the count of items and what the buyer paid. */
 @Composable
@@ -362,7 +369,7 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
                         tracking = current.shipment?.trackingNumber.orEmpty(),
                         busy = busy == "SHIPMENT",
                         onCancel = { showShipment = false },
-                        onSave = { carrier, tracking ->
+                        onSave = { carrier, tracking, shippedOn ->
                             if (id != null) {
                                 busy = "SHIPMENT"
                                 notice = null
@@ -371,7 +378,7 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
                                         order = state.api.saveSellerShipment(
                                             id,
                                             carrier,
-                                            java.time.OffsetDateTime.now().toString(),
+                                            AzmnShipDate.wire(shippedOn),
                                             tracking.ifBlank { null },
                                             idempotencyKey = shipmentIntent.key,
                                         )
@@ -449,17 +456,22 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
     }
 }
 
-/** The two fields the shipment needs: who carried it, and the number the carrier gave. The day is now. */
+/**
+ * The shipment fields: who carried it, the number the carrier gave, and the day it went out. The day used to be whatever
+ * the device clock said; it is now the seller's own choice, defaulting to today.
+ */
 @Composable
 private fun SellerShipmentForm(
     carrier: String,
     tracking: String,
     busy: Boolean,
     onCancel: () -> Unit,
-    onSave: (String, String) -> Unit,
+    onSave: (String, String, LocalDate) -> Unit,
 ) {
     var carrierName by remember { mutableStateOf(carrier) }
     var trackingNumber by remember { mutableStateOf(tracking) }
+    var shippedOn by remember { mutableStateOf(LocalDate.now()) }
+    var pickDate by remember { mutableStateOf(false) }
     AzmnCard {
         AzmnSectionHeader(stringResource(R.string.shipment_details))
         AzmnField(
@@ -473,6 +485,12 @@ private fun SellerShipmentForm(
             onValueChange = { trackingNumber = it },
             label = stringResource(R.string.tracking_hint),
         )
+        Spacer(Modifier.height(AzmnSpacing.xs))
+        AzmnSecondaryButton(
+            label = stringResource(R.string.date_label) + ": " + shippedOn.toString(),
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { pickDate = true },
+        )
         Spacer(Modifier.height(AzmnSpacing.sm))
         Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
             AzmnSecondaryButton(
@@ -485,9 +503,32 @@ private fun SellerShipmentForm(
                 modifier = Modifier.weight(1f),
                 loading = busy,
                 enabled = carrierName.trim().length >= 2 && !busy,
-                onClick = { onSave(carrierName.trim(), trackingNumber.trim()) },
+                onClick = { onSave(carrierName.trim(), trackingNumber.trim(), shippedOn) },
             )
         }
+    }
+    if (pickDate) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = shippedOn.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { pickDate = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let { millis ->
+                            val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                            // The server refuses more than two days ahead, so a later day is not kept.
+                            shippedOn = if (AzmnShipDate.allows(picked, LocalDate.now())) picked else AzmnShipDate.latest(LocalDate.now())
+                        }
+                        pickDate = false
+                    },
+                ) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pickDate = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        ) { DatePicker(state = pickerState) }
     }
 }
 
