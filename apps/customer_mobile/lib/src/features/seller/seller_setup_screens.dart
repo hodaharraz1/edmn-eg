@@ -643,6 +643,12 @@ class ProductEditorScreen extends ConsumerStatefulWidget {
 class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
   final _imgIntent = IntentKey();
   final _submitIntent = IntentKey();
+  // FIX-EDITORKEY-01: `newKey()` minted a fresh key on every build/tap, so a retry after a retryable
+  // failure looked like a brand new action. Each editor action keeps one key for the life of the screen.
+  final _deleteImageIntent = IntentKey();
+  final _listedIntent = IntentKey();
+  final _outOfStockIntent = IntentKey();
+  final _archiveIntent = IntentKey();
   bool _busy = false;
 
   Future<bool> _confirm(String title, String body) async {
@@ -710,7 +716,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                           child: IconButton(
                             tooltip: t.delete,
                             icon: Icon(Icons.cancel_rounded, color: EdmnColors.error, semanticLabel: t.delete),
-                            onPressed: _busy ? null : () => _run(() => api.deleteProductImage(e.id, img.fileId, idempotencyKey: newKey())),
+                            onPressed: _busy ? null : () => _run(() => api.deleteProductImage(e.id, img.fileId, idempotencyKey: _deleteImageIntent.value)),
                           ),
                         ),
                     ]),
@@ -780,7 +786,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                 key: const Key('toggle-visibility'),
                 label: e.isListed ? t.hideProduct : t.showProduct,
                 loading: _busy,
-                onPressed: () => _run(() => api.setProductListed(e.id, !e.isListed, idempotencyKey: newKey())),
+                onPressed: () => _run(() => api.setProductListed(e.id, !e.isListed, idempotencyKey: _listedIntent.value)),
               ),
             if (e.status == 'LIVE') ...[_gap(), EdmnSecondaryButton(label: t.viewAsBuyer, onPressed: () => context.push('/products/${Uri.encodeComponent(e.slug)}'))],
             // S18/S22: stop sales now, or archive (server rules: not under review, not while unpaid orders reserve stock).
@@ -791,7 +797,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                 label: t.markOutOfStock,
                 loading: _busy,
                 onPressed: () async {
-                  if (await _confirm(t.markOutOfStock, t.markOutOfStockConfirm)) await _run(() => api.markProductOutOfStock(e.id, idempotencyKey: newKey()), success: t.markedOutOfStock);
+                  if (await _confirm(t.markOutOfStock, t.markOutOfStockConfirm)) await _run(() => api.markProductOutOfStock(e.id, idempotencyKey: _outOfStockIntent.value), success: t.markedOutOfStock);
                 },
               ),
             ],
@@ -805,7 +811,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                 onPressed: _busy
                     ? null
                     : () async {
-                        if (await _confirm(t.archiveProduct, t.archiveProductConfirm)) await _run(() => api.archiveProduct(e.id, idempotencyKey: newKey()), success: t.productArchivedDone);
+                        if (await _confirm(t.archiveProduct, t.archiveProductConfirm)) await _run(() => api.archiveProduct(e.id, idempotencyKey: _archiveIntent.value), success: t.productArchivedDone);
                       },
               ),
             ],
