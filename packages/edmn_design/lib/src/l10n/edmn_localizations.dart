@@ -8318,6 +8318,12 @@ abstract class EdmnLocalizations {
   /// **'اتملت من الخريطة — كمّل رقم العمارة والدور والشقة'**
   String get locationAutoFillNote;
 
+  /// No description provided for @productSuspendedNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنتج موقوف من فريق أضمن، والتعديل عليه مقفول لحد ما المراجعة تخلص.'**
+  String get productSuspendedNotice;
+
   /// No description provided for @shareProductText.
   ///
   /// In ar, this message translates to:

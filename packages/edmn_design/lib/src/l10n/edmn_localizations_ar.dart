@@ -4385,6 +4385,9 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
       'اتملت من الخريطة — كمّل رقم العمارة والدور والشقة';
 
   @override
+  String get productSuspendedNotice => 'المنتج موقوف من فريق أضمن، والتعديل عليه مقفول لحد ما المراجعة تخلص.';
+
+  @override
   String shareProductText(String name, String price, String link) {
     return 'شوف ده على أضمن: $name بـ $price $link';
   }

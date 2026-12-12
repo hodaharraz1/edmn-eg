@@ -4427,6 +4427,9 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
       'Filled from the map — add the building, floor and apartment numbers';
 
   @override
+  String get productSuspendedNotice => 'This product is suspended by EDMN and editing is locked until the review is done.';
+
+  @override
   String shareProductText(String name, String price, String link) {
     return 'Check this on EDMN: $name for $price $link';
   }

@@ -1755,6 +1755,7 @@
   "deliveryEgyptOnly": "التوصيل داخل مصر بس",
   "openSettings": "افتح الإعدادات",
   "locationAutoFillNote": "اتملت من الخريطة — كمّل رقم العمارة والدور والشقة",
+  "productSuspendedNotice": "المنتج موقوف من فريق أضمن، والتعديل عليه مقفول لحد ما المراجعة تخلص.",
   "shareProductText": "شوف ده على أضمن: {name} بـ {price} {link}",
   "@shareProductText": {
     "placeholders": {

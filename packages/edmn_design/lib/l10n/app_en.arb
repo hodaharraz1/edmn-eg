@@ -1590,6 +1590,7 @@
   "deliveryEgyptOnly": "Delivery is within Egypt only",
   "openSettings": "Open settings",
   "locationAutoFillNote": "Filled from the map — add the building, floor and apartment numbers",
+  "productSuspendedNotice": "This product is suspended by EDMN and editing is locked until the review is done.",
   "shareProductText": "Check this on EDMN: {name} for {price} {link}",
   "@shareProductText": {
     "placeholders": {

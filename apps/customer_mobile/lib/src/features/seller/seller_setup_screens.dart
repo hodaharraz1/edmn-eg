@@ -697,6 +697,20 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
             ]),
             if (e.moderationNote != null) ...[_gap(), EdmnNotice(title: t.moderationNote, message: e.moderationNote!, tone: EdmnTone.danger)],
             if (e.pendingRevision) ...[_gap(), EdmnNotice(message: t.revisionPending, tone: EdmnTone.warning)],
+            // FIX-SUSPENDEDPATH-01: a suspended listing is read-only for the seller (the server refuses edits and
+            // listing toggles in that state) and only staff can reinstate it, so the editor says so and gives the
+            // one path the seller has: ask support, or archive the listing.
+            if (e.status == 'SUSPENDED') ...[
+              _gap(),
+              EdmnNotice(key: const Key('suspended-notice'), message: t.productSuspendedNotice, tone: EdmnTone.danger),
+              _gap(),
+              EdmnSecondaryButton(
+                key: const Key('suspended-support'),
+                label: t.helpSupport,
+                icon: Icons.support_agent_rounded,
+                onPressed: () => context.push('/support/new?type=PRODUCT&relatedType=PRODUCT&relatedId=${e.id}'),
+              ),
+            ],
             if (e.submissionProblems.isNotEmpty) ...[
               _gap(),
               EdmnNotice(key: const Key('submission-problems'), title: t.beforeSubmit, message: e.submissionProblems.map((x) => '• $x').join('\n'), tone: EdmnTone.warning),
