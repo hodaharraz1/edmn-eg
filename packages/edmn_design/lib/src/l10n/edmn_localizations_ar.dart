@@ -4385,6 +4385,12 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
       'اتملت من الخريطة — كمّل رقم العمارة والدور والشقة';
 
   @override
+  String get adminSafetyReasonDuplicate => 'بلاغ مكرر';
+
+  @override
+  String get adminSafetyReasonNotFound => 'الإعلان مش موجود';
+
+  @override
   String get socialGoogleFailed => 'تعذّر الدخول بجوجل. جرّب تاني أو ادخل بالإيميل.';
 
   @override

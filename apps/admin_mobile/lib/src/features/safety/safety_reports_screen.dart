@@ -18,6 +18,11 @@ String safetyReason(EdmnLocalizations t, String code) => switch (code) {
       'INAPPROPRIATE' => t.adminSafetyReasonINAPPROPRIATE,
       'HARASSMENT' => t.adminSafetyReasonHARASSMENT,
       'WRONG_INFO' => t.adminSafetyReasonWRONG_INFO,
+      // FIX-CLSREASON-01: classifieds reports now arrive as codes; these two keep their meaning instead of
+      // collapsing into OTHER. An unknown code still shows as it is (the `_` branch below).
+      'WRONG_PRICE' => t.adminSafetyReasonWRONG_INFO,
+      'DUPLICATE' => t.adminSafetyReasonDuplicate,
+      'NOT_FOUND' => t.adminSafetyReasonNotFound,
       'OTHER' => t.adminSafetyReasonOTHER,
       _ => code,
     };

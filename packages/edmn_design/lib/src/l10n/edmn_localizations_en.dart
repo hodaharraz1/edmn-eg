@@ -4427,6 +4427,12 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
       'Filled from the map — add the building, floor and apartment numbers';
 
   @override
+  String get adminSafetyReasonDuplicate => 'Duplicate report';
+
+  @override
+  String get adminSafetyReasonNotFound => 'Listing not found';
+
+  @override
   String get socialGoogleFailed => 'Google sign-in failed. Try again or sign in with your email.';
 
   @override

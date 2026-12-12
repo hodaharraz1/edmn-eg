@@ -8318,6 +8318,18 @@ abstract class EdmnLocalizations {
   /// **'اتملت من الخريطة — كمّل رقم العمارة والدور والشقة'**
   String get locationAutoFillNote;
 
+  /// No description provided for @adminSafetyReasonDuplicate.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلاغ مكرر'**
+  String get adminSafetyReasonDuplicate;
+
+  /// No description provided for @adminSafetyReasonNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعلان مش موجود'**
+  String get adminSafetyReasonNotFound;
+
   /// No description provided for @socialGoogleFailed.
   ///
   /// In ar, this message translates to:

@@ -1590,6 +1590,8 @@
   "deliveryEgyptOnly": "Delivery is within Egypt only",
   "openSettings": "Open settings",
   "locationAutoFillNote": "Filled from the map — add the building, floor and apartment numbers",
+  "adminSafetyReasonDuplicate": "Duplicate report",
+  "adminSafetyReasonNotFound": "Listing not found",
   "socialGoogleFailed": "Google sign-in failed. Try again or sign in with your email.",
   "socialAppleFailed": "Apple sign-in failed. Try again or sign in with your email.",
   "socialLinkFailed": "Could not link the account. Try again.",

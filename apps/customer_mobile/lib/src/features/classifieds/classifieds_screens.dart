@@ -728,7 +728,15 @@ class _ListingBodyState extends ConsumerState<_ListingBody> {
 
   Future<void> _report() async {
     final t = EdmnLocalizations.of(context);
-    final reasons = [t.reportReasonScam, t.reportReasonWrongPrice, t.reportReasonDuplicate, t.reportReasonNotFound, t.reportReasonOther];
+    // FIX-CLSREASON-01: the report sent the translated label as the reason, so the same reason arrived as different
+    // strings per language and could not be counted or mapped. The app sends a stable code; the label is for the sheet.
+    final reasons = <(String, String)>[
+      ('SCAM', t.reportReasonScam),
+      ('WRONG_PRICE', t.reportReasonWrongPrice),
+      ('DUPLICATE', t.reportReasonDuplicate),
+      ('NOT_FOUND', t.reportReasonNotFound),
+      ('OTHER', t.reportReasonOther),
+    ];
     final note = TextEditingController();
     _reportReason = null;
     final sent = await showModalBottomSheet<bool>(
@@ -744,10 +752,10 @@ class _ListingBodyState extends ConsumerState<_ListingBody> {
             for (final r in reasons)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(_reportReason == r ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                    color: _reportReason == r ? EdmnColors.primary : EdmnColors.textSecondary),
-                title: Text(r),
-                onTap: () => setSheet(() => _reportReason = r),
+                leading: Icon(_reportReason == r.$1 ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    color: _reportReason == r.$1 ? EdmnColors.primary : EdmnColors.textSecondary),
+                title: Text(r.$2),
+                onTap: () => setSheet(() => _reportReason = r.$1),
               ),
             EdmnTextField(controller: note, hint: t.classifiedsReportNote, maxLines: 3),
             const SizedBox(height: EdmnSpacing.md),
