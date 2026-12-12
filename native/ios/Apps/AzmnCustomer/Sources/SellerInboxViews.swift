@@ -44,6 +44,12 @@ struct SellerQuestionsView: View {
                 if let notice {
                     AzmnNotice(key: notice, tone: .info)
                 }
+                // FIX-LOADMORE-01: a failed "load more" used to leave nothing on screen. The error state only draws while
+                // no page has loaded, so the button looked dead and the reason never appeared. The rows stay, and the
+                // reason shows above them.
+                if let failure, !items.isEmpty {
+                    AzmnNotice(key: problemKey(failure), tone: .warning)
+                }
                 if inbox.pendingCount > 0 {
                     AzmnKeyValue(name: String(localized: "sellerQaPending"), value: String(inbox.pendingCount))
                 }

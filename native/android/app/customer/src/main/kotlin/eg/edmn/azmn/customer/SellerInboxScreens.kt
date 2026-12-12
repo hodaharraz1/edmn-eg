@@ -91,7 +91,10 @@ fun SellerQuestionsScreen(state: AppState, nav: AzmnNavigator) {
         }
         val current = inbox
         when {
-            failure != null -> AzmnMessageState(
+            // FIX-LOADMORE-01: a failed "load more" used to replace the questions already on screen with a full-screen
+            // error, so the seller lost their place and the answer they were typing. The list stays and the reason shows
+            // above it; the full-screen state is only for a first load that never arrived.
+            failure != null && current == null -> AzmnMessageState(
                 title = stringResource(R.string.state_error_title),
                 body = stringResource(errorText(failure)),
                 actionLabel = stringResource(R.string.retry),
@@ -106,6 +109,7 @@ fun SellerQuestionsScreen(state: AppState, nav: AzmnNavigator) {
                 verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
             ) {
                 notice?.let { AzmnNotice(message = stringResource(it), tone = AzmnTone.Info) }
+                failure?.let { AzmnNotice(message = stringResource(errorText(it)), tone = AzmnTone.Warning) }
                 if (current.pendingCount > 0) {
                     AzmnNotice(
                         message = stringResource(R.string.seller_qa_pending, current.pendingCount),
