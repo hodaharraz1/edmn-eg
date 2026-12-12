@@ -164,6 +164,9 @@ public final class AdminModel {
             try await auth.verifyTotp(code: code.trimmingCharacters(in: .whitespacesAndNewlines))
             profile = try await gateway.me()
             phase = .ready
+            // NPAR-TOTPSECRET-01: the enrolment secret is only needed until the code is confirmed; keep it out of
+            // memory for the rest of the session (the Flutter admin app drops it the same way).
+            totpSecret = nil
         } catch let refusal as AdminFailure {
             failure = refusal
         } catch {
