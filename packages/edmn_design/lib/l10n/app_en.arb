@@ -5,6 +5,7 @@
   "retry": "Try again",
   "cancel": "Cancel",
   "confirm": "Confirm",
+  "exit": "Leave",
   "signIn": "Sign in",
   "signOut": "Sign out",
   "identifierLabel": "Email or mobile number",

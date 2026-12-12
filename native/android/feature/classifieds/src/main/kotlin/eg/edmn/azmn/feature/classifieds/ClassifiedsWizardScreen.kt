@@ -1,12 +1,15 @@
 package eg.edmn.azmn.feature.classifieds
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +45,7 @@ fun ClassifiedsWizard(env: ClassifiedsEnv) {
     // FIX-CLSPUBLISH-01: the create and publish keys live in one state object so a failed publish keeps the draft and
     // the key that made it; the next tap publishes that draft instead of creating a second ad.
     val submit = remember { ClassifiedsSubmitState() }
+    var confirmExit by remember { mutableStateOf(false) }
     var governorateOpen by remember { mutableStateOf(false) }
     var categoryOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -51,7 +55,17 @@ fun ClassifiedsWizard(env: ClassifiedsEnv) {
     val sections = (taxonomy.first.value as? Load.Ready)?.value
 
     Column(Modifier.fillMaxSize().background(AzmnColors.background)) {
-        ClassifiedsHeader(title = stringResource(R.string.classifieds_new_ad), onBack = env.nav::back)
+        // FIX-WIZARD-EXIT-01: leaving used to throw the draft away on one tap. Back now walks the steps back, and the
+        // only way out of the wizard asks first while anything has been typed.
+        fun back() {
+            when {
+                step != WizardStep.Section -> step = WizardStep.entries[step.ordinal - 1]
+                draft == ClassifiedDraft() -> env.nav.back()
+                else -> confirmExit = true
+            }
+        }
+        BackHandler { back() }
+        ClassifiedsHeader(title = stringResource(R.string.classifieds_new_ad), onBack = { back() })
         TransientNotice(notice, noticeTone) { notice = null }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = AzmnSpacing.screen)) {
             Text(stepTitle(step), style = AzmnType.section.toTextStyle(), color = AzmnColors.primaryDark)
@@ -243,6 +257,22 @@ fun ClassifiedsWizard(env: ClassifiedsEnv) {
                 modifier = Modifier.padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xs),
             )
         }
+    }
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = { Text(stringResource(R.string.classifieds_new_ad)) },
+            text = { Text(stringResource(R.string.classifieds_discard_draft_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmExit = false
+                    env.nav.back()
+                }) { Text(stringResource(R.string.exit)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmExit = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
 }
 
