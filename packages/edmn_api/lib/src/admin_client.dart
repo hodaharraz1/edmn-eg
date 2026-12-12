@@ -20,12 +20,24 @@ class AdminApi {
   Future<void> verifyTotp(String code) => client.sendJson('POST', AdminApiPaths.adminMfaVerify.path, body: AdminMfaVerifyRequest(code: code).toJson());
   Future<void> stepUp(String code) => client.sendJson('POST', AdminApiPaths.adminStepUp.path, body: AdminStepUpRequest(code: code).toJson());
 
+  /// Signs this device out. The local session is cleared whatever the server answers, so the tokens never
+  /// survive a failed call. FIX-SIGNOUT-01: the server call is retried a few times before that, and a failure
+  /// is rethrown after the local session is gone so the caller can tell the user the server session may
+  /// still be open (previously the error was swallowed and the sign-out looked clean).
   Future<void> logout() async {
-    try {
-      await client.sendJson('POST', AdminApiPaths.adminLogout.path);
-    } finally {
-      await client.clearSession();
+    Object? failure;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        await client.sendJson('POST', AdminApiPaths.adminLogout.path);
+        failure = null;
+        break;
+      } catch (e) {
+        failure = e;
+        if (attempt < 2) await Future<void>.delayed(Duration(milliseconds: 400 * (attempt + 1)));
+      }
     }
+    await client.clearSession();
+    if (failure != null) throw failure;
   }
 
   /// Push token of THIS staff installation (PKG-PUSH-01): registration only; the server sends nothing while the flag is OFF.
