@@ -896,21 +896,34 @@ class _ListingBodyState extends ConsumerState<_ListingBody> {
 
 // ───────────────────────────── my ads, saved, number requests ─────────────────────────────
 
-class ClassifiedsMineScreen extends ConsumerWidget {
+class ClassifiedsMineScreen extends ConsumerStatefulWidget {
   const ClassifiedsMineScreen({super.key});
 
-  Future<void> _status(BuildContext context, WidgetRef ref, String id, String status, String success) async {
+  @override
+  ConsumerState<ClassifiedsMineScreen> createState() => _ClassifiedsMineScreenState();
+}
+
+class _ClassifiedsMineScreenState extends ConsumerState<ClassifiedsMineScreen> {
+  // FIX-CLSSTATUS-01: marking a listing sold or removed had no in-flight guard, so a double tap sent two
+  // calls with different idempotency keys against the same listing.
+  final Set<String> _busy = {};
+
+  Future<void> _status(BuildContext context, String id, String status, String success) async {
+    if (_busy.contains(id)) return;
+    setState(() => _busy.add(id));
     try {
       await ref.read(mobileApiProvider).setClassifiedListingStatus(id, status, idempotencyKey: newIdempotencyKey());
       if (context.mounted) showEdmnMessage(context, success);
       refreshClassifieds(ref, listingId: id);
     } catch (e) {
       if (context.mounted) showEdmnMessage(context, apiErrorMessage(context, e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy.remove(id));
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = EdmnLocalizations.of(context);
     return EdmnAppScaffold(
       title: t.classifiedsMyAds,
@@ -999,7 +1012,7 @@ class ClassifiedsMineScreen extends ConsumerWidget {
                                   message: item.title,
                                   confirmLabel: t.confirm);
                               if (ok && context.mounted) {
-                                await _status(context, ref, item.id, item.section == 'vehicles' ? 'SOLD' : 'RENTED', t.classifiedsStatusUpdated);
+                                await _status(context, item.id, item.section == 'vehicles' ? 'SOLD' : 'RENTED', t.classifiedsStatusUpdated);
                               }
                             },
                           ),
@@ -1013,7 +1026,7 @@ class ClassifiedsMineScreen extends ConsumerWidget {
                             onPressed: () async {
                               final ok = await showEdmnConfirmation(context,
                                   title: t.classifiedsActionRemove, message: t.classifiedsRemoveConfirm, confirmLabel: t.confirm, destructive: true);
-                              if (ok && context.mounted) await _status(context, ref, item.id, 'REMOVED', t.classifiedsStatusUpdated);
+                              if (ok && context.mounted) await _status(context, item.id, 'REMOVED', t.classifiedsStatusUpdated);
                             },
                           ),
                         ),
