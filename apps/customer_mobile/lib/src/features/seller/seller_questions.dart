@@ -21,11 +21,39 @@ String _responseDuration(EdmnLocalizations t, double? minutes) {
   return t.dashDays('${(minutes / 1440).round()}');
 }
 
-class SellerQuestionsScreen extends ConsumerWidget {
+class SellerQuestionsScreen extends ConsumerStatefulWidget {
   const SellerQuestionsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SellerQuestionsScreen> createState() => _SellerQuestionsScreenState();
+}
+
+class _SellerQuestionsScreenState extends ConsumerState<SellerQuestionsScreen> {
+  // FIX-QAPAGING-01: the screen always asked for page 1, so older questions could never be reached.
+  // Pages beyond the first are appended here and cleared whenever page 1 is reloaded.
+  int _page = 1;
+  final List<SellerQaInboxQuestionsItem> _more = [];
+  bool _loadingMore = false;
+
+  Future<void> _loadMore(SellerQaInbox first) async {
+    if (_loadingMore) return;
+    setState(() => _loadingMore = true);
+    try {
+      final next = await ref.read(sellerQaInboxProvider(_page + 1).future);
+      if (!mounted) return;
+      setState(() {
+        _page += 1;
+        _more.addAll(next.questions);
+      });
+    } catch (e) {
+      if (mounted) showEdmnMessage(context, apiErrorMessage(context, e), error: true);
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final t = EdmnLocalizations.of(context);
     final inbox = ref.watch(sellerQaInboxProvider(1));
     return EdmnAppScaffold(
@@ -47,9 +75,27 @@ class SellerQuestionsScreen extends ConsumerWidget {
             child: r.questions.isEmpty
                 ? EdmnEmptyState(key: const Key('seller-qa-empty'), icon: Icons.help_outline_rounded, title: t.sellerQaEmpty)
                 : RefreshIndicator(
-                    onRefresh: () => ref.refresh(sellerQaInboxProvider(1).future),
+                    onRefresh: () {
+                      // A refresh starts from page 1 again, so the appended pages are dropped.
+                      setState(() {
+                        _page = 1;
+                        _more.clear();
+                      });
+                      return ref.refresh(sellerQaInboxProvider(1).future);
+                    },
                     child: ListView(padding: const EdgeInsetsDirectional.symmetric(horizontal: EdmnSpacing.screen), children: [
                       for (final q in r.questions) _SellerQuestionTile(q: q),
+                      for (final q in _more) _SellerQuestionTile(q: q),
+                      if (r.questions.length + _more.length < r.total)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(top: EdmnSpacing.sm, bottom: EdmnSpacing.lg),
+                          child: EdmnSecondaryButton(
+                            key: const Key('qa-load-more'),
+                            label: t.loadMore,
+                            loading: _loadingMore,
+                            onPressed: _loadingMore ? null : () => _loadMore(r),
+                          ),
+                        ),
                     ]),
                   ),
           ),
