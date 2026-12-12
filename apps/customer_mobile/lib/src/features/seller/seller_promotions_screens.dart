@@ -185,14 +185,45 @@ class _CouponFormSheetState extends ConsumerState<_CouponFormSheet> {
     super.dispose();
   }
 
-  int? _egp(String v) => v.trim().isEmpty ? null : (double.tryParse(v.trim())! * 100).round();
+  /// Parses an EGP amount the user typed. Null when the field is empty or not a number.
+  ///
+  /// FIX-COUPON-01: the old `double.tryParse(v.trim())!` threw a null-check error on any non-numeric input
+  /// ("12,5", "12.5.5", Arabic-Indic digits), before the try block, so the screen died with no message.
+  int? _egp(String v) {
+    final s = v.trim();
+    if (s.isEmpty) return null;
+    final n = double.tryParse(s);
+    return n == null ? null : (n * 100).round();
+  }
+
+  /// True when the field has text that is not a number, so the form can say so instead of throwing.
+  bool _unparsable(String v) => v.trim().isNotEmpty && double.tryParse(v.trim()) == null;
 
   Future<void> _submit() async {
     final t = EdmnLocalizations.of(context);
     final days = int.tryParse(_days.text.trim()) ?? 0;
-    if (_code.text.trim().length < 3 || days < 1) return;
-    if (_type == 'PERCENT' && (double.tryParse(_percent.text.trim()) ?? 0) <= 0) return;
-    if (_type == 'FIXED' && (_egp(_amount.text) ?? 0) <= 0) return;
+    if (_unparsable(_percent.text) || _unparsable(_amount.text) || _unparsable(_maxDiscount.text) || _unparsable(_minOrder.text)) {
+      showEdmnMessage(context, t.errorValidation, error: true);
+      return;
+    }
+    // FIX-SILENTVALID-01: these four checks returned silently, so the save button looked dead. Each one
+    // now says what is missing before it returns.
+    if (_code.text.trim().length < 3) {
+      showEdmnMessage(context, t.couponCode, error: true);
+      return;
+    }
+    if (days < 1) {
+      showEdmnMessage(context, t.fieldRequired, error: true);
+      return;
+    }
+    if (_type == 'PERCENT' && (double.tryParse(_percent.text.trim()) ?? 0) <= 0) {
+      showEdmnMessage(context, t.errorValidation, error: true);
+      return;
+    }
+    if (_type == 'FIXED' && (_egp(_amount.text) ?? 0) <= 0) {
+      showEdmnMessage(context, t.errorValidation, error: true);
+      return;
+    }
     setState(() => _busy = true);
     final now = DateTime.now();
     try {
@@ -200,7 +231,7 @@ class _CouponFormSheetState extends ConsumerState<_CouponFormSheet> {
             CreateSellerCouponRequest(
               code: _code.text.trim(),
               type: _type,
-              percentBps: _type == 'PERCENT' ? ((double.parse(_percent.text.trim())) * 100).round() : null,
+              percentBps: _type == 'PERCENT' ? ((double.tryParse(_percent.text.trim()) ?? 0) * 100).round() : null,
               fixedPiastres: _type == 'FIXED' ? _egp(_amount.text) : null,
               maxDiscountPiastres: _egp(_maxDiscount.text),
               minOrderPiastres: _egp(_minOrder.text) ?? 0,
@@ -324,10 +355,26 @@ class _FlashFormSheetState extends ConsumerState<_FlashFormSheet> {
 
   Future<void> _submit() async {
     final t = EdmnLocalizations.of(context);
-    final price = _price.text.trim().isEmpty ? 0 : (double.parse(_price.text.trim()) * 100).round();
+    // FIX-FLASHSALE-01: a non-numeric price used to throw FormatException before the try block, so the
+    // button did nothing and no message appeared. Parse safely and say what is wrong.
+    final typedPrice = _price.text.trim();
+    final parsedPrice = typedPrice.isEmpty ? null : double.tryParse(typedPrice);
+    if (typedPrice.isNotEmpty && parsedPrice == null) {
+      showEdmnMessage(context, t.errorValidation, error: true);
+      return;
+    }
+    final price = parsedPrice == null ? 0 : (parsedPrice * 100).round();
     final qty = int.tryParse(_qty.text.trim()) ?? 0;
     final days = int.tryParse(_days.text.trim()) ?? 0;
-    if (_productId == null || price <= 0 || qty <= 0 || days < 1) return;
+    // FIX-SILENTVALID-01: same silent return as the coupon sheet.
+    if (_productId == null) {
+      showEdmnMessage(context, t.fieldRequired, error: true);
+      return;
+    }
+    if (price <= 0 || qty <= 0 || days < 1) {
+      showEdmnMessage(context, t.errorValidation, error: true);
+      return;
+    }
     setState(() => _busy = true);
     final now = DateTime.now();
     try {

@@ -202,6 +202,9 @@ class AdminModel(
         try {
             auth.verifyTotp(code.trim())
             phase = AdminPhase.ready
+            // NPAR-TOTPSECRET-01: the enrolment secret is only needed until the code is confirmed; keep it out of
+            // memory for the rest of the session (the Flutter admin app drops it the same way).
+            totpSecret = null
             profile = gateway.me()
             // Only now is there a session the token can belong to.
             push?.register()

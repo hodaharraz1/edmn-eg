@@ -32,6 +32,13 @@ class _ClassifiedsWizardScreenState extends ConsumerState<ClassifiedsWizardScree
   int _step = 0;
   bool _busy = false;
 
+  // FIX-CLS-01: keep the idempotency keys and the created listing id across retries, so a failed publish
+  // retries against the same listing instead of creating a duplicate draft.
+  String? _createdId;
+  String? _createKey;
+  String? _updateKey;
+  String? _publishKey;
+
   // step 1
   String? _section;
   String? _category;
@@ -183,10 +190,17 @@ class _ClassifiedsWizardScreenState extends ConsumerState<ClassifiedsWizardScree
         'area': _area.text.trim(),
         'specs': jsonEncode(_specs()),
       };
-      final created = await api.createClassifiedListing(fields: fields, photos: _photos, idempotencyKey: newIdempotencyKey());
-      final published = await api.publishClassifiedListing(created.id, idempotencyKey: newIdempotencyKey());
+      final String createdId;
+      if (_createdId == null) {
+        createdId = (await api.createClassifiedListing(fields: fields, photos: _photos, idempotencyKey: _createKey ??= newIdempotencyKey())).id;
+        _createdId = createdId;
+      } else {
+        createdId = _createdId!;
+        await api.updateClassifiedListing(createdId, fields: fields, photos: _photos, idempotencyKey: _updateKey ??= newIdempotencyKey());
+      }
+      final published = await api.publishClassifiedListing(createdId, idempotencyKey: _publishKey ??= newIdempotencyKey());
       if (!mounted) return;
-      refreshClassifieds(ref, listingId: created.id);
+      refreshClassifieds(ref, listingId: createdId);
       showEdmnMessage(context, published.reviewRequired ? t.classifiedsPublishedReview : t.classifiedsPublishedLive);
       context.pushReplacement('/classifieds/mine');
     } catch (e) {
@@ -215,7 +229,20 @@ class _ClassifiedsWizardScreenState extends ConsumerState<ClassifiedsWizardScree
     final steps = [t.classifiedsStepSection, t.classifiedsSpecs, t.classifiedsStepPhotos, t.classifiedsStepPrice, t.classifiedsStepReview];
     return EdmnAppScaffold(
       title: t.classifiedsWizardTitle,
-      onBack: _step == 0 ? null : () => setState(() => _step -= 1),
+      // FIX-WIZARDBACK-01: leaving from the first step dropped the whole ad (photos included) with no
+      // question; it now asks first, and step navigation is unchanged.
+      onBack: _step == 0
+          ? () async {
+              final leave = await showEdmnConfirmation(
+                context,
+                title: t.classifiedsWizardTitle,
+                message: t.classifiedsDiscardDraftConfirm,
+                confirmLabel: t.confirmAction,
+                destructive: true,
+              );
+              if (leave && context.mounted) Navigator.of(context).maybePop();
+            }
+          : () => setState(() => _step -= 1),
       body: AsyncView(
         value: ref.watch(classifiedTaxonomyProvider),
         onRetry: () => ref.invalidate(classifiedTaxonomyProvider),
@@ -371,7 +398,9 @@ class _ClassifiedsWizardScreenState extends ConsumerState<ClassifiedsWizardScree
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(_title.text.trim(), style: EdmnType.cardTitle),
                     const SizedBox(height: EdmnSpacing.xxs),
-                    Text(_price.text.trim(), style: EdmnType.price.copyWith(color: EdmnColors.primary)),
+                    // FIX-CLSPRICE-01: the review card printed the typed price as raw text ("12000") while the
+                    // card and the details screen of the same listing use the shared money format.
+                    Text(formatEgp(parseEgpToPiastres(_price.text), languageCode: languageOf(context)), style: EdmnType.price.copyWith(color: EdmnColors.primary)),
                     if (_negotiable) Text(t.classifiedsNegotiable, style: EdmnType.caption),
                     const SizedBox(height: EdmnSpacing.xs),
                     Text('${section?.label ?? ''} · ${section?.categories.where((c) => c.slug == _category).map((c) => c.label).firstOrNull ?? ''}', style: EdmnType.secondary),

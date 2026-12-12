@@ -133,7 +133,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 (t.shippingFee, q.cart.shippingResolved ? q.cart.shippingTotalPiastres : null),
                 if (q.cart.buyerFeeTotalPiastres > 0) (t.buyerFee, q.cart.buyerFeeTotalPiastres),
                 if (q.cart.discountTotalPiastres > 0) (t.discount, -q.cart.discountTotalPiastres),
-                if (_method == 'COD' && q.codFeePiastres > 0) (languageOf(context) == 'en' ? 'COD collection fee' : 'رسوم الدفع عند الاستلام', q.codFeePiastres),
+                // FIX-CODFEE-01: the fee label was written in the code (two literals) instead of the shared
+                // localizations; t.codFee already carries the same text in both languages.
+                if (_method == 'COD' && q.codFeePiastres > 0) (t.codFee, q.codFeePiastres),
               ],
               totalLabel: t.total,
               totalPiastres: q.cart.grandTotalPiastres + (_method == 'COD' ? q.codFeePiastres : 0),
@@ -281,9 +283,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       const SizedBox(height: EdmnSpacing.sm),
       if (_method == 'COD')
         EdmnNotice(
+          // FIX-COD-01: the amount was printed as a raw division (1234.5) instead of the shared money format.
           message: en
-              ? 'You pay ${(q.cart.grandTotalPiastres + q.codFeePiastres) / 100} EGP in cash to the courier on delivery.'
-              : 'هتدفع ${(q.cart.grandTotalPiastres + q.codFeePiastres) / 100} ج.م نقدًا للمندوب عند الاستلام.',
+              ? 'You pay ${formatEgp(q.cart.grandTotalPiastres + q.codFeePiastres, languageCode: 'en', fixed: true)} in cash to the courier on delivery.'
+              : 'هتدفع ${formatEgp(q.cart.grandTotalPiastres + q.codFeePiastres, fixed: true)} نقدًا للمندوب عند الاستلام.',
           icon: Icons.payments_outlined,
         )
       else

@@ -23,8 +23,9 @@ final apiClientProvider = Provider<ApiClient>((ref) {
     store: ref.watch(sessionStoreProvider),
     refreshPath: AdminApiPaths.adminRefreshToken.path,
     telemetry: ref.watch(telemetryProvider),
-    // MOBILE-REL-01 (SEC-163): certificate pinning when EDMN_ADMIN_CERT_PINS is set at build time (null otherwise).
-    adapter: buildPinnedAdapter(),
+    // MOBILE-REL-01 (SEC-163) + FIX-PIN-01: SPKI pinning per host when EDMN_ADMIN_CERT_PINS is set at
+    // build time; a production build without pins refuses every connection instead of running unpinned.
+    adapter: buildPinnedAdapter(production: ref.watch(buildConfigProvider).isProduction),
   );
   client.onSessionEnded = () => ref.read(adminSessionProvider.notifier).set(AdminSessionState.signedOut);
   return client;
@@ -73,10 +74,14 @@ class AdminSession extends Notifier<AdminSessionState> {
 
 final adminSessionProvider = NotifierProvider<AdminSession, AdminSessionState>(AdminSession.new);
 
-/// Whether the account still has to enrol an authenticator (from the login response).
+/// Whether the account still has to enrol an authenticator (from the login response or the profile).
+///
+/// FIX-TOTP-01: the default is "not enrolled". Assuming the opposite let a restored session skip the
+/// enrolment screen and sit on a code field the account could not satisfy; the real state is read from the
+/// server before any decision (see MfaScreen).
 class TotpEnrolled extends Notifier<bool> {
   @override
-  bool build() => true;
+  bool build() => false;
   void set(bool v) => state = v;
 }
 

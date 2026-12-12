@@ -1329,6 +1329,7 @@
   "noGovernorateMatch": "No governorate matches this name",
   "governorateUnavailable": "This governorate isn't available. Choose one from the list",
   "copyPhone": "Copy phone number",
+  "copiedToClipboard": "Copied",
   "copyTrackingNumber": "Copy tracking number",
   "downloadReceipt": "Download receipt",
   "receiptFailed": "Couldn't download the receipt. Try again",
@@ -1395,6 +1396,7 @@
   "adminFieldDecision": "Decision reason",
   "adminFieldInspection": "Inspection note",
   "adminFieldEmail": "Email",
+  "adminFieldUserId": "User ID",
   "adminFieldPhone": "Mobile",
   "adminVerified": "verified",
   "adminNotVerified": "not verified",
@@ -1588,6 +1590,28 @@
   "deliveryEgyptOnly": "Delivery is within Egypt only",
   "openSettings": "Open settings",
   "locationAutoFillNote": "Filled from the map — add the building, floor and apartment numbers",
+  "adminSafetyReasonDuplicate": "Duplicate report",
+  "adminSafetyReasonNotFound": "Listing not found",
+  "socialGoogleFailed": "Google sign-in failed. Try again or sign in with your email.",
+  "socialAppleFailed": "Apple sign-in failed. Try again or sign in with your email.",
+  "socialLinkFailed": "Could not link the account. Try again.",
+  "socialEmailRegisteredTitle": "This email is already registered",
+  "socialEmailRegisteredBody": "{email}\nEnter your account password so we can link the two accounts.",
+  "@socialEmailRegisteredBody": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "socialLinkAccount": "Link account",
+  "socialPhoneTitle": "Mobile number",
+  "socialPhoneBody": "We need your mobile number for orders and delivery.",
+  "socialPhoneInvalid": "The number is not valid or is already used by another account.",
+  "socialSignInGoogle": "Continue with Google",
+  "socialSignInApple": "Continue with Apple",
+  "later": "Later",
+  "productSuspendedNotice": "This product is suspended by EDMN and editing is locked until the review is done.",
   "shareProductText": "Check this on EDMN: {name} for {price} {link}",
   "@shareProductText": {
     "placeholders": {
@@ -1774,6 +1798,7 @@
   "classifiedsSavedAd": "Saved",
   "classifiedsSavedToast": "Saved — you will find it in your saved ads",
   "classifiedsUnsavedToast": "Removed from saved ads",
+  "classifiedsDiscardDraftConfirm": "Leave and discard this ad? The draft will be lost.",
   "classifiedsReport": "Report ad",
   "classifiedsReportReason": "Reason",
   "classifiedsReportNote": "More details (optional)",

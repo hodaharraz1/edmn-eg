@@ -11,6 +11,7 @@ import '../../common/ui.dart';
 import '../../providers.dart';
 import '../messages/messages_screens.dart' show openConversation;
 import 'seller_dashboard.dart';
+import 'seller_status_tone.dart';
 import 'seller_questions.dart';
 
 /// Seller Center inside the same app. The store and its permissions come from the server (membership of the
@@ -88,7 +89,14 @@ class _SellerHome extends ConsumerWidget {
     final home = ref.watch(sellerHomeProvider);
     final p = membership.permissions.toSet();
     return RefreshIndicator(
-      onRefresh: () => ref.refresh(sellerHomeProvider.future),
+      // FIX-SELLERREFRESH-01: pull-to-refresh only refreshed the summary numbers, so the sales dashboard
+      // below kept its stale figures; the seller pulls exactly to update those.
+      // FIX-SELLERREFRESH-02: `await ref.refresh(...)` discarded the future and tripped `unused_result`
+      // in flutter analyze. Returning it consumes the value and still keeps the indicator waiting.
+      onRefresh: () {
+        ref.invalidate(sellerDashboardProvider);
+        return ref.refresh(sellerHomeProvider.future);
+      },
       child: ListView(padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen), children: [
         EdmnCard(
           child: EdmnSellerSummary(
@@ -163,7 +171,13 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
       body: Column(children: [
         const SizedBox(height: EdmnSpacing.md),
         EdmnFilterPills<String?>(
-          options: [('PAID', t.soNew), ('SELLER_CONFIRMED', t.soAccepted), ('PROCESSING', t.soPreparing), ('READY_TO_SHIP', t.soReady), ('SHIPPED', t.soShipped), ('COMPLETED', t.soCompleted), ('CANCELLED', t.soCancelled), (null, t.all)],
+          // FIX-ORDERFILTERS-01: five order states had no pill, so orders sitting in them were only
+          // reachable under "all". The labels come from the shared status helper, so no new strings.
+          options: <(String?, String)>[
+            for (final s in const ['PENDING_PAYMENT', 'PAYMENT_UNDER_REVIEW', 'PAID', 'SELLER_CONFIRMED', 'PROCESSING', 'READY_TO_SHIP', 'SHIPPED', 'AWAITING_BUYER_RESPONSE', 'DELIVERED', 'COMPLETED', 'DELIVERY_FAILED', 'CANCELLED'])
+              (s, sellerOrderStatusChip(t, s).$1),
+            (null, t.all),
+          ],
           selected: _status,
           onSelected: (s) => setState(() => _status = s),
         ),
@@ -268,7 +282,14 @@ class _SellerOrderScreenState extends ConsumerState<SellerOrderScreen> {
                 if (a.phone != null)
                   Row(children: [
                     Text(a.phone!, textDirection: TextDirection.ltr, style: EdmnType.body.copyWith(color: EdmnColors.textPrimary)),
-                    IconButton(icon: Icon(Icons.copy_rounded, size: EdmnSizes.iconSm, color: EdmnColors.primary, semanticLabel: t.copyPhone), onPressed: () => Clipboard.setData(ClipboardData(text: a.phone!))),
+                    IconButton(
+                      icon: Icon(Icons.copy_rounded, size: EdmnSizes.iconSm, color: EdmnColors.primary, semanticLabel: t.copyPhone),
+                      // FIX-COPYPHONE-01: copying gave no feedback at all, so the seller could paste the wrong thing.
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: a.phone!));
+                        showEdmnMessage(context, t.copiedToClipboard);
+                      },
+                    ),
                   ]),
                 Text([a.street, a.building, a.floor, a.apartment, a.district, a.city, a.governorate].whereType<String>().where((x) => x.isNotEmpty).join('، '), style: EdmnType.body.copyWith(color: EdmnColors.textPrimary)),
                 if (a.landmark != null) Text(a.landmark!, style: EdmnType.secondary.copyWith(color: EdmnColors.textSecondary)),
@@ -407,7 +428,7 @@ class _ShipmentFormState extends ConsumerState<_ShipmentForm> {
             final ok = await runAction(
               context,
               () => ref.read(mobileApiProvider).saveSellerShipment(widget.orderId,
-                  carrierName: _carrier.text.trim(), trackingNumber: _tracking.text.trim(), shippedAt: DateTime.now(), waybill: _waybill?.bytes, waybillName: _waybill?.name, idempotencyKey: _intent.value),
+                  carrierName: _carrier.text.trim(), trackingNumber: _tracking.text.trim().isEmpty ? null : _tracking.text.trim(), shippedAt: DateTime.now(), waybill: _waybill?.bytes, waybillName: _waybill?.name, idempotencyKey: _intent.value),
               success: t.saved,
             );
             if (mounted) setState(() => _busy = false);
@@ -447,7 +468,7 @@ class SellerProductsScreen extends ConsumerWidget {
                         EdmnThumb(url: p.imageUrl),
                         const SizedBox(width: EdmnSpacing.sm),
                         Expanded(child: Text(p.titleAr, maxLines: 2, overflow: TextOverflow.ellipsis, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary, fontWeight: FontWeight.w700))),
-                        EdmnStatusChip(label: productStatusLabel(t, p.status), tone: p.status == 'LIVE' ? EdmnTone.success : EdmnTone.neutral),
+                        EdmnStatusChip(label: productStatusLabel(t, p.status), tone: productStatusTone(p.status)),
                       ]),
                       const Divider(height: EdmnSpacing.lg),
                       for (final v in p.variants)

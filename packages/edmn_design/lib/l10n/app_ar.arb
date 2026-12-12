@@ -1494,6 +1494,7 @@
   "noGovernorateMatch": "لا توجد محافظة بهذا الاسم",
   "governorateUnavailable": "هذه المحافظة غير متاحة. اختر محافظة من القائمة",
   "copyPhone": "نسخ رقم الهاتف",
+  "copiedToClipboard": "تم النسخ",
   "copyTrackingNumber": "نسخ رقم التتبع",
   "downloadReceipt": "تحميل الإيصال",
   "receiptFailed": "تعذر تحميل الإيصال. حاول تاني",
@@ -1560,6 +1561,7 @@
   "adminFieldDecision": "سبب القرار",
   "adminFieldInspection": "ملاحظة الفحص",
   "adminFieldEmail": "البريد الإلكتروني",
+  "adminFieldUserId": "معرف المستخدم",
   "adminFieldPhone": "الموبايل",
   "adminVerified": "موثّق",
   "adminNotVerified": "غير موثّق",
@@ -1753,6 +1755,28 @@
   "deliveryEgyptOnly": "التوصيل داخل مصر بس",
   "openSettings": "افتح الإعدادات",
   "locationAutoFillNote": "اتملت من الخريطة — كمّل رقم العمارة والدور والشقة",
+  "adminSafetyReasonDuplicate": "بلاغ مكرر",
+  "adminSafetyReasonNotFound": "الإعلان مش موجود",
+  "socialGoogleFailed": "تعذّر الدخول بجوجل. جرّب تاني أو ادخل بالإيميل.",
+  "socialAppleFailed": "تعذّر الدخول بآبل. جرّب تاني أو ادخل بالإيميل.",
+  "socialLinkFailed": "تعذّر ربط الحساب. جرّب تاني.",
+  "socialEmailRegisteredTitle": "الإيميل ده متسجل عندنا",
+  "socialEmailRegisteredBody": "{email}\nاكتب كلمة مرور حسابك عشان نربط الحسابين.",
+  "@socialEmailRegisteredBody": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "socialLinkAccount": "ربط الحساب",
+  "socialPhoneTitle": "رقم الموبايل",
+  "socialPhoneBody": "محتاجين رقم موبايلك عشان الطلبات والتوصيل.",
+  "socialPhoneInvalid": "الرقم مش صحيح أو متسجل على حساب تاني.",
+  "socialSignInGoogle": "الدخول بحساب Google",
+  "socialSignInApple": "الدخول بحساب Apple",
+  "later": "بعدين",
+  "productSuspendedNotice": "المنتج موقوف من فريق أضمن، والتعديل عليه مقفول لحد ما المراجعة تخلص.",
   "shareProductText": "شوف ده على أضمن: {name} بـ {price} {link}",
   "@shareProductText": {
     "placeholders": {
@@ -1956,6 +1980,7 @@
   "classifiedsSavedAd": "متحفظ",
   "classifiedsSavedToast": "اتحفظ — هتلاقيه في المحفوظة",
   "classifiedsUnsavedToast": "اتشال من المحفوظة",
+  "classifiedsDiscardDraftConfirm": "لو خرجت هتفقد الإعلان اللي بدأته. تخرج؟",
   "classifiedsReport": "بلّغ عن الإعلان",
   "classifiedsReportReason": "سبب البلاغ",
   "classifiedsReportNote": "تفاصيل إضافية (اختياري)",

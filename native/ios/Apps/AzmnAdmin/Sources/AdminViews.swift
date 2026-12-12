@@ -52,6 +52,56 @@ struct AdminRootView: View {
         .sheet(isPresented: Binding(get: { model.legalVisible }, set: { shown in if !shown { model.hideLegal() } })) {
             AdminLegalView(model: model)
         }
+        // NPAR-STEPUP-01: the same one-sheet-over-the-tree placement as the legal sheet.
+        .sheet(isPresented: Binding(get: { model.stepUpRequired }, set: { shown in if !shown { model.dismissStepUp() } })) {
+            StepUpSheet(model: model)
+        }
+    }
+}
+
+/**
+ NPAR-STEPUP-01: the fresh-code prompt a sensitive write needs, mirroring the Flutter `promptStepUp` and the Android
+ `StepUpGate`: the sheet stays open while the code is checked, reports a refusal inside itself, and closes only when the
+ server accepts it.
+ */
+private struct StepUpSheet: View {
+    let model: AdminModel
+    @State private var code = ""
+    @State private var busy = false
+    @State private var failed = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                AdminText(key: "errorStepUpRequired")
+                    .font(AzmnType.body.font)
+                    .foregroundStyle(AzmnColors.warning)
+                TextField("", text: $code, prompt: AdminText(key: "codeHint").text)
+                    .keyboardType(.numberPad)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .focused($focused)
+                    .modifier(AdminFieldChrome(focused: focused))
+                if failed {
+                    Text(adminErrorKey(model.failure?.code)).foregroundStyle(AzmnColors.error)
+                }
+                Button {
+                    busy = true
+                    Task {
+                        let accepted = await model.stepUp(code: code)
+                        failed = !accepted
+                        busy = false
+                    }
+                } label: {
+                    AdminText(key: "verify").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(busy || !AdminLimits.isMfaCode(code))
+                Spacer()
+            }
+            .padding(AzmnSpacing.screen)
+            .background(AzmnColors.background)
+        }
     }
 }
 

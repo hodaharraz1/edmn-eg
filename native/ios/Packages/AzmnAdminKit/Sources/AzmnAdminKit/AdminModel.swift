@@ -164,6 +164,9 @@ public final class AdminModel {
             try await auth.verifyTotp(code: code.trimmingCharacters(in: .whitespacesAndNewlines))
             profile = try await gateway.me()
             phase = .ready
+            // NPAR-TOTPSECRET-01: the enrolment secret is only needed until the code is confirmed; keep it out of
+            // memory for the rest of the session (the Flutter admin app drops it the same way).
+            totpSecret = nil
         } catch let refusal as AdminFailure {
             failure = refusal
         } catch {
@@ -181,10 +184,21 @@ public final class AdminModel {
         route = .home
     }
 
+    /// NPAR-STEPUP-01: a write was refused with `step_up_required`. The app asks for a fresh code; once the server
+    /// accepts it the flag clears and the caller repeats the same write (every write here carries an idempotency key).
+    public private(set) var stepUpRequired = false
+
+    /// The operator closed the prompt without a code.
+    public func dismissStepUp() {
+        stepUpRequired = false
+    }
+
     /// A fresh 2FA prompt for a sensitive action. True when the server accepted the code.
     public func stepUp(code: String) async -> Bool {
         do {
             try await gateway.stepUp(code: code.trimmingCharacters(in: .whitespacesAndNewlines))
+            stepUpRequired = false
+            failure = nil
             return true
         } catch let refusal as AdminFailure {
             failure = refusal
@@ -200,6 +214,10 @@ public final class AdminModel {
         switch refusal.code {
         case "mfa_required":
             phase = .needsMfa
+        case "step_up_required":
+            // NPAR-STEPUP-01: the iOS admin had no prompt at all, so a sensitive write refused for a fresh code was
+            // simply lost. The prompt is raised here and the write can be repeated after it is accepted.
+            stepUpRequired = true
         case "unauthenticated":
             phase = .signedOut
             profile = nil
