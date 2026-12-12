@@ -48727,6 +48727,16 @@
                 "sku": {
                   "type": "string"
                 },
+                "barcode": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "options": {
                   "type": "object",
                   "propertyNames": {
@@ -48777,6 +48787,7 @@
               "required": [
                 "id",
                 "sku",
+                "barcode",
                 "options",
                 "pricePiastres",
                 "compareAtPricePiastres",

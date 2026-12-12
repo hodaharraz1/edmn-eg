@@ -3,7 +3,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { customerActor, sellerActor } from '@/server/auth/actors';
 import { db } from '@/server/db/client';
-import { auditLogs, productRevisions, products, sellers, statusHistory } from '@/server/db/schema';
+import { auditLogs, productRevisions, productVariants, products, sellers, statusHistory } from '@/server/db/schema';
+import { productEditor } from '@/server/modules/mobile/seller-setup';
 import { addImages, createDraft, moderateProduct, moderateRevision, submitForReview, updateDetails, updateLogistics, saveVariants } from '@/server/modules/catalog/products';
 import { addPayoutMethod, decideSeller, saveIdentity, saveStore, startApplication, submitApplication, uploadSellerDocument } from '@/server/modules/sellers/service';
 import { searchProducts } from '@/server/modules/catalog/search';
@@ -113,6 +114,30 @@ describe('product moderation', () => {
     expect(after.returnPolicyOverride).toBe(true);
     expect(after.voluntaryReturnDays).toBe(14);
     expect(after.returnPolicyConfirmed).toBe(true);
+  });
+
+  it('FIX-VARIANT-BARCODE-01: the editor returns the barcode, and a price-only save keeps it', async () => {
+    const { actor: seller } = await makeSeller(admin);
+    const cat = await categoryId('mobile-phones');
+    const d = await createDraft(seller, { categoryId: cat, titleAr: 'منتج لاختبار الباركود', condition: 'NEW' });
+    await saveVariants(seller, d.id, [{ sku: 'BC-1', barcode: '6221030000001', price: 50000, stockOnHand: 3, options: {}, isActive: true, lowStockThreshold: 1 }]);
+    const editor = await productEditor(seller, d.id);
+    const [variant] = editor.variants;
+    expect(variant.barcode).toBe('6221030000001');
+    // The client sends back exactly what the editor gave it, with one price changed and nothing else touched.
+    await saveVariants(seller, d.id, [{
+      id: variant.id,
+      sku: variant.sku,
+      barcode: variant.barcode ?? '',
+      price: 60000,
+      stockOnHand: variant.stockOnHand,
+      options: variant.options,
+      isActive: variant.isActive,
+      lowStockThreshold: variant.lowStockThreshold,
+    }]);
+    const [row] = await db.select().from(productVariants).where(eq(productVariants.id, variant.id));
+    expect(row.price).toBe(60000);
+    expect(row.barcode).toBe('6221030000001');
   });
 
   it('EDGE 14 — used product without enough actual-item photos cannot be submitted', async () => {
