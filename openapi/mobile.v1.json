@@ -48727,13 +48727,9 @@
                   "type": "string"
                 },
                 "barcode": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "options": {

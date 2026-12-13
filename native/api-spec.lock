@@ -1,7 +1,7 @@
 {
   "mobile": {
-    "sha256": "b366b1ad61312bd34a717f9a4c513dab4d2a917544fdcf8ad1da63273d6bbf5a",
-    "bytes": 1452413,
+    "sha256": "5d9866034067345c3076ba38dc47a600266c18df08b8e13ee1eaffd082f92fcc",
+    "bytes": 1452304,
     "paths": 197,
     "operations": 228
   },
