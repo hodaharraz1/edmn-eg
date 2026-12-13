@@ -26,6 +26,11 @@ on:
       - '.github/workflows/native-ci.yml'
   workflow_dispatch:
 
+# Least privilege: every job here only reads the repository (checkout, build, test, lint). Without this block the
+# GITHUB_TOKEN would carry the repository's default permissions instead of an explicit read-only grant.
+permissions:
+  contents: read
+
 concurrency:
   group: native-${{ github.ref }}
   cancel-in-progress: true

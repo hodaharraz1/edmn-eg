@@ -152,6 +152,10 @@ export function toHandler(def: RouteDef) {
     const requestId = rid && /^[\w-]{1,64}$/.test(rid) ? rid : randomUUID();
     const base: Record<string, string> = { 'x-request-id': requestId, 'cache-control': 'no-store', 'content-language': 'ar' };
     let claim: IdemClaim | null = null;
+    // True once the domain handler returned. From that moment the side effect exists, so a later failure (recording
+    // the idempotent response, parsing it for the contract) must NOT delete the claim: deleting it would let the
+    // client's retry run the same mutation a second time.
+    let handled = false;
     try {
       const installationId = installationIdFrom(req);
       const meta = { ip: clientIp(req.headers), userAgent: req.headers.get('user-agent')?.slice(0, 300) ?? null, requestId, installationId };
@@ -194,6 +198,7 @@ export function toHandler(def: RouteDef) {
         deviceId: auth.deviceId,
         files,
       });
+      handled = true;
       if (def.binary) {
         const b = out as unknown as BinaryResult;
         return new Response(new Uint8Array(b.data), {
@@ -215,7 +220,10 @@ export function toHandler(def: RouteDef) {
       if (def.cacheSeconds && def.auth === 'none' && def.method === 'GET') headers['cache-control'] = `public, max-age=${def.cacheSeconds}, stale-while-revalidate=${def.cacheSeconds * 5}`;
       return json(status, payload, headers);
     } catch (e) {
-      if (claim) await abandonIdempotent(claim).catch(() => undefined);
+      // Only a request that failed BEFORE its handler ran may release the key. After the handler returned, the row
+      // stays IN_PROGRESS until its 60s lease expires, so an immediate retry gets idempotency_in_progress (409)
+      // instead of repeating a committed side effect (OWASP A04/A10: a failed step never half-applies a transaction).
+      if (claim && !handled) await abandonIdempotent(claim).catch(() => undefined);
       const { problem, retryAfterSeconds, unexpected } = toProblem(e);
       if (unexpected) {
         logger.error('api.failed', { ref: requestId, route: def.id, error: e as Error });

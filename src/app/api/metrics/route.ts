@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { safeEqual } from '@/server/core/crypto';
 import { db } from '@/server/db/client';
 import { readiness } from '@/server/ops/health';
 
@@ -20,7 +21,8 @@ function line(name: string, value: number | string, labels = '') {
 export async function GET(req: Request) {
   const token = process.env.METRICS_TOKEN;
   if (!token) return new Response('Not found', { status: 404 });
-  if (req.headers.get('authorization') !== `Bearer ${token}`) return new Response('Unauthorized', { status: 401 });
+  // Constant-time comparison (OWASP A07): a byte-by-byte `!==` on a bearer secret leaks how much of the guess was right.
+  if (!safeEqual(req.headers.get('authorization') ?? '', `Bearer ${token}`)) return new Response('Unauthorized', { status: 401 });
 
   const out: string[] = [];
   const ready = await readiness();
