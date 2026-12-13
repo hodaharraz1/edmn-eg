@@ -6,7 +6,7 @@ import { logger } from '@/server/core/logger';
 import { clientIp } from '@/server/web/client-ip';
 import { authenticate, type AuthMode } from './authenticate';
 import { ApiError, toProblem, type ApiErrorCode } from './errors';
-import { abandonIdempotent, beginIdempotent, completeIdempotent, type IdemClaim } from './idempotency';
+import { abandonIdempotent, beginIdempotent, completeIdempotent, holdIdempotent, type IdemClaim } from './idempotency';
 import { enforceApiRateLimit, installationIdFrom, type RateTier } from './rate-limit';
 
 /**
@@ -220,10 +220,10 @@ export function toHandler(def: RouteDef) {
       if (def.cacheSeconds && def.auth === 'none' && def.method === 'GET') headers['cache-control'] = `public, max-age=${def.cacheSeconds}, stale-while-revalidate=${def.cacheSeconds * 5}`;
       return json(status, payload, headers);
     } catch (e) {
-      // Only a request that failed BEFORE its handler ran may release the key. After the handler returned, the row
-      // stays IN_PROGRESS until its 60s lease expires, so an immediate retry gets idempotency_in_progress (409)
-      // instead of repeating a committed side effect (OWASP A04/A10: a failed step never half-applies a transaction).
-      if (claim && !handled) await abandonIdempotent(claim).catch(() => undefined);
+      // Only a request that failed BEFORE its handler ran may release the key. Once the handler has returned its side
+      // effect exists, so the claim is HELD for the full replay window: no retry can take the row over and run the
+      // mutation again (OWASP A10/A04: a failed step never half-applies a transaction, and never repeats it either).
+      if (claim) await (handled ? holdIdempotent(claim) : abandonIdempotent(claim)).catch(() => undefined);
       const { problem, retryAfterSeconds, unexpected } = toProblem(e);
       if (unexpected) {
         logger.error('api.failed', { ref: requestId, route: def.id, error: e as Error });

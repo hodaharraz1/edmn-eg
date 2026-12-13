@@ -12,6 +12,9 @@ import { ApiError } from './errors';
  *   hash    SHA-256 of the canonical request (path, query, body); the same key with a different request is refused
  *   states  IN_PROGRESS (a concurrent retry gets 409 idempotency_in_progress) → COMPLETED (response replayed for 24h)
  *   errors  an error response is NOT stored: the row is removed so the client can correct and retry
+ *   held    if the request failed AFTER the handler returned (the side effect exists but its response could not be
+ *           recorded), the row is not removed and its lease is extended to the replay window: a retry is answered
+ *           409 instead of running the mutation again
  *
  * Never used on endpoints whose response carries credentials (login, register, refresh): a stored token would outlive
  * the request. Domain-level keys (checkout keys, ledger idempotency keys) remain the authoritative protection for
@@ -64,6 +67,17 @@ export async function beginIdempotent(req: Request, owner: string, body: unknown
     if (took.length) return { kind: 'proceed', claim: { scope, key } };
   }
   throw new ApiError('idempotency_in_progress', undefined, { retryAfterSeconds: 2 });
+}
+
+/**
+ * The handler ran (so its side effect exists) but its response could not be recorded. Keep the claim for the full
+ * replay window instead of the 60s in-progress lease, so no retry can take the row over and run the mutation again.
+ */
+export async function holdIdempotent(claim: IdemClaim) {
+  await db
+    .update(idempotencyKeys)
+    .set({ expiresAt: new Date(Date.now() + IDEMPOTENCY_REPLAY_HOURS * 3600_000) })
+    .where(and(eq(idempotencyKeys.scope, claim.scope), eq(idempotencyKeys.key, claim.key), eq(idempotencyKeys.status, 'IN_PROGRESS')));
 }
 
 export async function completeIdempotent(claim: IdemClaim, status: number, body: unknown) {
