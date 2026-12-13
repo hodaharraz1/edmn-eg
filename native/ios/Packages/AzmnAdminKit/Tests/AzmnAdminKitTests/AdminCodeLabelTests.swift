@@ -28,4 +28,13 @@ final class AdminCodeLabelTests: XCTestCase {
         XCTAssertEqual(AdminLabel("carrierBosta"), carrierLabel("bosta"))
         XCTAssertEqual(adminUnknownCode, carrierLabel("future_carrier"))
     }
+
+    func testRecordKindsChannelsAndTicketsAreTranslated() {
+        XCTAssertEqual(AdminLabel("adminKindDeal"), disputeKindLabel("DEAL"))
+        XCTAssertEqual(AdminLabel("adminEntitySellerOrder"), adminEntityLabel("seller_order"))
+        XCTAssertEqual(AdminLabel("adminChannelAdminMobile"), auditChannelLabel("ADMIN_MOBILE"))
+        XCTAssertEqual(AdminLabel("adminTicketTypeWithdrawal"), ticketTypeLabel("WITHDRAWAL"))
+        XCTAssertEqual(AdminLabel("adminPriorityUrgent"), ticketPriorityLabel("URGENT"))
+        XCTAssertEqual(adminUnknownCode, adminEntityLabel("future_entity"))
+    }
 }

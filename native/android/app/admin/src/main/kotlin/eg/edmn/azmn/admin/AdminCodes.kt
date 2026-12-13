@@ -288,3 +288,129 @@ fun carrierLabel(code: String): Int = when (code) {
     "mock" -> R.string.carrier_mock
     else -> R.string.admin_code_unknown
 }
+
+/** The kind of record an audited row acted on (`seller_order`, `wallet_topup`, ...). */
+fun adminEntityLabel(code: String): Int = when (code) {
+    "attribute" -> R.string.admin_entity_attribute
+    "brand" -> R.string.admin_entity_brand
+    "category" -> R.string.admin_entity_category
+    "classified_listing" -> R.string.admin_entity_classified_listing
+    "cms_block" -> R.string.admin_entity_cms_block
+    "cms_page" -> R.string.admin_entity_cms_page
+    "cod_remittance_shortfall" -> R.string.admin_entity_cod_remittance_shortfall
+    "commission_rule" -> R.string.admin_entity_commission_rule
+    "content_report" -> R.string.admin_entity_content_report
+    "conversation" -> R.string.admin_entity_conversation
+    "coupon" -> R.string.admin_entity_coupon
+    "device_push_credentials" -> R.string.admin_entity_device_push_credentials
+    "dispute" -> R.string.admin_entity_dispute
+    "external_deal" -> R.string.admin_entity_external_deal
+    "external_transaction" -> R.string.admin_entity_external_transaction
+    "file" -> R.string.admin_entity_file
+    "financial_close" -> R.string.admin_entity_financial_close
+    "flash_deal" -> R.string.admin_entity_flash_deal
+    "identity" -> R.string.admin_entity_identity
+    "kill_switch" -> R.string.admin_entity_kill_switch
+    "ledger_adjustment" -> R.string.admin_entity_ledger_adjustment
+    "legal_document" -> R.string.admin_entity_legal_document
+    "listing_policy_rule" -> R.string.admin_entity_listing_policy_rule
+    "marketing_export" -> R.string.admin_entity_marketing_export
+    "order" -> R.string.admin_entity_order
+    "outbound_message" -> R.string.admin_entity_outbound_message
+    "payment" -> R.string.admin_entity_payment
+    "payment_destination" -> R.string.admin_entity_payment_destination
+    "payment_method" -> R.string.admin_entity_payment_method
+    "payout_channel_config" -> R.string.admin_entity_payout_channel_config
+    "pricing" -> R.string.admin_entity_pricing
+    "pricing_version" -> R.string.admin_entity_pricing_version
+    "product" -> R.string.admin_entity_product
+    "product_answer" -> R.string.admin_entity_product_answer
+    "product_passport" -> R.string.admin_entity_product_passport
+    "product_question" -> R.string.admin_entity_product_question
+    "product_review" -> R.string.admin_entity_product_review
+    "product_variant" -> R.string.admin_entity_product_variant
+    "receiving_destination" -> R.string.admin_entity_receiving_destination
+    "recon_import" -> R.string.admin_entity_recon_import
+    "refund" -> R.string.admin_entity_refund
+    "refund_fee_policy" -> R.string.admin_entity_refund_fee_policy
+    "return" -> R.string.admin_entity_return
+    "role" -> R.string.admin_entity_role
+    "seller" -> R.string.admin_entity_seller
+    "seller_hold" -> R.string.admin_entity_seller_hold
+    "seller_member_invitation" -> R.string.admin_entity_seller_member_invitation
+    "seller_order" -> R.string.admin_entity_seller_order
+    "seller_review" -> R.string.admin_entity_seller_review
+    "settlement" -> R.string.admin_entity_settlement
+    "shipment" -> R.string.admin_entity_shipment
+    "store" -> R.string.admin_entity_store
+    "support_ticket" -> R.string.admin_entity_support_ticket
+    "system_setting" -> R.string.admin_entity_system_setting
+    "used_category_policy" -> R.string.admin_entity_used_category_policy
+    "used_condition_report" -> R.string.admin_entity_used_condition_report
+    "user" -> R.string.admin_entity_user
+    "user_block" -> R.string.admin_entity_user_block
+    "wallet_topup" -> R.string.admin_entity_wallet_topup
+    "withdrawal" -> R.string.admin_entity_withdrawal
+    else -> R.string.admin_code_unknown
+}
+
+/** The transport an action came through (`WEB`, `MOBILE`, `ADMIN_MOBILE`, `SYSTEM`). */
+fun auditChannelLabel(code: String): Int = when (code) {
+    "ADMIN_MOBILE" -> R.string.admin_channel_adminmobile
+    "MOBILE" -> R.string.admin_channel_mobile
+    "SYSTEM" -> R.string.admin_channel_system
+    "WEB" -> R.string.admin_channel_web
+    else -> R.string.admin_code_unknown
+}
+
+/** What a dispute is about (`DEAL`, `RETURN`, `ORDER`). */
+fun disputeKindLabel(code: String): Int = when (code) {
+    "DEAL" -> R.string.admin_kind_deal
+    "ORDER" -> R.string.admin_kind_order
+    "RETURN" -> R.string.admin_kind_return
+    else -> R.string.admin_code_unknown
+}
+
+/** What a support ticket is about (`ORDER`, `PAYMENT`, ...). */
+fun ticketTypeLabel(code: String): Int = when (code) {
+    "ACCOUNT" -> R.string.admin_ticket_type_account
+    "DISPUTE" -> R.string.admin_ticket_type_dispute
+    "EXTERNAL_DEAL" -> R.string.admin_ticket_type_externaldeal
+    "IDENTITY" -> R.string.admin_ticket_type_identity
+    "ORDER" -> R.string.admin_ticket_type_order
+    "PAYMENT" -> R.string.admin_ticket_type_payment
+    "PRODUCT" -> R.string.admin_ticket_type_product
+    "RECEIVING_DESTINATION" -> R.string.admin_ticket_type_receivingdestination
+    "REFUND" -> R.string.admin_ticket_type_refund
+    "RETURN" -> R.string.admin_ticket_type_return
+    "SELLER" -> R.string.admin_ticket_type_seller
+    "SELLER_FINANCE" -> R.string.admin_ticket_type_sellerfinance
+    "SHIPPING" -> R.string.admin_ticket_type_shipping
+    "TECHNICAL" -> R.string.admin_ticket_type_technical
+    "WITHDRAWAL" -> R.string.admin_ticket_type_withdrawal
+    else -> R.string.admin_code_unknown
+}
+
+/** How urgent a support ticket is (`LOW`, `NORMAL`, `HIGH`, `URGENT`). */
+fun ticketPriorityLabel(code: String): Int = when (code) {
+    "HIGH" -> R.string.admin_priority_high
+    "LOW" -> R.string.admin_priority_low
+    "NORMAL" -> R.string.admin_priority_normal
+    "URGENT" -> R.string.admin_priority_urgent
+    else -> R.string.admin_code_unknown
+}
+
+/** A seller application is a person or a company (`INDIVIDUAL`, `BUSINESS`). */
+fun sellerTypeLabel(code: String): Int = when (code) {
+    "BUSINESS" -> R.string.admin_seller_type_business
+    "INDIVIDUAL" -> R.string.admin_seller_type_individual
+    else -> R.string.admin_code_unknown
+}
+
+/** How risky a seller application looks (`LOW`, `NORMAL`, `HIGH`). */
+fun riskLevelLabel(code: String): Int = when (code) {
+    "HIGH" -> R.string.admin_risk_high
+    "LOW" -> R.string.admin_risk_low
+    "NORMAL" -> R.string.admin_risk_normal
+    else -> R.string.admin_code_unknown
+}

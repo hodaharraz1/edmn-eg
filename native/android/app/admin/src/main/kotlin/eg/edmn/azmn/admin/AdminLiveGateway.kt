@@ -472,8 +472,8 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
             section(
                 title = s.storeName ?: s.applicant ?: NO_VALUE,
                 fields = listOfNotNull(
-                    text(R.string.admin_field_type, s.type),
-                    text(R.string.admin_field_risk, s.riskLevel),
+                    DetailField(labelRes = R.string.admin_field_type, valueRes = sellerTypeLabel(s.type)),
+                    s.riskLevel?.let { DetailField(labelRes = R.string.admin_field_risk, valueRes = riskLevelLabel(it)) },
                     text(R.string.admin_field_governorate, s.governorate),
                     text(R.string.admin_field_submitted, formatTime(s.submittedAt)),
                 ),
@@ -766,8 +766,8 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                 section(
                     title = "#${d.number} $SEP ${d.subject}",
                     fields = listOfNotNull(
-                        text(R.string.admin_field_type, d.type),
-                        text(R.string.admin_field_priority, d.priority),
+                        DetailField(labelRes = R.string.admin_field_type, valueRes = ticketTypeLabel(d.type)),
+                        d.priority?.let { DetailField(labelRes = R.string.admin_field_priority, valueRes = ticketPriorityLabel(it)) },
                         if (d.fromSeller) {
                             DetailField(labelRes = R.string.admin_field_customer, valueRes = R.string.admin_from_seller)
                         } else {
@@ -808,7 +808,7 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                     titleRes = R.string.admin_usage_report,
                     fields = listOfNotNull(
                         text(R.string.coupon_code, coupon.str("code")),
-                        text(R.string.admin_field_status, coupon.str("status")),
+                        coupon.str("status")?.let { statusField(R.string.admin_field_status, it) },
                         DetailField(labelRes = R.string.admin_applied_count, text = u.applied.count.toString(), money = applied),
                         DetailField(labelRes = R.string.admin_reserved_count, text = u.reserved.count.toString(), money = reserved),
                         DetailField(labelRes = R.string.admin_released_count, text = u.released.count.toString()),

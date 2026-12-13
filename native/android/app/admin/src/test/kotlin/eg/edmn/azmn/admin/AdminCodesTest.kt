@@ -36,4 +36,14 @@ class AdminCodesTest {
         assertEquals(R.string.carrier_bosta, carrierLabel("bosta"))
         assertEquals(R.string.admin_code_unknown, carrierLabel("future_carrier"))
     }
+
+    @Test
+    fun `record kinds, channels and tickets are translated`() {
+        assertEquals(R.string.admin_kind_deal, disputeKindLabel("DEAL"))
+        assertEquals(R.string.admin_entity_seller_order, adminEntityLabel("seller_order"))
+        assertEquals(R.string.admin_channel_adminmobile, auditChannelLabel("ADMIN_MOBILE"))
+        assertEquals(R.string.admin_ticket_type_withdrawal, ticketTypeLabel("WITHDRAWAL"))
+        assertEquals(R.string.admin_priority_urgent, ticketPriorityLabel("URGENT"))
+        assertEquals(R.string.admin_code_unknown, adminEntityLabel("future_entity"))
+    }
 }

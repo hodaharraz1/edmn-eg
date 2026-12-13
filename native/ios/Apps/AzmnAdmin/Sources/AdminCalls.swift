@@ -510,7 +510,8 @@ struct AdminCalls: Sendable {
                    badge: $0.sellerConfirmed ? nil : "seller-unconfirmed", at: $0.updatedAt) }, nil) }
     private func page(_ wire: DisputePageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number)",
-                   subtitle: [$0.kind, $0.claimant, $0.reasonCode.map { adminSentence(disputeReasonLabel($0)) }]
+                   subtitle: [$0.kind.map { adminSentence(disputeKindLabel($0)) }, $0.claimant,
+                              $0.reasonCode.map { adminSentence(disputeReasonLabel($0)) }]
                        .compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.status, amount: $0.claimedAmount, badge: $0.assignedToMe ? "mine" : nil,
                    at: $0.createdAt) }, nil) }
@@ -520,7 +521,9 @@ struct AdminCalls: Sendable {
         // MONITOR-CODES-01: the row printed the raw action ("deal.created") and the raw actor ("ADMIN"); both are codes
         // the app ships a sentence for, and a code it does not know is the neutral label rather than the token.
         MonitorRow(id: $0.id, title: adminSentence(adminActionLabel($0.action)),
-                   subtitle: [$0.actor ?? auditActorLabel($0.actorType).map { adminSentence($0) }, $0.entityType, $0.channel]
+                   subtitle: [$0.actor ?? auditActorLabel($0.actorType).map { adminSentence($0) },
+                              adminSentence(adminEntityLabel($0.entityType)),
+                              $0.channel.map { adminSentence(auditChannelLabel($0)) }]
                        .compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.actorType, at: $0.at) }, wire.nextBefore) }
     private func page(_ wire: ReturnPageWire) throws -> MonitorPage { page(wire.items.map {
@@ -538,7 +541,9 @@ struct AdminCalls: Sendable {
                    status: $0.status ?? "", at: $0.createdAt) }, wire.hasMore == true ? 2 : nil) }
     private func page(_ wire: SupportPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number) \(Self.sep) \($0.subject)",
-                   subtitle: [$0.requester, $0.type, $0.priority].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+                   subtitle: [$0.requester, $0.type.map { adminSentence(ticketTypeLabel($0)) },
+                              $0.priority.map { adminSentence(ticketPriorityLabel($0)) }]
+                       .compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.status, at: $0.updatedAt) }, wire.hasMore == true ? 2 : nil) }
     private func page(_ wire: AlertPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.title, subtitle: [$0.ref, $0.severity].compactMap { $0 }.joined(separator: " \(Self.sep) "),

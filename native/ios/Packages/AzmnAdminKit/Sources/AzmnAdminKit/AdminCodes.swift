@@ -299,3 +299,124 @@ public func carrierLabel(_ code: String) -> AdminLabel {
 
 /// The sentence for a code none of the maps above knows.
 public let adminUnknownCode = AdminLabel("adminCodeUnknown")
+
+/// The kind of record an audited row acted on (`seller_order`, `wallet_topup`, ...).
+public func adminEntityLabel(_ code: String) -> AdminLabel {
+    switch code {
+    case "attribute": return AdminLabel("adminEntityAttribute")
+    case "brand": return AdminLabel("adminEntityBrand")
+    case "category": return AdminLabel("adminEntityCategory")
+    case "classified_listing": return AdminLabel("adminEntityClassifiedListing")
+    case "cms_block": return AdminLabel("adminEntityCmsBlock")
+    case "cms_page": return AdminLabel("adminEntityCmsPage")
+    case "cod_remittance_shortfall": return AdminLabel("adminEntityCodRemittanceShortfall")
+    case "commission_rule": return AdminLabel("adminEntityCommissionRule")
+    case "content_report": return AdminLabel("adminEntityContentReport")
+    case "conversation": return AdminLabel("adminEntityConversation")
+    case "coupon": return AdminLabel("adminEntityCoupon")
+    case "device_push_credentials": return AdminLabel("adminEntityDevicePushCredentials")
+    case "dispute": return AdminLabel("adminEntityDispute")
+    case "external_deal": return AdminLabel("adminEntityExternalDeal")
+    case "external_transaction": return AdminLabel("adminEntityExternalTransaction")
+    case "file": return AdminLabel("adminEntityFile")
+    case "financial_close": return AdminLabel("adminEntityFinancialClose")
+    case "flash_deal": return AdminLabel("adminEntityFlashDeal")
+    case "identity": return AdminLabel("adminEntityIdentity")
+    case "kill_switch": return AdminLabel("adminEntityKillSwitch")
+    case "ledger_adjustment": return AdminLabel("adminEntityLedgerAdjustment")
+    case "legal_document": return AdminLabel("adminEntityLegalDocument")
+    case "listing_policy_rule": return AdminLabel("adminEntityListingPolicyRule")
+    case "marketing_export": return AdminLabel("adminEntityMarketingExport")
+    case "order": return AdminLabel("adminEntityOrder")
+    case "outbound_message": return AdminLabel("adminEntityOutboundMessage")
+    case "payment": return AdminLabel("adminEntityPayment")
+    case "payment_destination": return AdminLabel("adminEntityPaymentDestination")
+    case "payment_method": return AdminLabel("adminEntityPaymentMethod")
+    case "payout_channel_config": return AdminLabel("adminEntityPayoutChannelConfig")
+    case "pricing": return AdminLabel("adminEntityPricing")
+    case "pricing_version": return AdminLabel("adminEntityPricingVersion")
+    case "product": return AdminLabel("adminEntityProduct")
+    case "product_answer": return AdminLabel("adminEntityProductAnswer")
+    case "product_passport": return AdminLabel("adminEntityProductPassport")
+    case "product_question": return AdminLabel("adminEntityProductQuestion")
+    case "product_review": return AdminLabel("adminEntityProductReview")
+    case "product_variant": return AdminLabel("adminEntityProductVariant")
+    case "receiving_destination": return AdminLabel("adminEntityReceivingDestination")
+    case "recon_import": return AdminLabel("adminEntityReconImport")
+    case "refund": return AdminLabel("adminEntityRefund")
+    case "refund_fee_policy": return AdminLabel("adminEntityRefundFeePolicy")
+    case "return": return AdminLabel("adminEntityReturn")
+    case "role": return AdminLabel("adminEntityRole")
+    case "seller": return AdminLabel("adminEntitySeller")
+    case "seller_hold": return AdminLabel("adminEntitySellerHold")
+    case "seller_member_invitation": return AdminLabel("adminEntitySellerMemberInvitation")
+    case "seller_order": return AdminLabel("adminEntitySellerOrder")
+    case "seller_review": return AdminLabel("adminEntitySellerReview")
+    case "settlement": return AdminLabel("adminEntitySettlement")
+    case "shipment": return AdminLabel("adminEntityShipment")
+    case "store": return AdminLabel("adminEntityStore")
+    case "support_ticket": return AdminLabel("adminEntitySupportTicket")
+    case "system_setting": return AdminLabel("adminEntitySystemSetting")
+    case "used_category_policy": return AdminLabel("adminEntityUsedCategoryPolicy")
+    case "used_condition_report": return AdminLabel("adminEntityUsedConditionReport")
+    case "user": return AdminLabel("adminEntityUser")
+    case "user_block": return AdminLabel("adminEntityUserBlock")
+    case "wallet_topup": return AdminLabel("adminEntityWalletTopup")
+    case "withdrawal": return AdminLabel("adminEntityWithdrawal")
+    default: return adminUnknownCode
+    }
+}
+
+/// The transport an action came through (`WEB`, `MOBILE`, `ADMIN_MOBILE`, `SYSTEM`).
+public func auditChannelLabel(_ code: String) -> AdminLabel {
+    switch code {
+    case "ADMIN_MOBILE": return AdminLabel("adminChannelADMINMOBILE")
+    case "MOBILE": return AdminLabel("adminChannelMOBILE")
+    case "SYSTEM": return AdminLabel("adminChannelSYSTEM")
+    case "WEB": return AdminLabel("adminChannelWEB")
+    default: return adminUnknownCode
+    }
+}
+
+/// What a dispute is about (`DEAL`, `RETURN`, `ORDER`); the same sentences the detail screens use.
+public func disputeKindLabel(_ code: String) -> AdminLabel {
+    switch code {
+    case "DEAL": return AdminLabel("adminKindDeal")
+    case "ORDER": return AdminLabel("adminKindOrder")
+    case "RETURN": return AdminLabel("adminKindReturn")
+    default: return adminUnknownCode
+    }
+}
+
+/// What a support ticket is about (`ORDER`, `PAYMENT`, ...).
+public func ticketTypeLabel(_ code: String) -> AdminLabel {
+    switch code {
+    case "ACCOUNT": return AdminLabel("adminTicketTypeACCOUNT")
+    case "DISPUTE": return AdminLabel("adminTicketTypeDISPUTE")
+    case "EXTERNAL_DEAL": return AdminLabel("adminTicketTypeEXTERNALDEAL")
+    case "IDENTITY": return AdminLabel("adminTicketTypeIDENTITY")
+    case "ORDER": return AdminLabel("adminTicketTypeORDER")
+    case "PAYMENT": return AdminLabel("adminTicketTypePAYMENT")
+    case "PRODUCT": return AdminLabel("adminTicketTypePRODUCT")
+    case "RECEIVING_DESTINATION": return AdminLabel("adminTicketTypeRECEIVINGDESTINATION")
+    case "REFUND": return AdminLabel("adminTicketTypeREFUND")
+    case "RETURN": return AdminLabel("adminTicketTypeRETURN")
+    case "SELLER": return AdminLabel("adminTicketTypeSELLER")
+    case "SELLER_FINANCE": return AdminLabel("adminTicketTypeSELLERFINANCE")
+    case "SHIPPING": return AdminLabel("adminTicketTypeSHIPPING")
+    case "TECHNICAL": return AdminLabel("adminTicketTypeTECHNICAL")
+    case "WITHDRAWAL": return AdminLabel("adminTicketTypeWITHDRAWAL")
+    default: return adminUnknownCode
+    }
+}
+
+/// How urgent a support ticket is (`LOW`, `NORMAL`, `HIGH`, `URGENT`).
+public func ticketPriorityLabel(_ code: String) -> AdminLabel {
+    switch code {
+    case "HIGH": return AdminLabel("adminPriorityHIGH")
+    case "LOW": return AdminLabel("adminPriorityLOW")
+    case "NORMAL": return AdminLabel("adminPriorityNORMAL")
+    case "URGENT": return AdminLabel("adminPriorityURGENT")
+    default: return adminUnknownCode
+    }
+}

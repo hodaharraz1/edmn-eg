@@ -193,6 +193,9 @@ private fun codeLabel(raw: String): String = when {
     raw == "FREE_SHIPPING" -> stringResource(R.string.type_free_shipping)
     raw.startsWith("PERCENT:") -> stringResource(R.string.discount_percent_label, raw.removePrefix("PERCENT:").substringBefore('.').toIntOrNull() ?: 0)
     else -> auditActorLabel(raw)?.let { stringResource(it) }
+        ?: disputeKindLabel(raw).takeIf { it != R.string.admin_code_unknown }?.let { stringResource(it) }
+        ?: adminEntityLabel(raw).takeIf { it != R.string.admin_code_unknown }?.let { stringResource(it) }
+        ?: auditChannelLabel(raw).takeIf { it != R.string.admin_code_unknown }?.let { stringResource(it) }
         ?: disputeReasonLabel(raw).takeIf { it != R.string.admin_code_unknown }?.let { stringResource(it) }
         ?: carrierLabel(raw).takeIf { it != R.string.admin_code_unknown }?.let { stringResource(it) }
         ?: raw
