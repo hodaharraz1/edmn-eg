@@ -925,7 +925,7 @@ private struct DetailView: View {
                                     HStack(alignment: .top, spacing: AzmnSpacing.xs) {
                                         Circle().fill(AzmnColors.primary).frame(width: 8, height: 8).padding(.top, 6)
                                         VStack(alignment: .leading) {
-                                            Text(adminStatus(entry.status).label?.key ?? entry.status)
+                                            AdminText(key: adminStatus(entry.status).label?.key ?? entry.status)
                                                 .font(AzmnType.bodyStrong.font)
                                             Text([AdminFormat.time(entry.at), entry.detail ?? ""].filter { !$0.isEmpty }
                                                 .joined(separator: " ")).font(AzmnType.secondary.font)
