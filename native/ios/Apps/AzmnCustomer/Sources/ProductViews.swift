@@ -10,7 +10,7 @@ struct ProductView: View {
     let slug: String
 
     var body: some View {
-        LoadView(key: slug, load: { [gateway = model.gateway, slug] in try await gateway.product(slug: slug) }) { product in
+        LoadView(key: slug, cacheKey: "product:\(slug)", load: { [gateway = model.gateway, slug] in try await gateway.product(slug: slug) }) { product in
             ProductBody(model: model, router: router, wishlist: model.wishlist, product: product)
         }
         .background(AzmnColors.background)

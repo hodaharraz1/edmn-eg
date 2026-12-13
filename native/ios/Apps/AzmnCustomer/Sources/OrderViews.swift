@@ -756,7 +756,7 @@ private struct ReorderCard: View {
                 snackbar.show(String(format: String(localized: "reorderPartial"), added, failed), error: added == 0)
             }
         } catch {
-            snackbar.show(String(localized: "errorNetwork"), error: true)
+            snackbar.show(problemText(Problem.code(error)), error: true)
         }
     }
 }

@@ -284,6 +284,8 @@ struct SellerOrderView: View {
     @State private var failure: String?
     @State private var busy: String?
     @State private var showShipment = false
+    /// Set while the seller is typing the reason an accepted cancellation needs.
+    @State private var askCancelReason = false
     @State private var notice: LocalizedStringKey?
     /// One key per step, so a retried step keeps its key and a different step does not borrow it.
     @State private var stepIntents: [String: IdempotencyIntent] = [:]
@@ -417,16 +419,29 @@ struct SellerOrderView: View {
                         tracking: order.shipment?.trackingNumber ?? "",
                         busy: busy == "SHIPMENT",
                         onCancel: { showShipment = false },
-                        onSave: { carrier, tracking in
-                            Task { await saveShipment(carrier: carrier, tracking: tracking) }
+                        onSave: { carrier, tracking, shippedAt in
+                            Task { await saveShipment(carrier: carrier, tracking: tracking, shippedAt: shippedAt) }
                         }
                     )
                 }
 
                 ForEach(SellerSteps.offered(order.allowedActions), id: \.self) { step in
                     AzmnPrimaryButton(key: sellerStepText(step), loading: busy == step, enabled: busy == nil) {
-                        Task { await run(step) }
+                        // FIX-CANCELREASON-01: accepting a cancellation needs the seller's own reason, so it opens the
+                        // form instead of running straight away.
+                        if step == "ACCEPT_CANCELLATION" {
+                            askCancelReason = true
+                        } else {
+                            Task { await run(step) }
+                        }
                     }
+                }
+                if askCancelReason {
+                    CancellationReasonForm(
+                        busy: busy == "ACCEPT_CANCELLATION",
+                        onCancel: { askCancelReason = false },
+                        onConfirm: { reason in Task { await run("ACCEPT_CANCELLATION", note: reason) } }
+                    )
                 }
                 if order.allowedActions.contains("SAVE_SHIPMENT") && !showShipment {
                     AzmnSecondaryButton(key: order.shipment == nil ? "addShipment" : "editShipment") {
@@ -486,26 +501,27 @@ struct SellerOrderView: View {
         return made
     }
 
-    private func run(_ step: String) async {
+    private func run(_ step: String, note: String? = nil) async {
         guard let id else { return }
         let intent = intent(step)
         busy = step
         notice = nil
         do {
-            order = try await model.gateway.runSellerOrderStep(id, step: step, idempotencyKey: intent.key)
+            order = try await model.gateway.runSellerOrderStep(id, step: step, note: note, idempotencyKey: intent.key)
             intent.onSuccess()
+            if step == "ACCEPT_CANCELLATION" { askCancelReason = false }
             notice = "sellerStepConfirm"
         } catch let refused as AuthFailure {
             intent.onFailure(code: AppModel.problemCode(refused))
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             intent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = nil
     }
 
-    private func saveShipment(carrier: String, tracking: String) async {
+    private func saveShipment(carrier: String, tracking: String, shippedAt: Date) async {
         guard let id else { return }
         busy = "SHIPMENT"
         notice = nil
@@ -514,6 +530,7 @@ struct SellerOrderView: View {
                 id,
                 carrier: carrier,
                 tracking: tracking.isEmpty ? nil : tracking,
+                shippedAt: shippedAt,
                 idempotencyKey: shipmentIntent.key
             )
             shipmentIntent.onSuccess()
@@ -523,22 +540,24 @@ struct SellerOrderView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             shipmentIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = nil
     }
 }
 
-/// The two fields the shipment needs: who carried it, and the number the carrier gave. The day is now.
+/// The shipment fields: who carried it, the number the carrier gave, and the day it went out. The day used to be whatever
+/// the device clock said; it is now the seller's own choice, defaulting to today.
 private struct SellerShipmentForm: View {
     let carrier: String
     let tracking: String
     let busy: Bool
     let onCancel: () -> Void
-    let onSave: (String, String) -> Void
+    let onSave: (String, String, Date) -> Void
 
     @State private var carrierName = ""
     @State private var trackingNumber = ""
+    @State private var shippedAt = Date()
 
     var body: some View {
         AzmnCard {
@@ -546,6 +565,14 @@ private struct SellerShipmentForm: View {
                 AzmnSectionHeader(key: "shipmentDetails")
                 AzmnField(key: "carrierHint", text: $carrierName)
                 AzmnField(key: "trackingHint", text: $trackingNumber)
+                DatePicker(
+                    "dateLabel",
+                    selection: $shippedAt,
+                    in: ...AzmnShipDate.latest(today: Date()),
+                    displayedComponents: .date
+                )
+                .datePickerStyle(.compact)
+                .font(AzmnCairo.body(.regular))
                 HStack(spacing: AzmnSpacing.sm) {
                     AzmnSecondaryButton(key: "cancel", action: onCancel)
                     AzmnPrimaryButton(
@@ -555,7 +582,8 @@ private struct SellerShipmentForm: View {
                     ) {
                         onSave(
                             carrierName.trimmingCharacters(in: .whitespaces),
-                            trackingNumber.trimmingCharacters(in: .whitespaces)
+                            trackingNumber.trimmingCharacters(in: .whitespaces),
+                            shippedAt
                         )
                     }
                 }
@@ -564,6 +592,41 @@ private struct SellerShipmentForm: View {
         .onAppear {
             carrierName = carrier
             trackingNumber = tracking
+        }
+    }
+}
+
+/// FIX-CANCELREASON-01: the seller types the reason the server requires, in the same card the shipment form uses. The
+/// confirm button stays disabled until the text passes `AzmnCancellationReason`, so the app can never send a note the
+/// server would refuse, and it never invents one.
+private struct CancellationReasonForm: View {
+    let busy: Bool
+    let onCancel: () -> Void
+    let onConfirm: (String) -> Void
+    @State private var reason = ""
+
+    private var note: String? { AzmnCancellationReason.note(reason) }
+
+    var body: some View {
+        AzmnCard {
+            VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+                AzmnSectionHeader(key: "stepAcceptCancellation")
+                Text("acceptCancellationConfirm")
+                    .font(AzmnCairo.body(.regular))
+                    .foregroundStyle(AzmnColors.textSecondary)
+                AzmnField(key: "cancellationReasonHint", text: $reason)
+                if !reason.isEmpty && note == nil {
+                    Text("fieldRequired")
+                        .font(AzmnCairo.caption(.regular))
+                        .foregroundStyle(AzmnColors.error)
+                }
+                HStack(spacing: AzmnSpacing.sm) {
+                    AzmnSecondaryButton(key: "cancel", action: onCancel)
+                    AzmnPrimaryButton(key: "stepAcceptCancellation", loading: busy, enabled: note != nil && !busy) {
+                        if let note { onConfirm(note) }
+                    }
+                }
+            }
         }
     }
 }

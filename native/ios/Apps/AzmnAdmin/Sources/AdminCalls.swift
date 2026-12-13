@@ -473,8 +473,23 @@ struct AdminCalls: Sendable {
     private enum AmountKey { case expected, shortfall }
 
     private func page(_ wire: CouponPageWire) throws -> MonitorPage { page(wire.items.map {
-        MonitorRow(id: $0.id, title: $0.code ?? "", subtitle: $0.type, status: $0.status,
+        MonitorRow(id: $0.id, title: $0.code ?? "", subtitle: couponTypeLabel($0), status: $0.status,
                    amount: $0.discountCost, at: $0.createdAt) }, wire.hasMore == true ? 2 : nil) }
+
+    /// FIX-ADMINCOUPONTYPE-01: the admin list sends a discount-type token, so the row prints the localized label instead
+    /// of the raw `FIXED` / `FREE_SHIPPING` / `PERCENT` the Flutter report showed. Same labels as the Android row
+    /// (`couponTypeLabel` in `MonitorScreen.kt`), so the two consoles read the same.
+    private func couponTypeLabel(_ wire: CouponWire) -> String? {
+        switch wire.type?.uppercased() {
+        case "PERCENT":
+            guard let bps = wire.percentBps else { return String(localized: "typePercent") }
+            return String(format: String(localized: "discountPercentLabel"), bps / 100)
+        case "FIXED": return String(localized: "typeFixed")
+        case "FREE_SHIPPING": return String(localized: "typeFreeShipping")
+        case .some(let other): return other
+        case .none: return nil
+        }
+    }
     private func page(_ wire: FlashPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.title, subtitle: $0.storeName, status: $0.status,
                    amount: $0.dealPrice, at: $0.startsAt) }, wire.hasMore == true ? 2 : nil) }
@@ -495,14 +510,21 @@ struct AdminCalls: Sendable {
                    badge: $0.sellerConfirmed ? nil : "seller-unconfirmed", at: $0.updatedAt) }, nil) }
     private func page(_ wire: DisputePageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number)",
-                   subtitle: [$0.kind, $0.claimant, $0.reasonCode].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+                   subtitle: [$0.kind.map { adminSentence(disputeKindLabel($0)) }, $0.claimant,
+                              $0.reasonCode.map { adminSentence(disputeReasonLabel($0)) }]
+                       .compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.status, amount: $0.claimedAmount, badge: $0.assignedToMe ? "mine" : nil,
                    at: $0.createdAt) }, nil) }
     private func page(_ wire: ClosurePageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.customer ?? "-", status: $0.status, at: $0.createdAt) }, nil) }
     private func page(_ wire: AuditPageWire) throws -> MonitorPage { page(wire.items.map {
-        MonitorRow(id: $0.id, title: $0.action,
-                   subtitle: [$0.actor ?? $0.actorType, $0.entityType, $0.channel].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+        // MONITOR-CODES-01: the row printed the raw action ("deal.created") and the raw actor ("ADMIN"); both are codes
+        // the app ships a sentence for, and a code it does not know is the neutral label rather than the token.
+        MonitorRow(id: $0.id, title: adminSentence(adminActionLabel($0.action)),
+                   subtitle: [$0.actor ?? auditActorLabel($0.actorType).map { adminSentence($0) },
+                              adminSentence(adminEntityLabel($0.entityType)),
+                              $0.channel.map { adminSentence(auditChannelLabel($0)) }]
+                       .compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.actorType, at: $0.at) }, wire.nextBefore) }
     private func page(_ wire: ReturnPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number)",
@@ -519,7 +541,9 @@ struct AdminCalls: Sendable {
                    status: $0.status ?? "", at: $0.createdAt) }, wire.hasMore == true ? 2 : nil) }
     private func page(_ wire: SupportPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number) \(Self.sep) \($0.subject)",
-                   subtitle: [$0.requester, $0.type, $0.priority].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+                   subtitle: [$0.requester, $0.type.map { adminSentence(ticketTypeLabel($0)) },
+                              $0.priority.map { adminSentence(ticketPriorityLabel($0)) }]
+                       .compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.status, at: $0.updatedAt) }, wire.hasMore == true ? 2 : nil) }
     private func page(_ wire: AlertPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.title, subtitle: [$0.ref, $0.severity].compactMap { $0 }.joined(separator: " \(Self.sep) "),
@@ -555,6 +579,10 @@ struct AdminCalls: Sendable {
             }
         }
     }
+
+    /// The sentence the ARB ships behind a code label: a row carries text, never a key. A key with no sentence stays as
+    /// it is, which is what a name or a number does.
+    private func adminSentence(_ label: AdminLabel) -> String { NSLocalizedString(label.key, comment: "") }
 
     private static let sep = String(UnicodeScalar(0xB7)!)
     private static let swap = String(UnicodeScalar(0x21C4)!)

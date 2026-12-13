@@ -119,15 +119,24 @@ fun AzmnFloatingTabBar(
             .border(width = 1.dp, color = AzmnColors.surface.copy(alpha = 0.9f), shape = CircleShape),
     ) {
         val slot = if (items.isEmpty()) 0.dp else (maxWidth - 2.dp) / items.size
-        val circleCentre = { index: Float ->
-            val drawn = if (rtl) items.size - 1 - index else index
-            slot * drawn + slot / 2 + 1.dp
+        // FIX-TABBAR-RTL-01: the circle is placed from the middle of the bar (`azmnTabBarCircleOffsetFromCentre`) inside a
+        // centred box, so the right-to-left layout cannot move it a second time. Before this the index flip and the
+        // direction-aware `Alignment.TopStart` placement both moved it, and in Arabic it sat on the wrong tab.
+        val circleOffsetPx = with(LocalDensity.current) {
+            azmnTabBarCircleOffsetFromCentre(
+                index = travel,
+                count = items.size,
+                widthPx = maxWidth.toPx(),
+                slotPx = slot.toPx(),
+                insetPx = 1.dp.toPx(),
+                rtl = rtl,
+            )
         }
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Box(
                 Modifier
                     .offset {
-                        IntOffset(x = (circleCentre(travel) - 22.dp).roundToPx(), y = 2.dp.roundToPx())
+                        IntOffset(x = circleOffsetPx.roundToInt(), y = 2.dp.roundToPx())
                     }
                     .size(44.dp)
                     .clip(CircleShape)

@@ -90,16 +90,20 @@ class SessionManager(
     /**
      * Sign out. The local session goes first and the server call is best effort: a failed logout must not leave the
      * user signed in on this device.
+     *
+     * FIX-SIGNOUT-01: the answer says whether the SERVER confirmed the logout. The catch used to swallow it, so a call
+     * that never arrived was indistinguishable from a revoked session and no screen could tell the user that the session
+     * may still be open on the server. The local session is cleared either way.
      */
-    suspend fun signOut() {
+    suspend fun signOut(): Boolean {
         val current = store.read()
         store.clear()
-        if (current != null) {
-            try {
-                gateway.signOut(current.accessToken)
-            } catch (_: Exception) {
-                // Best effort: the local session is already gone.
-            }
+        if (current == null) return true
+        return try {
+            gateway.signOut(current.accessToken)
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 

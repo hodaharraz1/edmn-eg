@@ -44,6 +44,12 @@ struct SellerQuestionsView: View {
                 if let notice {
                     AzmnNotice(key: notice, tone: .info)
                 }
+                // FIX-LOADMORE-01: a failed "load more" used to leave nothing on screen. The error state only draws while
+                // no page has loaded, so the button looked dead and the reason never appeared. The rows stay, and the
+                // reason shows above them.
+                if let failure, !items.isEmpty {
+                    AzmnNotice(key: problemKey(failure), tone: .warning)
+                }
                 if inbox.pendingCount > 0 {
                     AzmnKeyValue(name: String(localized: "sellerQaPending"), value: String(inbox.pendingCount))
                 }
@@ -135,7 +141,7 @@ struct SellerQuestionsView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             answerIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busyId = nil
     }
@@ -295,7 +301,7 @@ struct StoreReturnView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             intent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }
@@ -446,7 +452,7 @@ struct StoreDisputeView: View {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
             replyIntent.onFailure(code: nil)
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busy = false
     }

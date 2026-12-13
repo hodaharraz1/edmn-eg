@@ -61,6 +61,11 @@ data class MonitorRow(
     /** Opens `<spec.path>/<detailId>` when set (a follow-up row opens its parent order). */
     val detailId: String? = null,
     val title: String,
+    /**
+     * A sentence the card draws instead of [title]. An audit row's title is a server code ("deal.created") the app ships
+     * a sentence for, and the gateway has no Context to resolve it.
+     */
+    val titleRes: Int = 0,
     val subtitle: String? = null,
     val status: String,
     val amount: Int? = null,

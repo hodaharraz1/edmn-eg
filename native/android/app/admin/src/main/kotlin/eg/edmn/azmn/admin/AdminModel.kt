@@ -221,11 +221,13 @@ class AdminModel(
     suspend fun signOut() {
         // Before the session goes: the delete needs the token it was registered with.
         push?.unregister()
-        sessions.signOut()
+        val confirmed = sessions.signOut()
         phase = AdminPhase.signedOut
         profile = null
         totpSecret = null
-        failure = null
+        // FIX-SIGNOUT-01: the device is signed out either way, but a logout the server never confirmed leaves a live
+        // session behind, so the sign-in screen says so instead of showing nothing.
+        failure = if (confirmed) null else AdminFailure(code = "network")
         back.clear()
         route = AdminRoute.Home
         changed()

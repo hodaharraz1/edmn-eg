@@ -38,7 +38,8 @@ public protocol AdminSessionPort: AnyObject, Sendable {
     var installationId: String { get }
     /// [captchaToken] is the answer to a login captcha (SEC-194), or nil when the screen had none to solve.
     func signIn(identifier: String, password: String, appVersion: String, captchaToken: String?) async throws
-    func signOut() async
+    /// The answer says whether the server confirmed the logout (FIX-SIGNOUT-01).
+    func signOut() async -> Bool
 }
 
 public extension AdminSessionPort {

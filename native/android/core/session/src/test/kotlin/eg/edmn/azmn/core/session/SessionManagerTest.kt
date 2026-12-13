@@ -5,6 +5,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -153,8 +154,9 @@ class SessionManagerTest {
         val gateway = FakeAuthGateway(refreshAnswer = { tokens("a", "r") })
         val manager = SessionManager(store, gateway, clock = { 0 })
 
-        manager.signOut()
+        val confirmed = manager.signOut()
 
+        assertTrue(confirmed)
         assertNull(manager.current())
         assertEquals(1, store.clears)
         assertEquals(1, gateway.signOutCalls)
@@ -170,8 +172,9 @@ class SessionManagerTest {
         }
         val manager = SessionManager(store, gateway, clock = { 0 })
 
-        manager.signOut()
+        val confirmed = manager.signOut()
 
+        assertFalse(confirmed)
         assertNull(manager.current())
     }
 }

@@ -172,6 +172,8 @@ final class AppModel: ObservableObject {
     func signOut() async {
         cart.reset()
         wishlist.reset()
+        // FIX-SPEED-01: the catalog cache is per account; signing out must not leave the last one's reads behind.
+        CatalogCache.shared.clear()
         await sessions.signOut()
         session = nil
         profile = nil

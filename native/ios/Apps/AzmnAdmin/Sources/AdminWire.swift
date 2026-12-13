@@ -49,6 +49,8 @@ struct CouponWire: Decodable {
     let id: String
     let code: String?
     let type: String?
+    /// The percentage behind a `PERCENT` coupon, so the row can print "25%" instead of the bare token.
+    let percentBps: Int?
     let status: String
     let discountCost: Int?
     let createdAt: Date?

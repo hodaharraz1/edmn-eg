@@ -21,7 +21,7 @@ class MoneyScreensTest {
         assertEquals(R.string.payout_block_no_account, payoutBlockText("NO_DESTINATION"))
         assertEquals(R.string.payout_block_debt, payoutBlockText("DEBT"))
         assertEquals(R.string.payout_block_nothing, payoutBlockText("NOTHING_AVAILABLE"))
-        assertEquals(R.string.error_unknown, payoutBlockText("SOMETHING_NEW"))
+        assertEquals(R.string.payout_block_unknown, payoutBlockText("SOMETHING_NEW"))
     }
 
     @Test

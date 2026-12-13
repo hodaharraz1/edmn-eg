@@ -321,6 +321,9 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                     MonitorRow(
                         id = a.id?.toString() ?: "",
                         title = a.action,
+                        // MONITOR-CODES-01: the action is a code ("deal.created"); the card draws the sentence the app
+                        // ships for it, and the neutral label when this build has never heard of it.
+                        titleRes = adminActionLabel(a.action),
                         subtitle = listOfNotNull(a.actor ?: a.actorType, a.entityType, a.channel).joinToString(" $SEP "),
                         status = a.actorType,
                         at = a.at,
@@ -469,8 +472,8 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
             section(
                 title = s.storeName ?: s.applicant ?: NO_VALUE,
                 fields = listOfNotNull(
-                    text(R.string.admin_field_type, s.type),
-                    text(R.string.admin_field_risk, s.riskLevel),
+                    DetailField(labelRes = R.string.admin_field_type, valueRes = sellerTypeLabel(s.type)),
+                    s.riskLevel?.let { DetailField(labelRes = R.string.admin_field_risk, valueRes = riskLevelLabel(it)) },
                     text(R.string.admin_field_governorate, s.governorate),
                     text(R.string.admin_field_submitted, formatTime(s.submittedAt)),
                 ),
@@ -555,7 +558,9 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                             if (shipment != null) {
                                 add(DetailField(labelRes = R.string.admin_section_shipment))
                                 add(statusField(R.string.admin_field_status, shipment.status))
-                                text(R.string.admin_field_carrier, shipment.carrier)?.let { add(it) }
+                                shipment.carrier?.takeIf { it.isNotEmpty() }?.let {
+                                    add(DetailField(labelRes = R.string.admin_field_carrier, valueRes = carrierLabel(it)))
+                                }
                                 text(R.string.admin_field_tracking, shipment.trackingNumber, ltr = true)?.let { add(it) }
                                 text(R.string.admin_field_expected, formatTime(shipment.expectedAt))?.let { add(it) }
                             }
@@ -628,7 +633,7 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                             },
                             text = d.subject.number?.let { "#$it" },
                         ),
-                        text(R.string.admin_field_reason_code, d.reasonCode),
+                        DetailField(labelRes = R.string.admin_field_reason_code, valueRes = disputeReasonLabel(d.reasonCode.orEmpty())),
                         text(R.string.admin_field_claimant, d.claimant),
                         text(R.string.admin_field_respondent, d.respondent),
                         money(R.string.admin_field_claimed, d.claimedAmount),
@@ -677,7 +682,9 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                         valueRes = if (r.isStatutory) R.string.admin_yes else R.string.admin_no,
                     ),
                     text(R.string.admin_field_decision, r.decisionReason),
-                    text(R.string.admin_field_carrier, r.returnCarrier),
+                    r.returnCarrier?.takeIf { it.isNotEmpty() }?.let {
+                        DetailField(labelRes = R.string.admin_field_carrier, valueRes = carrierLabel(it))
+                    },
                     text(R.string.admin_field_tracking, r.returnTracking, ltr = true),
                     text(R.string.admin_field_inspection, r.inspectionNote),
                     money(R.string.admin_field_refund, r.refundAmount),
@@ -759,8 +766,8 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                 section(
                     title = "#${d.number} $SEP ${d.subject}",
                     fields = listOfNotNull(
-                        text(R.string.admin_field_type, d.type),
-                        text(R.string.admin_field_priority, d.priority),
+                        DetailField(labelRes = R.string.admin_field_type, valueRes = ticketTypeLabel(d.type)),
+                        d.priority?.let { DetailField(labelRes = R.string.admin_field_priority, valueRes = ticketPriorityLabel(it)) },
                         if (d.fromSeller) {
                             DetailField(labelRes = R.string.admin_field_customer, valueRes = R.string.admin_from_seller)
                         } else {
@@ -801,7 +808,7 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                     titleRes = R.string.admin_usage_report,
                     fields = listOfNotNull(
                         text(R.string.coupon_code, coupon.str("code")),
-                        text(R.string.admin_field_status, coupon.str("status")),
+                        coupon.str("status")?.let { statusField(R.string.admin_field_status, it) },
                         DetailField(labelRes = R.string.admin_applied_count, text = u.applied.count.toString(), money = applied),
                         DetailField(labelRes = R.string.admin_reserved_count, text = u.reserved.count.toString(), money = reserved),
                         DetailField(labelRes = R.string.admin_released_count, text = u.released.count.toString()),

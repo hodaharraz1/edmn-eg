@@ -175,11 +175,13 @@ public final class AdminModel {
     }
 
     public func signOut() async {
-        await session.signOut()
+        let confirmed = await session.signOut()
         phase = .signedOut
         profile = nil
         totpSecret = nil
-        failure = nil
+        // FIX-SIGNOUT-01: the device is signed out either way, but a logout the server never confirmed leaves a live
+        // session behind, so the sign-in screen says so instead of showing nothing.
+        failure = confirmed ? nil : AdminFailure("network")
         back = []
         route = .home
     }

@@ -136,7 +136,7 @@ final class AdminSessionPortLive: AdminSessionPort, @unchecked Sendable {
         )
     }
 
-    func signOut() async {
+    func signOut() async -> Bool {
         await sessions.signOut()
     }
 }

@@ -191,6 +191,7 @@ export async function productEditor(actor: Actor, productId: string) {
     variants: e.variants.map((v) => ({
       id: v.id,
       sku: v.sku,
+      barcode: v.barcode,
       options: (v.options ?? {}) as Record<string, string>,
       pricePiastres: v.price,
       compareAtPricePiastres: v.compareAtPrice,

@@ -173,8 +173,9 @@ struct SessionManagerTests {
         let gateway = FakeGateway(refreshAnswer: { Fixtures.tokens("a", "r") })
         let manager = SessionManager(store: store, gateway: gateway, now: { Fixtures.base })
 
-        await manager.signOut()
+        let confirmed = await manager.signOut()
 
+        #expect(confirmed)
         #expect(await manager.current() == nil)
         #expect(store.clears == 1)
         #expect(await gateway.signOutCalls == 1)
@@ -185,8 +186,9 @@ struct SessionManagerTests {
         let store = FakeStore(session: Fixtures.session())
         let manager = SessionManager(store: store, gateway: OfflineSignOutGateway(), now: { Fixtures.base })
 
-        await manager.signOut()
+        let confirmed = await manager.signOut()
 
+        #expect(!confirmed)
         #expect(await manager.current() == nil)
         #expect(store.clears == 1)
     }

@@ -1,12 +1,15 @@
 package eg.edmn.azmn.feature.classifieds
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,11 +20,11 @@ import eg.edmn.azmn.core.network.classifiedGovernorates
 import eg.edmn.azmn.core.network.classifiedTaxonomy
 import eg.edmn.azmn.core.network.createClassifiedListing
 import eg.edmn.azmn.core.network.publishClassifiedListing
+import java.util.UUID
 import eg.edmn.azmn.core.network.api.models.GetClassifiedTaxonomy200Response
 import eg.edmn.azmn.core.strings.R
 import kotlinx.coroutines.launch
 import java.io.File
-import java.util.UUID
 
 /** One picked photo, kept in memory until submit: the bytes are what the create call streams. */
 private class PickedPhoto(val name: String, val bytes: ByteArray)
@@ -40,7 +43,10 @@ fun ClassifiedsWizard(env: ClassifiedsEnv) {
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     var noticeTone by remember { mutableStateOf(AzmnTone.Danger) }
-    var submitKey by remember { mutableStateOf(UUID.randomUUID().toString()) }
+    // FIX-CLSPUBLISH-01: the create and publish keys live in one state object so a failed publish keeps the draft and
+    // the key that made it; the next tap publishes that draft instead of creating a second ad.
+    val submit = remember { ClassifiedsSubmitState() }
+    var confirmExit by remember { mutableStateOf(false) }
     var governorateOpen by remember { mutableStateOf(false) }
     var categoryOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -50,7 +56,17 @@ fun ClassifiedsWizard(env: ClassifiedsEnv) {
     val sections = (taxonomy.first.value as? Load.Ready)?.value
 
     Column(Modifier.fillMaxSize().background(AzmnColors.background)) {
-        ClassifiedsHeader(title = stringResource(R.string.classifieds_new_ad), onBack = env.nav::back)
+        // FIX-WIZARD-EXIT-01: leaving used to throw the draft away on one tap. Back now walks the steps back, and the
+        // only way out of the wizard asks first while anything has been typed.
+        fun back() {
+            when {
+                step != WizardStep.Section -> step = WizardStep.entries[step.ordinal - 1]
+                draft == ClassifiedDraft() -> env.nav.back()
+                else -> confirmExit = true
+            }
+        }
+        BackHandler { back() }
+        ClassifiedsHeader(title = stringResource(R.string.classifieds_new_ad), onBack = { back() })
         TransientNotice(notice, noticeTone) { notice = null }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = AzmnSpacing.screen)) {
             Text(stepTitle(step), style = AzmnType.section.toTextStyle(), color = AzmnColors.primaryDark)
@@ -199,7 +215,8 @@ fun ClassifiedsWizard(env: ClassifiedsEnv) {
                             val files = mutableListOf<File>()
                             try {
                                 for (photo in photos) files += env.photoFile(photo.bytes, photo.name)
-                                val created = env.api.createClassifiedListing(
+                                val draftId = submit.createdId
+                                val created = if (draftId != null) null else env.api.createClassifiedListing(
                                     section = section.slug,
                                     category = category,
                                     title = draft.title.trim(),
@@ -210,10 +227,16 @@ fun ClassifiedsWizard(env: ClassifiedsEnv) {
                                     specsJson = draft.specsJson(),
                                     negotiable = draft.negotiable,
                                     photos = files,
-                                    idempotencyKey = submitKey,
+                                    idempotencyKey = submit.submitKey,
                                 )
-                                submitKey = UUID.randomUUID().toString()
-                                val published = env.api.publishClassifiedListing(created.id, UUID.randomUUID().toString())
+                                // COMPILEFIX-01: the created listing's id is a UUID; the retry state keeps it as text.
+                                created?.let { submit.onCreated(it.id.toString()) }
+                                val listingId: String? = created?.id?.toString() ?: submit.createdId
+                                // A retry of a draft that no longer exists cannot publish; the seller stays on the
+                                // screen with the notice below instead of the coroutine dying on a null.
+                                if (listingId == null) return@launch
+                                val published = env.api.publishClassifiedListing(UUID.fromString(listingId), submit.publishKey)
+                                submit.onPublished()
                                 env.nav.mine()
                                 notice = env.text(if (published.reviewRequired) R.string.classifieds_published_review else R.string.classifieds_published_live)
                                 noticeTone = AzmnTone.Success
@@ -236,6 +259,22 @@ fun ClassifiedsWizard(env: ClassifiedsEnv) {
                 modifier = Modifier.padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xs),
             )
         }
+    }
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = { Text(stringResource(R.string.classifieds_new_ad)) },
+            text = { Text(stringResource(R.string.classifieds_discard_draft_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmExit = false
+                    env.nav.back()
+                }) { Text(stringResource(R.string.exit)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmExit = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
 }
 

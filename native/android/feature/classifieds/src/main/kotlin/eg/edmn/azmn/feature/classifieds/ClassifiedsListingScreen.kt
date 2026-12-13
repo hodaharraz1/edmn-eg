@@ -650,6 +650,23 @@ private fun PhoneRequestRow(
     busy: Boolean,
     onDecide: (DecideClassifiedPhoneRequestRequest.Decision) -> Unit,
 ) {
+    var confirming by remember(request.id) { mutableStateOf(false) }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.classifieds_phone_requests)) },
+            text = { Text(stringResource(R.string.classifieds_phone_approve_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirming = false
+                    onDecide(DecideClassifiedPhoneRequestRequest.Decision.APPROVED)
+                }) { Text(stringResource(R.string.classifieds_approve)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     AzmnCard(padding = AzmnSpacing.md) {
         Column {
             Text(request.listingTitle, style = AzmnType.cardTitle.toTextStyle(), color = AzmnColors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -670,10 +687,13 @@ private fun PhoneRequestRow(
                     )
                 }
                 Box(Modifier.weight(1f)) {
+                    // FIX-PHONEREQ-CONFIRM-01: approving hands the seller's own number to a stranger and cannot be
+                    // undone, so it asks first instead of acting on one tap. Declining stays one tap: nothing is
+                    // disclosed and the buyer can ask again.
                     AzmnPrimaryButton(
                         label = stringResource(R.string.classifieds_approve),
                         enabled = !busy,
-                        onClick = { onDecide(DecideClassifiedPhoneRequestRequest.Decision.APPROVED) },
+                        onClick = { confirming = true },
                     )
                 }
             }

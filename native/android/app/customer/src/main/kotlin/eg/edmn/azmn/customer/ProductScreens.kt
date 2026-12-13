@@ -101,7 +101,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String) {
     val installation = state.installationId()
-    val (detail, retry) = rememberLoad(slug) { state.api.product(slug, installation) }
+    val (detail, retry) = rememberLoad(slug, cacheKey = "product:$slug") { state.api.product(slug, installation) }
     val (reviews, _) = rememberLoad("reviews:$slug") { state.api.productReviews(slug, 5, installation).items }
 
     val loaded = (detail.value as? Load.Ready)?.value
@@ -721,7 +721,7 @@ fun QuestionsScreen(state: AppState, nav: AzmnNavigator, route: Route.Questions)
  */
 @Composable
 fun StoreScreen(state: AppState, nav: AzmnNavigator, slug: String) {
-    val (store, _) = rememberLoad("store:$slug") { state.api.store(slug, state.installationId()) }
+    val (store, _) = rememberLoad("store:$slug", cacheKey = "store:$slug") { state.api.store(slug, state.installationId()) }
     val name = (store.value as? Load.Ready)?.value?.name.orEmpty()
     var reporting by remember(slug) { mutableStateOf(false) }
     var reported by remember(slug) { mutableStateOf(false) }

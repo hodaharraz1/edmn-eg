@@ -83,7 +83,7 @@ private struct StepUpSheet: View {
                     .focused($focused)
                     .modifier(AdminFieldChrome(focused: focused))
                 if failed {
-                    Text(adminErrorKey(model.failure?.code)).foregroundStyle(AzmnColors.error)
+                    AdminText(key: adminErrorKey(model.failure?.code)).foregroundStyle(AzmnColors.error)
                 }
                 Button {
                     busy = true
@@ -226,7 +226,7 @@ private struct LoginView: View {
                     requiredMessage.padding(.top, AzmnSpacing.sm)
                 }
                 if let failure = model.failure {
-                    Text(adminErrorKey(failure.code))
+                    AdminText(key: adminErrorKey(failure.code))
                         .foregroundStyle(AzmnColors.error)
                         .padding(.top, AzmnSpacing.sm)
                 }
@@ -324,7 +324,7 @@ private struct MfaView: View {
                     .modifier(AdminFieldChrome(focused: codeFocused))
                     .padding(.top, AzmnSpacing.xs)
                 if let failure = model.failure {
-                    Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                    AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                 }
                 Button {
                     busy = true
@@ -522,7 +522,7 @@ private struct DashboardView: View {
                 if loading {
                     AzmnSpinner().frame(maxWidth: .infinity)
                 } else if let failure {
-                    Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                    AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                     Button { Task { await load() } } label: { AdminText(key: "retry") }
                 } else if let data {
                     if !data.realMoney {
@@ -746,7 +746,7 @@ private struct MonitorListView: View {
                         AzmnSpinner().frame(maxWidth: .infinity).padding(.top, AzmnSpacing.xxl)
                     } else if let failure, rows.isEmpty {
                         VStack(spacing: AzmnSpacing.sm) {
-                            Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                            AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                             Button { Task { await load() } } label: { AdminText(key: "retry") }
                         }
                         .frame(maxWidth: .infinity)
@@ -792,7 +792,7 @@ private struct MonitorListView: View {
             HStack {
                 Text(row.title).font(AzmnType.bodyStrong.font).lineLimit(2)
                 Spacer()
-                AdminStatusChip(code: row.status)
+                AdminStatusChip(code: row.status, label: auditActorLabel(row.status))
             }
             if let subtitle = row.subtitle {
                 Text(subtitle).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.textSecondary).lineLimit(2)
@@ -802,7 +802,7 @@ private struct MonitorListView: View {
                     Text(AdminFormat.date(at)).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.textSecondary)
                 }
                 if let badge = row.badge {
-                    Text(badgeKey(badge)).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.primaryDark)
+                    AdminText(key: badgeKey(badge)).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.primaryDark)
                 }
                 Spacer()
                 if let amount = row.amount { Text(AdminFormat.egp(amount)).font(AzmnType.bodyStrong.font) }
@@ -878,11 +878,17 @@ private struct DetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
-                if loading {
+                // FIX-ADMINDETAIL-KEEP-01: a reload that failed used to replace the record with one error line, so an
+                // action that had just succeeded on the server looked like it had wiped the dispute. The record stays
+                // and the reason appears above it; the full-screen state is only for a first load that never arrived.
+                if detail == nil, loading {
                     AzmnSpinner().frame(maxWidth: .infinity)
-                } else if let failure {
-                    Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                } else if detail == nil, let failure {
+                    AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                 } else if let detail {
+                    if let failure {
+                        AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                    }
                     HStack { Spacer(); AdminStatusChip(code: detail.status) }
                     if let notice = detail.noticeKey { adminNotice(notice, tone: .warning) }
                     if kind == "disputes" {
@@ -899,7 +905,7 @@ private struct DetailView: View {
                         }
                     }
                     if let actionDone { AdminText(key: actionDone).foregroundStyle(AzmnColors.success) }
-                    if let actionFailure { Text(adminErrorKey(actionFailure.code)).foregroundStyle(AzmnColors.error) }
+                    if let actionFailure { AdminText(key: adminErrorKey(actionFailure.code)).foregroundStyle(AzmnColors.error) }
                     ForEach(detail.sections) { section in
                         card {
                             if let title = section.title { Text(title).font(AzmnType.section.font) }
@@ -919,7 +925,7 @@ private struct DetailView: View {
                                     HStack(alignment: .top, spacing: AzmnSpacing.xs) {
                                         Circle().fill(AzmnColors.primary).frame(width: 8, height: 8).padding(.top, 6)
                                         VStack(alignment: .leading) {
-                                            Text(adminStatus(entry.status).label?.key ?? entry.status)
+                                            AdminText(key: adminStatus(entry.status).label?.key ?? entry.status)
                                                 .font(AzmnType.bodyStrong.font)
                                             Text([AdminFormat.time(entry.at), entry.detail ?? ""].filter { !$0.isEmpty }
                                                 .joined(separator: " ")).font(AzmnType.secondary.font)
@@ -1121,7 +1127,7 @@ private struct SafetyView: View {
             if let done { AdminText(key: done).padding(.horizontal, AzmnSpacing.sm).foregroundStyle(AzmnColors.success) }
             if loading { AzmnSpinner().frame(maxHeight: .infinity) }
             else if let failure {
-                Text(adminErrorKey(failure.code)).padding(.horizontal, AzmnSpacing.sm).foregroundStyle(AzmnColors.error)
+                AdminText(key: adminErrorKey(failure.code)).padding(.horizontal, AzmnSpacing.sm).foregroundStyle(AzmnColors.error)
             }
             else if let page {
                 if page.rows.isEmpty {
@@ -1257,7 +1263,7 @@ private struct RevokeSessionsView: View {
             if let revoked {
                 HStack { AdminText(key: "signedOutOthers"); Spacer(); Text("\(revoked)") }
             }
-            if let failure { Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
+            if let failure { AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
         }
         .navigationTitle(Text(LocalizedStringKey("signOutOtherDevices")))
     }
@@ -1273,7 +1279,7 @@ private struct SessionsView: View {
         List {
             Button { Task { await revokeOthers() } } label: { AdminText(key: "signOutOtherDevices") }
             if loading { AzmnSpinner() }
-            else if let failure { Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
+            else if let failure { AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
             else {
                 ForEach(rows) { session in
                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
@@ -1344,7 +1350,7 @@ private struct ClassifiedsView: View {
             .pickerStyle(.segmented)
             if let done { AdminText(key: done).foregroundStyle(AzmnColors.success) }
             if loading { AzmnSpinner().frame(maxHeight: .infinity) }
-            else if let failure { Text(adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
+            else if let failure { AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
             else if let page {
                 if page.rows.isEmpty { AdminText(key: "classifiedsEmptyTitle").foregroundStyle(AzmnColors.textSecondary) }
                 List {
@@ -1497,7 +1503,7 @@ private struct AdminLegalView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                     if let failure {
-                        Text(adminErrorKey(failure)).foregroundStyle(AzmnColors.error)
+                        AdminText(key: adminErrorKey(failure)).foregroundStyle(AzmnColors.error)
                         Button { Task { await load() } } label: { AdminText(key: "retry") }
                     } else if loading {
                         AzmnSpinner()
@@ -1547,12 +1553,14 @@ private struct AdminLegalView: View {
 
 private struct AdminStatusChip: View {
     let code: String
+    /// A label resolved elsewhere wins over the code lookup: an audit row's chip is who did it, not a status.
+    var label: AdminLabel? = nil
 
     var body: some View {
         let status = adminStatus(code)
         let colors = toneColors(status.tone)
         Group {
-            if let label = status.label { AdminText(key: label.key) } else { Text(code) }
+            if let label = label ?? status.label { AdminText(key: label.key) } else { Text(code) }
         }
         .font(AzmnType.secondary.font)
         .padding(.horizontal, AzmnSpacing.sm)

@@ -6252,16 +6252,16 @@ class SaveSellerApplicationBusinessRequest {
 }
 
 class SaveSellerApplicationIdentityRequest {
-  const SaveSellerApplicationIdentityRequest({required this.type, required this.legalName, required this.nationalId, required this.mobile, required this.email, required this.addressLine, required this.city, required this.governorateId});
+  const SaveSellerApplicationIdentityRequest({required this.type, required this.legalName, this.nationalId, required this.mobile, required this.email, required this.addressLine, required this.city, required this.governorateId});
 
-  factory SaveSellerApplicationIdentityRequest.fromJson(Map<String, dynamic> json) => SaveSellerApplicationIdentityRequest(type: json['type'] as String, legalName: json['legalName'] as String, nationalId: json['nationalId'] as String, mobile: json['mobile'] as String, email: json['email'] as String, addressLine: json['addressLine'] as String, city: json['city'] as String, governorateId: (json['governorateId'] as num).toInt());
+  factory SaveSellerApplicationIdentityRequest.fromJson(Map<String, dynamic> json) => SaveSellerApplicationIdentityRequest(type: json['type'] as String, legalName: json['legalName'] as String, nationalId: json['nationalId'] == null ? null : json['nationalId'] as String, mobile: json['mobile'] as String, email: json['email'] as String, addressLine: json['addressLine'] as String, city: json['city'] as String, governorateId: (json['governorateId'] as num).toInt());
 
   /// One of: INDIVIDUAL, BUSINESS (kept as String for forward compatibility).
   final String type;
 
   final String legalName;
 
-  final String nationalId;
+  final String? nationalId;
 
   final String mobile;
 
@@ -6273,7 +6273,7 @@ class SaveSellerApplicationIdentityRequest {
 
   final int governorateId;
 
-  Map<String, dynamic> toJson() => {'type': type, 'legalName': legalName, 'nationalId': nationalId, 'mobile': mobile, 'email': email, 'addressLine': addressLine, 'city': city, 'governorateId': governorateId};
+  Map<String, dynamic> toJson() => {'type': type, 'legalName': legalName, if (nationalId != null) 'nationalId': nationalId, 'mobile': mobile, 'email': email, 'addressLine': addressLine, 'city': city, 'governorateId': governorateId};
 }
 
 class SaveSellerProductDetailsRequest {
@@ -6315,9 +6315,9 @@ class SaveSellerProductDetailsRequest {
 }
 
 class SaveSellerProductLogisticsRequest {
-  const SaveSellerProductLogisticsRequest({required this.weightGrams, required this.lengthCm, required this.widthCm, required this.heightCm, required this.processingDays, required this.returnPolicyOverride, required this.acceptsVoluntaryReturns, required this.voluntaryReturnDays, this.returnConditionKeys, required this.returnShippingPayer, this.returnPolicyNotes, this.seoTitle, this.seoDescription});
+  const SaveSellerProductLogisticsRequest({required this.weightGrams, required this.lengthCm, required this.widthCm, required this.heightCm, required this.processingDays, this.returnPolicyOverride, required this.acceptsVoluntaryReturns, required this.voluntaryReturnDays, this.returnConditionKeys, required this.returnShippingPayer, this.returnPolicyNotes, this.seoTitle, this.seoDescription});
 
-  factory SaveSellerProductLogisticsRequest.fromJson(Map<String, dynamic> json) => SaveSellerProductLogisticsRequest(weightGrams: (json['weightGrams'] as num?)?.toInt(), lengthCm: (json['lengthCm'] as num?)?.toInt(), widthCm: (json['widthCm'] as num?)?.toInt(), heightCm: (json['heightCm'] as num?)?.toInt(), processingDays: (json['processingDays'] as num?)?.toInt(), returnPolicyOverride: json['returnPolicyOverride'] as bool, acceptsVoluntaryReturns: json['acceptsVoluntaryReturns'] as bool?, voluntaryReturnDays: (json['voluntaryReturnDays'] as num?)?.toInt(), returnConditionKeys: json['returnConditionKeys'] == null ? null : (json['returnConditionKeys'] as List).map((e) => e as String).toList(), returnShippingPayer: json['returnShippingPayer'] as String?, returnPolicyNotes: json['returnPolicyNotes'] == null ? null : json['returnPolicyNotes'] as String, seoTitle: json['seoTitle'] == null ? null : json['seoTitle'] as String, seoDescription: json['seoDescription'] == null ? null : json['seoDescription'] as String);
+  factory SaveSellerProductLogisticsRequest.fromJson(Map<String, dynamic> json) => SaveSellerProductLogisticsRequest(weightGrams: (json['weightGrams'] as num?)?.toInt(), lengthCm: (json['lengthCm'] as num?)?.toInt(), widthCm: (json['widthCm'] as num?)?.toInt(), heightCm: (json['heightCm'] as num?)?.toInt(), processingDays: (json['processingDays'] as num?)?.toInt(), returnPolicyOverride: json['returnPolicyOverride'] == null ? null : json['returnPolicyOverride'] as bool, acceptsVoluntaryReturns: json['acceptsVoluntaryReturns'] as bool?, voluntaryReturnDays: (json['voluntaryReturnDays'] as num?)?.toInt(), returnConditionKeys: json['returnConditionKeys'] == null ? null : (json['returnConditionKeys'] as List).map((e) => e as String).toList(), returnShippingPayer: json['returnShippingPayer'] as String?, returnPolicyNotes: json['returnPolicyNotes'] == null ? null : json['returnPolicyNotes'] as String, seoTitle: json['seoTitle'] == null ? null : json['seoTitle'] as String, seoDescription: json['seoDescription'] == null ? null : json['seoDescription'] as String);
 
   final int? weightGrams;
 
@@ -6329,7 +6329,7 @@ class SaveSellerProductLogisticsRequest {
 
   final int? processingDays;
 
-  final bool returnPolicyOverride;
+  final bool? returnPolicyOverride;
 
   final bool? acceptsVoluntaryReturns;
 
@@ -6346,7 +6346,7 @@ class SaveSellerProductLogisticsRequest {
 
   final String? seoDescription;
 
-  Map<String, dynamic> toJson() => {'weightGrams': weightGrams, 'lengthCm': lengthCm, 'widthCm': widthCm, 'heightCm': heightCm, 'processingDays': processingDays, 'returnPolicyOverride': returnPolicyOverride, 'acceptsVoluntaryReturns': acceptsVoluntaryReturns, 'voluntaryReturnDays': voluntaryReturnDays, if (returnConditionKeys != null) 'returnConditionKeys': returnConditionKeys?.map((e) => e).toList(), 'returnShippingPayer': returnShippingPayer, if (returnPolicyNotes != null) 'returnPolicyNotes': returnPolicyNotes, if (seoTitle != null) 'seoTitle': seoTitle, if (seoDescription != null) 'seoDescription': seoDescription};
+  Map<String, dynamic> toJson() => {'weightGrams': weightGrams, 'lengthCm': lengthCm, 'widthCm': widthCm, 'heightCm': heightCm, 'processingDays': processingDays, if (returnPolicyOverride != null) 'returnPolicyOverride': returnPolicyOverride, 'acceptsVoluntaryReturns': acceptsVoluntaryReturns, 'voluntaryReturnDays': voluntaryReturnDays, if (returnConditionKeys != null) 'returnConditionKeys': returnConditionKeys?.map((e) => e).toList(), 'returnShippingPayer': returnShippingPayer, if (returnPolicyNotes != null) 'returnPolicyNotes': returnPolicyNotes, if (seoTitle != null) 'seoTitle': seoTitle, if (seoDescription != null) 'seoDescription': seoDescription};
 }
 
 class SaveSellerProductVariantsRequest {
@@ -7111,13 +7111,15 @@ class SellerProductEditorImagesItem {
 }
 
 class SellerProductEditorVariantsItem {
-  const SellerProductEditorVariantsItem({required this.id, required this.sku, required this.options, required this.pricePiastres, required this.compareAtPricePiastres, required this.stockOnHand, required this.reserved, required this.lowStockThreshold, required this.isActive});
+  const SellerProductEditorVariantsItem({required this.id, required this.sku, required this.barcode, required this.options, required this.pricePiastres, required this.compareAtPricePiastres, required this.stockOnHand, required this.reserved, required this.lowStockThreshold, required this.isActive});
 
-  factory SellerProductEditorVariantsItem.fromJson(Map<String, dynamic> json) => SellerProductEditorVariantsItem(id: json['id'] as String, sku: json['sku'] as String, options: (json['options'] as Map<String, dynamic>).map((k, e) => MapEntry(k, e as String)), pricePiastres: (json['pricePiastres'] as num).toInt(), compareAtPricePiastres: (json['compareAtPricePiastres'] as num?)?.toInt(), stockOnHand: (json['stockOnHand'] as num).toInt(), reserved: (json['reserved'] as num).toInt(), lowStockThreshold: (json['lowStockThreshold'] as num).toInt(), isActive: json['isActive'] as bool);
+  factory SellerProductEditorVariantsItem.fromJson(Map<String, dynamic> json) => SellerProductEditorVariantsItem(id: json['id'] as String, sku: json['sku'] as String, barcode: json['barcode'] as String?, options: (json['options'] as Map<String, dynamic>).map((k, e) => MapEntry(k, e as String)), pricePiastres: (json['pricePiastres'] as num).toInt(), compareAtPricePiastres: (json['compareAtPricePiastres'] as num?)?.toInt(), stockOnHand: (json['stockOnHand'] as num).toInt(), reserved: (json['reserved'] as num).toInt(), lowStockThreshold: (json['lowStockThreshold'] as num).toInt(), isActive: json['isActive'] as bool);
 
   final String id;
 
   final String sku;
+
+  final String? barcode;
 
   final Map<String, String> options;
 
@@ -7135,7 +7137,7 @@ class SellerProductEditorVariantsItem {
 
   final bool isActive;
 
-  Map<String, dynamic> toJson() => {'id': id, 'sku': sku, 'options': options, 'pricePiastres': pricePiastres, 'compareAtPricePiastres': compareAtPricePiastres, 'stockOnHand': stockOnHand, 'reserved': reserved, 'lowStockThreshold': lowStockThreshold, 'isActive': isActive};
+  Map<String, dynamic> toJson() => {'id': id, 'sku': sku, 'barcode': barcode, 'options': options, 'pricePiastres': pricePiastres, 'compareAtPricePiastres': compareAtPricePiastres, 'stockOnHand': stockOnHand, 'reserved': reserved, 'lowStockThreshold': lowStockThreshold, 'isActive': isActive};
 }
 
 class SellerQaInbox {

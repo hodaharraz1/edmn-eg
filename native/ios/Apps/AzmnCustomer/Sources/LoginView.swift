@@ -65,7 +65,7 @@ struct LoginView: View {
                     ))
 
                 if let code = model.errorCode {
-                    Text(errorKey(code))
+                    Text(problemKey(code))
                         .font(AzmnCairo.body)
                         .foregroundStyle(AzmnColors.error)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -110,15 +110,12 @@ struct LoginView: View {
             .padding(.bottom, AzmnSpacing.xl)
         }
         .background(AzmnColors.background)
-    }
-}
-
-/// Server problem codes → the ARB keys the app already ships. Unknown codes fall back to the network line.
-func errorKey(_ code: String) -> LocalizedStringKey {
-    switch code {
-    case "unauthenticated": return "errorUnauthenticated"
-    case "validation": return "errorValidation"
-    case "rate_limited": return "errorRateLimited"
-    default: return "errorNetwork"
+        // FIX-LOGINTITLE-01: the screen sits in a NavigationStack whose bar is transparent, so a scrolled (or
+        // keyboard-shifted) title drew under the clock and showed through the status bar. An opaque bar in the screen's
+        // own colour keeps that edge solid in every scroll position, and a scroll now puts the keyboard away instead of
+        // parking the title under the bar.
+        .toolbarBackground(AzmnColors.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .scrollDismissesKeyboard(.interactively)
     }
 }

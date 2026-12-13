@@ -185,6 +185,8 @@ class AppState(
     suspend fun signOut() {
         cart.reset()
         wishlist.reset()
+        // FIX-SPEED-01: the catalog cache is per account; signing out must not leave the last one's reads behind.
+        CatalogCache.clear()
         PushRegistration.forget()
         sessions.signOut()
         session = null

@@ -1,4 +1,5 @@
 import AzmnAPIMobile
+import AzmnCore
 import AzmnSessionKit
 import Foundation
 import OpenAPIRuntime
@@ -288,7 +289,14 @@ extension GeneratedGateway {
 
     /// The step the seller runs next. The server refuses one it did not offer, so the screen only sends the ones it
     /// read from `allowedActions`.
-    func runSellerOrderStep(_ sellerOrderId: UUID, step: String, idempotencyKey: String) async throws -> SellerOrderData {
+    /// `note` carries the seller's own words for a step that needs a reason (accepting a cancellation: the server runs
+    /// `requireReason` on it). It used to be hard-wired to nil, so that step could never succeed.
+    func runSellerOrderStep(
+        _ sellerOrderId: UUID,
+        step: String,
+        note: String?,
+        idempotencyKey: String
+    ) async throws -> SellerOrderData {
         guard SellerSteps.order.contains(step) else { throw AuthFailure.refused(code: "validation") }
         return try await Problem.guarded {
             let response = try await client.runSellerOrderStep(.init(
@@ -296,7 +304,7 @@ extension GeneratedGateway {
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
                     step: .init(rawValue: step) ?? .init(rawValue: "CONFIRM_ORDER")!,
-                    note: nil
+                    note: note
                 ))
             ))
             if case .ok(let ok) = response {
@@ -306,10 +314,16 @@ extension GeneratedGateway {
         }
     }
 
-    /// The shipment: who carried it and the number the carrier gave. The waybill file stays nil - the picker is not in
-    /// this package, and a shipment without a waybill is a complete shipment.
-    func saveSellerShipment(_ sellerOrderId: UUID, carrier: String, tracking: String?, idempotencyKey: String) async throws -> SellerOrderData {
-        let now = ISO8601DateFormatter().string(from: Date())
+    /// The shipment: who carried it, the number the carrier gave, and the day the seller says it went out. The waybill file
+    /// stays nil - the picker is not in this package, and a shipment without a waybill is a complete shipment.
+    func saveSellerShipment(
+        _ sellerOrderId: UUID,
+        carrier: String,
+        tracking: String?,
+        shippedAt: Date,
+        idempotencyKey: String
+    ) async throws -> SellerOrderData {
+        let now = AzmnShipDate.iso(shippedAt)
         return try await Problem.guarded {
             var parts: [Operations.saveSellerShipment.Input.Body.multipartFormPayload] = [
                 .carrierName(.init(payload: .init(body: HTTPBody(carrier)))),

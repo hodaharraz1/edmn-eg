@@ -99,7 +99,10 @@ async function loadEditable(tx: DbOrTx, actor: Actor): Promise<Seller> {
 export const identitySchema = z.object({
   type: z.enum(['INDIVIDUAL', 'BUSINESS']),
   legalName: z.string().trim().min(5, 'الاسم القانوني الكامل مطلوب').max(150),
-  nationalId: z.string().trim().refine(isValidEgyptNationalId, 'الرقم القومي يجب أن يتكون من 14 رقماً صحيحاً'),
+  // FIX-NATIONALID-OPTIONAL-01: optional, because the application can be saved again after the number is on file and the
+  // server never hands it back — a form that cannot prefill it must not be forced to retype it. A value that is sent is
+  // still validated, and the first save still needs one (see saveIdentity).
+  nationalId: z.string().trim().refine(isValidEgyptNationalId, 'الرقم القومي يجب أن يتكون من 14 رقماً صحيحاً').optional(),
   mobile: z.string().trim().min(8),
   email: z.string().trim().toLowerCase().email('البريد الإلكتروني غير صحيح'),
   addressLine: z.string().trim().min(5, 'العنوان مطلوب').max(300),
@@ -120,14 +123,15 @@ export async function saveIdentity(actor: Actor, input: z.input<typeof identityS
   await db.transaction(async (tx) => {
     const s = await loadEditable(tx, actor);
     await assertActiveGovernorate(tx, d.governorateId, 'governorateId');
+    // The number is only ever written when the request carries it: absent means "keep the one on file".
+    if (d.nationalId === undefined && !s.nationalIdEnc) throw validation('الرقم القومي مطلوب', { nationalId: ['الرقم القومي مطلوب'] });
     const [u] = await tx.select().from(users).where(eq(users.id, s.ownerUserId));
     await tx
       .update(sellers)
       .set({
         type: d.type,
         legalName: d.legalName,
-        nationalIdEnc: encrypt(d.nationalId),
-        nationalIdLast4: d.nationalId.slice(-4),
+        ...(d.nationalId !== undefined ? { nationalIdEnc: encrypt(d.nationalId), nationalIdLast4: d.nationalId.slice(-4) } : {}),
         mobile,
         // Mobile/email count as verified only if they match the account's verified contact.
         mobileVerifiedAt: u.phone === mobile ? u.phoneVerifiedAt : null,
@@ -139,7 +143,7 @@ export async function saveIdentity(actor: Actor, input: z.input<typeof identityS
         onboardingStep: Math.max(s.onboardingStep, 2),
       })
       .where(eq(sellers.id, s.id));
-    await audit(tx, actor, { action: 'seller.identity_saved', entityType: 'seller', entityId: s.id, newValues: { nationalIdLast4: d.nationalId.slice(-4), type: d.type } });
+    await audit(tx, actor, { action: 'seller.identity_saved', entityType: 'seller', entityId: s.id, newValues: { nationalIdLast4: d.nationalId !== undefined ? d.nationalId.slice(-4) : s.nationalIdLast4, type: d.type } });
   });
 }
 

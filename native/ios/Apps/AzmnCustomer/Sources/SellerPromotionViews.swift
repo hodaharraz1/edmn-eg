@@ -133,7 +133,7 @@ struct SellerPromotionsView: View {
         } catch let refused as AuthFailure {
             notice = problemKey(AppModel.problemCode(refused))
         } catch {
-            notice = "errorNetwork"
+            notice = problemKey(Problem.code(error))
         }
         busyId = nil
     }
