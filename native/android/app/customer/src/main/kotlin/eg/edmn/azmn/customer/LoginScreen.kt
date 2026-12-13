@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -62,8 +64,13 @@ fun LoginScreen(
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
+            // FIX-LOGINTITLE-01: the window is edge to edge, and this screen applied no insets, so the title sat under
+            // the clock at rest and slid under it on a scroll, and the keyboard could cover the fields. The status-bar
+            // and IME insets are applied outside the scroll, so the content stops at the clock in every scroll position.
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
