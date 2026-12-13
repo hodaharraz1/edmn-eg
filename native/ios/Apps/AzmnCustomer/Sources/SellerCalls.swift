@@ -1,4 +1,5 @@
 import AzmnAPIMobile
+import AzmnCore
 import AzmnSessionKit
 import Foundation
 import OpenAPIRuntime

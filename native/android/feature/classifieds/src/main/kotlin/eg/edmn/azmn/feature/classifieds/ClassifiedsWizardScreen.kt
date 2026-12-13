@@ -20,6 +20,7 @@ import eg.edmn.azmn.core.network.classifiedGovernorates
 import eg.edmn.azmn.core.network.classifiedTaxonomy
 import eg.edmn.azmn.core.network.createClassifiedListing
 import eg.edmn.azmn.core.network.publishClassifiedListing
+import java.util.UUID
 import eg.edmn.azmn.core.network.api.models.GetClassifiedTaxonomy200Response
 import eg.edmn.azmn.core.strings.R
 import kotlinx.coroutines.launch
@@ -228,12 +229,13 @@ fun ClassifiedsWizard(env: ClassifiedsEnv) {
                                     photos = files,
                                     idempotencyKey = submit.submitKey,
                                 )
-                                created?.let { submit.onCreated(it.id) }
-                                val listingId = created?.id ?: submit.createdId
+                                // COMPILEFIX-01: the created listing's id is a UUID; the retry state keeps it as text.
+                                created?.let { submit.onCreated(it.id.toString()) }
+                                val listingId: String? = created?.id?.toString() ?: submit.createdId
                                 // A retry of a draft that no longer exists cannot publish; the seller stays on the
                                 // screen with the notice below instead of the coroutine dying on a null.
                                 if (listingId == null) return@launch
-                                val published = env.api.publishClassifiedListing(listingId, submit.publishKey)
+                                val published = env.api.publishClassifiedListing(UUID.fromString(listingId), submit.publishKey)
                                 submit.onPublished()
                                 env.nav.mine()
                                 notice = env.text(if (published.reviewRequired) R.string.classifieds_published_review else R.string.classifieds_published_live)

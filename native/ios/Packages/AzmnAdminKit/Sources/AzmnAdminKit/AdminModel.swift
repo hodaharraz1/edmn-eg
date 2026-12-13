@@ -181,7 +181,7 @@ public final class AdminModel {
         totpSecret = nil
         // FIX-SIGNOUT-01: the device is signed out either way, but a logout the server never confirmed leaves a live
         // session behind, so the sign-in screen says so instead of showing nothing.
-        failure = confirmed ? nil : "network"
+        failure = confirmed ? nil : AdminFailure("network")
         back = []
         route = .home
     }

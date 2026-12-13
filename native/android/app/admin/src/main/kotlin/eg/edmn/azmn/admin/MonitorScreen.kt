@@ -215,7 +215,7 @@ private fun MonitorRowCard(row: MonitorRow, opensDetail: Boolean, onClick: () ->
                 AdminStatusChip(code = row.status, labelRes = auditActorLabel(row.status) ?: adminStatus(row.status).first)
             }
             // Each token is a code the server sent, separated by SEP; the card turns each one into its label.
-            val subtitle = row.subtitle?.split(" $SEP ")?.joinToString(" $SEP ") { codeLabel(it) }
+            val subtitle = row.subtitle?.split(" $SEP ")?.map { codeLabel(it) }?.joinToString(" $SEP ")
             if (!subtitle.isNullOrBlank()) {
                 Text(subtitle, style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
             }
