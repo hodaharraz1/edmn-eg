@@ -510,14 +510,18 @@ struct AdminCalls: Sendable {
                    badge: $0.sellerConfirmed ? nil : "seller-unconfirmed", at: $0.updatedAt) }, nil) }
     private func page(_ wire: DisputePageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number)",
-                   subtitle: [$0.kind, $0.claimant, $0.reasonCode].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+                   subtitle: [$0.kind, $0.claimant, $0.reasonCode.map { adminSentence(disputeReasonLabel($0)) }]
+                       .compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.status, amount: $0.claimedAmount, badge: $0.assignedToMe ? "mine" : nil,
                    at: $0.createdAt) }, nil) }
     private func page(_ wire: ClosurePageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.customer ?? "-", status: $0.status, at: $0.createdAt) }, nil) }
     private func page(_ wire: AuditPageWire) throws -> MonitorPage { page(wire.items.map {
-        MonitorRow(id: $0.id, title: $0.action,
-                   subtitle: [$0.actor ?? $0.actorType, $0.entityType, $0.channel].compactMap { $0 }.joined(separator: " \(Self.sep) "),
+        // MONITOR-CODES-01: the row printed the raw action ("deal.created") and the raw actor ("ADMIN"); both are codes
+        // the app ships a sentence for, and a code it does not know is the neutral label rather than the token.
+        MonitorRow(id: $0.id, title: adminSentence(adminActionLabel($0.action)),
+                   subtitle: [$0.actor ?? auditActorLabel($0.actorType).map { adminSentence($0) }, $0.entityType, $0.channel]
+                       .compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.actorType, at: $0.at) }, wire.nextBefore) }
     private func page(_ wire: ReturnPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number)",
@@ -570,6 +574,10 @@ struct AdminCalls: Sendable {
             }
         }
     }
+
+    /// The sentence the ARB ships behind a code label: a row carries text, never a key. A key with no sentence stays as
+    /// it is, which is what a name or a number does.
+    private func adminSentence(_ label: AdminLabel) -> String { NSLocalizedString(label.key, comment: "") }
 
     private static let sep = String(UnicodeScalar(0xB7)!)
     private static let swap = String(UnicodeScalar(0x21C4)!)

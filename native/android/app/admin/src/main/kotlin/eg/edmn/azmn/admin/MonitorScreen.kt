@@ -182,13 +182,20 @@ fun MonitorScreen(model: AdminModel, spec: MonitorSpec?, onBack: () -> Unit) {
 /**
  * NPAR-COUPONTYPE-01 (parity for FIX-COUPONTYPE-01): coupon rows arrive with a discount-type token instead of display
  * copy, so the row turns it into the localized label here rather than in the gateway.
+ *
+ * MONITOR-CODES-01: the same for every other code a monitor row carries - an audit action, who did it, why a buyer
+ * disputed, the carrier. The gateway has no Context, so the card resolves the token; a token the app has no sentence for
+ * is shown as it is, which is what a name or a number needs.
  */
 @Composable
-private fun couponTypeLabel(raw: String): String = when {
+private fun codeLabel(raw: String): String = when {
     raw == "FIXED" -> stringResource(R.string.type_fixed)
     raw == "FREE_SHIPPING" -> stringResource(R.string.type_free_shipping)
     raw.startsWith("PERCENT:") -> stringResource(R.string.discount_percent_label, raw.removePrefix("PERCENT:").substringBefore('.').toIntOrNull() ?: 0)
-    else -> raw
+    else -> auditActorLabel(raw)?.let { stringResource(it) }
+        ?: disputeReasonLabel(raw).takeIf { it != R.string.admin_code_unknown }?.let { stringResource(it) }
+        ?: carrierLabel(raw).takeIf { it != R.string.admin_code_unknown }?.let { stringResource(it) }
+        ?: raw
 }
 
 @Composable
@@ -197,14 +204,15 @@ private fun MonitorRowCard(row: MonitorRow, opensDetail: Boolean, onClick: () ->
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = row.title,
+                    text = if (row.titleRes != 0) stringResource(row.titleRes) else row.title,
                     style = AzmnType.bodyStrong.textStyle(),
                     color = AzmnColors.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
-                AdminStatusChip(code = row.status)
+                AdminStatusChip(code = row.status, labelRes = auditActorLabel(row.status) ?: adminStatus(row.status).first)
             }
-            val subtitle = row.subtitle?.let { couponTypeLabel(it) }
+            // Each token is a code the server sent, separated by SEP; the card turns each one into its label.
+            val subtitle = row.subtitle?.split(" $SEP ")?.joinToString(" $SEP ") { codeLabel(it) }
             if (!subtitle.isNullOrBlank()) {
                 Text(subtitle, style = AzmnType.secondary.textStyle(), color = AzmnColors.textSecondary)
             }

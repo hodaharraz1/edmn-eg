@@ -792,7 +792,7 @@ private struct MonitorListView: View {
             HStack {
                 Text(row.title).font(AzmnType.bodyStrong.font).lineLimit(2)
                 Spacer()
-                AdminStatusChip(code: row.status)
+                AdminStatusChip(code: row.status, label: auditActorLabel(row.status))
             }
             if let subtitle = row.subtitle {
                 Text(subtitle).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.textSecondary).lineLimit(2)
@@ -1553,12 +1553,14 @@ private struct AdminLegalView: View {
 
 private struct AdminStatusChip: View {
     let code: String
+    /// A label resolved elsewhere wins over the code lookup: an audit row's chip is who did it, not a status.
+    var label: AdminLabel? = nil
 
     var body: some View {
         let status = adminStatus(code)
         let colors = toneColors(status.tone)
         Group {
-            if let label = status.label { AdminText(key: label.key) } else { Text(code) }
+            if let label = label ?? status.label { AdminText(key: label.key) } else { Text(code) }
         }
         .font(AzmnType.secondary.font)
         .padding(.horizontal, AzmnSpacing.sm)
