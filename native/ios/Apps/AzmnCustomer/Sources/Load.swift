@@ -52,6 +52,9 @@ func problemText(_ code: String) -> String {
 /// Runs `load` when the view appears or `key` changes, and again when the user taps retry. Cancellation is not a failure.
 struct LoadView<Key: Equatable & Sendable, T: Sendable, Content: View>: View {
     let key: Key
+    /// When set, the read is kept in `CatalogCache` under this name: the next appearance draws it immediately and a
+    /// read younger than `CatalogCache.freshSeconds` is not fetched again (FIX-SPEED-01).
+    var cacheKey: String? = nil
     let load: @Sendable () async throws -> T
     @ViewBuilder let content: (T) -> Content
 
@@ -62,7 +65,8 @@ struct LoadView<Key: Equatable & Sendable, T: Sendable, Content: View>: View {
         Group {
             switch state {
             case .loading:
-                AzmnSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
+                // A skeleton, not a spinner: the shape of what is coming, so the screen does not jump when it lands.
+                AzmnSkeletonList().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .failed(let code):
                 AzmnMessageState(
                     titleKey: "stateErrorTitle",
@@ -75,15 +79,26 @@ struct LoadView<Key: Equatable & Sendable, T: Sendable, Content: View>: View {
             }
         }
         .task(id: TaskKey(key: key, attempt: attempt)) {
-            state = .loading
+            // FIX-SPEED-01: a return to this screen or a tab switch used to reset to `.loading` and refetch, so the
+            // content disappeared and a spinner flashed. What we already have is drawn at once; a read younger than
+            // the cache's fresh window is not fetched at all, and a failed refresh keeps the content on screen.
+            let cached: T? = cacheKey.flatMap { CatalogCache.shared.value($0) }
+            if let cached {
+                state = .ready(cached)
+                if attempt == 0, let cacheKey, CatalogCache.shared.isFresh(cacheKey) { return }
+            } else {
+                state = .loading
+            }
             do {
-                state = .ready(try await load())
+                let value = try await load()
+                if let cacheKey { CatalogCache.shared.store(value, for: cacheKey) }
+                state = .ready(value)
             } catch is CancellationError {
                 return
             } catch let failure as AuthFailure {
-                state = .failed(AppModel.problemCode(failure))
+                if cached == nil { state = .failed(AppModel.problemCode(failure)) }
             } catch {
-                state = .failed("network")
+                if cached == nil { state = .failed("network") }
             }
         }
     }

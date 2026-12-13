@@ -256,7 +256,7 @@ private struct CategoryChips: View {
     @ObservedObject var router: AzmnRouter
 
     var body: some View {
-        LoadView(key: 0, load: { [gateway = model.gateway] in try await gateway.categories() }) { categories in
+        LoadView(key: 0, cacheKey: "catalog:categories", load: { [gateway = model.gateway] in try await gateway.categories() }) { categories in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: AzmnSpacing.xs) {
                     ForEach(categories) { category in
@@ -324,7 +324,7 @@ private struct CouponsRail: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        LoadView(key: "coupons", load: { [gateway = model.gateway] in try await gateway.publicCoupons() }) { coupons in
+        LoadView(key: "coupons", cacheKey: "catalog:coupons", load: { [gateway = model.gateway] in try await gateway.publicCoupons() }) { coupons in
             if !coupons.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     AzmnSectionHeader(key: "availableCoupons", icon: AzmnIcons.localOfferOutlined)
@@ -388,7 +388,7 @@ private struct FeaturedHero: View {
     @ObservedObject var router: AzmnRouter
 
     var body: some View {
-        LoadView(key: "hero", load: { [gateway = model.gateway] in
+        LoadView(key: "hero", cacheKey: "catalog:hero", load: { [gateway = model.gateway] in
             try await gateway.searchProducts(ProductQuery(sort: "recommended"), page: 1, pageSize: 8).items
         }) { items in
             if !items.isEmpty {
@@ -591,7 +591,7 @@ private struct FlashDealsRail: View {
     @ObservedObject var router: AzmnRouter
 
     var body: some View {
-        LoadView(key: "flashDeals", load: { [gateway = model.gateway] in try await gateway.flashDeals() }) { deals in
+        LoadView(key: "flashDeals", cacheKey: "catalog:flashDeals", load: { [gateway = model.gateway] in try await gateway.flashDeals() }) { deals in
             if !deals.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     AzmnSectionHeader(key: "todaysDeals", icon: AzmnIcons.boltOutlined)
@@ -813,7 +813,7 @@ struct CategoriesView: View {
         VStack(alignment: .leading) {
             Text("categories").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
                 .padding(.horizontal, AzmnSpacing.screen)
-            LoadView(key: 0, load: { [gateway = model.gateway] in try await gateway.categories() }) { categories in
+            LoadView(key: 0, cacheKey: "catalog:categories", load: { [gateway = model.gateway] in try await gateway.categories() }) { categories in
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: 3), spacing: AzmnSpacing.sm) {
                         ForEach(categories) { category in

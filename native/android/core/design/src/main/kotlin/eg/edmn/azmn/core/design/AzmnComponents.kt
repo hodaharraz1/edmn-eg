@@ -533,10 +533,10 @@ fun AzmnMessageState(
 
 @Composable
 fun AzmnLoading(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxWidth().heightIn(min = AzmnSizes.minTouch * 2), contentAlignment = Alignment.Center) {
-        // Flutter's `EdmnLoadingState` is a bare `CircularProgressIndicator()` (`states.dart:19`): 36, stroke 4, primary.
-        AzmnSpinner()
-    }
+    // FIX-SPEED-01: the placeholder rows the screen is about to fill, instead of a bare spinner, so the layout does not
+    // jump when the data lands. Same component the design system ships (`EdmnSkeletonList`), which is also what every
+    // full-screen load state in the app uses.
+    AzmnSkeletonList(modifier = modifier)
 }
 
 @Composable

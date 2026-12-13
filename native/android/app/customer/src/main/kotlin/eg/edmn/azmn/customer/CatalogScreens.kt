@@ -121,14 +121,14 @@ fun SearchBar(
 @Composable
 fun HomeScreen(state: AppState, nav: AzmnNavigator) {
     val installation = state.installationId()
-    val (cats, catsRetry) = rememberLoad("cats") { state.api.categories(installation).items }
-    val (featured, featuredRetry) = rememberLoad("featured") {
+    val (cats, catsRetry) = rememberLoad("cats", cacheKey = "catalog:categories") { state.api.categories(installation).items }
+    val (featured, featuredRetry) = rememberLoad("featured", cacheKey = "catalog:featured") {
         state.api.searchProducts(
             ProductQuery(sort = CatalogApi.SortSearchProducts.recommended, pageSize = 10),
             installation,
         ).items
     }
-    val (latest, latestRetry) = rememberLoad("latest") {
+    val (latest, latestRetry) = rememberLoad("latest", cacheKey = "catalog:latest") {
         state.api.searchProducts(
             ProductQuery(sort = CatalogApi.SortSearchProducts.newest, pageSize = 12),
             installation,
@@ -137,7 +137,7 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
     val (viewed, _) = rememberLoad(state.session?.accessToken) {
         if (state.session == null) emptyList() else state.api.recentlyViewedItems().items
     }
-    val (coupons, _) = rememberLoad<List<PublicCoupon>>("coupons") { state.api.publicCoupons(installation).items }
+    val (coupons, _) = rememberLoad<List<PublicCoupon>>("coupons", cacheKey = "catalog:coupons") { state.api.publicCoupons(installation).items }
     val (deals, _) = rememberLoad<List<FlashDealCard>>("deals") { state.api.flashDeals(installation).items }
     val blocked = rememberBlockedStoreSlugs(state)
     val scope = rememberCoroutineScope()
@@ -294,7 +294,7 @@ fun CategoryChip(category: Category, onClick: () -> Unit) {
 /** The category tab: every top-level category as a tile, three to a row like the Flutter grid. */
 @Composable
 fun CategoriesScreen(state: AppState, nav: AzmnNavigator) {
-    val (cats, retry) = rememberLoad("cats") { state.api.categories(state.installationId()).items }
+    val (cats, retry) = rememberLoad("cats", cacheKey = "catalog:categories") { state.api.categories(state.installationId()).items }
     Column(Modifier.fillMaxSize()) {
         ScreenTitle(stringResource(R.string.categories))
         LoadView(cats.value, retry) { list ->
