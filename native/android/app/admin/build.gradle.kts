@@ -140,6 +140,11 @@ android {
         val pins = (project.findProperty("azmnAdminCertPins") as String?)
             ?: "sha256/kyIdQCeYOw+bv45234LK7q0mwBLbt0CMbjFylHSIzhg="
         buildConfigField("String", "AZMN_CERT_PINS", "\"$pins\"")
+        // ADMIN-ENV-01 (same as the customer app's NATIVE-ENV-1): which server the build talks to, chosen at build time
+        // (-PazmnApiFlavor=production) instead of by editing MainActivity. The default stays staging, so a build that says
+        // nothing talks to the same server it always did; anything the enum does not recognise falls back to LOCAL.
+        val apiFlavor = (project.findProperty("azmnApiFlavor") as String?) ?: "staging"
+        buildConfigField("String", "API_FLAVOR", "\"$apiFlavor\"")
         // Empty in a build with no google-services.json, and then FcmAdminPushTokenSource answers null: push off.
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${adminFirebase.getValue("PROJECT_ID")}\"")
         buildConfigField("String", "FIREBASE_APP_ID", "\"${adminFirebase.getValue("APP_ID")}\"")

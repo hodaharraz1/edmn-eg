@@ -51,7 +51,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val model = remember {
-                val gateway = AdminLiveGateway(ApiEnvironment.STAGING.baseUrl, http)
+                // ADMIN-ENV-01: the server comes from the build (BuildConfig.API_FLAVOR, default staging).
+                val baseUrl = ApiEnvironment.fromBuildConfig(BuildConfig.API_FLAVOR).baseUrl
+                val gateway = AdminLiveGateway(baseUrl, http)
                 val auth = AdminAuthGateway(gateway)
                 val sessions = SessionManager(store, auth)
                 val push = AdminPush(FcmAdminPushTokenSource(appContext), gateway)
@@ -60,9 +62,9 @@ class MainActivity : ComponentActivity() {
                     gateway,
                     auth,
                     BuildConfig.VERSION_NAME,
-                    AdminAppConfigClient(ApiEnvironment.STAGING.baseUrl, http),
+                    AdminAppConfigClient(baseUrl, http),
                     push,
-                    AdminCaptcha.pageUrl(ApiEnvironment.STAGING.baseUrl),
+                    AdminCaptcha.pageUrl(baseUrl),
                 )
             }
             AdminRoot(model)
