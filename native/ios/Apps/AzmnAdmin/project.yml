@@ -15,6 +15,10 @@ settings:
     MARKETING_VERSION: "1.0.0"
     # D4: 100000 + the CI run number. CI overrides both with CURRENT_PROJECT_VERSION / MARKETING_VERSION.
     CURRENT_PROJECT_VERSION: "100001"
+    # ADMIN-ENV-01 (same as the customer app's NATIVE-ENV-1): the one place the server address lives. A build overrides
+    # it without touching code: xcodebuild ... AZMN_API_BASE_URL=<server address>
+    # The default stays staging, so a build that says nothing talks to the same server it always did.
+    AZMN_API_BASE_URL: https://edmn-staging.vercel.app
 packages:
   AzmnCore:
     path: ../../Packages/AzmnCore
@@ -67,6 +71,7 @@ targets:
         # NATIVE-11: same answer the Flutter apps gave (ITSAppUsesNonExemptEncryption = false) so TestFlight does
         # not hold every build at "Missing Compliance": the apps use standard HTTPS only, which is exempt.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO"
+        INFOPLIST_KEY_AZMN_API_BASE_URL: "$(AZMN_API_BASE_URL)"
     dependencies:
       - package: AzmnCore
         product: AzmnCore

@@ -32,9 +32,9 @@ final class AdminCodeLabelTests: XCTestCase {
     func testRecordKindsChannelsAndTicketsAreTranslated() {
         XCTAssertEqual(AdminLabel("adminKindDeal"), disputeKindLabel("DEAL"))
         XCTAssertEqual(AdminLabel("adminEntitySellerOrder"), adminEntityLabel("seller_order"))
-        XCTAssertEqual(AdminLabel("adminChannelAdminMobile"), auditChannelLabel("ADMIN_MOBILE"))
-        XCTAssertEqual(AdminLabel("adminTicketTypeWithdrawal"), ticketTypeLabel("WITHDRAWAL"))
-        XCTAssertEqual(AdminLabel("adminPriorityUrgent"), ticketPriorityLabel("URGENT"))
+        XCTAssertEqual(AdminLabel("adminChannelADMINMOBILE"), auditChannelLabel("ADMIN_MOBILE"))
+        XCTAssertEqual(AdminLabel("adminTicketTypeWITHDRAWAL"), ticketTypeLabel("WITHDRAWAL"))
+        XCTAssertEqual(AdminLabel("adminPriorityURGENT"), ticketPriorityLabel("URGENT"))
         XCTAssertEqual(adminUnknownCode, adminEntityLabel("future_entity"))
     }
 }

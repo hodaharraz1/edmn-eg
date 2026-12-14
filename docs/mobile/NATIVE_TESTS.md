@@ -37,3 +37,19 @@ packages, money first:
 The cart, checkout, wallet and deal rules are written inside Composables and Views today, which is why they cannot be
 tested where they are. Each of those packages moves its rule into a pure type in a module or a package, then tests it. The
 move is behaviour-neutral: the screen calls the same rule, and the test asserts it.
+
+## Running the iOS apps locally (LOCAL-BUILD-01)
+
+The strings, the staged OpenAPI specs, the brand images and the category photos are generated and gitignored. A Mac
+checkout must generate them before Xcode builds, exactly as `native-ios-testflight.yml` does on its runner:
+
+```
+scripts/native/prepare-ios-local.sh
+```
+
+It needs Node.js 22+ and xcodegen. Then open `native/ios/Apps/AzmnCustomer/AzmnCustomer.xcodeproj` (or `AzmnAdmin`),
+pick an iPhone Simulator, and Run. Skipping it gives either a failed build (no `openapi.json` for AzmnAPI) or an app that
+shows raw string keys and no category photos: a local setup error, not an app defect.
+
+A local build always reports build number 100001 (the default in `project.yml`); only CI sets 100000 + the run
+number. The admin app's server comes from `AZMN_API_BASE_URL` (default staging), like the customer app's.

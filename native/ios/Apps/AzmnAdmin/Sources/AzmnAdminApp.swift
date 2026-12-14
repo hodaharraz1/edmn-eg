@@ -29,7 +29,7 @@ struct AzmnAdminApp: App {
     init() {
         let session = CertificatePinning.session(pins: CertificatePinning.configuredPins)
         let store = KeychainSessionStore(service: "com.edmneg.azmn.admin.session")
-        let baseURL = URL(string: "https://edmn-staging.vercel.app")!
+        let baseURL = AzmnAdminApp.serverURL
         let client = Client(
             serverURL: baseURL,
             transport: URLSessionTransport(configuration: .init(session: session)),
@@ -65,6 +65,14 @@ struct AzmnAdminApp: App {
             AdminRootView(model: model)
                 .dynamicTypeSize(AzmnTextScale.dynamicTypeRange)
         }
+    }
+
+    /// ADMIN-ENV-01: the address the build was pointed at (AZMN_API_BASE_URL, copied into Info.plist), or staging when
+    /// the key is absent or unusable. Pinning is unchanged: `PinningDelegate` pins the production host only, whatever
+    /// address this returns.
+    private static var serverURL: URL {
+        let raw = Bundle.main.object(forInfoDictionaryKey: "AZMN_API_BASE_URL") as? String ?? ""
+        return URL(string: raw) ?? URL(string: "https://edmn-staging.vercel.app")!
     }
 
     private static var version: String {
