@@ -15,7 +15,13 @@ struct ReturnsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
-                if loading {
+                if model.session == nil {
+                    // A session that ends while this screen is open stops `load()` from running; without this the
+                    // skeleton never ended (the APP-08 pattern).
+                    AzmnMessageState(titleKey: "signInPromptTitle", bodyKey: "signInPromptBody", actionKey: "signIn") {
+                        router.openLogin()
+                    }
+                } else if loading {
                     AzmnSkeletonList()
                 } else if let failure {
                     AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
@@ -253,7 +259,13 @@ struct DisputesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
-                if loading {
+                if model.session == nil {
+                    // A session that ends while this screen is open stops `load()` from running; without this the
+                    // skeleton never ended (the APP-08 pattern).
+                    AzmnMessageState(titleKey: "signInPromptTitle", bodyKey: "signInPromptBody", actionKey: "signIn") {
+                        router.openLogin()
+                    }
+                } else if loading {
                     AzmnSkeletonList()
                 } else if let failure {
                     AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {

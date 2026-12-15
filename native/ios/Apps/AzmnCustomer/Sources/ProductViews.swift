@@ -363,7 +363,11 @@ private struct ProductBody: View {
 
     @ViewBuilder
     private var specs: some View {
-        let all = (variant?.specs ?? []) + product.specs
+        // APP-06: the chosen variant's value wins over the product's for the same spec name. Listing both showed two
+        // conflicting values (the product's colour and storage beside the variant's) once the buyer picked a variant.
+        let variantSpecs = variant?.specs ?? []
+        let variantNames = Set(variantSpecs.map(\.name))
+        let all = variantSpecs + product.specs.filter { !variantNames.contains($0.name) }
         if !all.isEmpty {
             VStack(alignment: .leading) {
                 AzmnSectionHeader(key: "specifications")

@@ -400,7 +400,11 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
                 )
             }
         }
-        val specs = (variant?.specs.orEmpty()) + product.specs
+        // APP-06: the chosen variant's value wins over the product's for the same spec name. Listing both showed every
+        // spec twice, and two conflicting values once the variants differ (colour, storage).
+        val variantSpecs = variant?.specs.orEmpty()
+        val variantNames = variantSpecs.map { it.name }.toSet()
+        val specs = variantSpecs + product.specs.filterNot { it.name in variantNames }
         if (specs.isNotEmpty()) {
             item {
                 Column(Modifier.padding(horizontal = AzmnSpacing.screen)) {
