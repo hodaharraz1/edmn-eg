@@ -75,7 +75,9 @@ private struct ProductBody: View {
                 }
             }
         }
-        .onAppear {
+        // Once per product, not on every appearance: `onAppear` fires again when the buyer comes back from a pushed
+        // screen (the store, the reviews), and reset the variant they had chosen to the first available one.
+        .onChange(of: product.id, initial: true) { _, _ in
             variantIndex = product.variants.firstIndex { $0.available } ?? 0
         }
     }

@@ -48,7 +48,9 @@ struct RegisterView: View {
                           supporting: !confirm.isEmpty && mismatch ? "passwordsDoNotMatch" : nil)
                 Toggle(isOn: $marketing) { Text("marketingConsentLabel").font(AzmnCairo.subheadline) }
                 AzmnNotice(key: "acceptTerms", tone: .info)
-                if let shown = failure ?? model.errorCode {
+                // Only this screen's own failure: `model.errorCode` is shared with the sign-in screen, so reading it here
+                // showed a wrong-password refusal on a register form the buyer had not submitted yet.
+                if let shown = failure {
                     AzmnNotice(key: problemKey(shown), tone: .danger)
                 }
                 AzmnPrimaryButton(key: "continueLabel", loading: model.busy) {
