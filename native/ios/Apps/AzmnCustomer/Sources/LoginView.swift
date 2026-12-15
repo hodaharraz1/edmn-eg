@@ -43,8 +43,8 @@ struct LoginView: View {
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .padding()
-                    .frame(height: AzmnSizes.fieldHeight)
+                    .padding(.horizontal)
+                    .frame(minHeight: AzmnSizes.fieldHeight)
                     .background(AzmnColors.surface)
                     .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.field))
                     .overlay(RoundedRectangle(cornerRadius: AzmnRadii.field).stroke(
@@ -56,8 +56,8 @@ struct LoginView: View {
                     .foregroundStyle(AzmnColors.textPrimary)
                     .tint(AzmnColors.primary)
                     .textContentType(.password)
-                    .padding()
-                    .frame(height: AzmnSizes.fieldHeight)
+                    .padding(.horizontal)
+                    .frame(minHeight: AzmnSizes.fieldHeight)
                     .background(AzmnColors.surface)
                     .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.field))
                     .overlay(RoundedRectangle(cornerRadius: AzmnRadii.field).stroke(

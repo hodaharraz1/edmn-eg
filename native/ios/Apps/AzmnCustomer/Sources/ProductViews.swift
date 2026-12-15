@@ -114,7 +114,7 @@ private struct ProductBody: View {
                 .accessibilityLabel(Text("share"))
             }
             if let brand = product.displayBrandName {
-                Text("brandLabel \(brand)").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
+                Text(azmnFormat("brandLabel", brand)).font(AzmnCairo.footnote).foregroundStyle(AzmnColors.textSecondary)
             }
             if product.ratingCount > 0 { rating }
             if let variant {
@@ -517,7 +517,7 @@ private struct ProductQuestionsPreview: View {
                     Text("qaEmpty").font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                 } else {
                     Button { router.push(.questions(productId: product.id, title: product.titleAr)) } label: {
-                        Text("qaSeeAll \(String(total))").font(AzmnCairo.body)
+                        Text(azmnFormat("qaSeeAll", String(total))).font(AzmnCairo.body)
                     }
                     .foregroundStyle(AzmnColors.primary)
                 }

@@ -241,6 +241,7 @@ struct AuthFlow: View {
                     }
                 }
         }
-        .environment(\.layoutDirection, .rightToLeft)
+        // The direction comes from RootView, which follows the chosen language; forcing right-to-left here laid the
+        // English sign-in screens out mirrored.
     }
 }

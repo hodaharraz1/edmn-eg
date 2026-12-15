@@ -66,12 +66,12 @@ struct PaymentView: View {
                     AzmnKeyValue(name: String(localized: "orderRefLabel"), value: number)
                 }
                 if payment.status == "AWAITING_PAYMENT" || payment.status == "REJECTED" {
-                    Text("payBefore \(AzmnDate.dateTime(payment.dueAt))")
+                    Text(azmnFormat("payBefore", AzmnDate.dateTime(payment.dueAt)))
                         .font(AzmnCairo.caption)
                         .foregroundStyle(AzmnColors.textSecondary)
                 }
                 if let reason = payment.lastRejectionReasonAr {
-                    AzmnNotice(key: "receiptRejected \(reason)", tone: .danger)
+                    AzmnNotice(key: azmnFormatKey("receiptRejected", reason), tone: .danger)
                 }
             }
         }
@@ -115,7 +115,7 @@ struct PaymentView: View {
                             .font(AzmnCairo.caption)
                             .foregroundStyle(AzmnColors.textSecondary)
                         if let reason = row.reviewReasonAr {
-                            Text("receiptRejected \(reason)").font(AzmnCairo.caption).foregroundStyle(AzmnColors.error)
+                            Text(azmnFormat("receiptRejected", reason)).font(AzmnCairo.caption).foregroundStyle(AzmnColors.error)
                         }
                     }
                 }

@@ -205,7 +205,9 @@ struct AzmnField: View {
             // Flutter's content padding: `horizontal: EdmnSpacing.md`, `vertical: 14` (`theme.dart:84-87`).
             .padding(.horizontal, AzmnSpacing.md)
             .padding(.vertical, 14)
-            .frame(height: AzmnSizes.fieldHeight)
+            // At least the token height, never less: a fixed 52 left 24pt for a Cairo line of 32pt (more at larger
+            // text sizes), shorter than one line of the font the field edits in.
+            .frame(minHeight: AzmnSizes.fieldHeight)
             .background(AzmnColors.surface)
             .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.field))
             .overlay(

@@ -392,9 +392,9 @@ func ltrValue(_ value: String) -> String {
 /// Flutter's `activityTitle` (`wallet_screens.dart:486-491`): the kind in the app's words, with the reference inside.
 func activityTitleKey(_ kind: String, _ ref: String) -> LocalizedStringKey {
     switch kind.uppercased() {
-    case "PAYMENT": return "activityPayment \(ltrValue(ref))"
-    case "REFUND": return "activityRefund \(ltrValue(ref))"
-    default: return "activityPayout \(ltrValue(ref))"
+    case "PAYMENT": return azmnFormatKey("activityPayment", ltrValue(ref))
+    case "REFUND": return azmnFormatKey("activityRefund", ltrValue(ref))
+    default: return azmnFormatKey("activityPayout", ltrValue(ref))
     }
 }
 

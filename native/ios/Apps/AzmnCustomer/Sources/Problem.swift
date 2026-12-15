@@ -46,6 +46,12 @@ enum Problem {
             return try await block()
         } catch let failure as AuthFailure {
             throw failure
+        } catch is CancellationError {
+            // A cancelled load is not a failure: the screens' `catch is CancellationError` branches only work if it
+            // arrives unchanged. Wrapped, a sort change or a leaving screen flashed the network error.
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
         } catch {
             throw AuthFailure.transient(reason: "\(error)")
         }

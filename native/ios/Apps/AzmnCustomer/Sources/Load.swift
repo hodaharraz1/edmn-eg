@@ -108,3 +108,15 @@ struct LoadView<Key: Equatable & Sendable, T: Sendable, Content: View>: View {
         let attempt: Int
     }
 }
+
+/// A catalog sentence that carries values. The generated catalog keys are the plain ARB names (`cartCount`), with the
+/// values as positional specifiers (`(%1$lld منتجات)`). `Text("cartCount \(count)")` looks up the key `cartCount %lld`,
+/// which the catalog does not have, so the screen drew the raw key; this looks up the plain key and fills the values.
+func azmnFormat(_ key: String, _ args: CVarArg...) -> String {
+    String(format: NSLocalizedString(key, bundle: .main, comment: ""), arguments: args)
+}
+
+/// The same sentence where a view takes a key: a key the catalog does not hold is drawn as itself.
+func azmnFormatKey(_ key: String, _ args: CVarArg...) -> LocalizedStringKey {
+    LocalizedStringKey(String(format: NSLocalizedString(key, bundle: .main, comment: ""), arguments: args))
+}

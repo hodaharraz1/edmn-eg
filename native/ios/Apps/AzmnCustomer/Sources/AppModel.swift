@@ -40,7 +40,16 @@ final class AppModel: ObservableObject {
         self.appVersion = appVersion
         self.cart = CartStore(gateway: gateway)
         self.wishlist = WishlistStore(gateway: gateway)
+        // The cart and the wishlist are their own ObservableObjects, but every view reaches them through this model
+        // (`model.cart`), and SwiftUI only redraws a view for the object it observes. Without forwarding, the cart tab
+        // and the tab-bar badge never redrew after a load, an add or a quantity change.
+        forwarders = [
+            cart.objectWillChange.sink { [weak self] _ in MainActor.assumeIsolated { self?.objectWillChange.send() } },
+            wishlist.objectWillChange.sink { [weak self] _ in MainActor.assumeIsolated { self?.objectWillChange.send() } },
+        ]
     }
+
+    private var forwarders: [AnyCancellable] = []
 
     /// Read on the first frame, signed in or not: the gate is the server's, not the session's.
     func loadAppConfig() async {

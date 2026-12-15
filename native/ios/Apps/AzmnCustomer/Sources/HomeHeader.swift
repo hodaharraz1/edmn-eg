@@ -303,7 +303,7 @@ struct HomeGovernoratePicker: View {
                 if loading {
                     HStack { Spacer(); AzmnSpinner(); Spacer() }
                 } else if failed {
-                    Text("state_error_title")
+                    Text("stateErrorTitle")
                         .font(AzmnCairo.font(size: 14, weight: .regular))
                 } else {
                     ForEach(items) { item in

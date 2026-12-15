@@ -245,7 +245,7 @@ struct DealDetailView: View {
             }
             if allowed.contains("RESPOND_TO_CHANGE_REQUEST"), let version = deal.terms.currentVersion {
                 if let message = deal.terms.latestMessage, !message.isEmpty {
-                    AzmnNotice(key: "dealChangeRequested \(message)", tone: .warning)
+                    AzmnNotice(key: azmnFormatKey("dealChangeRequested", message), tone: .warning)
                 }
                 AzmnPrimaryButton(key: "acceptChange", loading: busy) {
                     run(acceptChangeIntent) {

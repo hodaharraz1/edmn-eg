@@ -90,7 +90,7 @@ struct CartView: View {
         HStack(spacing: AzmnSpacing.xs) {
             Text("cartTitle").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
             if let count = store.cart?.itemCount, count > 0 {
-                Text("cartCount \(count)").font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textSecondary)
+                Text(azmnFormat("cartCount", count)).font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textSecondary)
             }
             Spacer()
         }
@@ -171,7 +171,7 @@ struct CartView: View {
                 }
             }
             if let code = cart.couponCode {
-                Text("couponApplied \(code)").font(AzmnCairo.footnote).foregroundStyle(AzmnColors.success)
+                Text(azmnFormat("couponApplied", code)).font(AzmnCairo.footnote).foregroundStyle(AzmnColors.success)
             }
         }
     }
@@ -410,7 +410,7 @@ struct CheckoutView: View {
 
     private func etaKey(_ group: CartGroupData) -> LocalizedStringKey {
         guard let min = group.etaMinDays, let max = group.etaMaxDays else { return "" }
-        return "deliveryEta \(min) \(max)"
+        return azmnFormatKey("deliveryEta", min, max)
     }
 
     /// Step two: only the methods the server enables, each with its own mark (`_paymentStep`, `:265-301`).
@@ -440,7 +440,7 @@ struct CheckoutView: View {
             AzmnNoticeBox(
                 tone: .info,
                 icon: AzmnIcons.scheduleRounded,
-                content: Text("paymentWindow \(current.paymentWindowHours)")
+                content: Text(azmnFormat("paymentWindow", current.paymentWindowHours))
             )
         }
     }

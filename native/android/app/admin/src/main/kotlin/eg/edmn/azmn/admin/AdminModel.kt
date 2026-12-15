@@ -5,6 +5,7 @@ import eg.edmn.azmn.core.session.AuthGateway
 import eg.edmn.azmn.core.session.Device
 import eg.edmn.azmn.core.session.SessionManager
 import eg.edmn.azmn.core.session.TokenSet
+import kotlinx.coroutines.CancellationException
 
 /** signedOut -> (password) -> needsMfa -> (TOTP) -> ready. Every admin call is refused by the server before `ready`. */
 enum class AdminPhase { signedOut, needsMfa, ready }
@@ -177,8 +178,16 @@ class AdminModel(
             phase = AdminPhase.needsMfa
             // An account with no authenticator enrols first: the secret is shown once on the MFA screen.
             if (!mfaEnrolled) enroll()
+        } catch (e: AdminFailure) {
+            // The live login throws AdminFailure, not AuthFailure: uncaught, a wrong password crashed the app and the
+            // captcha retry never saw the refusal.
+            failure = e
         } catch (e: AuthFailure) {
             failure = AdminFailure(e.code, e.message, e.transient)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failure = AdminFailure(code = "network", message = e.message, transient = true)
         } finally {
             busy = false
             changed()
@@ -212,6 +221,11 @@ class AdminModel(
             failure = e
         } catch (e: AuthFailure) {
             failure = AdminFailure(e.code, e.message, e.transient)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A dropped connection used to escape the screen's coroutine and crash the app.
+            failure = AdminFailure(code = "network", message = e.message, transient = true)
         } finally {
             busy = false
             changed()
@@ -220,7 +234,13 @@ class AdminModel(
 
     suspend fun signOut() {
         // Before the session goes: the delete needs the token it was registered with.
-        push?.unregister()
+        // A failed unregister must not stop the sign-out: it used to throw before the session was cleared.
+        try {
+            push?.unregister()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
         val confirmed = sessions.signOut()
         phase = AdminPhase.signedOut
         profile = null
@@ -243,6 +263,12 @@ class AdminModel(
         false
     } catch (e: AuthFailure) {
         failure = AdminFailure(e.code, e.message, e.transient)
+        changed()
+        false
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        failure = AdminFailure(code = "network", message = e.message, transient = true)
         changed()
         false
     }

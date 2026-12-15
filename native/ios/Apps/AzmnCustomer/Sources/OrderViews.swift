@@ -339,7 +339,7 @@ struct OrderDetailView: View {
                     AzmnCard {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                Text("orderRef \(order.number)")
+                                Text(azmnFormat("orderRef", order.number))
                                     .font(AzmnCairo.font(size: 20, weight: .heavy))
                                     .lineSpacing(7)
                                     .foregroundStyle(AzmnColors.textPrimary)
@@ -405,7 +405,7 @@ struct OrderDetailView: View {
                                         .foregroundStyle(AzmnColors.textSecondary)
                                 }
                                 if payment.status == "AWAITING_PAYMENT" || payment.status == "REJECTED" {
-                                    Text("payBefore \(AzmnDate.dateTime(payment.dueAt))")
+                                    Text(azmnFormat("payBefore", AzmnDate.dateTime(payment.dueAt)))
                                         .font(AzmnCairo.caption)
                                         .foregroundStyle(AzmnColors.textSecondary)
                                 }
@@ -452,7 +452,7 @@ struct OrderDetailView: View {
         AzmnCard {
             VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
                 HStack {
-                    Text("sellerOrderLabel \(row.storeName)")
+                    Text(azmnFormat("sellerOrderLabel", row.storeName))
                         .font(AzmnCairo.subheadline(.semibold))
                         .foregroundStyle(AzmnColors.textPrimary)
                     Spacer(minLength: AzmnSpacing.xs)

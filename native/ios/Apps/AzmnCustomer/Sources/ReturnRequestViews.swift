@@ -94,7 +94,7 @@ struct ReturnRequestView: View {
             HStack {
                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                     Text(item.title).font(AzmnCairo.body(.semibold)).foregroundStyle(AzmnColors.textPrimary)
-                    Text("returnableOf \(returnable) \(item.quantity)")
+                    Text(azmnFormat("returnableOf", returnable, item.quantity))
                         .font(AzmnCairo.caption)
                         .foregroundStyle(AzmnColors.textSecondary)
                 }

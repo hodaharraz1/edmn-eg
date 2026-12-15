@@ -84,7 +84,9 @@ public actor SessionManager {
     @discardableResult
     public func signOut() async -> Bool {
         let current = store.read()
-        store.clear()
+        // Cleared after the call, not before: the request takes its bearer from the store, so clearing first sent the
+        // logout without a token, the server refused it, and the session stayed alive server-side.
+        defer { store.clear() }
         guard let current else { return true }
         do {
             try await gateway.signOut(accessToken: current.accessToken)

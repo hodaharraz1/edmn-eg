@@ -49,7 +49,7 @@ struct AdminAuthCalls: Sendable {
                     password: password,
                     device: .init(
                         installationId: installationId,
-                        platform: .init(rawValue: "ANDROID") ?? .init(rawValue: "IOS")!,
+                        platform: .init(rawValue: "IOS")!,
                         deviceName: nil,
                         appVersion: appVersion
                     ),
