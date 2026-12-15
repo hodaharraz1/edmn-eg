@@ -30,9 +30,6 @@ struct AppShell: View {
                 tabStack(.orders) { FeatureHost(feature: "orders", model: model, router: router) }
                     .tag(AzmnTab.orders)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Color.clear.frame(height: AzmnFloatingTabBar.clearance)
-            }
             AzmnFloatingTabBar(items: barItems, selected: router.tab.rawValue, scroll: navBar) { index in
                 guard let tab = AzmnTab(rawValue: index) else { return }
                 // Re-tapping the tab in hand pops it to its root, the way Flutter's `goBranch` does; tapping another
@@ -119,10 +116,24 @@ struct AppShell: View {
     private func tabStack<Content: View>(_ tab: AzmnTab, @ViewBuilder content: () -> Content) -> some View {
         NavigationStack(path: router.path(for: tab)) {
             content()
+                .modifier(FloatingBarClearance())
                 .navigationDestination(for: Route.self) { route in
                     RouteView(route: route, model: model, router: router)
+                        .modifier(FloatingBarClearance())
                 }
                 .toolbar(.hidden, for: .tabBar)
+        }
+    }
+}
+
+/// APP-05: the room the floating pill takes, reserved on every screen of every tab. It used to be one inset on the
+/// TabView, but the TabView hosts its pages (and the NavigationStack its pushed screens) in UIKit controllers that do not
+/// pass a SwiftUI inset down, so a screen's own bottom bar (the product page's add-to-cart and buy-now) sat under the
+/// pill. Put on the screen itself, the inset is honoured, and a screen's own `safeAreaInset` lands above it.
+private struct FloatingBarClearance: ViewModifier {
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: AzmnFloatingTabBar.clearance)
         }
     }
 }

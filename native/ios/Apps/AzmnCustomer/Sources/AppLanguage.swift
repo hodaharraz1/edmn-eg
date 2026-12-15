@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// The language the app speaks, and the only place that decides it.
 ///
@@ -28,11 +29,24 @@ enum AppLanguage {
         let next = code == english ? english : fallback
         UserDefaults.standard.set(next, forKey: storageKey)
         UserDefaults.standard.set([next], forKey: "AppleLanguages")
+        applyLayoutDirection(next)
     }
 
     /// Called once at launch, before anything reads a string: a phone set to English still starts Arabic.
     static func applyStored() {
         UserDefaults.standard.set([current], forKey: "AppleLanguages")
+        applyLayoutDirection(current)
+    }
+
+    /// APP-04: the SwiftUI `layoutDirection` environment flips SwiftUI content only. The UIKit chrome under it (the
+    /// navigation bar and its back button, the push transition and the swipe-back edge, text fields) follows the
+    /// bundle's language, which `AppleLanguages` only reaches on the next launch, so on a phone set to English the
+    /// first launch drew an Arabic screen inside left-to-right navigation. Forcing the semantic direction on every
+    /// UIKit view makes the chrome agree with the content from the first frame.
+    static func applyLayoutDirection(_ code: String) {
+        let attribute: UISemanticContentAttribute = code == english ? .forceLeftToRight : .forceRightToLeft
+        UIView.appearance().semanticContentAttribute = attribute
+        UINavigationBar.appearance().semanticContentAttribute = attribute
     }
 
     /// The language's own name, so the row never carries a hard-coded word.
