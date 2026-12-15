@@ -29,28 +29,28 @@ final class AzmnCustomerAppDelegate: NSObject, UIApplicationDelegate, UNUserNoti
     }
 
     /// A notice while the app is open: show it as a banner, the way Flutter's foreground handler did.
-    func userNotificationCenter(
+    /// `nonisolated` + async: the notification centre calls its delegate off the main actor, so a main-actor method could
+    /// not satisfy the protocol under Swift 6 (strict concurrency); nothing here touches main-actor state.
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        completionHandler([.banner, .list, .sound])
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
     }
 
-    /// A tapped notice: open the destination the server put in the payload.
-    func userNotificationCenter(
+    /// A tapped notice: open the destination the server put in the payload. The link is read here and only the string
+    /// crosses to the main actor, where the shell hook lives.
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
-    ) {
-        let userInfo = response.notification.request.content.userInfo
-        ShellHooks.shared.open(link: Self.link(in: userInfo))
-        completionHandler()
+        didReceive response: UNNotificationResponse
+    ) async {
+        let link = Self.link(in: response.notification.request.content.userInfo)
+        await MainActor.run { ShellHooks.shared.open(link: link) }
     }
 
     /// The server's payload carries the same path an app link carries. The first key that exists wins, and a payload with
     /// none of them opens nothing rather than guessing.
-    static func link(in userInfo: [AnyHashable: Any]) -> String? {
+    nonisolated static func link(in userInfo: [AnyHashable: Any]) -> String? {
         for key in ["link", "url", "path"] {
             if let value = userInfo[key] as? String, !value.isEmpty { return value }
         }

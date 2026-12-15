@@ -1,13 +1,16 @@
 package eg.edmn.azmn.customer
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import eg.edmn.azmn.core.network.ApiEnvironment
@@ -62,6 +65,14 @@ class AzmnMessagingService : FirebaseMessagingService() {
     }
 
     private fun show(title: String, body: String, link: String) {
+        // Android 13+: the user may have refused POST_NOTIFICATIONS. Not an error: the centre still lists everything when
+        // the app opens, so the banner is simply skipped.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
         val manager = NotificationManagerCompat.from(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
