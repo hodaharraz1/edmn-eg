@@ -18,6 +18,14 @@ final class PushRegistrationService {
     private var lastPermission: PushPermission = .unknown
     private var lastRegistration: PushRegistration = .notRegistered
 
+    /// The gateway the app built at launch. The delegate has no environment to read it from, so the app hands it over
+    /// once in `AzmnCustomerApp.init`, before the first token can arrive.
+    private var attachedGateway: NotificationsCalling?
+
+    func attach(gateway: NotificationsCalling) {
+        attachedGateway = gateway
+    }
+
     /// One key per device token: a retried registration must not ride under another installation's key.
     private var intents: [String: IdempotencyIntent] = [:]
 
@@ -57,7 +65,19 @@ final class PushRegistrationService {
         return (lastPermission, lastRegistration)
     }
 
-    /// Called from the app delegate once APNs hands over the device token. Sends it to the server for this installation.
+    /// Called from the app delegate once APNs hands over the device token. The gateway is the one the app attached; a
+    /// build where nothing was attached sends nothing rather than failing.
+    func received(token: Data) async {
+        guard let attachedGateway else { return }
+        await received(token: token, gateway: attachedGateway)
+    }
+
+    /// APNs refused the registration: the app says so instead of waiting for a token that will not come.
+    func registrationFailed() {
+        lastRegistration = .failed
+    }
+
+    /// Sends the token to the server for this installation.
     func received(token: Data, gateway: NotificationsCalling) async {
         let hex = token.map { String(format: "%02x", $0) }.joined()
         let intent = intent("register:" + hex)

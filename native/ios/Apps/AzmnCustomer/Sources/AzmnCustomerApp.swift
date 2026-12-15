@@ -1,4 +1,5 @@
 import AzmnAPIMobile
+import AzmnNotificationsKit
 import AzmnCore
 import AzmnSessionKit
 import Foundation
@@ -7,6 +8,8 @@ import SwiftUI
 
 @main
 struct AzmnCustomerApp: App {
+    /// The one place APNs can hand the device token over, and the one place a tapped notice is read.
+    @UIApplicationDelegateAdaptor(AzmnCustomerAppDelegate.self) private var appDelegate
     @StateObject private var model: AppModel
 
     init() {
@@ -27,6 +30,9 @@ struct AzmnCustomerApp: App {
             ]
         )
         let gateway = GeneratedGateway(client: client)
+        // Push: the delegate needs the gateway and has no environment to read it from, so it is handed over once here,
+        // before any token can arrive.
+        PushRegistrationService.shared.attach(gateway: gateway)
         let sessions = SessionManager(store: store, gateway: gateway)
         _model = StateObject(
             wrappedValue: AppModel(sessions: sessions, gateway: gateway, appVersion: AzmnCustomerApp.version)

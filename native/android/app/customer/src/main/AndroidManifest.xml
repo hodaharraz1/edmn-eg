@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Push notices on Android 13+: the system asks the user, and a refusal only costs the banner, never the centre. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- NATIVE-03 permissions: location lives in the checkout package, which adds its lines here. -->
 
     <application
@@ -21,6 +23,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- FCM's entry points: a rotated token and a message that arrives while no activity is running. -->
+        <service
+            android:name=".AzmnMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <!-- A provider belongs under application: inside an activity the manifest merger rejects it. -->
         <provider
             android:name="androidx.core.content.FileProvider"
