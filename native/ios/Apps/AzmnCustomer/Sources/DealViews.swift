@@ -32,7 +32,13 @@ struct DealsView: View {
                         router.push(.feature(feature: "deals", screen: "new", args: [:]))
                     }
                 }
-                if loading {
+                if model.session == nil {
+                    // APP-08: the home banner opens this hub signed out too. `load()` only runs with a session, so the
+                    // spinner never ended; show the way in instead, as the orders screen does.
+                    AzmnMessageState(titleKey: "signInPromptTitle", bodyKey: "signInPromptBody", actionKey: "signIn") {
+                        router.openLogin()
+                    }
+                } else if loading {
                     AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 } else if let failure {
                     AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
