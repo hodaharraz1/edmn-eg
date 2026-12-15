@@ -14,7 +14,6 @@ import eg.edmn.azmn.core.network.ApiEnvironment
 import eg.edmn.azmn.core.network.AzmnApi
 import eg.edmn.azmn.core.network.savePushToken
 import eg.edmn.azmn.core.session.KeystoreSessionStore
-import eg.edmn.azmn.core.strings.R
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
