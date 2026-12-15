@@ -107,9 +107,12 @@ jobs:
           printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_${KEY_ID}.p8"
           chmod 600 "$RUNNER_TEMP/asc/AuthKey_${KEY_ID}.p8"
           echo "KEY_PATH=$RUNNER_TEMP/asc/AuthKey_${KEY_ID}.p8" >> "$GITHUB_ENV"
-      - name: Archive (unsigned; signed at export)
-        # Same shape as ios-testflight.yml: archive without a signing identity, then let the export step sign for App
-        # Store distribution with a cloud-managed certificate created from the Admin API key.
+      - name: Archive (ad-hoc signed; re-signed at export)
+        # Archive with the ad-hoc identity ("-", no certificate, no profile), then let the export step re-sign for App
+        # Store distribution with a cloud-managed certificate created from the Admin API key. A fully unsigned archive
+        # (CODE_SIGNING_ALLOWED=NO) carries no entitlements, so the export had none to sign and the ipa shipped without
+        # aps-environment (run 49572717064). The ad-hoc signature embeds the target's entitlements file; the export keeps
+        # the ones its distribution profile allows.
         working-directory: native/ios/Apps/${{ matrix.app }}
         run: |
           set -o pipefail
@@ -119,7 +122,8 @@ jobs:
             DEVELOPMENT_TEAM="$TEAM_ID" \
             MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             APS_ENVIRONMENT=production \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER="" \
             archive | tail -n 40
           test -d "$RUNNER_TEMP/${{ matrix.app }}.xcarchive"
       - name: Export the signed .ipa (the upload is the gated step below)
