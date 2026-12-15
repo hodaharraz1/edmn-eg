@@ -118,6 +118,7 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/${{ matrix.app }}.xcarchive" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            APS_ENVIRONMENT=production \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             archive | tail -n 40
           test -d "$RUNNER_TEMP/${{ matrix.app }}.xcarchive"
@@ -158,6 +159,39 @@ jobs:
           [ "$got_version" = "$BUILD_NUMBER" ] || { echo "::error::build number $got_version is not D4's $BUILD_NUMBER"; exit 1; }
           [ "$got_short" = "$MARKETING_VERSION" ] || { echo "::error::version $got_short is not $MARKETING_VERSION"; exit 1; }
           echo "IPA=$ipa" >> "$GITHUB_ENV"
+      - name: Verify the push entitlement (PUSH-ENTITLEMENT-01)
+        # Push only works when the shipped binary is signed with aps-environment: without it registerForRemoteNotifications
+        # never calls back and the app quietly never gets a token. The archive is built unsigned and the export signs it,
+        # so the entitlement has to be read back out of the .ipa instead of trusted from the project file. The check runs
+        # for every app that declares an entitlements file, so an app that adds one later is covered without editing this.
+        run: |
+          set -euo pipefail
+          if ! grep -q 'CODE_SIGN_ENTITLEMENTS' "native/ios/Apps/${{ matrix.app }}/project.yml"; then
+            echo "no entitlements file declared for ${{ matrix.app }} - nothing to verify"
+            exit 0
+          fi
+          ipa=$(ls "$RUNNER_TEMP"/export/*.ipa)
+          unzip -q -o "$ipa" -d "$RUNNER_TEMP/ipa"
+          app="$RUNNER_TEMP/ipa/Payload/${{ matrix.app }}.app"
+          out="$RUNNER_TEMP/entitlements.plist"
+          err="$RUNNER_TEMP/entitlements.err"
+          if ! codesign -d --entitlements :- "$app" > "$out" 2> "$err"; then
+            echo "::error::codesign could not read the entitlements of $app"
+            cat "$err" || true
+            exit 1
+          fi
+          value=$(plutil -extract aps-environment raw -o - "$out" 2>/dev/null || true)
+          if [ -z "$value" ]; then
+            value=$(sed -n 's:.*<key>aps-environment</key>.*<string>\(.*\)</string>.*:\1:p' "$out" | head -1)
+          fi
+          echo "aps-environment=${value:-<missing>}"
+          if [ -z "$value" ]; then
+            echo "::error::the exported .ipa has no aps-environment entitlement - push cannot work on this build"
+            exit 1
+          fi
+          if [ "$value" != "production" ]; then
+            echo "::warning::aps-environment is $value, not production: an App Store build expects production"
+          fi
       - name: Upload the .ipa as an artifact (no TestFlight upload)
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v4
         with:

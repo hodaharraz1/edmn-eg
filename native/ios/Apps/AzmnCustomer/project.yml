@@ -19,6 +19,9 @@ settings:
     #   xcodebuild ... AZMN_API_BASE_URL=https://edmneg.com
     # The default stays staging, so a build that says nothing talks to the same server it always did.
     AZMN_API_BASE_URL: https://edmn-staging.vercel.app
+    # PUSH-ENTITLEMENT-01: the value the push entitlement is written with. Development everywhere by default; the App
+    # Store archive passes APS_ENVIRONMENT=production, because a production profile signs with that value.
+    APS_ENVIRONMENT: development
 packages:
   AzmnCore:
     path: ../../Packages/AzmnCore
@@ -77,6 +80,8 @@ targets:
         # (fields, sheets, pickers, alerts) followed the phone's dark mode under our light tokens, and text vanished.
         INFOPLIST_KEY_UIUserInterfaceStyle: Light
         INFOPLIST_KEY_AZMN_API_BASE_URL: "$(AZMN_API_BASE_URL)"
+        # PUSH-ENTITLEMENT-01: the file xcodegen points the target at, so the entitlement survives every regeneration.
+        CODE_SIGN_ENTITLEMENTS: AzmnCustomer.entitlements
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_STRICT_CONCURRENCY: complete
         # NATIVE-11: same answer the Flutter apps gave (ITSAppUsesNonExemptEncryption = false) so TestFlight does

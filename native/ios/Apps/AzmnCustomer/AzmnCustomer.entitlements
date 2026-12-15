@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  PUSH-ENTITLEMENT-01: the push entitlement. It has to be declared in the project because the .xcodeproj is
+	  generated from project.yml on every build, so a capability added by hand in Xcode would be lost on the next
+	  generate. The value comes from the APS_ENVIRONMENT build setting: development for a local or debug build,
+	  production for the App Store archive (the workflow passes it on the archive step).
+	-->
+	<key>aps-environment</key>
+	<string>$(APS_ENVIRONMENT)</string>
+</dict>
+</plist>
