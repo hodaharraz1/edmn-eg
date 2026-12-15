@@ -107,12 +107,9 @@ jobs:
           printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_${KEY_ID}.p8"
           chmod 600 "$RUNNER_TEMP/asc/AuthKey_${KEY_ID}.p8"
           echo "KEY_PATH=$RUNNER_TEMP/asc/AuthKey_${KEY_ID}.p8" >> "$GITHUB_ENV"
-      - name: Archive (ad-hoc signed; re-signed at export)
-        # Archive with the ad-hoc identity ("-", no certificate, no profile), then let the export step re-sign for App
-        # Store distribution with a cloud-managed certificate created from the Admin API key. A fully unsigned archive
-        # (CODE_SIGNING_ALLOWED=NO) carries no entitlements, so the export had none to sign and the ipa shipped without
-        # aps-environment (run 49572717064). The ad-hoc signature embeds the target's entitlements file; the export keeps
-        # the ones its distribution profile allows.
+      - name: Archive (unsigned; signed at export)
+        # Same shape as ios-testflight.yml: archive without a signing identity, then let the export step sign for App
+        # Store distribution with a cloud-managed certificate created from the Admin API key.
         working-directory: native/ios/Apps/${{ matrix.app }}
         run: |
           set -o pipefail
@@ -122,10 +119,27 @@ jobs:
             DEVELOPMENT_TEAM="$TEAM_ID" \
             MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             APS_ENVIRONMENT=production \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual \
-            PROVISIONING_PROFILE_SPECIFIER="" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             archive | tail -n 40
           test -d "$RUNNER_TEMP/${{ matrix.app }}.xcarchive"
+      - name: Carry the entitlements into the archive (PUSH-ENTITLEMENT-01)
+        # An unsigned archive carries no entitlements, so the export had none to sign and the ipa shipped without
+        # aps-environment (run 49572717064). Xcode refuses ad-hoc signing for the iOS 27 SDK (run 49577412313), so the
+        # archived app is ad-hoc signed here with codesign itself, carrying the target's entitlements file with
+        # $(APS_ENVIRONMENT) resolved to production. The export then re-signs everything for App Store distribution and
+        # keeps the entitlements its profile allows; the verify step below proves the result.
+        working-directory: native/ios/Apps/${{ matrix.app }}
+        run: |
+          set -euo pipefail
+          src="${{ matrix.app }}.entitlements"
+          if [ ! -f "$src" ]; then echo "no entitlements file for ${{ matrix.app }} - nothing to carry"; exit 0; fi
+          ent="$RUNNER_TEMP/${{ matrix.app }}.resolved.entitlements"
+          sed 's/\$(APS_ENVIRONMENT)/production/g' "$src" > "$ent"
+          plutil -lint "$ent"
+          app="$RUNNER_TEMP/${{ matrix.app }}.xcarchive/Products/Applications/${{ matrix.app }}.app"
+          test -d "$app"
+          codesign --force --deep --sign - --entitlements "$ent" "$app"
+          codesign -d --entitlements :- "$app"
       - name: Export the signed .ipa (the upload is the gated step below)
         run: |
           set -o pipefail
