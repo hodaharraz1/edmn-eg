@@ -224,6 +224,8 @@ struct HomeSearchPill: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("searchProductsHint"))
+        // The UI test's handle on the way into search (TypingUITests).
+        .accessibilityIdentifier("home.search")
         .task(id: reduceMotion) {
             guard !reduceMotion else { return }
             while !Task.isCancelled {

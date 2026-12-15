@@ -160,6 +160,33 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION=100001 \
             build
+      # The phone report "the keyboard comes up but nothing is typed" needs a running app to see, so the customer app's
+      # UI tests run on a simulator against staging. The result bundle carries the screenshots either way.
+      - name: AzmnCustomer UI tests (simulator)
+        if: always()
+        run: |
+          set -euo pipefail
+          cd native/ios/Apps/AzmnCustomer
+          test -d AzmnCustomer.xcodeproj || xcodegen generate
+          simulator=$(xcrun simctl list devices available | sed -n 's/^ *iPhone[^(]*(\([0-9A-F-]\{36\}\)) (.*/\1/p' | head -1)
+          test -n "$simulator"
+          xcodebuild \
+            -skipPackagePluginValidation \
+            -project AzmnCustomer.xcodeproj \
+            -scheme AzmnCustomer \
+            -destination "id=$simulator" \
+            -resultBundlePath "$RUNNER_TEMP/AzmnCustomerUITests.xcresult" \
+            -only-testing:AzmnCustomerUITests \
+            CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION=100001 \
+            test
+      - name: Keep the UI test results
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v4
+        with:
+          name: AzmnCustomerUITests.xcresult
+          path: ${{ runner.temp }}/AzmnCustomerUITests.xcresult
+          if-no-files-found: ignore
       - name: Build AzmnAdmin for the simulator
         if: always()
         run: |
