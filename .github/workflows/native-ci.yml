@@ -121,6 +121,10 @@ jobs:
       # Resources before XcodeGen reads them, so the artwork has one source of truth in the repo.
       - name: Generate the brand assets
         run: node --experimental-strip-types scripts/native/generate-native-brand.ts
+      # The strings catalog is generated, not committed, and the TestFlight build generates it. Without it here the
+      # simulator build drew every label as its raw key, so the UI test screenshot did not show what a user sees.
+      - name: Generate the strings catalog
+        run: node --experimental-strip-types scripts/native/generate-native-l10n.ts
       - name: XcodeGen
         run: brew install xcodegen
       # swift-openapi-generator reads the spec from inside its own target, so the specs are staged before any build.

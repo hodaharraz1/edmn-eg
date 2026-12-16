@@ -40,6 +40,9 @@ struct AppShell: View {
                     router.tab = tab
                 }
             }
+            // The pill stays at the bottom of the screen, behind the keyboard, as a system tab bar does. Without this it
+            // rode up on top of the keyboard and covered the results under a search field (seen in the UI test shot).
+            .ignoresSafeArea(.keyboard, edges: .bottom)
             // Feeds the bar from the scroll views on screen. It draws nothing and is not in the way.
             if !router.authOpen {
                 AzmnNavBarScrollReader(model: navBar)
