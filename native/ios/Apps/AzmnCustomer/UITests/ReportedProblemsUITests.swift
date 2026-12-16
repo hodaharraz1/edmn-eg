@@ -132,7 +132,11 @@ final class ReportedProblemsUITests: XCTestCase {
         identifier.typeText("01012345678")
         let password = element("login.password")
         password.tap()
-        password.typeText("secret12")
+        // The simulator's secure keyboard drops keys when a whole string is sent in one burst (the first run kept 2 of
+        // 8). A person types one key at a time, so the test does too; the check below still wants all 8.
+        for key in "secret12" {
+            password.typeText(String(key))
+        }
         shoot("typing on sign-in")
         XCTAssertEqual(identifier.value as? String, "01012345678", "the phone field does not hold what was typed")
         XCTAssertEqual((password.value as? String)?.count, 8, "the password field does not hold what was typed")
