@@ -91,6 +91,16 @@ targets:
         # NATIVE-11: same answer the Flutter apps gave (ITSAppUsesNonExemptEncryption = false) so TestFlight does
         # not hold every build at "Missing Compliance": the apps use standard HTTPS only, which is exempt.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO"
+    # LINK-SCHEME-01: the `edmn://` scheme the app itself builds has to be declared, or iOS hands the URL to nobody and
+    # every link that is not an https app link opens nothing. The keys above are merged into this file by the build
+    # (GENERATE_INFOPLIST_FILE), so it carries only what a build setting cannot express: an array.
+    info:
+      path: Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: com.edmneg.edmnCustomer
+            CFBundleURLSchemes:
+              - edmn
     dependencies:
       - package: AzmnCore
         product: AzmnCore

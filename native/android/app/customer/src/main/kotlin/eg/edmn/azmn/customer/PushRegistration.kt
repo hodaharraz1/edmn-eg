@@ -1,6 +1,7 @@
 package eg.edmn.azmn.customer
 
 import com.google.firebase.messaging.FirebaseMessaging
+import eg.edmn.azmn.core.network.deletePushToken
 import eg.edmn.azmn.core.network.savePushToken
 import java.util.UUID
 import kotlin.coroutines.resume
@@ -29,6 +30,18 @@ object PushRegistration {
 
     /** Signed out: the next sign-in registers again even when the device token itself did not change. */
     fun forget() {
+        lastToken = null
+    }
+
+    /**
+     * PUSH-UNREG-01: sign-out deletes the token the server holds for this installation, so a device nobody is signed in
+     * on stops receiving the previous account's notifications. Best effort and before the session is cleared, because
+     * the delete needs the token that session was registered with.
+     */
+    suspend fun unregister(state: AppState) {
+        if (!BuildConfig.PUSH_ENABLED) return
+        val token = lastToken ?: return
+        runCatching { state.api.deletePushToken(UUID.randomUUID().toString()) }
         lastToken = null
     }
 

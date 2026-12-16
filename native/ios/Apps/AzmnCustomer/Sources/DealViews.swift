@@ -520,10 +520,15 @@ struct PromptSheet: View {
 struct JoinDealView: View {
     @ObservedObject var model: AppModel
     let router: AzmnRouter
+    /// The token an invitation link carried. Filled in and claimed once on arrival (LINK-INVITE-01); nil when the buyer
+    /// opened the screen from the deals hub to paste a link themselves.
+    var initialToken: String? = nil
 
     @State private var token = ""
     @State private var busy = false
     @State private var failure: String?
+    /// The token already claimed, so a redraw does not claim it twice.
+    @State private var claimed: String?
 
     var body: some View {
         ScrollView {
@@ -541,6 +546,14 @@ struct JoinDealView: View {
         }
         .background(AzmnColors.background)
         .navigationTitle("joinDeal")
+        .task {
+            guard let initial = initialToken?.trimmingCharacters(in: .whitespacesAndNewlines), !initial.isEmpty,
+                  claimed == nil, token.isEmpty
+            else { return }
+            token = initial
+            claimed = initial
+            await join()
+        }
     }
 
     private func join() async {

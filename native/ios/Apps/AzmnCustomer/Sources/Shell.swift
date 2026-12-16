@@ -75,6 +75,10 @@ struct AppShell: View {
             guard let route = hooks.consume() else { return }
             router.open(route)
         }
+        .onChange(of: hooks.pendingCategory) { _, slug in
+            guard let slug = hooks.consumeCategory() else { return }
+            Task { await openCategory(slug) }
+        }
         // The bar is under the sign-in cover while it is up, so it comes back shown when the cover closes.
         .fullScreenCover(isPresented: $router.authOpen, onDismiss: { navBar.topReached() }) {
             AuthFlow(model: model, router: router)
@@ -86,7 +90,20 @@ struct AppShell: View {
                 Task { await model.cart.refresh() }
             }
         }
-        .task { if startAtLogin { router.openLogin() } }
+        .task {
+            if startAtLogin { router.openLogin() }
+            // LINK-COLD-01: a link that launched the app is handed to `ShellHooks` before this view exists, so the two
+            // `onChange` handlers above never saw it. Whatever is still waiting is opened once, here.
+            if let route = hooks.consume() { router.open(route) }
+            if let slug = hooks.consumeCategory() { await openCategory(slug) }
+        }
+    }
+
+    /// A `/category/{slug}` link: the catalog owns the id behind the slug, so the route is built from the server's
+    /// answer. A slug the server does not know opens nothing, which is the same rule every other unknown link follows.
+    private func openCategory(_ slug: String) async {
+        guard let category = await model.category(slug: slug) else { return }
+        router.open(.category(id: category.id, slug: category.slug, name: category.nameAr))
     }
 
     /// The five tabs, in the Flutter router's order, with the cart badge the app already tracked.

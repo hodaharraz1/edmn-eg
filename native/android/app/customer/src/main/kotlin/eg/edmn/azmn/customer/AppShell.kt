@@ -77,6 +77,17 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
         if (route == Route.Home) nav.openHome() else nav.push(route)
     }
 
+    // LINK-CATEGORY-01: a `/category/{slug}` link carries a slug, and the id behind it is the server's, so the route is
+    // built from the catalog's answer. A slug the server does not know opens nothing.
+    LaunchedEffect(ShellHooks.pendingCategory) {
+        val slug = ShellHooks.consumeCategory() ?: return@LaunchedEffect
+        val category = runCatching { state.api.categories(state.installationId()).items }
+            .getOrNull()
+            ?.firstOrNull { it.slug == slug }
+            ?: return@LaunchedEffect
+        nav.push(Route.Category(category.id.toString(), category.slug, category.nameAr))
+    }
+
     // The floating bar's hide-on-scroll state. Compose's answer to Flutter's `NotificationListener<ScrollNotification>`
     // above the tab body (floating_nav.dart:166-240) is one nested-scroll connection here: every scrollable below it
     // reports what it consumed, so the five tabs and every pushed screen are covered and no screen knows the bar exists.

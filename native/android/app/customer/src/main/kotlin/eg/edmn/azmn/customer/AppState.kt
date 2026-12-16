@@ -187,7 +187,8 @@ class AppState(
         wishlist.reset()
         // FIX-SPEED-01: the catalog cache is per account; signing out must not leave the last one's reads behind.
         CatalogCache.clear()
-        PushRegistration.forget()
+        // PUSH-UNREG-01: before the session goes, because the delete needs the token that session registered with.
+        PushRegistration.unregister(this)
         sessions.signOut()
         session = null
         profile = null
