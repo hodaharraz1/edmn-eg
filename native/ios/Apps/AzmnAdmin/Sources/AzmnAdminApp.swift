@@ -30,22 +30,30 @@ struct AzmnAdminApp: App {
         let session = CertificatePinning.session(pins: CertificatePinning.configuredPins)
         let store = KeychainSessionStore(service: "com.edmneg.azmn.admin.session")
         let baseURL = AzmnAdminApp.serverURL
+        let bridge = AdminSessionBridge(store: store)
         let client = Client(
             serverURL: baseURL,
             transport: URLSessionTransport(configuration: .init(session: session)),
             middlewares: [
+                // Keeps a refused call's body for the readers that need it: SEC-194's `fieldErrors.captcha`, and the
+                // problem code that decides between a step-up prompt and a dead session. It sits outside the token
+                // middleware so it sees the answer of the request that finally went out, retry included.
+                AdminProblemBody.shared,
+                // REFRESH-ADMIN-01: the bearer, and the one refresh-and-retry that keeps a ten-minute access token from
+                // signing the operator out mid-shift.
                 AdminSessionHeaders(
-                    token: { store.read()?.accessToken },
+                    token: { await bridge.token() },
+                    refresh: { await bridge.refresh(staleToken: $0) },
                     installationId: { store.installationId() }
-                ),
-                // Keeps a refused call's body for the one reader that needs it (SEC-194's fieldErrors.captcha).
-                AdminProblemBody.shared
+                )
             ]
         )
         let authCalls = AdminAuthCalls(client: client)
         let calls = AdminCalls(client: client)
         let adapter = AdminAuthAdapter(calls: authCalls)
         let sessions = SessionManager(store: store, gateway: adapter)
+        // The manager needs the client's gateway, so the two middlewares above are given the session only now.
+        bridge.attach(sessions)
         AdminPushRegistration.shared.port = AdminPushTokenPortLive(calls: calls)
         model = AdminModel(
             session: AdminSessionPortLive(sessions: sessions, store: store),
@@ -77,6 +85,36 @@ struct AzmnAdminApp: App {
 
     private static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+    }
+}
+
+/// The session, late-bound: the client is built before the `SessionManager` (the manager's auth gateway needs the
+/// client), so the token middleware reads this box and the app fills it in once both exist.
+final class AdminSessionBridge: @unchecked Sendable {
+    private let lock = NSLock()
+    private let store: KeychainSessionStore
+    private var manager: SessionManager?
+
+    init(store: KeychainSessionStore) { self.store = store }
+
+    func attach(_ manager: SessionManager) {
+        lock.withLock { self.manager = manager }
+    }
+
+    private var sessions: SessionManager? { lock.withLock { manager } }
+
+    /// The token to send: the stored one while it is fresh, a refreshed one when it is not. A refresh that cannot reach
+    /// the server answers the stored token, and the request then fails on its own with a network sentence.
+    func token() async -> String? {
+        guard let sessions else { return store.read()?.accessToken }
+        let session = (try? await sessions.validSession()) ?? nil
+        return session?.accessToken ?? store.read()?.accessToken
+    }
+
+    /// The token to retry a refused request with, or nil when the server refused the refresh itself.
+    func refresh(staleToken: String) async -> String? {
+        guard let sessions else { return nil }
+        return await sessions.refreshAfterUnauthorized(staleToken: staleToken)?.accessToken
     }
 }
 

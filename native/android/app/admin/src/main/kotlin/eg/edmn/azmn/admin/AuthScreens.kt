@@ -91,6 +91,8 @@ fun LoginScreen(model: AdminModel) {
                 labelRes = R.string.password_label,
                 enabled = !model.busy,
                 ltr = true,
+                // PASSWORD-ADMIN-01: the password is a secret on the screen, not just in the request.
+                secure = true,
             )
             if (attempted.value && password.value.isEmpty()) RequiredMessage()
             model.failure?.let {

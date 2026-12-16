@@ -89,6 +89,45 @@ class SessionManager(
     }
 
     /**
+     * A request came back 401 carrying [staleToken]. Answer the session to retry it with, or null when the server refused
+     * the refresh (the user signs in again).
+     *
+     * REFRESH-01: the app used to send whatever token the store held and treat a 401 as a dead session, so a ten-minute
+     * access token signed people out mid-use. This is the second half of the fix (the first is asking for the token
+     * through [validSession] before the request): the server refused the token we sent, so its own expiry is not to be
+     * trusted and the refresh happens even while the stored token still looks fresh.
+     *
+     * Single-flight on the same lock as [validSession], because the refresh token is single-use: a caller that arrives
+     * after another one already refreshed with a newer token gets that token and no second call is made.
+     */
+    suspend fun refreshAfterUnauthorized(staleToken: String?): AzmnSession? {
+        val stored = store.read() ?: return null
+        if (stored.isSessionOver(clock())) {
+            store.clear()
+            return null
+        }
+        if (staleToken != null && stored.accessToken != staleToken && !stored.isAccessExpired(clock())) return stored
+        return refreshLock.withLock {
+            val latest = store.read() ?: return@withLock null
+            if (latest.isSessionOver(clock())) {
+                store.clear()
+                return@withLock null
+            }
+            if (staleToken != null && latest.accessToken != staleToken && !latest.isAccessExpired(clock())) {
+                return@withLock latest
+            }
+            val tokens = try {
+                gateway.refresh(latest.refreshToken, latest.installationId)
+            } catch (failure: AuthFailure) {
+                if (failure.transient) throw failure
+                store.clear()
+                return@withLock null
+            }
+            persist(tokens.copy(userId = latest.userId, fullName = latest.fullName), latest.installationId)
+        }
+    }
+
+    /**
      * Sign out. The local session goes first and the server call is best effort: a failed logout must not leave the
      * user signed in on this device.
      *

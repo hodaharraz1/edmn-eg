@@ -41,9 +41,15 @@ import eg.edmn.azmn.core.session.AuthFailure
 import eg.edmn.azmn.core.session.AuthGateway
 import eg.edmn.azmn.core.session.Device
 import eg.edmn.azmn.core.session.TokenSet
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
+import okhttp3.ResponseBody.Companion.toResponseBody
 import java.time.OffsetDateTime
 
 /**
@@ -112,21 +118,87 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
             http: OkHttpClient = OkHttpClient(),
             token: () -> String? = { null },
             installationId: () -> String? = { null },
-        ): AzmnApi {
-            val authed = http.newBuilder()
-                .addInterceptor { chain ->
-                    val accessToken = token()
-                    val builder = chain.request().newBuilder()
-                    if (accessToken.isNullOrBlank()) {
-                        builder.removeHeader("Authorization")
-                    } else {
-                        builder.header("Authorization", "Bearer $accessToken")
-                    }
-                    installationId()?.takeIf { it.isNotBlank() }?.let { builder.header(INSTALLATION_HEADER, it) }
-                    chain.proceed(builder.build())
+            refresh: (suspend (staleToken: String?) -> String?)? = null,
+        ): AzmnApi = AzmnApi(environment.baseUrl, authenticated(http, token, installationId, refresh))
+
+        /**
+         * The OkHttp client every generated call shares: the bearer token, the installation header, and - when [refresh]
+         * is supplied - one refresh-and-retry when a 401 means the access token expired (REFRESH-01).
+         *
+         * A 401 is not always an expired token: the server answers `step_up_required` and `mfa_required` with 401 as well
+         * (`src/server/api/errors.ts`), so the body is read first. Refreshing for those would send the same write a
+         * second time - a second charge, a second decision - and still be refused. Only `unauthenticated` (or a 401 with
+         * no problem document) is retried, once.
+         */
+        fun authenticated(
+            http: OkHttpClient = OkHttpClient(),
+            token: () -> String? = { null },
+            installationId: () -> String? = { null },
+            refresh: (suspend (staleToken: String?) -> String?)? = null,
+        ): OkHttpClient = http.newBuilder()
+            .addInterceptor { chain ->
+                // The refresh call must not go through the session: asking for a token there would wait on the very
+                // refresh it is making (the session's single-flight lock), and a 401 from it must never start another
+                // one. Sign-in is the same case: there is nothing to renew yet.
+                val path = chain.request().url.encodedPath
+                val isTokenCall = path.endsWith("/auth/token/refresh") || path.endsWith("/auth/login")
+                val sent = if (isTokenCall) null else token()?.takeIf { it.isNotBlank() }
+                val builder = chain.request().newBuilder()
+                if (sent == null) {
+                    builder.removeHeader("Authorization")
+                } else {
+                    builder.header("Authorization", "Bearer $sent")
                 }
-                .build()
-            return AzmnApi(environment.baseUrl, authed)
+                installationId()?.takeIf { it.isNotBlank() }?.let { builder.header(INSTALLATION_HEADER, it) }
+                val answer = chain.proceed(builder.build())
+                if (answer.code < 400) return@addInterceptor answer
+                // The refused body is read once: it says which refusal this is, and it is the only place the code the
+                // screens act on survives (the admin spec declares no content on its error answers).
+                val peeked = peek(answer)
+                ProblemCodes.record(problemCodeIn(peeked.text), peeked.text)
+                if (answer.code != 401 || sent == null || refresh == null) return@addInterceptor peeked.response
+                if (!isExpiredToken(peeked.text)) return@addInterceptor peeked.response
+                val fresh = try {
+                    runBlocking { refresh(sent) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                if (fresh.isNullOrBlank() || fresh == sent) return@addInterceptor peeked.response
+                peeked.response.close()
+                chain.proceed(builder.header("Authorization", "Bearer $fresh").build())
+            }
+            .build()
+
+        /** The refused answer, with its body kept so the caller can still read it. */
+        private class Peeked(val response: okhttp3.Response, val text: String?)
+
+        private fun peek(response: okhttp3.Response): Peeked {
+            val body = response.body ?: return Peeked(response, null)
+            val contentType = body.contentType()
+            val text = try {
+                body.string()
+            } catch (_: java.io.IOException) {
+                null
+            }
+            val rebuilt = (text ?: "").toResponseBody(contentType)
+            return Peeked(response.newBuilder().body(rebuilt).build(), text)
+        }
+
+        /** True when a 401 means "this access token is no longer accepted". */
+        private fun isExpiredToken(text: String?): Boolean {
+            val code = problemCodeIn(text) ?: return true
+            return code == "unauthenticated"
+        }
+
+        /** The `code` of a problem document, or null when the text is not one. */
+        internal fun problemCodeIn(text: String?): String? {
+            if (text.isNullOrBlank()) return null
+            return runCatching {
+                kotlinx.serialization.json.Json.parseToJsonElement(text)
+                    .jsonObject["code"]?.jsonPrimitive?.contentOrNull
+            }.getOrNull()
         }
 
         /** The per-installation header the server rate-limits by; the Flutter client sends the same one. */
@@ -265,4 +337,28 @@ class GeneratedAuthGateway(private val api: AzmnApi) : AuthGateway {
     /** The generated enum is the wire contract ("IOS"/"ANDROID"); anything unknown is treated as Android. */
     private fun platformOf(value: String): DeviceInfo.Platform =
         if (value.equals("IOS", ignoreCase = true)) DeviceInfo.Platform.IOS else DeviceInfo.Platform.ANDROID
+}
+
+/**
+ * The last refusal seen on this thread.
+ *
+ * The generated client hands a caller the error body only when the document declares content for that status, and the
+ * admin spec declares none - so the code the screens act on (`step_up_required`, `mfa_required`, `idempotency_*`) and
+ * the `fieldErrors` the login captcha reads would be lost between the wire and the screen. The interceptor above already
+ * reads those bytes to decide whether a 401 is an expired token, so it records them here and the gateway takes them
+ * back: a blocking OkHttp call runs its interceptors on the thread that made the call, and every gateway call is moved
+ * to `Dispatchers.IO` first.
+ */
+object ProblemCodes {
+    /** One refused answer: the problem document's `code`, and its body as text. */
+    data class Refusal(val code: String?, val body: String?)
+
+    private val last = ThreadLocal<Refusal?>()
+
+    fun record(code: String?, body: String?) {
+        last.set(Refusal(code, body))
+    }
+
+    /** The refusal of the last call on this thread, cleared as it is read. */
+    fun take(): Refusal? = last.get().also { last.remove() }
 }

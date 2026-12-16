@@ -76,6 +76,25 @@ public actor SessionManager {
         return try await task.value
     }
 
+    /**
+     A request came back 401 carrying `staleToken`. Answer the session to retry it with, or nil when the server refused
+     the refresh (the user signs in again).
+
+     Single-flight on the same task as `validSession`: the refresh token is single-use, so five screens that all see 401
+     at the same moment must produce one refresh call. A caller that arrives after another one already refreshed with a
+     newer token gets that token and no second call is made.
+     */
+    public func refreshAfterUnauthorized(staleToken: String) async -> AzmnSession? {
+        if let current = store.read(), current.accessToken != staleToken, !current.isAccessExpired(now: now()) {
+            return current
+        }
+        if let running = refreshTask { return try? await running.value }
+        let task = Task { try await performRefresh(force: true) }
+        refreshTask = task
+        defer { refreshTask = nil }
+        return try? await task.value
+    }
+
     /// Local first, server best effort: a failed logout must never leave the user signed in on this device.
     ///
     /// FIX-SIGNOUT-01: the answer says whether the SERVER confirmed the logout. It used to be `try?`, so a call that never
@@ -96,13 +115,15 @@ public actor SessionManager {
         }
     }
 
-    private func performRefresh() async throws -> AzmnSession? {
+    /// [force] refreshes even while the stored token still looks fresh: the server answered 401 with it, so its own
+    /// expiry is not to be trusted (a clock difference, a rotated key, a token revoked elsewhere).
+    private func performRefresh(force: Bool = false) async throws -> AzmnSession? {
         guard let latest = store.read() else { return nil }
         if latest.isSessionOver(now: now()) {
             store.clear()
             return nil
         }
-        if !latest.isAccessExpired(now: now()) { return latest }
+        if !force, !latest.isAccessExpired(now: now()) { return latest }
         do {
             let tokens = try await gateway.refresh(
                 refreshToken: latest.refreshToken,

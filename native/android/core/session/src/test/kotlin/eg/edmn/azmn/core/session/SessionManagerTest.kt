@@ -195,4 +195,73 @@ class SessionManagerTest {
         assertFalse(confirmed)
         assertNull(manager.current())
     }
+
+    // == REFRESH-01: a 401 from a request that already carried a token ==
+
+    @Test
+    fun `a 401 on a token that still looks fresh refreshes it once`() = runTest {
+        // The stored token has 1,000,000 ms of life left, so nothing here is "expired": the server refused it, and that
+        // is what counts. Without this the app signed people out every ten minutes.
+        val store = FakeSessionStore(session(accessExpiresAt = 1_000_000, sessionExpiresAt = 2_000_000))
+        val gateway = FakeAuthGateway(
+            refreshAnswer = {
+                tokens("access-2", "refresh-2", accessExpiresAt = 3_000_000, sessionExpiresAt = 4_000_000)
+            },
+        )
+        val manager = SessionManager(store, gateway, clock = { 0 })
+
+        val refreshed = manager.refreshAfterUnauthorized("access-1")
+
+        assertEquals("access-2", refreshed?.accessToken)
+        assertEquals("منى", refreshed?.fullName)
+        assertEquals(1, gateway.refreshCalls)
+        assertEquals("access-2", store.read()?.accessToken)
+    }
+
+    @Test
+    fun `a 401 that arrives after another caller refreshed reuses that token and calls nothing`() = runTest {
+        // Five screens see 401 with the same stale token. The first refresh answers; the rest must not spend the
+        // single-use refresh token again, because a second call would revoke the session.
+        val store = FakeSessionStore(
+            session(access = "access-2", refresh = "refresh-2", accessExpiresAt = 1_000_000, sessionExpiresAt = 2_000_000),
+        )
+        val gateway = FakeAuthGateway(refreshAnswer = { tokens("access-3", "refresh-3") })
+        val manager = SessionManager(store, gateway, clock = { 0 })
+
+        val refreshed = manager.refreshAfterUnauthorized("access-1")
+
+        assertEquals("access-2", refreshed?.accessToken)
+        assertEquals(0, gateway.refreshCalls)
+    }
+
+    @Test
+    fun `a refused refresh after a 401 clears the session`() = runTest {
+        val store = FakeSessionStore(session(accessExpiresAt = 1_000_000, sessionExpiresAt = 2_000_000))
+        val gateway = FakeAuthGateway(refreshAnswer = { throw AuthFailure("unauthenticated", "no") })
+        val manager = SessionManager(store, gateway, clock = { 0 })
+
+        val refreshed = manager.refreshAfterUnauthorized("access-1")
+
+        assertNull(refreshed)
+        assertEquals(1, store.clears)
+        assertNull(manager.current())
+    }
+
+    @Test
+    fun `an offline refresh after a 401 keeps the session and says so`() = runTest {
+        val store = FakeSessionStore(session(accessExpiresAt = 1_000_000, sessionExpiresAt = 2_000_000))
+        val gateway = FakeAuthGateway(refreshAnswer = { throw AuthFailure("server_error", "offline", transient = true) })
+        val manager = SessionManager(store, gateway, clock = { 0 })
+
+        var thrown: AuthFailure? = null
+        try {
+            manager.refreshAfterUnauthorized("access-1")
+        } catch (failure: AuthFailure) {
+            thrown = failure
+        }
+
+        assertNotNull(thrown)
+        assertEquals(0, store.clears)
+        assertNotNull(manager.current())
+    }
 }

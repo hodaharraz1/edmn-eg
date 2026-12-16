@@ -18,6 +18,7 @@ import eg.edmn.azmn.admin.api.infrastructure.ClientError
 import eg.edmn.azmn.admin.api.infrastructure.ServerError
 import eg.edmn.azmn.admin.api.infrastructure.Success
 import eg.edmn.azmn.admin.api.models.*
+import eg.edmn.azmn.core.network.ProblemCodes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -1114,9 +1115,14 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
     /**
      * The generated client returns the problem body as a string; the code inside it is what the screens act on
      * (`step_up_required` opens the step-up prompt, `mfa_required` sends the user back to the MFA gate).
+     *
+     * [code] is the code the interceptor read off the wire for this very call. It is needed because the document declares
+     * no content on its error answers, so the generated error type usually carries no body: without it a 401 that means
+     * `step_up_required` read as `unauthenticated`, and a sensitive action signed the operator out instead of asking for
+     * a code (REFUSAL-ADMIN-01).
      */
-    private fun failureFor(status: Int, body: String?): AdminFailure {
-        val code = problemCode(body) ?: when (status) {
+    private fun failureFor(status: Int, body: String?, code: String? = null): AdminFailure {
+        val resolved = code ?: problemCode(body) ?: when (status) {
             401 -> "unauthenticated"
             403 -> "forbidden"
             404 -> "not_found"
@@ -1127,7 +1133,7 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
         }
         // The problem document's per-field reasons travel with the refusal so the sign-in can tell a CAPTCHA demand
         // (`fieldErrors.captcha`, SEC-194) from any other validation failure. Empty on every other answer.
-        return AdminFailure(code, "http_$status", transient = status >= 500, fieldErrors = fieldErrorsOf(body))
+        return AdminFailure(resolved, "http_$status", transient = status >= 500, fieldErrors = fieldErrorsOf(body))
     }
 
     // == Push token (the registration in AdminPush) ==
@@ -1163,9 +1169,16 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
     }
 
     private suspend fun <T> call(block: () -> ApiResponse<T?>): T = withContext(Dispatchers.IO) {
+        // A refusal left by an earlier call on this thread must never be read as this call's answer.
+        ProblemCodes.take()
         when (val response = block()) {
             is Success<*> -> (response.data as? T) ?: throw AdminFailure("invalid_response", "empty body")
-            is ClientError<*> -> throw failureFor(response.statusCode, response.body as? String)
+            is ClientError<*> -> {
+                // The interceptor read this call's problem document off the wire; the generated error type usually has
+                // no body to offer (the document declares no content on its error answers).
+                val refusal = ProblemCodes.take()
+                throw failureFor(response.statusCode, refusal?.body ?: response.body as? String, refusal?.code)
+            }
             is ServerError<*> -> throw AdminFailure("server_error", response.message, transient = true)
             else -> throw AdminFailure("unexpected_response")
         }

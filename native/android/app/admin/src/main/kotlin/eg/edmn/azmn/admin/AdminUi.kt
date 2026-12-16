@@ -37,6 +37,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -497,6 +499,12 @@ fun AdminTextField(
     singleLine: Boolean = true,
     numeric: Boolean = false,
     ltr: Boolean = false,
+    /**
+     * A secret: the password field. PASSWORD-ADMIN-01 - the admin sign-in drew the password in clear text, so anyone
+     * standing behind the operator read it off the screen. The customer app's field has been obscured all along
+     * (`AzmnField(obscure = true)`).
+     */
+    secure: Boolean = false,
 ) {
     val field = @Composable {
         OutlinedTextField(
@@ -507,6 +515,7 @@ fun AdminTextField(
             singleLine = singleLine,
             textStyle = AzmnType.body.textStyle(),
             shape = RoundedCornerShape(AzmnRadii.field),
+            visualTransformation = if (secure) PasswordVisualTransformation() else VisualTransformation.None,
             modifier = Modifier.fillMaxWidth(),
         )
     }

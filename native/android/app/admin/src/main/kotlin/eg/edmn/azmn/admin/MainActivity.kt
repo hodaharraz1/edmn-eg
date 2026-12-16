@@ -4,19 +4,24 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.remember
 import eg.edmn.azmn.core.network.ApiEnvironment
 import eg.edmn.azmn.core.network.AzmnApi
 import eg.edmn.azmn.core.session.KeystoreSessionStore
 import eg.edmn.azmn.core.session.SessionManager
-import okhttp3.OkHttpClient
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The admin app's single activity, and the only place the object graph is built: one Keystore-backed session store, one
  * OkHttp client that adds the bearer token and the installation header, one generated admin client, one model.
  *
  * The token is read from the store on every request rather than captured once, so a refresh or a sign-out takes effect on
- * the next call without rebuilding anything - the same rule :core:network's AzmnApi.create follows for the customer app.
+ * the next call without rebuilding anything - the same rule :core:network's AzmnApi follows for the customer app.
+ *
+ * REFRESH-ADMIN-01: the client is built through [AzmnApi.authenticated] with the session behind it, so a request asks for
+ * a fresh token before it goes out and a 401 that means "expired" is refreshed once and retried instead of signing the
+ * operator out. The session needs the client (its refresh call goes through the same gateway), so the client is given a
+ * holder that the session is put into a moment later.
+ *
  * Staging is the default target while the native app is not shipped; NATIVE-11 adds the flavour that switches it (D7).
  */
 class MainActivity : ComponentActivity() {
@@ -32,42 +37,33 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val store = KeystoreSessionStore(this)
-        val http = OkHttpClient()
-            .newBuilder()
-            .addInterceptor { chain ->
-                val accessToken = store.read()?.accessToken
-                val builder = chain.request().newBuilder()
-                if (accessToken.isNullOrBlank()) {
-                    builder.removeHeader("Authorization")
-                } else {
-                    builder.header("Authorization", "Bearer $accessToken")
-                }
-                builder.header(AzmnApi.INSTALLATION_HEADER, store.installationId())
-                chain.proceed(builder.build())
-            }
-            .build()
+        val sessions = AtomicReference<SessionManager?>(null)
+        val http = AzmnApi.authenticated(
+            token = { store.read()?.accessToken },
+            installationId = { store.installationId() },
+            // A 401 that means "this access token expired": refresh once, then retry the same request with the new
+            // token. `step_up_required` and `mfa_required` are 401 too, and the interceptor leaves those alone.
+            refresh = { stale -> sessions.get()?.refreshAfterUnauthorized(stale)?.accessToken },
+        )
 
         val appContext = applicationContext
+        // ADMIN-ENV-01: the server comes from the build (BuildConfig.API_FLAVOR, default staging).
+        val baseUrl = ApiEnvironment.fromBuildConfig(BuildConfig.API_FLAVOR).baseUrl
+        val gateway = AdminLiveGateway(baseUrl, http)
+        val auth = AdminAuthGateway(gateway)
+        val manager = SessionManager(store, auth)
+        sessions.set(manager)
+        val push = AdminPush(FcmAdminPushTokenSource(appContext), gateway)
+        val model = AdminModel(
+            manager,
+            gateway,
+            auth,
+            BuildConfig.VERSION_NAME,
+            AdminAppConfigClient(baseUrl, http),
+            push,
+            AdminCaptcha.pageUrl(baseUrl),
+        )
 
-        setContent {
-            val model = remember {
-                // ADMIN-ENV-01: the server comes from the build (BuildConfig.API_FLAVOR, default staging).
-                val baseUrl = ApiEnvironment.fromBuildConfig(BuildConfig.API_FLAVOR).baseUrl
-                val gateway = AdminLiveGateway(baseUrl, http)
-                val auth = AdminAuthGateway(gateway)
-                val sessions = SessionManager(store, auth)
-                val push = AdminPush(FcmAdminPushTokenSource(appContext), gateway)
-                AdminModel(
-                    sessions,
-                    gateway,
-                    auth,
-                    BuildConfig.VERSION_NAME,
-                    AdminAppConfigClient(baseUrl, http),
-                    push,
-                    AdminCaptcha.pageUrl(baseUrl),
-                )
-            }
-            AdminRoot(model)
-        }
+        setContent { AdminRoot(model) }
     }
 }

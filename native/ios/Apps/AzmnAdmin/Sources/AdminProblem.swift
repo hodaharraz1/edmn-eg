@@ -12,7 +12,7 @@ enum AdminProblem {
     /// The code the screens act on. `step_up_required` and `mfa_required` arrive in the problem body, so the body is read
     /// first when the case carries one, and the status-derived name is the fallback.
     static func code(_ response: Any, body: String? = nil) -> String {
-        if let body, let parsed = problemBodyCode(body) { return parsed }
+        if let body, let parsed = problemCode(in: body) { return parsed }
         let text = String(describing: response)
         if text.contains("unauthorized") { return "unauthenticated" }
         if text.contains("forbidden") { return "forbidden" }
@@ -22,10 +22,39 @@ enum AdminProblem {
         if text.contains("tooManyRequests") { return "rate_limited" }
         if text.contains("badRequest") { return "validation" }
         if text.contains("internalServerError") { return "server_error" }
+        // CODE-ADMIN-01: a status the document does not declare arrives as `undocumented(statusCode: 400, ...)`, which
+        // used to fall through to "unexpected_response" and be shown as a network problem. The status is right there in
+        // the case, so it is read and mapped like every other answer.
+        if let status = statusCode(in: text) {
+            return status >= 500 ? "server_error" : codeFor(status: status)
+        }
         return "unexpected_response"
     }
 
-    static func isTransient(_ code: String) -> Bool { code == "server_error" }
+    /// The status codes the app names, for an answer the document does not declare.
+    static func codeFor(status: Int) -> String {
+        switch status {
+        case 400: return "validation"
+        case 401: return "unauthenticated"
+        case 403: return "forbidden"
+        case 404: return "not_found"
+        case 409: return "conflict"
+        case 422: return "validation"
+        case 429: return "rate_limited"
+        default: return "http_\(status)"
+        }
+    }
+
+    /// The status in `undocumented(statusCode: 400, response: ...)`, or nil for a declared case.
+    static func statusCode(in text: String) -> Int? {
+        guard let range = text.range(of: "statusCode: ") else { return nil }
+        let digits = text[range.upperBound...].prefix { $0.isNumber }
+        return Int(digits)
+    }
+
+    static func isTransient(_ code: String) -> Bool {
+        code == "server_error" || code.hasPrefix("http_5")
+    }
 
     static func failure(_ response: Any, body: String? = nil) -> AdminFailure {
         // Most call sites pass only the response. The middleware still kept that operation's body, and the body is
@@ -43,12 +72,16 @@ enum AdminProblem {
         failure(response, body: AdminProblemBody.shared.lastBody(operationID: operationID))
     }
 
-    /// `Operations.<operationId>.Output` is how the generator names every response type, and `<operationId>` is the id
-    /// the middleware files the body under. Nil for anything that is not a generated response.
+    /// `Operations.<operationId>.Output` is how the generator names every response type. The middleware files a refusal's
+    /// body under the operation id the document declares (`adminListAlerts`), while the type name is the same id with its
+    /// first letter raised (`AdminListAlerts`) - which is why the two are compared through one normal form
+    /// (`AdminProblemKey`). Without that, the body was never found for any call that did not pass its own operation id,
+    /// `step_up_required` read as `unauthenticated`, and a sensitive action signed the admin out instead of asking for a
+    /// code. Nil for anything that is not a generated response.
     static func operationID(of response: Any) -> String? {
         let parts = String(reflecting: type(of: response)).split(separator: ".")
         guard let index = parts.firstIndex(of: "Operations"), index + 1 < parts.count else { return nil }
-        return String(parts[index + 1])
+        return AdminProblemKey.normalized(String(parts[index + 1]))
     }
 
     /// The problem document's `fieldErrors`: field name to the server's reasons for it, empty when the body has none.
@@ -65,8 +98,8 @@ enum AdminProblem {
     }
 
     /// The server's problem body: `{"code": "...", ...}`. Read leniently - a body that is not a problem is not an error.
-    private static func problemBodyCode(_ body: String) -> String? {
-        guard let data = body.data(using: .utf8),
+    static func problemCode(in body: String?) -> String? {
+        guard let body, let data = body.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return nil }
         return object["code"] as? String

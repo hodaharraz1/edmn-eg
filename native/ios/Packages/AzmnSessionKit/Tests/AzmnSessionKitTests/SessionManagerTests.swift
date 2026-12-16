@@ -181,6 +181,64 @@ struct SessionManagerTests {
         #expect(await gateway.signOutCalls == 1)
     }
 
+    // MARK: - A 401 from a request that already carried a token
+
+    @Test("a 401 on a token that still looks fresh refreshes it once")
+    func unauthorizedRefreshes() async throws {
+        // The stored token is 600s from expiry, so nothing here is "expired": the server refused it, and that is what
+        // counts. Without this the app signs the admin out every ten minutes.
+        let store = FakeStore(session: Fixtures.session())
+        let gateway = FakeGateway(refreshAnswer: { Fixtures.tokens("access-2", "refresh-2") })
+        let manager = SessionManager(store: store, gateway: gateway, now: { Fixtures.base })
+
+        let refreshed = await manager.refreshAfterUnauthorized(staleToken: "access-1")
+
+        #expect(refreshed?.accessToken == "access-2")
+        #expect(refreshed?.fullName == "منى")
+        #expect(await gateway.refreshCalls == 1)
+        #expect(store.read()?.accessToken == "access-2")
+    }
+
+    @Test("a 401 that arrives after another caller refreshed reuses the new token and calls nothing")
+    func unauthorizedAfterAnotherCaller() async throws {
+        // Five screens see 401 with the same stale token; the first refresh answers, and the rest must not spend the
+        // single-use refresh token again (a second call would revoke the session).
+        let store = FakeStore(session: Fixtures.session(access: "access-2", refresh: "refresh-2"))
+        let gateway = FakeGateway(refreshAnswer: { Fixtures.tokens("access-3", "refresh-3") })
+        let manager = SessionManager(store: store, gateway: gateway, now: { Fixtures.base })
+
+        let refreshed = await manager.refreshAfterUnauthorized(staleToken: "access-1")
+
+        #expect(refreshed?.accessToken == "access-2")
+        #expect(await gateway.refreshCalls == 0)
+    }
+
+    @Test("a refused refresh after a 401 clears the session and answers nil")
+    func unauthorizedRefused() async throws {
+        let store = FakeStore(session: Fixtures.session())
+        let gateway = FakeGateway(refreshAnswer: { throw AuthFailure.refused(code: "unauthenticated") })
+        let manager = SessionManager(store: store, gateway: gateway, now: { Fixtures.base })
+
+        let refreshed = await manager.refreshAfterUnauthorized(staleToken: "access-1")
+
+        #expect(refreshed == nil)
+        #expect(store.clears == 1)
+        #expect(await manager.current() == nil)
+    }
+
+    @Test("an offline refresh after a 401 keeps the session")
+    func unauthorizedTransient() async throws {
+        let store = FakeStore(session: Fixtures.session())
+        let gateway = FakeGateway(refreshAnswer: { throw AuthFailure.transient(reason: "offline") })
+        let manager = SessionManager(store: store, gateway: gateway, now: { Fixtures.base })
+
+        let refreshed = await manager.refreshAfterUnauthorized(staleToken: "access-1")
+
+        #expect(refreshed == nil)
+        #expect(store.clears == 0)
+        #expect(await manager.current() != nil)
+    }
+
     @Test("a failing logout still leaves the device signed out")
     func failingSignOut() async throws {
         let store = FakeStore(session: Fixtures.session())
