@@ -1,5 +1,6 @@
 import AzmnCore
 import SwiftUI
+import UIKit
 
 /// The signed-in and signed-out shell are the same: five tabs, each with its own back stack. Browsing never asks for an
 /// account; only the three account tabs do. The sign-in screens sit above the tabs and close themselves on success.
@@ -13,6 +14,7 @@ struct AppShell: View {
     @StateObject private var navBar = AzmnNavBarScrollModel()
     /// Flutter's ScaffoldMessenger: one snackbar for the whole shell, drawn above the floating bar.
     @StateObject private var snackbar = AzmnSnackbarPresenter()
+    @State private var keyboardShown = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -40,15 +42,23 @@ struct AppShell: View {
                     router.tab = tab
                 }
             }
-            // The pill stays at the bottom of the screen, behind the keyboard, as a system tab bar does. Without this it
-            // rode up on top of the keyboard and covered the results under a search field (seen in the UI test shot).
-            .ignoresSafeArea(.keyboard, edges: .bottom)
+            // A system tab bar stays behind the keyboard. The pill lives in a stack that shrinks above the keyboard, so it
+            // rode up and covered the results under a search field (UI test screenshot); it steps aside while typing.
+            .opacity(keyboardShown ? 0 : 1)
+            .allowsHitTesting(!keyboardShown)
+            .accessibilityHidden(keyboardShown)
             // Feeds the bar from the scroll views on screen. It draws nothing and is not in the way.
             if !router.authOpen {
                 AzmnNavBarScrollReader(model: navBar)
                     .frame(width: 0, height: 0)
                     .allowsHitTesting(false)
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboardShown = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardShown = false
         }
         .azmnSnackbar(snackbar, bottomInset: AzmnFloatingTabBar.clearance)
         .environmentObject(snackbar)
