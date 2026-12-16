@@ -35,6 +35,8 @@ struct DealTermsData: Sendable {
 }
 
 struct DealPaymentData: Sendable {
+    /// The payment the buyer pays and uploads the transfer receipt against (the payments screen's id).
+    let id: String
     let status: String
     let amountDuePiastres: Int
     let isTest: Bool
@@ -230,14 +232,18 @@ extension GeneratedGateway {
         }
     }
 
-    func startDealPayment(dealId: UUID, method: String, key: String) async throws -> DealData {
+    /// The answer is the payment the buyer now pays (its id opens the payments screen) and the deal as it stands.
+    func startDealPayment(dealId: UUID, method: String, key: String) async throws -> (paymentId: String, deal: DealData) {
         try await Problem.guarded {
             let response = try await client.startDealPayment(.init(
                 path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(method: .init(rawValue: method) ?? .init(rawValue: "COD")!))
             ))
-            if case .ok(let ok) = response { return try Self.deal(try ok.body.json.deal) }
+            if case .ok(let ok) = response {
+                let body = try ok.body.json
+                return (paymentId: body.paymentId, deal: try Self.deal(body.deal))
+            }
             throw Problem.failure(response)
         }
     }
@@ -456,7 +462,7 @@ extension GeneratedGateway {
                 }
             ),
             payment: body.payment.map {
-                DealPaymentData(status: $0.status, amountDuePiastres: $0.amountDuePiastres, isTest: $0.isTest)
+                DealPaymentData(id: $0.id, status: $0.status, amountDuePiastres: $0.amountDuePiastres, isTest: $0.isTest)
             },
             payoutStatus: body.payout.map { dealWord($0.status) },
             handoverVerified: body.handoverVerified,

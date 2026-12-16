@@ -339,13 +339,28 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                     if (actions.contains("START_PAYMENT")) {
                         item {
                             AzmnPrimaryButton(label = stringResource(R.string.pay_now), loading = busy) {
+                                // Flutter opens the payment right away (`deals_screens.dart:549-553`): that screen holds the
+                                // InstaPay details and the receipt upload. The id used to be dropped, leaving no way there.
                                 act(paymentIntent) {
-                                    state.api.startDealPayment(
+                                    val started = state.api.startDealPayment(
                                         current.id,
                                         StartDealPaymentRequest(method = StartDealPaymentRequest.Method.INSTAPAY),
                                         paymentIntent.key,
                                     )
+                                    nav.push(
+                                        Route.Feature("payments", "payment", mapOf("paymentId" to started.paymentId.toString())),
+                                    )
                                 }
+                            }
+                        }
+                    }
+                    val existingPayment = current.payment
+                    if (existingPayment != null && !actions.contains("START_PAYMENT")) {
+                        item {
+                            AzmnSecondaryButton(label = stringResource(R.string.payment_title), modifier = Modifier.fillMaxWidth()) {
+                                nav.push(
+                                    Route.Feature("payments", "payment", mapOf("paymentId" to existingPayment.id.toString())),
+                                )
                             }
                         }
                     }

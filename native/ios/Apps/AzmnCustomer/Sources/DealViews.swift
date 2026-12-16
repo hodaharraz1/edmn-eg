@@ -118,6 +118,7 @@ struct DealDetailView: View {
     @ObservedObject var model: AppModel
     let router: AzmnRouter
     let dealId: String
+    @Environment(\.dismiss) private var dismiss
 
     @State private var deal: DealData?
     // One key per money action: a retry after a lost response must carry the same key, or the deal pays twice.
@@ -139,7 +140,21 @@ struct DealDetailView: View {
     @State private var acceptChangeIntent = IdempotencyIntent()
     @State private var rejectChangeIntent = IdempotencyIntent()
     @State private var shippedIntent = IdempotencyIntent()
+    @State private var cancelIntent = IdempotencyIntent()
+    @State private var declineIntent = IdempotencyIntent()
+    @State private var acceptOfferIntent = IdempotencyIntent()
+    @State private var rejectOfferIntent = IdempotencyIntent()
+    @State private var newCodeIntent = IdempotencyIntent()
     @State private var showOffer = false
+    // Each prompt has its own sheet: "cancel deal" used to open the not-received sheet and send that report instead.
+    @State private var showCancelPrompt = false
+    @State private var cancelReason = ""
+    @State private var showDeclinePrompt = false
+    @State private var declineReason = ""
+    @State private var showVerifyPrompt = false
+    @State private var verifyCode = ""
+    /// "ACCEPT" or "REJECT" while the buyer confirms an answer to the seller's offer.
+    @State private var offerDecision: String?
 
     var body: some View {
         ScrollView {
@@ -232,11 +247,30 @@ struct DealDetailView: View {
         VStack(spacing: AzmnSpacing.xs) {
             if allowed.contains("START_PAYMENT") {
                 AzmnPrimaryButton(key: "payNow", loading: busy) {
-                    run(paymentIntent) { _ = try await self.model.gateway.startDealPayment(dealId: deal.id, method: "INSTAPAY", key: paymentIntent.key) }
+                    // Flutter opens the payment right away (`deals_screens.dart:549-553`): that screen is where the buyer
+                    // sees the InstaPay details and uploads the receipt. The id used to be thrown away, leaving no way there.
+                    run(paymentIntent) {
+                        let started = try await self.model.gateway.startDealPayment(dealId: deal.id, method: "INSTAPAY", key: paymentIntent.key)
+                        let router = self.router
+                        let paymentId = started.paymentId
+                        await MainActor.run {
+                            router.push(.feature(feature: "payments", screen: "payment", args: ["paymentId": paymentId]))
+                        }
+                    }
+                }
+            }
+            if let payment = deal.payment, !allowed.contains("START_PAYMENT") {
+                AzmnSecondaryButton(key: "paymentTitle") {
+                    router.push(.feature(feature: "payments", screen: "payment", args: ["paymentId": payment.id]))
                 }
             }
             if allowed.contains("SUBMIT_OFFER") {
                 AzmnPrimaryButton(key: "makeOffer", loading: busy) { showOffer = true }
+            }
+            // The server's action names (`src/server/modules/allowed-actions.ts`); the screen compares them exactly.
+            if allowed.contains("RESPOND_TO_OFFER"), deal.terms.currentVersion != nil {
+                AzmnPrimaryButton(key: "acceptOffer", loading: busy) { offerDecision = "ACCEPT" }
+                AzmnSecondaryButton(key: "rejectOffer") { offerDecision = "REJECT" }
             }
             if allowed.contains("CONFIRM_RECEIPT") {
                 AzmnPrimaryButton(key: "confirmReceipt", loading: busy) {
@@ -245,7 +279,9 @@ struct DealDetailView: View {
             }
             if allowed.contains("RESPOND_TO_CHANGE_REQUEST"), let version = deal.terms.currentVersion {
                 if let message = deal.terms.latestMessage, !message.isEmpty {
-                    AzmnNotice(key: azmnFormatKey("dealChangeRequested", message), tone: .warning)
+                    // "dealChangeRequested" is a bare title with no slot: it heads the notice and the buyer's message is the body,
+                    // as on Android.
+                    AzmnNoticeBox(tone: .warning, content: Text(verbatim: message), title: Text("dealChangeRequested"))
                 }
                 AzmnPrimaryButton(key: "acceptChange", loading: busy) {
                     run(acceptChangeIntent) {
@@ -271,7 +307,7 @@ struct DealDetailView: View {
             if allowed.contains("MARK_SHIPPED") {
                 AzmnSecondaryButton(key: "markShippedDeal") { showShipPrompt = true }
             }
-            if allowed.contains("SHOW_DELIVERY_CODE") {
+            if allowed.contains("VIEW_DELIVERY_CODE") {
                 AzmnSecondaryButton(key: "showDeliveryCode") {
                     Task {
                         do { code = try await model.gateway.deliveryCode(dealId: deal.id) }
@@ -279,7 +315,17 @@ struct DealDetailView: View {
                     }
                 }
             }
-            if allowed.contains("INVITE") {
+            if allowed.contains("REGENERATE_DELIVERY_CODE") {
+                AzmnSecondaryButton(key: "newDeliveryCode") {
+                    run(newCodeIntent) {
+                        _ = try await self.model.gateway.regenerateDeliveryCode(dealId: deal.id, idempotencyKey: newCodeIntent.key)
+                    }
+                }
+            }
+            if allowed.contains("VERIFY_DELIVERY_CODE") {
+                AzmnPrimaryButton(key: "enterDeliveryCode", loading: busy) { verifyCode = ""; showVerifyPrompt = true }
+            }
+            if allowed.contains("INVITE_SELLER") {
                 AzmnSecondaryButton(key: "inviteSeller") {
                     Task {
                         do { inviteLink = try await model.gateway.inviteSeller(dealId: deal.id, acceptTerms: true) }
@@ -288,10 +334,13 @@ struct DealDetailView: View {
                 }
             }
             if allowed.contains("REPORT_NOT_RECEIVED") {
-                AzmnSecondaryButton(key: "problemNotReceived") { showPrompt = true }
+                AzmnSecondaryButton(key: "problemNotReceived") { promptText = ""; showPrompt = true }
+            }
+            if allowed.contains("REJECT_INVITATION") {
+                AzmnSecondaryButton(key: "declineDeal") { declineReason = ""; showDeclinePrompt = true }
             }
             if allowed.contains("CANCEL") {
-                AzmnSecondaryButton(key: "cancelDeal") { showPrompt = true }
+                AzmnSecondaryButton(key: "cancelDeal") { cancelReason = ""; showCancelPrompt = true }
             }
         }
         .alert("showDeliveryCode", isPresented: Binding(get: { code != nil }, set: { if !$0 { code = nil } })) {
@@ -309,6 +358,8 @@ struct DealDetailView: View {
         .sheet(isPresented: $showPrompt) {
             PromptSheet(key: "problemNotReceived", text: $promptText) { text in
                 showPrompt = false
+                // The sheet's own cancel button submits an empty text; that is a dismissal, not a report.
+                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
                 run(notReceivedIntent) {
                     _ = try await self.model.gateway.reportDealNotReceived(
                         dealId: deal.id,
@@ -317,6 +368,71 @@ struct DealDetailView: View {
                     )
                 }
             }
+        }
+        .sheet(isPresented: $showCancelPrompt) {
+            PromptSheet(key: "cancellationReasonHint", text: $cancelReason) { text in
+                showCancelPrompt = false
+                let reason = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !reason.isEmpty else { return }
+                run(cancelIntent) {
+                    _ = try await self.model.gateway.cancelDeal(dealId: deal.id, reason: reason, key: cancelIntent.key)
+                }
+            }
+        }
+        .sheet(isPresented: $showDeclinePrompt) {
+            PromptSheet(key: "cancellationReasonHint", text: $declineReason) { text in
+                showDeclinePrompt = false
+                let reason = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !reason.isEmpty else { return }
+                // A declined deal leaves the seller's list, so reloading it would only show a refusal: go back instead.
+                busy = true
+                actionFailure = nil
+                Task {
+                    do {
+                        _ = try await self.model.gateway.declineInvitation(
+                            dealId: deal.id, reason: reason, idempotencyKey: declineIntent.key)
+                        declineIntent.onSuccess()
+                        busy = false
+                        dismiss()
+                    } catch let refused as AuthFailure {
+                        declineIntent.onFailure(code: AppModel.problemCode(refused))
+                        actionFailure = AppModel.problemCode(refused)
+                        busy = false
+                    } catch {
+                        declineIntent.onFailure(code: nil)
+                        actionFailure = "network"
+                        busy = false
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showVerifyPrompt) {
+            PromptSheet(key: "enterDeliveryCode", text: $verifyCode) { text in
+                showVerifyPrompt = false
+                let entered = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !entered.isEmpty else { return }
+                run {
+                    _ = try await self.model.gateway.verifyDeliveryCode(dealId: deal.id, code: entered)
+                }
+            }
+        }
+        .alert(
+            LocalizedStringKey(offerDecision == "REJECT" ? "rejectOffer" : "acceptOffer"),
+            isPresented: Binding(get: { offerDecision != nil }, set: { if !$0 { offerDecision = nil } })
+        ) {
+            Button("confirm") {
+                let decision = offerDecision ?? "ACCEPT"
+                offerDecision = nil
+                guard let version = deal.terms.currentVersion else { return }
+                let intent = decision == "REJECT" ? rejectOfferIntent : acceptOfferIntent
+                run(intent) {
+                    _ = try await self.model.gateway.respondDealOffer(
+                        dealId: deal.id, version: version, decision: decision, idempotencyKey: intent.key)
+                }
+            }
+            Button("cancel", role: .cancel) { offerDecision = nil }
+        } message: {
+            Text(LocalizedStringKey(offerDecision == "REJECT" ? "rejectOfferConfirm" : "acceptOfferConfirm"))
         }
         // The server wants a note with a shipment, so the button asks for one the way the problem sheet does. The
         // waybill photo is optional and its picker is not in this package, which leaves a complete shipment.
@@ -523,27 +639,38 @@ func dealIsClosed(_ status: String) -> Bool {
 }
 
 func dealStatusKey(_ status: String, role: String) -> LocalizedStringKey {
-    let word = status.uppercased()
-    if word.contains("DRAFT") { return "dealDraft" }
-    if word.contains("INVITED") { return "dealInvited" }
-    if word.contains("OFFER") { return "dealOfferPending" }
-    if word.contains("CHANGE") { return "dealChangeRequested" }
-    if word.contains("PAID") || word.contains("HELD") { return "dealFundsHeld" }
-    if word.contains("SHIPPED") { return "dealDelivered" }
-    if word.contains("INSPECTION") { return "dealInspection" }
-    if word.contains("RELEASED") || word.contains("COMPLETED") { return role == "BUYER" ? "dealDelivered" : "dealFundsHeld" }
-    if word.contains("DISPUTE") { return "disputeOpen" }
-    if word.contains("REFUND") { return "refundInProgress" }
-    if word.contains("CANCEL") { return "cancelDeal" }
-    return "dealDraft"
+    // Every server status (`DEAL_STATUSES`, `src/domain/machines.ts`), worded per side - the Android table
+    // (`dealStatusText`, `DealScreens.kt`). The old substring guesses fell through to "draft" for most of them.
+    switch status.uppercased() {
+    case "DRAFT": return "dealDraft"
+    case "INVITED": return "dealInvited"
+    case "SELLER_JOINED": return "dealSellerJoined"
+    case "OFFER_PENDING_BUYER": return role == "BUYER" ? "dealOfferPending" : "dealAwaitingBuyer"
+    case "CHANGE_REQUESTED": return role == "SELLER" ? "dealChangeRequested" : "dealAwaitingSeller"
+    case "ACCEPTED", "PAYMENT_PENDING": return "statusPendingPayment"
+    case "PAYMENT_UNDER_REVIEW": return "statusPaymentUnderReview"
+    case "ACTIVE": return "dealFundsHeld"
+    case "DELIVERED": return "dealDelivered"
+    case "DELIVERY_HANDOVER_VERIFIED", "BUYER_CONFIRMATION_PENDING": return "dealInspection"
+    case "BUYER_CONFIRMED_RECEIPT", "ENTITLED_AWAITING_RELEASE": return "dealAwaitingRelease"
+    case "COMPLETED": return "statusCompleted"
+    case "DISPUTED": return "disputeOpen"
+    case "REFUND_PENDING": return "refundInProgress"
+    case "REFUNDED": return "refundCompleted"
+    case "CANCELLED": return "statusCancelled"
+    default: return "errorUnknown"
+    }
 }
 
 func dealStatusTone(_ status: String) -> AzmnStatusChip.Tone {
-    let word = status.uppercased()
-    if word.contains("DISPUTE") || word.contains("CANCEL") { return .danger }
-    if word.contains("REFUND") || word.contains("CHANGE") { return .warning }
-    if word.contains("RELEASED") || word.contains("COMPLETED") { return .success }
-    return .info
+    switch status.uppercased() {
+    case "COMPLETED": return .success
+    case "DISPUTED", "CANCELLED": return .danger
+    case "OFFER_PENDING_BUYER", "CHANGE_REQUESTED", "ACCEPTED", "PAYMENT_PENDING", "PAYMENT_UNDER_REVIEW",
+         "DELIVERY_HANDOVER_VERIFIED", "BUYER_CONFIRMATION_PENDING", "REFUND_PENDING":
+        return .warning
+    default: return .info
+    }
 }
 
 func termsStatusKey(_ status: String) -> String.LocalizationValue {
