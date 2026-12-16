@@ -167,7 +167,15 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
                 }
                 if (fresh.isNullOrBlank() || fresh == sent) return@addInterceptor peeked.response
                 peeked.response.close()
-                chain.proceed(builder.header("Authorization", "Bearer $fresh").build())
+                val retried = chain.proceed(builder.header("Authorization", "Bearer $fresh").build())
+                // The first refusal was recorded above; it is not this call's answer any more. A retry that succeeds
+                // leaves nothing behind, and one that is refused records its own code, so a `step_up_required` on the
+                // retried write opens the step-up prompt instead of reading as the first 401 and signing the operator out.
+                ProblemCodes.take()
+                if (retried.code < 400) return@addInterceptor retried
+                val second = peek(retried)
+                ProblemCodes.record(problemCodeIn(second.text), second.text)
+                second.response
             }
             .build()
 

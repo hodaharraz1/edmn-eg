@@ -87,6 +87,36 @@ class TokenRefreshTest {
     }
 
     @Test
+    fun `a retried request that is refused reports its own code, not the first 401`() {
+        queued += 401 to """{"code":"unauthenticated"}"""
+        queued += 401 to """{"code":"step_up_required"}"""
+        var refreshes = 0
+        val http = client { refreshes += 1; "access-2" }
+
+        val answer = call(http)
+
+        assertEquals(401, answer.code)
+        assertEquals(1, refreshes)
+        assertEquals(2, authorizations.size)
+        // Read as the first answer's `unauthenticated`, this signed the operator out instead of asking for a code.
+        assertEquals("step_up_required", ProblemCodes.take()?.code)
+        answer.close()
+    }
+
+    @Test
+    fun `a retried request that succeeds leaves no refusal behind`() {
+        queued += 401 to """{"code":"unauthenticated"}"""
+        queued += 200 to """{"revoked":1}"""
+        val http = client { "access-2" }
+
+        val answer = call(http)
+
+        assertEquals(200, answer.code)
+        assertNull(ProblemCodes.take())
+        answer.close()
+    }
+
+    @Test
     fun `a step-up refusal is not refreshed and is sent exactly once`() {
         queued += 401 to """{"code":"step_up_required"}"""
         var refreshes = 0
