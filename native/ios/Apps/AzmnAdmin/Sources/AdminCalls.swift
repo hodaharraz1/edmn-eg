@@ -76,6 +76,20 @@ struct AdminCalls: Sendable {
     /// One loader per queue, keyed by the spec id the menu uses: the same table the Android gateway implements, so the two
     /// platforms read the same server fields into the same rows.
     func monitor(specId: String, tab: String, query: String, page pageNumber: Int) async throws -> MonitorPage {
+        let result = try await monitorPage(specId: specId, tab: tab, query: query, page: pageNumber)
+        // The row mappers only know the server said "more"; the next page is this one plus one. Every mapper used to
+        // answer a literal 2, so "load more" fetched page 2 again and again. Queues whose endpoint takes no page number
+        // (flash deals, seller applications) have nothing further to ask for. The audit log keeps its own cursor.
+        guard result.nextPage == Self.moreMark else { return result }
+        return MonitorPage(result.rows, nextPage: Self.pagedSpecs.contains(specId) ? pageNumber + 1 : nil)
+    }
+
+    /// Marks "the server has more" until `monitor` turns it into the real next page number.
+    private static let moreMark = -1
+    /// The queues whose list endpoint takes a `page` query parameter (see `openapi/admin.v1.json`).
+    private static let pagedSpecs: Set<String> = ["coupons", "orders", "returns", "cod", "customers", "support", "alerts"]
+
+    private func monitorPage(specId: String, tab: String, query: String, page pageNumber: Int) async throws -> MonitorPage {
         try await AdminProblem.guardCall {
             switch specId {
             case "coupons":
@@ -474,7 +488,7 @@ struct AdminCalls: Sendable {
 
     private func page(_ wire: CouponPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.code ?? "", subtitle: couponTypeLabel($0), status: $0.status,
-                   amount: $0.discountCost, at: $0.createdAt) }, wire.hasMore == true ? 2 : nil) }
+                   amount: $0.discountCost, at: $0.createdAt) }, wire.hasMore == true ? Self.moreMark : nil) }
 
     /// FIX-ADMINCOUPONTYPE-01: the admin list sends a discount-type token, so the row prints the localized label instead
     /// of the raw `FIXED` / `FREE_SHIPPING` / `PERCENT` the Flutter report showed. Same labels as the Android row
@@ -492,17 +506,17 @@ struct AdminCalls: Sendable {
     }
     private func page(_ wire: FlashPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.title, subtitle: $0.storeName, status: $0.status,
-                   amount: $0.dealPrice, at: $0.startsAt) }, wire.hasMore == true ? 2 : nil) }
+                   amount: $0.dealPrice, at: $0.startsAt) }, wire.hasMore == true ? Self.moreMark : nil) }
     private func page(_ wire: SellerPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.storeName ?? "-", subtitle: $0.applicant, status: $0.status,
-                   badge: nil, at: $0.submittedAt) }, wire.hasMore == true ? 2 : nil) }
+                   badge: nil, at: $0.submittedAt) }, wire.hasMore == true ? Self.moreMark : nil) }
     private func page(_ wire: IdentityPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.name ?? "-", status: $0.status,
                    badge: $0.documentsComplete ? "docs-ok" : "docs-missing", at: $0.submittedAt) }, nil) }
     private func page(_ wire: OrderPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, detailId: $0.orderId, title: "#\($0.number)",
                    subtitle: [$0.customer, $0.store].compactMap { $0 }.joined(separator: " \(Self.sep) "),
-                   status: $0.status, amount: $0.total, at: $0.at) }, wire.hasMore == true ? 2 : nil) }
+                   status: $0.status, amount: $0.total, at: $0.at) }, wire.hasMore == true ? Self.moreMark : nil) }
     private func page(_ wire: DealPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number) \(Self.sep) \($0.title)",
                    subtitle: [$0.buyer, $0.seller].compactMap { $0 }.joined(separator: " \(Self.swap) "),
@@ -529,22 +543,22 @@ struct AdminCalls: Sendable {
     private func page(_ wire: ReturnPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number)",
                    subtitle: [$0.store, $0.customer, $0.reason].compactMap { $0 }.joined(separator: " \(Self.sep) "),
-                   status: $0.status, amount: $0.refundAmount, at: $0.createdAt) }, wire.hasMore == true ? 2 : nil) }
+                   status: $0.status, amount: $0.refundAmount, at: $0.createdAt) }, wire.hasMore == true ? Self.moreMark : nil) }
     private func page(_ wire: CodPageWire, amountKey: AmountKey) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.orderNumber.map { "#\($0)" } ?? "",
                    subtitle: [$0.customer, $0.statementRef].compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.status, amount: amountKey == .shortfall ? $0.shortfallAmount : $0.expectedAmount,
-                   at: $0.at) }, wire.hasMore == true ? 2 : nil) }
+                   at: $0.at) }, wire.hasMore == true ? Self.moreMark : nil) }
     private func page(_ wire: CustomerPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.fullName ?? $0.email ?? "-",
                    subtitle: [$0.email, $0.phone, $0.orderCount.map { String($0) }].compactMap { $0 }.joined(separator: " \(Self.sep) "),
-                   status: $0.status ?? "", at: $0.createdAt) }, wire.hasMore == true ? 2 : nil) }
+                   status: $0.status ?? "", at: $0.createdAt) }, wire.hasMore == true ? Self.moreMark : nil) }
     private func page(_ wire: SupportPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number) \(Self.sep) \($0.subject)",
                    subtitle: [$0.requester, $0.type.map { adminSentence(ticketTypeLabel($0)) },
                               $0.priority.map { adminSentence(ticketPriorityLabel($0)) }]
                        .compactMap { $0 }.joined(separator: " \(Self.sep) "),
-                   status: $0.status, at: $0.updatedAt) }, wire.hasMore == true ? 2 : nil) }
+                   status: $0.status, at: $0.updatedAt) }, wire.hasMore == true ? Self.moreMark : nil) }
     private func page(_ wire: AlertPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: $0.title, subtitle: [$0.ref, $0.severity].compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.stage, at: $0.at) }, nil) }

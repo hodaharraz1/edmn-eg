@@ -28,6 +28,10 @@ enum AdminProblem {
     static func isTransient(_ code: String) -> Bool { code == "server_error" }
 
     static func failure(_ response: Any, body: String? = nil) -> AdminFailure {
+        // Most call sites pass only the response. The middleware still kept that operation's body, and the body is
+        // where `step_up_required` / `mfa_required` live (both answered as a plain 403), so without it a step-up refusal
+        // read as "forbidden" and the prompt never opened. The operation id is the generated type's own namespace.
+        let body = body ?? operationID(of: response).flatMap { AdminProblemBody.shared.lastBody(operationID: $0) }
         let code = code(response, body: body)
         return AdminFailure(code, message: nil, transient: isTransient(code), fieldErrors: fieldErrors(body))
     }
@@ -37,6 +41,14 @@ enum AdminProblem {
     /// any other route.
     static func failure(_ response: Any, operationID: String) -> AdminFailure {
         failure(response, body: AdminProblemBody.shared.lastBody(operationID: operationID))
+    }
+
+    /// `Operations.<operationId>.Output` is how the generator names every response type, and `<operationId>` is the id
+    /// the middleware files the body under. Nil for anything that is not a generated response.
+    static func operationID(of response: Any) -> String? {
+        let parts = String(reflecting: type(of: response)).split(separator: ".")
+        guard let index = parts.firstIndex(of: "Operations"), index + 1 < parts.count else { return nil }
+        return String(parts[index + 1])
     }
 
     /// The problem document's `fieldErrors`: field name to the server's reasons for it, empty when the body has none.

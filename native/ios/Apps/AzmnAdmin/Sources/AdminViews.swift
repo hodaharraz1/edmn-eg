@@ -1147,12 +1147,15 @@ private struct SafetyView: View {
                             if let note = row.note { Text(note).font(AzmnType.body.font) }
                             if row.status == "NEW" {
                                 Button { Task { await startReview(row.id) } } label: { AdminText(key: "adminSafetyStartReview") }
+                                    .buttonStyle(.borderless)
                             }
                             if row.status == "UNDER_REVIEW" {
+                                // Borderless: in a List row, default-style buttons all fire on one tap of the row.
                                 HStack(spacing: AzmnSpacing.xs) {
                                     Button { openDecision(row, "REMOVED") } label: { AdminText(key: "adminSafetyRemove") }
                                     Button { openDecision(row, "REJECTED") } label: { AdminText(key: "adminSafetyReject") }
                                 }
+                                .buttonStyle(.borderless)
                             }
                         }
                     }
@@ -1293,6 +1296,7 @@ private struct SessionsView: View {
                         }
                         if !session.current {
                             Button { Task { await revoke(session.id) } } label: { AdminText(key: "signOutDevice") }
+                                .buttonStyle(.borderless)
                         }
                     }
                 }
@@ -1366,10 +1370,13 @@ private struct ClassifiedsView: View {
                             Text(AdminFormat.egp(row.pricePiastres)).font(AzmnType.bodyStrong.font)
                             if let reason = row.rejectionReason { Text(reason).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.error) }
                             if row.status == "PENDING" {
+                                // Borderless: in a List row, default-style buttons all fire on one tap of the row, which
+                                // published the listing and opened the decline sheet together.
                                 HStack {
                                     Button { Task { await decide(row.id, "PUBLISH", nil) } } label: { AdminText(key: "classifiedsApprove") }
                                     Button { rejecting = row; rejectReason = "" } label: { AdminText(key: "classifiedsDecline") }
                                 }
+                                .buttonStyle(.borderless)
                             }
                         }
                     }
