@@ -150,6 +150,22 @@ struct AzmnTextButton: View {
 }
 
 /// A text or secure field in the brand's rounded box. `supporting` is the key of a hint or an error line.
+/// Arabic-Indic (٠-٩) and Persian (۰-۹) digits to Western ones, the Arabic decimal mark to a point and the Arabic
+/// thousands mark dropped. Everything else is left as typed.
+func azmnLatinDigits(_ text: String) -> String {
+    var out = ""
+    for scalar in text.unicodeScalars {
+        switch scalar.value {
+        case 0x0660...0x0669: out.unicodeScalars.append(Unicode.Scalar(scalar.value - 0x0660 + 0x30)!)
+        case 0x06F0...0x06F9: out.unicodeScalars.append(Unicode.Scalar(scalar.value - 0x06F0 + 0x30)!)
+        case 0x066B: out.append(".")
+        case 0x066C: break
+        default: out.unicodeScalars.append(scalar)
+        }
+    }
+    return out
+}
+
 struct AzmnField: View {
     let key: LocalizedStringKey
     @Binding var text: String
@@ -161,6 +177,7 @@ struct AzmnField: View {
     /// `visibility` icon at `EdmnSizes.icon` in the secondary colour.
     @State private var revealed = false
     @FocusState private var focused: Bool
+    private static let numeric: Set<UIKeyboardType> = [.numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad]
 
     /// Flutter's `inputDecorationTheme` (`theme.dart:81-104`): a grey border at rest, primary at 1.5 while focused,
     /// and the error colour when the field is in error.
@@ -184,6 +201,14 @@ struct AzmnField: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .focused($focused)
+                            .onChange(of: text) { _, typed in
+                                // An Arabic keyboard types ٠١٢٣ in a number pad. `Int("٥٠٠")` is nil, so amounts,
+                                // quantities and codes were refused and their button stayed off with no reason
+                                // given. Number fields keep Western digits, which is what the server reads.
+                                guard Self.numeric.contains(keyboard) else { return }
+                                let latin = azmnLatinDigits(typed)
+                                if latin != typed { text = latin }
+                            }
                     }
                 }
                 .font(AzmnCairo.body)

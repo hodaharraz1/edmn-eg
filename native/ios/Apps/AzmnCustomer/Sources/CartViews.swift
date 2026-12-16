@@ -20,6 +20,8 @@ struct CartView: View {
     @ObservedObject var router: AzmnRouter
     @State private var coupon = ""
     @State private var confirmingClear = false
+    /// The line whose delete button was tapped, waiting for the buyer to confirm (Flutter's `remove-<variantId>`).
+    @State private var removing: CartLineData?
 
     private var store: CartStore { model.cart }
 
@@ -66,6 +68,16 @@ struct CartView: View {
             }
         } message: {
             Text("clearCartConfirm")
+        }
+        .alert("remove", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
+            Button("cancel", role: .cancel) {}
+            Button("remove", role: .destructive) {
+                if let line = removing {
+                    Task { await store.remove(variantId: line.variantId) }
+                }
+            }
+        } message: {
+            Text("removeFromCartConfirm")
         }
     }
 
@@ -146,7 +158,21 @@ struct CartView: View {
                 }
             }
             Spacer()
-            stepper(line)
+            VStack(spacing: AzmnSpacing.xxs) {
+                stepper(line)
+                // The stepper stops at 1, so a line leaves the cart only through this button, as in Flutter.
+                Button {
+                    removing = line
+                } label: {
+                    Image(systemName: "trash")
+                        .font(AzmnCairo.subheadline)
+                        .foregroundStyle(AzmnColors.textPrimary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text("remove"))
+            }
         }
     }
 

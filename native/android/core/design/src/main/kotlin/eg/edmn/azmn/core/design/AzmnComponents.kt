@@ -228,6 +228,21 @@ fun AzmnTextButton(label: String, modifier: Modifier = Modifier, enabled: Boolea
     }
 }
 
+private val numericKeyboards = setOf(KeyboardType.Number, KeyboardType.Decimal, KeyboardType.Phone, KeyboardType.NumberPassword)
+
+/** Arabic-Indic (U+0660..) and Persian (U+06F0..) digits to Western ones, the Arabic decimal mark to a point, the Arabic thousands mark dropped. */
+fun azmnLatinDigits(text: String): String = buildString(text.length) {
+    for (c in text) {
+        when (c) {
+            in '\u0660'..'\u0669' -> append('0' + (c - '\u0660'))
+            in '\u06F0'..'\u06F9' -> append('0' + (c - '\u06F0'))
+            '\u066B' -> append('.')
+            '\u066C' -> Unit
+            else -> append(c)
+        }
+    }
+}
+
 /**
  * One labelled field.
  *
@@ -253,7 +268,12 @@ fun AzmnField(
     Column(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = value,
-            onValueChange = { next -> onValueChange(if (maxLength != null) next.take(maxLength) else next) },
+            onValueChange = { typed ->
+                // An Arabic keyboard types Arabic-Indic digits in a number field; `toIntOrNull` refuses them, so amounts, quantities
+                // and codes were rejected with their button off and no reason given. Number fields keep Western digits.
+                val next = if (keyboardType in numericKeyboards) azmnLatinDigits(typed) else typed
+                onValueChange(if (maxLength != null) next.take(maxLength) else next)
+            },
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             singleLine = singleLine,

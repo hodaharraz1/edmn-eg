@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -222,6 +223,7 @@ private fun StoreGroupCard(group: CartGroupsInner, onQuantity: (UUID, Int) -> Un
 
 @Composable
 private fun CartLine(line: CartGroupsInnerLinesInner, onQuantity: (UUID, Int) -> Unit) {
+    var confirmingRemove by remember(line.variantId) { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         RemoteImage(
             url = line.imageUrl,
@@ -243,7 +245,34 @@ private fun CartLine(line: CartGroupsInnerLinesInner, onQuantity: (UUID, Int) ->
                 )
             }
         }
-        AzmnQuantityStepper(value = line.quantity) { next -> onQuantity(line.variantId, next) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            AzmnQuantityStepper(value = line.quantity) { next -> onQuantity(line.variantId, next) }
+            // The stepper stops at 1, so a line leaves the cart only through this button, after a confirmation, as in
+            // Flutter (`remove-<variantId>` sends quantity 0).
+            IconButton(onClick = { confirmingRemove = true }) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.remove),
+                    tint = AzmnColors.textPrimary,
+                )
+            }
+        }
+    }
+    if (confirmingRemove) {
+        AlertDialog(
+            onDismissRequest = { confirmingRemove = false },
+            title = { Text(stringResource(R.string.remove)) },
+            text = { Text(stringResource(R.string.remove_from_cart_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingRemove = false
+                    onQuantity(line.variantId, 0)
+                }) { Text(stringResource(R.string.remove), color = AzmnColors.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingRemove = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
 }
 
