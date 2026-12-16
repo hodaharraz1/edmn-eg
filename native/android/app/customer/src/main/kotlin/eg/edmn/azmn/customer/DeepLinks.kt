@@ -77,6 +77,8 @@ object DeepLinks {
             // LINK-CATEGORY-01: a slug is all the link carries, and the id behind it is the server's. A blank id opened
             // the whole catalog instead of the category; the shell asks the catalog for the real one.
             parts[0] == "category" && parts.size >= 2 -> null
+            // LINK-ACCOUNT-01: the server's account notices (`/account`, four of them) opened nothing.
+            parts[0] == "account" && parts.size == 1 -> Route.Account
             parts[0] == "account" && parts.getOrNull(1) == "orders" -> {
                 val id = parts.getOrNull(2)
                 if (id == null) Route.Feature("orders", "root") else Route.Feature("orders", "detail", mapOf("orderId" to id))
@@ -94,7 +96,15 @@ object DeepLinks {
                 val id = parts.getOrNull(2)
                 if (id == null) Route.Feature("disputes", "root") else Route.Feature("disputes", "detail", mapOf("disputeId" to id))
             }
-            parts[0] == "account" && parts.getOrNull(1) == "support" -> Route.Feature("support", "tickets")
+            parts[0] == "account" && parts.getOrNull(1) == "support" -> {
+                // LINK-ACCOUNT-01: a support notice names the ticket; it opened the list and dropped the id.
+                val id = parts.getOrNull(2)
+                if (id == null) {
+                    Route.Feature("support", "tickets")
+                } else {
+                    Route.Feature("support", "ticket", mapOf("ticketId" to id))
+                }
+            }
             // The invitation link the server prints is `/deal/invite/{token}` (`invitationPath`, deals/service.ts). Read
             // as a deal, the token was taken for a deal id and the invite never opened.
             parts[0] == "deal" && parts.getOrNull(1) == "invite" ->

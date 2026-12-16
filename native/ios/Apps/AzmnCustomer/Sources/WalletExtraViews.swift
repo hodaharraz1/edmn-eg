@@ -102,6 +102,12 @@ struct PayoutView: View {
                     }
                 } else if loading {
                     AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
+                } else if let failure {
+                    // PAYOUT-EMPTY-01: a load that failed left `wallet` nil, `loading` false and nothing on screen, so
+                    // the buyer saw an empty page with no way back. The reason and a retry are drawn instead.
+                    AzmnMessageState(titleKey: "stateErrorTitle", bodyKey: problemKey(failure), actionKey: "retry") {
+                        Task { await load() }
+                    }
                 }
             }
             .padding(AzmnSpacing.screen)
@@ -109,10 +115,27 @@ struct PayoutView: View {
         .background(AzmnColors.background)
         .navigationTitle("requestPayout")
         .task(id: model.session?.userId) { await load() }
+        // PAYOUT-PREVIEW-01: the amount and the destination together decide the quote. Changing the amount used to leave
+        // the old quote on screen while the button kept its old verdict, so a payout that no longer fit could be sent.
+        .task(id: previewKey) { await refreshPreview() }
+    }
+
+    /// What the quote is made of: the amount as typed and the chosen destination.
+    private var previewKey: String { "\(amount)|\(destination ?? "")" }
+
+    /// A keystroke is not a request: the quote is asked for once the typing has settled, and it is dropped the moment the
+    /// amount changes so a stale verdict can never enable the button.
+    private func refreshPreview() async {
+        preview = nil
+        guard amountPiastres != nil, destination != nil else { return }
+        try? await Task.sleep(nanoseconds: 400_000_000)
+        guard !Task.isCancelled else { return }
+        await loadPreview()
     }
 
     private func load() async {
         loading = true
+        failure = nil
         do {
             wallet = try await model.gateway.walletFull()
             requests = try await model.gateway.payoutRequests()

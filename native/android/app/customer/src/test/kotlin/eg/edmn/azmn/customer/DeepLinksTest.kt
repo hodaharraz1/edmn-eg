@@ -77,6 +77,46 @@ class DeepLinksTest {
     }
 
     @Test
+    fun theTextParserAndThePathParserAgreeOnEveryShape() {
+        // 0254d69: two implementations of one rule drifted - the text parser dropped the first segment of `edmn://` links
+        // while the Uri one kept it. Every shape is now checked through both, so the two cannot disagree again.
+        val shapes = listOf(
+            "/product/chair",
+            "/account",
+            "/account/support/t-1",
+            "/account/orders/o-1",
+            "/classifieds/listing/9",
+            "/notifications",
+            "/",
+        )
+        for (path in shapes) {
+            assertEquals(DeepLinks.routeForPath(path), DeepLinks.routeForLink("https://www.edmneg.com" + path))
+            assertEquals(DeepLinks.routeForPath(path), DeepLinks.routeForLink("https://edmneg.com" + path))
+            assertEquals(DeepLinks.routeForPath(path), DeepLinks.routeForLink(path))
+        }
+        assertEquals(
+            DeepLinks.categorySlugForPath("/category/furniture"),
+            DeepLinks.categorySlugForLink("https://edmneg.com/category/furniture"),
+        )
+        assertEquals(
+            DeepLinks.categorySlugForPath("/category/furniture"),
+            DeepLinks.categorySlugForLink("edmn://category/furniture"),
+        )
+    }
+
+    @Test
+    fun theAccountLinksTheServerPrints() {
+        // `grep "link: " src/server`: /account, /account/support/{id}, /account/orders/{id}, /account/returns/{id}.
+        assertEquals(Route.Account, DeepLinks.routeForLink("https://www.edmneg.com/account"))
+        assertEquals(Route.Account, DeepLinks.routeForLink("/account"))
+        assertEquals(Route.Feature("support", "tickets"), DeepLinks.routeForLink("/account/support"))
+        assertEquals(
+            Route.Feature("support", "ticket", mapOf("ticketId" to "t-1")),
+            DeepLinks.routeForLink("/account/support/t-1"),
+        )
+    }
+
+    @Test
     fun anInvitationLinkCarriesTheClaimToken() {
         assertEquals(
             Route.Feature("deals", "invite", mapOf("token" to "tok-9")),

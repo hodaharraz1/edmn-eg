@@ -55,6 +55,9 @@ enum DeepLinks {
             // LINK-CATEGORY-01: a slug is all the link carries, and the id it stands for is the server's. A made-up id
             // opened a product list filtered by nothing; the shell asks the catalog for the real category instead.
             return nil
+        case "account" where arg(1) == nil:
+            // LINK-ACCOUNT-01: the server's account notices (`/account`, four of them) opened nothing.
+            return .account
         case "account" where arg(1) == "orders":
             guard let id = arg(2) else { return .feature(feature: "orders", screen: "root", args: [:]) }
             return .feature(feature: "orders", screen: "detail", args: ["orderId": id])
@@ -69,6 +72,8 @@ enum DeepLinks {
             guard let id = arg(2) else { return .feature(feature: "disputes", screen: "root", args: [:]) }
             return .feature(feature: "disputes", screen: "detail", args: ["disputeId": id])
         case "account" where arg(1) == "support":
+            // LINK-ACCOUNT-01: a support notice names the ticket (`/account/support/{id}`); it opened the list and
+            // dropped the id.
             guard let id = arg(2) else { return .feature(feature: "account", screen: "support", args: [:]) }
             return .feature(feature: "account", screen: "ticket", args: ["ticketId": id])
         case "deal" where arg(1) == "invite":
