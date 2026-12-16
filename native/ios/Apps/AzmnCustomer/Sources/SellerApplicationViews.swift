@@ -256,11 +256,11 @@ private struct ApplicationBusinessForm: View {
         AzmnCard {
             VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
                 AzmnSectionHeader(key: "sellerBusiness")
-                AzmnField(key: "storeName", text: $legalName)
-                AzmnField(key: "shippingAddress", text: $address)
-                AzmnField(key: "recipientHint", text: $representative)
-                AzmnField(key: "sellerBusiness", text: $registration)
-                AzmnField(key: "commission", text: $tax)
+                AzmnField(key: "businessName", text: $legalName)
+                AzmnField(key: "businessAddress", text: $address)
+                AzmnField(key: "authorizedRepresentative", text: $representative)
+                AzmnField(key: "commercialRegistration", text: $registration)
+                AzmnField(key: "taxRegistration", text: $tax)
                 AzmnPrimaryButton(
                     key: "save",
                     loading: busy,

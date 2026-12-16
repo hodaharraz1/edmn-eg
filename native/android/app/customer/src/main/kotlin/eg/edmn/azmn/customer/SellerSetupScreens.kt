@@ -371,15 +371,15 @@ private fun ApplicationBusinessForm(
 
     AzmnCard {
         AzmnSectionHeader(stringResource(R.string.seller_business))
-        AzmnField(value = legalName, onValueChange = { legalName = it }, label = stringResource(R.string.store_name))
+        AzmnField(value = legalName, onValueChange = { legalName = it }, label = stringResource(R.string.business_name))
         Spacer(Modifier.height(AzmnSpacing.xs))
-        AzmnField(value = address, onValueChange = { address = it }, label = stringResource(R.string.shipping_address))
+        AzmnField(value = address, onValueChange = { address = it }, label = stringResource(R.string.business_address))
         Spacer(Modifier.height(AzmnSpacing.xs))
-        AzmnField(value = representative, onValueChange = { representative = it }, label = stringResource(R.string.recipient_hint))
+        AzmnField(value = representative, onValueChange = { representative = it }, label = stringResource(R.string.authorized_representative))
         Spacer(Modifier.height(AzmnSpacing.xs))
-        AzmnField(value = registration, onValueChange = { registration = it }, label = stringResource(R.string.seller_business))
+        AzmnField(value = registration, onValueChange = { registration = it }, label = stringResource(R.string.commercial_registration))
         Spacer(Modifier.height(AzmnSpacing.xs))
-        AzmnField(value = tax, onValueChange = { tax = it }, label = stringResource(R.string.commission))
+        AzmnField(value = tax, onValueChange = { tax = it }, label = stringResource(R.string.tax_registration))
         Spacer(Modifier.height(AzmnSpacing.sm))
         AzmnPrimaryButton(
             label = stringResource(R.string.save),

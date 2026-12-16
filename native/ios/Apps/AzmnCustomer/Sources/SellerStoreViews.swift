@@ -126,7 +126,7 @@ private struct StoreSettingsForm: View {
                     key: "save",
                     loading: busy,
                     enabled: !busy
-                        && name.trimmingCharacters(in: .whitespaces).count >= 2
+                        && name.trimmingCharacters(in: .whitespaces).count >= 3
                         && address.trimmingCharacters(in: .whitespaces).count >= 5
                 ) {
                     onSave(SellerStoreSettingsDraft(
@@ -137,6 +137,7 @@ private struct StoreSettingsForm: View {
                         acceptsVoluntaryReturns: voluntary,
                         voluntaryReturnDays: Int(voluntaryDays),
                         returnConditions: settings.returnConditions,
+                        returnConditionKeys: settings.returnConditionKeys,
                         returnShippingPayer: payer,
                         shippingPolicy: settings.shippingPolicy,
                         defaultProcessingDays: Int(days) ?? 0,

@@ -220,7 +220,7 @@ private fun StoreSettingsForm(
             label = stringResource(R.string.save),
             modifier = Modifier.fillMaxWidth(),
             loading = busy,
-            enabled = !busy && name.trim().length >= 2 && address.trim().length >= 5,
+            enabled = !busy && name.trim().length >= 3 && address.trim().length >= 5,
             onClick = {
                 onSave(
                     SaveSellerStoreSettingsRequest(
@@ -233,6 +233,12 @@ private fun StoreSettingsForm(
                         description = description.trim(),
                         supportPhone = phone.trim(),
                         returnShippingPayer = payer,
+                        // The form does not edit these. The server defaults a missing field to empty, so leaving them
+                        // out wiped the return conditions and the shipping policy the store set on the web.
+                        returnConditions = settings.returnConditions ?: "",
+                        returnConditionKeys = SaveSellerStoreSettingsRequest.ReturnConditionKeys.entries
+                            .filter { it.value in settings.returnConditionKeys },
+                        shippingPolicy = settings.shippingPolicy ?: "",
                     ),
                 )
             },

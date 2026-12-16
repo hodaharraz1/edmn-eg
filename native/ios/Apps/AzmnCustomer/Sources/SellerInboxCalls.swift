@@ -126,15 +126,16 @@ extension GeneratedGateway {
     }
 
     /// The step the store runs next on a return. The server refuses one it did not offer.
-    func runStoreReturnStep(_ returnId: UUID, step: String, idempotencyKey: String) async throws -> ReturnData {
+    func runStoreReturnStep(_ returnId: UUID, step: String, reason: String? = nil, idempotencyKey: String) async throws -> ReturnData {
         try await Problem.guarded {
             let response = try await client.runStoreReturnStep(.init(
                 path: .init(returnId: returnId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
-                    step: .init(rawValue: step) ?? .init(rawValue: "APPROVE")!,
+                    // An unknown step used to go out as APPROVE. One the contract does not know is refused here.
+                    step: try Self.contractValue(step),
                     note: nil,
-                    reason: nil,
+                    reason: reason,
                     includeShipping: nil,
                     restock: nil
                 ))
@@ -144,6 +145,12 @@ extension GeneratedGateway {
             }
             throw Problem.failure(response)
         }
+    }
+
+    /// A string the screen holds, as the contract's enum, or a validation refusal when the contract has no such value.
+    private static func contractValue<T: RawRepresentable>(_ raw: String) throws -> T where T.RawValue == String {
+        guard let value = T(rawValue: raw) else { throw AuthFailure.refused(code: "validation") }
+        return value
     }
 
     func storeDisputes() async throws -> [StoreDisputeRowData] {

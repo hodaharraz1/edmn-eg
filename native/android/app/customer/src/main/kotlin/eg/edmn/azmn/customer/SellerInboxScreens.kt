@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +56,7 @@ import eg.edmn.azmn.core.network.storeDisputes
 import eg.edmn.azmn.core.network.storeReturn
 import eg.edmn.azmn.core.network.storeReturns
 import eg.edmn.azmn.core.session.AuthFailure
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -283,6 +286,8 @@ fun StoreReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
     var failure by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var askingRejectReason by remember { mutableStateOf(false) }
+    var rejectReason by remember { mutableStateOf("") }
 
     suspend fun load() {
         if (id == null) {
@@ -351,36 +356,69 @@ fun StoreReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
                     val step = RunStoreReturnStepRequest.Step.entries.firstOrNull { it.value == action } ?: return@forEach
                     // One key per step: a retry after a lost response must not run the same step twice.
                     val stepIntent = remember(action) { MoneyIntent() }
+                    val run: (String?) -> Unit = { reason ->
+                        if (id != null) {
+                            busy = true
+                            notice = null
+                            scope.launch {
+                                try {
+                                    case = state.api.runStoreReturnStep(
+                                        id,
+                                        RunStoreReturnStepRequest(step = step, reason = reason),
+                                        stepIntent.key,
+                                    )
+                                    stepIntent.onSuccess()
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (refused: AuthFailure) {
+                                    stepIntent.onFailure(refused.code)
+                                    notice = errorText(refused.code)
+                                } catch (_: Exception) {
+                                    stepIntent.onFailure("network")
+                                    notice = R.string.error_network
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        }
+                    }
                     AzmnPrimaryButton(
                         label = stepWord(step),
                         modifier = Modifier.fillMaxWidth(),
                         loading = busy,
                         enabled = !busy,
                         onClick = {
-                            if (id != null) {
-                                busy = true
-                                notice = null
-                                scope.launch {
-                                    try {
-                                        case = state.api.runStoreReturnStep(
-                                            id,
-                                            RunStoreReturnStepRequest(step),
-                                            stepIntent.key,
-                                        )
-                                        stepIntent.onSuccess()
-                                    } catch (refused: AuthFailure) {
-                                        stepIntent.onFailure(refused.code)
-                                        notice = errorText(refused.code)
-                                    } catch (_: Exception) {
-                                        stepIntent.onFailure("network")
-                                        notice = R.string.error_network
-                                    } finally {
-                                        busy = false
-                                    }
-                                }
-                            }
+                            // The server refuses a rejection without a reason the buyer reads (`requireReason`), so a
+                            // reject asks for it first, as Flutter's prompt does.
+                            if (step == RunStoreReturnStepRequest.Step.REJECT) askingRejectReason = true else run(null)
                         },
                     )
+                    if (step == RunStoreReturnStepRequest.Step.REJECT && askingRejectReason) {
+                        AlertDialog(
+                            onDismissRequest = { askingRejectReason = false },
+                            title = { Text(stringResource(R.string.reject_reason_hint)) },
+                            text = {
+                                AzmnField(
+                                    value = rejectReason,
+                                    onValueChange = { rejectReason = it },
+                                    label = stringResource(R.string.reject_reason_hint),
+                                    singleLine = false,
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(
+                                    enabled = rejectReason.isNotBlank(),
+                                    onClick = {
+                                        askingRejectReason = false
+                                        run(rejectReason.trim())
+                                    },
+                                ) { Text(stringResource(R.string.confirm)) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { askingRejectReason = false }) { Text(stringResource(R.string.cancel)) }
+                            },
+                        )
+                    }
                 }
             }
         }

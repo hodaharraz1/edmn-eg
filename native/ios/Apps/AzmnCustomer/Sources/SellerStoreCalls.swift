@@ -13,6 +13,8 @@ struct SellerStoreSettingsData: Sendable {
     let acceptsVoluntaryReturns: Bool
     let voluntaryReturnDays: Int?
     let returnConditions: String?
+    /// The return conditions the store ticked on the web. The form does not edit them; they go back as they came.
+    let returnConditionKeys: [String]
     let returnShippingPayer: String?
     let shippingPolicy: String?
     let defaultProcessingDays: Int?
@@ -31,6 +33,7 @@ struct SellerStoreSettingsDraft: Sendable {
     let acceptsVoluntaryReturns: Bool
     let voluntaryReturnDays: Int?
     let returnConditions: String?
+    let returnConditionKeys: [String]
     let returnShippingPayer: String
     let shippingPolicy: String?
     let defaultProcessingDays: Int
@@ -69,7 +72,8 @@ extension GeneratedGateway {
                 acceptsVoluntaryReturns: draft.acceptsVoluntaryReturns,
                 voluntaryReturnDays: draft.voluntaryReturnDays,
                 returnConditions: draft.returnConditions,
-                returnConditionKeys: nil,
+                // The server defaults a missing list to empty, so sending nil wiped the conditions set on the web.
+                returnConditionKeys: draft.returnConditionKeys.compactMap { .init(rawValue: $0) },
                 returnShippingPayer: .init(rawValue: draft.returnShippingPayer) ?? .init(rawValue: "BY_REASON")!,
                 shippingPolicy: draft.shippingPolicy,
                 defaultProcessingDays: draft.defaultProcessingDays,
@@ -139,6 +143,7 @@ extension GeneratedGateway {
             acceptsVoluntaryReturns: body.acceptsVoluntaryReturns,
             voluntaryReturnDays: body.voluntaryReturnDays,
             returnConditions: body.returnConditions,
+            returnConditionKeys: body.returnConditionKeys,
             returnShippingPayer: body.returnShippingPayer,
             shippingPolicy: body.shippingPolicy,
             defaultProcessingDays: body.defaultProcessingDays,

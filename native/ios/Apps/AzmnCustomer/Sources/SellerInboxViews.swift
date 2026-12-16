@@ -199,6 +199,10 @@ struct StoreReturnView: View {
     @State private var busy = false
     /// One key per step, so a retried step keeps its key and a different step does not borrow it.
     @State private var stepIntents: [String: IdempotencyIntent] = [:]
+    /// The server refuses a rejection without a reason the buyer reads (`rejectReturn` calls `requireReason`), so a
+    /// reject asks for it first, as Flutter's prompt does.
+    @State private var askingRejectReason = false
+    @State private var rejectReason = ""
 
     var body: some View {
         Group {
@@ -218,6 +222,14 @@ struct StoreReturnView: View {
         .background(AzmnColors.background)
         .navigationTitle("storeReturnRequests")
         .task { await load() }
+        .sheet(isPresented: $askingRejectReason) {
+            PromptSheet(key: "rejectReasonHint", text: $rejectReason) { reason in
+                askingRejectReason = false
+                let why = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !why.isEmpty else { return }
+                Task { await run("REJECT", reason: why) }
+            }
+        }
     }
 
     @ViewBuilder
@@ -257,7 +269,11 @@ struct StoreReturnView: View {
                 AzmnNotice(key: "acceptRefundNote", tone: .info)
                 ForEach(item.allowedActions, id: \.self) { action in
                     AzmnPrimaryButton(key: storeReturnStepText(action), loading: busy, enabled: !busy) {
-                        Task { await run(action) }
+                        if action == "REJECT" {
+                            askingRejectReason = true
+                        } else {
+                            Task { await run(action) }
+                        }
                     }
                 }
             }
@@ -288,13 +304,13 @@ struct StoreReturnView: View {
         return made
     }
 
-    private func run(_ step: String) async {
+    private func run(_ step: String, reason: String? = nil) async {
         guard let id = UUID(uuidString: returnId) else { return }
         let intent = intent(step)
         busy = true
         notice = nil
         do {
-            item = try await model.gateway.runStoreReturnStep(id, step: step, idempotencyKey: intent.key)
+            item = try await model.gateway.runStoreReturnStep(id, step: step, reason: reason, idempotencyKey: intent.key)
             intent.onSuccess()
         } catch let refused as AuthFailure {
             intent.onFailure(code: AppModel.problemCode(refused))
