@@ -31,6 +31,8 @@ import eg.edmn.azmn.core.design.AzmnNavBarScroll
 import eg.edmn.azmn.core.design.AzmnSnackbar
 import eg.edmn.azmn.core.design.LocalSnackbarHostState
 import eg.edmn.azmn.core.network.ProductQuery
+import eg.edmn.azmn.core.network.api.models.Category
+import eg.edmn.azmn.core.network.categories
 
 private data class TabSpec(val tab: Tab, val glyph: Int, val activeGlyph: Int, val label: Int)
 
@@ -81,10 +83,17 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
     // built from the catalog's answer. A slug the server does not know opens nothing.
     LaunchedEffect(ShellHooks.pendingCategory) {
         val slug = ShellHooks.consumeCategory() ?: return@LaunchedEffect
-        val category = runCatching { state.api.categories(state.installationId()).items }
-            .getOrNull()
-            ?.firstOrNull { it.slug == slug }
+        // The tree is searched at every level, so a subcategory link opens too (`children` is required in the spec).
+        fun find(list: List<Category>): Category? {
+            for (item in list) {
+                if (item.slug == slug) return item
+                find(item.children)?.let { return it }
+            }
+            return null
+        }
+        val categories = runCatching { state.api.categories(state.installationId()).items }.getOrNull()
             ?: return@LaunchedEffect
+        val category = find(categories) ?: return@LaunchedEffect
         nav.push(Route.Category(category.id.toString(), category.slug, category.nameAr))
     }
 

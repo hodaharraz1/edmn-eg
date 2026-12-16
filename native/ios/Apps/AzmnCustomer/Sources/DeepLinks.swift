@@ -10,6 +10,8 @@ enum DeepLinks {
     /// The hosts an app link may name. Both spellings, because the server prints the bare domain in some places and the
     /// `www` one in others, and a link that the app itself generated must open the app (LINK-HOST-01).
     static let hosts: Set<String> = ["edmneg.com", "www.edmneg.com"]
+    /// The host the app prints in a link it shares (the product share sheet), unchanged from before LINK-HOST-01.
+    static let shareHost = "www.edmneg.com"
 
     static func route(for url: URL) -> Route? {
         guard let scheme = url.scheme?.lowercased() else { return nil }

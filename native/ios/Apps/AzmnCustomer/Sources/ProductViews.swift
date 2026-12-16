@@ -153,7 +153,7 @@ private struct ProductBody: View {
             format: String(localized: "shareProductText"),
             product.displayTitle,
             AzmnMoney.egp(price),
-            "https://" + DeepLinks.host + "/product/" + product.slug
+            "https://" + DeepLinks.shareHost + "/product/" + product.slug
         )
     }
 

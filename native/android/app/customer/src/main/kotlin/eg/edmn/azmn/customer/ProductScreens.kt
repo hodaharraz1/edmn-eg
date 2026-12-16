@@ -590,7 +590,7 @@ private fun shareProduct(context: android.content.Context, name: String, pricePi
         R.string.share_product_text,
         name,
         eg.edmn.azmn.core.design.AzmnMoney.egp(pricePiastres),
-        "https://" + DeepLinks.HOST + "/product/" + slug,
+        "https://" + DeepLinks.SHARE_HOST + "/product/" + slug,
     )
     val send = android.content.Intent(android.content.Intent.ACTION_SEND)
         .setType("text/plain")

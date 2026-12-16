@@ -17,6 +17,9 @@ object DeepLinks {
      */
     val HOSTS: Set<String> = setOf("edmneg.com", "www.edmneg.com")
 
+    /** The host the app prints in a link it shares (the product share sheet), unchanged from before LINK-HOST-01. */
+    const val SHARE_HOST: String = "www.edmneg.com"
+
     fun routeFor(uri: Uri): Route? = when (uri.scheme?.lowercase()) {
         "https", "http" -> if (uri.host?.lowercase() in HOSTS) routeForPath(uri.path.orEmpty()) else null
         "edmn" -> routeForPath("/" + listOfNotNull(uri.host).plus(uri.pathSegments).joinToString("/"))
