@@ -37,13 +37,19 @@ object DeepLinks {
         return when (parts.scheme) {
             null -> routeForPath(parts.path)
             "https", "http" -> if (parts.host in HOSTS) routeForPath(parts.path) else null
-            "edmn" -> routeForPath("/" + parts.path.trim('/'))
+            "edmn" -> routeForPath(parts.edmnPath())
             else -> null
         }
     }
 
     /** A link split into its scheme, host and path; a bare path has no scheme and no host. */
-    data class LinkParts(val scheme: String?, val host: String, val path: String)
+    data class LinkParts(val scheme: String?, val host: String, val path: String) {
+        /**
+         * The path an `edmn://` link names. Its first segment sits where a host would (`edmn://deal-invite/abc`), so it is
+         * put back in front of the rest, the same way [routeFor] reads it from a `Uri`.
+         */
+        fun edmnPath(): String = "/" + listOf(host, path.trim('/')).filter { it.isNotEmpty() }.joinToString("/")
+    }
 
     fun splitLink(link: String?): LinkParts? {
         val text = link?.trim()?.takeIf { it.isNotEmpty() } ?: return null
@@ -125,7 +131,7 @@ object DeepLinks {
         return when (parts.scheme) {
             null -> categorySlugForPath(parts.path)
             "https", "http" -> if (parts.host in HOSTS) categorySlugForPath(parts.path) else null
-            "edmn" -> categorySlugForPath("/" + parts.path.trim('/'))
+            "edmn" -> categorySlugForPath(parts.edmnPath())
             else -> null
         }
     }
