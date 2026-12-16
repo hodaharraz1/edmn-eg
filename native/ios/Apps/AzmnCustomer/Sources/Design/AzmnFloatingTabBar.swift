@@ -90,7 +90,10 @@ struct AzmnFloatingTabBar: View {
                 width: geometry.size.width,
                 slot: slot,
                 inset: 1,
-                rtl: rtl
+                // SwiftUI already mirrors a horizontal `.offset` in a right-to-left layout, so the offset is worked out
+                // in leading-edge terms and the index is NOT flipped here. Flipping it too mirrored the circle twice: in
+                // Arabic it sat on the far-left tab (orders) while home, on the right, was the one selected.
+                rtl: false
             )
             let lift = sin(travel * .pi)
             // The circle turns against the direction of travel, as the Flutter bar does.

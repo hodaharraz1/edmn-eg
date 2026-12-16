@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -135,7 +136,10 @@ fun AzmnFloatingTabBar(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Box(
                 Modifier
-                    .offset {
+                    // `absoluteOffset`, not `offset`: `offset` mirrors x in a right-to-left layout, and the index is
+                    // already flipped once in `azmnTabBarCircleOffsetFromCentre`, so the circle landed on the opposite
+                    // tab in Arabic. This places it in screen terms, as Flutter's `Positioned(left:)` does.
+                    .absoluteOffset {
                         IntOffset(x = circleOffsetPx.roundToInt(), y = 2.dp.roundToPx())
                     }
                     .size(44.dp)

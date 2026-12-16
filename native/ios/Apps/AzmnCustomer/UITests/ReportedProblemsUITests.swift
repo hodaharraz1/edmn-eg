@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 /// One test for each problem the owner reported from his phone (APP-04 to APP-10). Each runs the real app on the CI
 /// simulator against staging and keeps a screenshot, so the answer is something to look at and not only a green tick.
@@ -33,6 +34,21 @@ final class ReportedProblemsUITests: XCTestCase {
         let orders = element("tab.4")
         XCTAssertTrue(home.exists && orders.exists, "the tab bar is missing")
         XCTAssertGreaterThan(home.frame.midX, orders.frame.midX, "the tab bar runs left to right")
+    }
+
+    // MARK: the blue circle sits on the tab that is selected
+
+    func testTabCircleSitsOnTheSelectedTab() {
+        launch()
+        waitForLoading()
+        // Home is selected at launch: the circle must be behind home (on the right), not behind orders (on the left).
+        XCTAssertTrue(circleIsBehind("tab.0"), "home is selected but the blue circle is not behind it")
+        XCTAssertFalse(circleIsBehind("tab.4"), "the blue circle is behind orders while home is selected")
+        element("tab.1").tap()
+        sleep(2)
+        shoot("tab bar after choosing categories")
+        XCTAssertTrue(circleIsBehind("tab.1"), "categories was chosen but the blue circle did not move to it")
+        XCTAssertFalse(circleIsBehind("tab.0"), "the blue circle stayed behind home after choosing categories")
     }
 
     // MARK: APP-09: search finds the product in Arabic and in English
@@ -143,6 +159,31 @@ final class ReportedProblemsUITests: XCTestCase {
     }
 
     // MARK: helpers
+
+    /// Whether the brand-blue circle is drawn inside a tab's frame: counts strongly blue pixels in a shot of that tab.
+    /// The inactive icons and labels are dark navy or grey, so only the circle makes a tab this blue.
+    private func circleIsBehind(_ id: String) -> Bool {
+        let tab = element(id)
+        guard tab.waitForExistence(timeout: 10), let cg = tab.screenshot().image.cgImage else { return false }
+        let w = cg.width, h = cg.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        let drawn: Bool = px.withUnsafeMutableBytes { buf in
+            guard let ctx = CGContext(
+                data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard drawn else { return false }
+        var blue = 0
+        for i in stride(from: 0, to: px.count, by: 4) {
+            let r = Int(px[i]), g = Int(px[i + 1]), b = Int(px[i + 2])
+            if b > 170 && r < 110 && g < 120 && b - r > 90 { blue += 1 }
+        }
+        // The 44pt circle covers well over a tenth of a tab's frame; a stray blue edge does not.
+        return blue * 10 > w * h
+    }
 
     private func element(_ id: String) -> XCUIElement {
         app.descendants(matching: .any)[id].firstMatch
