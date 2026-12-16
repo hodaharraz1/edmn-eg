@@ -178,6 +178,12 @@ struct AzmnFloatingTabBar: View {
                     .foregroundStyle(AzmnColors.sunburstText)
                     .lineLimit(1)
                     .truncationMode(.tail)
+                    // Flutter lays the label on a 12 x 1.3 = 15.6pt line, so icon + gap + label is 62 of the 64pt bar
+                    // (`motion_navigation.dart:74-79`). Cairo's own line is about 22pt, which pushed the column to ~68pt
+                    // and the capsule cut the bottom off every label. The line keeps Flutter's height; the glyphs are
+                    // drawn at their natural size and are not clipped.
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(height: 16)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())

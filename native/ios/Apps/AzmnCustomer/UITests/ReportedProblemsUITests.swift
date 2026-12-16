@@ -40,15 +40,15 @@ final class ReportedProblemsUITests: XCTestCase {
     func testSearchInArabicFindsTheIphone() {
         launch()
         search("ايفون")
-        shoot("APP-09 search ايفون")
         XCTAssertTrue(firstIphoneTitle().waitForExistence(timeout: 30), "searching ايفون shows no iPhone")
+        shoot("APP-09 search ايفون")
     }
 
     func testSearchInEnglishFindsTheIphone() {
         launch()
         search("iphone")
-        shoot("APP-09 search iphone")
         XCTAssertTrue(firstIphoneTitle().waitForExistence(timeout: 30), "searching iphone shows no iPhone")
+        shoot("APP-09 search iphone")
     }
 
     // MARK: APP-05, APP-06, APP-10: the product page
