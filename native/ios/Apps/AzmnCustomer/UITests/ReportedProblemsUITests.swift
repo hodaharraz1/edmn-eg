@@ -10,6 +10,11 @@ final class ReportedProblemsUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+    }
+
+    /// Every test starts here, inside its own main-actor body: `setUp` is not isolated, so the launch cannot live there
+    /// under Swift 6.
+    private func launch() {
         app = XCUIApplication()
         // UserDefaults' argument domain: start past the onboarding pages, as a returning buyer would.
         app.launchArguments += ["-onboarded", "YES"]
@@ -20,6 +25,7 @@ final class ReportedProblemsUITests: XCTestCase {
     // MARK: APP-04: Arabic reads right to left
 
     func testHomeIsRightToLeft() {
+        launch()
         waitForLoading()
         shoot("APP-04 home")
         // The first tab (home) must sit on the right and the last (orders) on the left.
@@ -32,12 +38,14 @@ final class ReportedProblemsUITests: XCTestCase {
     // MARK: APP-09: search finds the product in Arabic and in English
 
     func testSearchInArabicFindsTheIphone() {
+        launch()
         search("ايفون")
         shoot("APP-09 search ايفون")
         XCTAssertTrue(firstIphoneTitle().waitForExistence(timeout: 30), "searching ايفون shows no iPhone")
     }
 
     func testSearchInEnglishFindsTheIphone() {
+        launch()
         search("iphone")
         shoot("APP-09 search iphone")
         XCTAssertTrue(firstIphoneTitle().waitForExistence(timeout: 30), "searching iphone shows no iPhone")
@@ -46,6 +54,7 @@ final class ReportedProblemsUITests: XCTestCase {
     // MARK: APP-05, APP-06, APP-10: the product page
 
     func testProductPageBuyButtonsAreClear() {
+        launch()
         search("iphone")
         let title = firstIphoneTitle()
         XCTAssertTrue(title.waitForExistence(timeout: 30), "no iPhone to open")
@@ -84,6 +93,7 @@ final class ReportedProblemsUITests: XCTestCase {
     // MARK: APP-07: classifieds open
 
     func testClassifiedsOpen() {
+        launch()
         let strip = element("home.classifieds")
         XCTAssertTrue(strip.waitForExistence(timeout: 30), "no classifieds entry on home")
         strip.tap()
@@ -97,6 +107,7 @@ final class ReportedProblemsUITests: XCTestCase {
     // MARK: APP-08: the deals hub does not spin for ever
 
     func testDealsHubLoadsSignedOut() {
+        launch()
         let banner = element("home.deals")
         XCTAssertTrue(banner.waitForExistence(timeout: 30), "no deals banner on home")
         for _ in 0..<4 where !banner.isHittable {
@@ -111,6 +122,7 @@ final class ReportedProblemsUITests: XCTestCase {
     // MARK: typing on the sign-in screen
 
     func testSignInFieldsShowWhatIsTyped() {
+        launch()
         let wallet = element("tab.2")
         XCTAssertTrue(wallet.waitForExistence(timeout: 20), "the tab bar is missing")
         wallet.tap()
