@@ -482,14 +482,33 @@ struct RemoteImage: View {
     /// Flutter's `BoxFit`: product photos keep their own aspect (`contain`), everything else fills and crops.
     var fit: ContentMode = .fill
 
+    /// APP-10: `AsyncImage` gives up for good on its first failure, and inside a lazy rail or grid that failure is often
+    /// only the load being cancelled while the cell was laid out again, so some photos stayed grey until the screen was
+    /// rebuilt. A failed load is tried again, a little later each time, up to three more times.
+    @State private var attempt = 0
+    private static let retries = 3
+
     var body: some View {
         if let url, let parsed = URL(string: url) {
             AsyncImage(url: parsed) { phase in
                 switch phase {
-                case .success(let image): image.resizable().aspectRatio(contentMode: fit)
-                default: AzmnColors.subtle
+                case .success(let image):
+                    image.resizable().aspectRatio(contentMode: fit)
+                case .failure:
+                    AzmnColors.subtle.task {
+                        guard attempt < Self.retries else { return }
+                        do {
+                            try await Task.sleep(for: .milliseconds(600 * (attempt + 1)))
+                        } catch {
+                            return
+                        }
+                        attempt += 1
+                    }
+                default:
+                    AzmnColors.subtle
                 }
             }
+            .id(attempt)
         } else {
             AzmnColors.subtle
         }
@@ -543,6 +562,8 @@ struct AzmnProductCard: View {
                 .foregroundStyle(AzmnColors.textPrimary)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
+                // A tap on the title opens the card: the UI tests open a product this way.
+                .accessibilityIdentifier("product.card.title")
             Spacer(minLength: AzmnSpacing.xxs)
             HStack(spacing: AzmnSpacing.xxs) {
                 Text(AzmnMoney.egp(pricePiastres))
@@ -760,6 +781,7 @@ struct AzmnSkeletonList: View {
         .onAppear { pulse = true }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("loading"))
+        .accessibilityIdentifier("loading")
     }
 }
 

@@ -246,6 +246,7 @@ private struct ClassifiedsStrip: View {
             .azmnCardShadow()
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("home.classifieds")
         .padding(.horizontal, AzmnSpacing.screen)
         .padding(.top, AzmnSpacing.sm)
     }

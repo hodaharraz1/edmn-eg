@@ -185,5 +185,7 @@ struct AzmnFloatingTabBar: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(item.titleKey))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        // UI tests find a tab by its place, whatever the language.
+        .accessibilityIdentifier("tab.\(item.id)")
     }
 }

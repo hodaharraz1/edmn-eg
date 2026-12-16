@@ -285,6 +285,7 @@ struct HomeDealBanner: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("home.deals")
     }
 }
 

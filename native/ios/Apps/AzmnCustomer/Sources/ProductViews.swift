@@ -259,6 +259,7 @@ private struct ProductBody: View {
                     ) {
                         buy(quiet: false)
                     }
+                    .accessibilityIdentifier("product.addToCart")
                     AzmnPrimaryButton(
                         key: "buyNow",
                         loading: buying,
@@ -269,8 +270,10 @@ private struct ProductBody: View {
                     ) {
                         buy(quiet: true)
                     }
+                    .accessibilityIdentifier("product.buyNow")
                 } else {
                     AzmnPrimaryButton(key: "unavailable", enabled: false, icon: AzmnIcons.addShoppingCartRounded) {}
+                        .accessibilityIdentifier("product.unavailable")
                 }
             }
             .padding(.horizontal, AzmnSpacing.screen)
