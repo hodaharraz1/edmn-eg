@@ -595,6 +595,10 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                                             nav.push(Route.Feature("messaging", "thread", mapOf("threadId" to threadId)))
                                         } catch (refused: AuthFailure) {
                                             failure = refused.code ?: "network"
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            failure = "network"
                                         }
                                     }
                                 }

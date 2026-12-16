@@ -201,6 +201,10 @@ class AdminModel(
             failure = e
         } catch (e: AuthFailure) {
             failure = AdminFailure(e.code, e.message, e.transient)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failure = AdminFailure(code = "network", message = e.message, transient = true)
         }
     }
 

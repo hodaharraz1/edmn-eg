@@ -3,7 +3,9 @@ package eg.edmn.azmn.customer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -134,7 +136,7 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).nestedScroll(barConnection)) {
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().nestedScroll(barConnection)) {
             CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
                 val route = nav.current()
                 if (route != null) Screen(route, state, nav) else TabRoot(nav.tab, state, nav)

@@ -1,5 +1,6 @@
 package eg.edmn.azmn.core.session
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -97,13 +98,22 @@ class SessionManager(
      */
     suspend fun signOut(): Boolean {
         val current = store.read()
-        store.clear()
-        if (current == null) return true
+        if (current == null) {
+            store.clear()
+            return true
+        }
+        // The API client reads the bearer token from this store, so the server call has to go out before the store is
+        // cleared; clearing first sent the logout without a token and left the session open on the server. The local
+        // clear still always runs, whatever the call does.
         return try {
             gateway.signOut(current.accessToken)
             true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             false
+        } finally {
+            store.clear()
         }
     }
 

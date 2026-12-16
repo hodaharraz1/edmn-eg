@@ -149,7 +149,7 @@ class SessionManagerTest {
     }
 
     @Test
-    fun `sign out clears locally first and still calls the server`() = runTest {
+    fun `sign out calls the server and clears locally`() = runTest {
         val store = FakeSessionStore(session())
         val gateway = FakeAuthGateway(refreshAnswer = { tokens("a", "r") })
         val manager = SessionManager(store, gateway, clock = { 0 })
@@ -160,6 +160,24 @@ class SessionManagerTest {
         assertNull(manager.current())
         assertEquals(1, store.clears)
         assertEquals(1, gateway.signOutCalls)
+    }
+
+    @Test
+    fun `the logout call goes out while the session is still stored`() = runTest {
+        val store = FakeSessionStore(session())
+        var storedDuringCall: AzmnSession? = null
+        val gateway = object : AuthGateway {
+            override suspend fun signIn(identifier: String, password: String, device: Device) = tokens("a", "r")
+            override suspend fun refresh(refreshToken: String, installationId: String) = tokens("a", "r")
+            override suspend fun signOut(accessToken: String) {
+                storedDuringCall = store.read()
+            }
+        }
+        val manager = SessionManager(store, gateway, clock = { 0 })
+
+        assertTrue(manager.signOut())
+        assertNotNull(storedDuringCall)
+        assertNull(manager.current())
     }
 
     @Test

@@ -428,13 +428,13 @@ struct CheckoutView: View {
             }
         }
         if method == "COD" {
-            // Flutter prints the cash total inside a sentence that is not in the ARB, so the fee label and the server's
-            // figure are drawn side by side here instead of typing a sentence in this build.
+            // Flutter prints the cash total inside a sentence that is not in the ARB. Under the "codFee" label only the fee
+            // itself is right; the total with the fee is already in the summary rows below.
             AzmnNoticeBox(
                 tone: .info,
                 icon: AzmnIcons.paymentsOutlined,
                 content: Text("codFee") + Text(": ")
-                    + Text(AzmnMoney.egp(current.cart.grandTotalPiastres + current.codFeePiastres))
+                    + Text(AzmnMoney.egp(current.codFeePiastres))
             )
         } else {
             AzmnNoticeBox(

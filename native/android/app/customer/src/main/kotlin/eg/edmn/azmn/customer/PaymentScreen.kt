@@ -41,6 +41,7 @@ import eg.edmn.azmn.core.network.payment
 import eg.edmn.azmn.core.network.submitPaymentProof
 import eg.edmn.azmn.core.session.AuthFailure
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -65,7 +66,11 @@ fun PaymentScreen(state: AppState, navigator: AzmnNavigator, paymentId: String) 
         try {
             detail = state.api.payment(id)
         } catch (refused: AuthFailure) {
-            failure = refused.code
+            failure = refused.code ?: "network"
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            failure = "network"
         }
     }
 
@@ -309,7 +314,11 @@ private fun ReceiptForm(state: AppState, paymentId: String, onSent: () -> Unit) 
                                 payerName = ""
                                 onSent()
                             } catch (refused: AuthFailure) {
-                                problem = refused.code
+                                problem = refused.code ?: "network"
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                problem = "network"
                             } finally {
                                 sending = false
                             }

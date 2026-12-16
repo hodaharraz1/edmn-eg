@@ -488,7 +488,7 @@ private fun LazyListScope.paymentStep(
         if (method == CheckoutPaymentMethodsInner.Code.COD) {
             AzmnNotice(
                 message = stringResource(R.string.cod_fee) + ": " +
-                    AzmnMoney.egp(current.cart.grandTotalPiastres + current.codFeePiastres),
+                    AzmnMoney.egp(current.codFeePiastres),
                 tone = AzmnTone.Info,
                 icon = AzmnIcons.PaymentsOutlined,
             )
