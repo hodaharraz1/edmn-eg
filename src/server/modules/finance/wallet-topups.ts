@@ -101,7 +101,7 @@ export async function submitTopup(actor: Actor, input: z.input<typeof topupSchem
       .values({ userId, amount, method: d.method, proofFileId: file.id, proofSha256: file.sourceSha256, payerReference: d.payerReference || null, clientKey: d.clientKey })
       .returning();
     await audit(tx, actor, { action: 'wallet.topup_submitted', entityType: 'wallet_topup', entityId: topup.id, newValues: { amount, method: d.method } });
-    await notify(tx, { event: 'WALLET_TOPUP_SUBMITTED', userIds: [userId], vars: { amount: formatEGP(amount) }, link: '/wallet', dedupeKey: `topup:${topup.id}:submitted` });
+    await notify(tx, { event: 'WALLET_TOPUP_SUBMITTED', userIds: [userId], vars: { amount: formatEGP(amount) }, link: '/account/wallet', dedupeKey: `topup:${topup.id}:submitted` });
     return { topup, created: true };
   });
 }
@@ -205,7 +205,7 @@ export async function creditTopup(actor: Actor, topupId: string, note?: string |
     await tx.update(walletTopups).set({ status: 'CREDITED', journalEntryId: entryId, decidedAt: new Date(), decidedBy: actor.userId }).where(eq(walletTopups.id, t.id));
     await completeMovementRequest(tx, actor, req, approval.id);
     await audit(tx, actor, { action: 'wallet.topup_credited', entityType: 'wallet_topup', entityId: t.id, newValues: { amount: t.amount, journalEntryId: entryId, approvalId: approval.id, maker: req.requestedBy } });
-    await notify(tx, { event: 'WALLET_TOPUP_CREDITED', userIds: [t.userId], vars: { amount: formatEGP(t.amount) }, link: '/wallet', dedupeKey: `topup:${t.id}:credited` });
+    await notify(tx, { event: 'WALLET_TOPUP_CREDITED', userIds: [t.userId], vars: { amount: formatEGP(t.amount) }, link: '/account/wallet', dedupeKey: `topup:${t.id}:credited` });
     return { alreadyCredited: false as const };
   });
 }
@@ -233,7 +233,7 @@ export async function rejectTopup(actor: Actor, topupId: string, reason: string)
     }
     await tx.update(walletTopups).set({ status: 'REJECTED', rejectReason: why, decidedAt: new Date(), decidedBy: actor.userId }).where(eq(walletTopups.id, t.id));
     await audit(tx, actor, { action: 'wallet.topup_rejected', entityType: 'wallet_topup', entityId: t.id, newValues: { amount: t.amount }, reason: why });
-    await notify(tx, { event: 'WALLET_TOPUP_REJECTED', userIds: [t.userId], vars: { amount: formatEGP(t.amount), reason: why }, link: '/wallet', dedupeKey: `topup:${t.id}:rejected` });
+    await notify(tx, { event: 'WALLET_TOPUP_REJECTED', userIds: [t.userId], vars: { amount: formatEGP(t.amount), reason: why }, link: '/account/wallet', dedupeKey: `topup:${t.id}:rejected` });
     return { alreadyRejected: false as const };
   });
 }
