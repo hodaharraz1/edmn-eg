@@ -160,7 +160,17 @@ export async function saveBusiness(actor: Actor, input: z.input<typeof businessS
   await db.transaction(async (tx) => {
     const s = await loadEditable(tx, actor);
     if (s.type !== 'BUSINESS') throw invalidState('هذه الخطوة خاصة بالشركات فقط');
-    await tx.update(sellers).set({ ...d, onboardingStep: Math.max(s.onboardingStep, 3) }).where(eq(sellers.id, s.id));
+    // A blank registration number keeps the one on file. The mobile apps cannot read these numbers back, so a
+    // re-save from the app sent them empty and wiped the commercial and tax registration the seller had given.
+    await tx
+      .update(sellers)
+      .set({
+        ...d,
+        commercialRegistrationNo: d.commercialRegistrationNo || s.commercialRegistrationNo,
+        taxRegistrationNo: d.taxRegistrationNo || s.taxRegistrationNo,
+        onboardingStep: Math.max(s.onboardingStep, 3),
+      })
+      .where(eq(sellers.id, s.id));
     await audit(tx, actor, { action: 'seller.business_saved', entityType: 'seller', entityId: s.id });
   });
 }
