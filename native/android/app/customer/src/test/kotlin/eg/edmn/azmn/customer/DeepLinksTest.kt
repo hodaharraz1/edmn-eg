@@ -64,6 +64,19 @@ class DeepLinksTest {
     }
 
     @Test
+    fun theLinksTheServerActuallyPrintsOpenTheirScreen() {
+        // deals/service.ts: every deal notice links `/account/deals/{id}`, and `invitationPath` is `/deal/invite/{token}`.
+        assertEquals(
+            Route.Feature("deals", "detail", mapOf("dealId" to "deal-7")),
+            DeepLinks.routeForLink("/account/deals/deal-7"),
+        )
+        assertEquals(
+            Route.Feature("deals", "invite", mapOf("token" to "tok-9")),
+            DeepLinks.routeForLink("https://edmneg.com/deal/invite/tok-9"),
+        )
+    }
+
+    @Test
     fun anInvitationLinkCarriesTheClaimToken() {
         assertEquals(
             Route.Feature("deals", "invite", mapOf("token" to "tok-9")),

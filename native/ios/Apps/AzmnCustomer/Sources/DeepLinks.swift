@@ -57,7 +57,9 @@ enum DeepLinks {
             guard let id = arg(2) else { return .feature(feature: "orders", screen: "root", args: [:]) }
             return .feature(feature: "orders", screen: "detail", args: ["orderId": id])
         case "account" where arg(1) == "deals":
-            return .feature(feature: "deals", screen: "root", args: [:])
+            // The server's deal notices link `/account/deals/{id}` (deals/service.ts): the number is the deal to open.
+            guard let id = arg(2) else { return .feature(feature: "deals", screen: "root", args: [:]) }
+            return .feature(feature: "deals", screen: "detail", args: ["dealId": id])
         case "account" where arg(1) == "returns":
             guard let id = arg(2) else { return .feature(feature: "returns", screen: "root", args: [:]) }
             return .feature(feature: "returns", screen: "detail", args: ["returnId": id])
@@ -67,6 +69,10 @@ enum DeepLinks {
         case "account" where arg(1) == "support":
             guard let id = arg(2) else { return .feature(feature: "account", screen: "support", args: [:]) }
             return .feature(feature: "account", screen: "ticket", args: ["ticketId": id])
+        case "deal" where arg(1) == "invite":
+            // The invitation link the server prints is `/deal/invite/{token}` (`invitationPath`, deals/service.ts). Read
+            // as a deal, the token was taken for a deal id and the invite never opened.
+            return arg(2).map { .feature(feature: "deals", screen: "invite", args: ["token": $0]) }
         case "deals", "deal":
             guard let id = arg(2) ?? arg(1) else { return nil }
             return .feature(feature: "deals", screen: "detail", args: ["dealId": id])

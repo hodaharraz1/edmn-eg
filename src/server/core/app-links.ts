@@ -24,6 +24,17 @@ export const APP_LINK_PATHS = [
   '/deals/*', // app-native deal paths shared from the app
   '/orders/*', // app-native order paths
   '/products/*', // app-native product paths
+  // LINKS-NATIVE-01: what the native apps (native/ios, native/android DeepLinks) now open, and the server's own
+  // notification links point at (deals/service.ts, returns, disputes, support): without these an app link for them
+  // opened the website even with the app installed.
+  '/account/deals/*', // deal notices → the deal
+  '/account/returns/*', // return notices → the return
+  '/account/disputes/*', // dispute notices → the dispute
+  '/account/support/*', // support replies → the ticket
+  '/category/*', // a category page → the app resolves the slug from its catalog
+  '/classifieds/*', // classified listings
+  '/messages/*', // a conversation
+  '/notifications', // the notifications list
 ] as const;
 
 export interface AppLinksEnv {

@@ -72,7 +72,11 @@ object DeepLinks {
                 val id = parts.getOrNull(2)
                 if (id == null) Route.Feature("orders", "root") else Route.Feature("orders", "detail", mapOf("orderId" to id))
             }
-            parts[0] == "account" && parts.getOrNull(1) == "deals" -> Route.Feature("deals", "root")
+            // The server's deal notices link `/account/deals/{id}` (deals/service.ts): the number is the deal to open.
+            parts[0] == "account" && parts.getOrNull(1) == "deals" -> {
+                val id = parts.getOrNull(2)
+                if (id == null) Route.Feature("deals", "root") else Route.Feature("deals", "detail", mapOf("dealId" to id))
+            }
             parts[0] == "account" && parts.getOrNull(1) == "returns" -> {
                 val id = parts.getOrNull(2)
                 if (id == null) Route.Feature("returns", "root") else Route.Feature("returns", "detail", mapOf("returnId" to id))
@@ -82,6 +86,10 @@ object DeepLinks {
                 if (id == null) Route.Feature("disputes", "root") else Route.Feature("disputes", "detail", mapOf("disputeId" to id))
             }
             parts[0] == "account" && parts.getOrNull(1) == "support" -> Route.Feature("support", "tickets")
+            // The invitation link the server prints is `/deal/invite/{token}` (`invitationPath`, deals/service.ts). Read
+            // as a deal, the token was taken for a deal id and the invite never opened.
+            parts[0] == "deal" && parts.getOrNull(1) == "invite" ->
+                parts.getOrNull(2)?.let { Route.Feature("deals", "invite", mapOf("token" to it)) }
             parts[0] == "deals" || parts[0] == "deal" -> {
                 val id = parts.getOrNull(2) ?: parts.getOrNull(1)
                 if (id == null) null else Route.Feature("deals", "detail", mapOf("dealId" to id))
