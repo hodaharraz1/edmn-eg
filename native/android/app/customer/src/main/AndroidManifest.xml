@@ -16,11 +16,29 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Azmn"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- LINK-FILTER-01: the app links the server prints and the scheme the app itself builds. Both hosts, because
+                 the server prints the bare domain in some places and the `www` one in others. Verification against
+                 https://edmneg.com/.well-known/assetlinks.json is the domain's job: when it is missing the link still
+                 opens the app through the system's chooser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="edmneg.com" />
+                <data android:scheme="https" android:host="www.edmneg.com" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="edmn" />
             </intent-filter>
         </activity>
         <!-- FCM's entry points: a rotated token and a message that arrives while no activity is running. -->

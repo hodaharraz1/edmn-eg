@@ -179,6 +179,9 @@ final class AppModel: ObservableObject {
     }
 
     func signOut() async {
+        // PUSH-UNREG-01: before the session goes, because the delete needs the token the account registered with. A
+        // device nobody is signed in on used to keep receiving the previous account's notifications.
+        await PushRegistrationService.shared.unregisterLast(gateway: gateway)
         cart.reset()
         wishlist.reset()
         // FIX-SPEED-01: the catalog cache is per account; signing out must not leave the last one's reads behind.
@@ -187,6 +190,27 @@ final class AppModel: ObservableObject {
         session = nil
         profile = nil
         errorCode = nil
+    }
+
+    /// The category a `/category/{slug}` link names, from the catalog the app already reads (cached for the same minute
+    /// as the other catalog reads). Nil when the server has no category with that slug: the link then opens nothing
+    /// instead of a product list filtered by nothing (LINK-CATEGORY-01).
+    func category(slug: String) async -> CategoryData? {
+        let key = "catalog:categories"
+        if let cached: [CategoryData] = CatalogCache.shared.value(key), CatalogCache.shared.isFresh(key) {
+            return Self.findCategory(cached, slug: slug)
+        }
+        guard let list = try? await gateway.categories() else { return nil }
+        CatalogCache.shared.store(list, for: key)
+        return Self.findCategory(list, slug: slug)
+    }
+
+    private static func findCategory(_ list: [CategoryData], slug: String) -> CategoryData? {
+        for category in list {
+            if category.slug == slug { return category }
+            if let child = findCategory(category.children, slug: slug) { return child }
+        }
+        return nil
     }
 
     private func loadProfile() async {

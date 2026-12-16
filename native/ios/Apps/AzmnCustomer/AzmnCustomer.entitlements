@@ -10,5 +10,16 @@
 	-->
 	<key>aps-environment</key>
 	<string>$(APS_ENVIRONMENT)</string>
+	<!--
+	  LINK-ASSOC-01: without this entitlement iOS does not deliver an https://edmneg.com/... link to the app at all, so
+	  every "app link" the server prints opened Safari instead. It needs two things that live outside this repo and are
+	  the owner's: the App ID has Associated Domains enabled in the developer portal, and the domain serves
+	  https://edmneg.com/.well-known/apple-app-site-association with this bundle id (com.edmneg.edmnCustomer).
+	-->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:edmneg.com</string>
+		<string>applinks:www.edmneg.com</string>
+	</array>
 </dict>
 </plist>

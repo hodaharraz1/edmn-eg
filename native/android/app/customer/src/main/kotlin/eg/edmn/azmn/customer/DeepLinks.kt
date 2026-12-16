@@ -11,36 +11,110 @@ import android.net.Uri
  * than not moving.
  */
 object DeepLinks {
-    const val HOST: String = "www.edmneg.com"
+    /**
+     * The hosts an app link may name. Both spellings, because the server prints the bare domain in some places and the
+     * `www` one in others, and a link the app itself generated must open the app (LINK-HOST-01).
+     */
+    val HOSTS: Set<String> = setOf("edmneg.com", "www.edmneg.com")
 
-    fun routeFor(uri: Uri): Route? = when (uri.scheme) {
-        "https", "http" -> if (uri.host == HOST) routeForPath(uri.path.orEmpty()) else null
+    fun routeFor(uri: Uri): Route? = when (uri.scheme?.lowercase()) {
+        "https", "http" -> if (uri.host?.lowercase() in HOSTS) routeForPath(uri.path.orEmpty()) else null
         "edmn" -> routeForPath("/" + listOfNotNull(uri.host).plus(uri.pathSegments).joinToString("/"))
         else -> null
     }
 
-    /** `/product/{slug}`, `/account/orders/{id}`, `/deal/invite/{id}`, `/deals/{id}`, `/store/{slug}`, `/category/{slug}`. */
+    /**
+     * A notification's `link`: the server sends a full URL on some notices and a bare path on others, and both name the
+     * same screen. A tap used to open nothing because only the path form was read (LINK-PUSH-01).
+     *
+     * Parsed as text rather than through `Uri` so the rule is the same on both platforms and can be tested off-device.
+     */
+    fun routeForLink(link: String?): Route? {
+        val parts = splitLink(link) ?: return null
+        return when (parts.scheme) {
+            null -> routeForPath(parts.path)
+            "https", "http" -> if (parts.host in HOSTS) routeForPath(parts.path) else null
+            "edmn" -> routeForPath("/" + parts.path.trim('/'))
+            else -> null
+        }
+    }
+
+    /** A link split into its scheme, host and path; a bare path has no scheme and no host. */
+    data class LinkParts(val scheme: String?, val host: String, val path: String)
+
+    fun splitLink(link: String?): LinkParts? {
+        val text = link?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val marker = text.indexOf("://")
+        if (marker <= 0) return LinkParts(null, "", text)
+        val scheme = text.substring(0, marker).lowercase()
+        val rest = text.substring(marker + 3)
+        val slash = rest.indexOf('/')
+        val authority = if (slash < 0) rest else rest.substring(0, slash)
+        val path = if (slash < 0) "" else rest.substring(slash)
+        return LinkParts(scheme, authority.substringBefore(':').lowercase(), path)
+    }
+
+    /**
+     * `/product/{slug}`, `/account/orders/{id}`, `/account/deals`, `/account/returns`, `/account/disputes`,
+     * `/account/support`, `/deal/invite/{token}`, `/deals/{id}`, `/store/{slug}`. `/category/{slug}` is resolved by the
+     * shell (see [categorySlugForLink]).
+     */
     fun routeForPath(path: String?): Route? {
         val parts = path.orEmpty().trim('/').split('/').filter { it.isNotEmpty() }
         if (parts.isEmpty()) return Route.Home
         return when {
             parts[0] == "product" && parts.size >= 2 -> Route.Product(parts[1])
             parts[0] == "store" && parts.size >= 2 -> Route.Store(parts[1])
-            parts[0] == "category" && parts.size >= 2 -> Route.Category(id = "", slug = parts[1], name = parts[1])
+            // LINK-CATEGORY-01: a slug is all the link carries, and the id behind it is the server's. A blank id opened
+            // the whole catalog instead of the category; the shell asks the catalog for the real one.
+            parts[0] == "category" && parts.size >= 2 -> null
             parts[0] == "account" && parts.getOrNull(1) == "orders" -> {
                 val id = parts.getOrNull(2)
                 if (id == null) Route.Feature("orders", "root") else Route.Feature("orders", "detail", mapOf("orderId" to id))
             }
+            parts[0] == "account" && parts.getOrNull(1) == "deals" -> Route.Feature("deals", "root")
+            parts[0] == "account" && parts.getOrNull(1) == "returns" -> {
+                val id = parts.getOrNull(2)
+                if (id == null) Route.Feature("returns", "root") else Route.Feature("returns", "detail", mapOf("returnId" to id))
+            }
+            parts[0] == "account" && parts.getOrNull(1) == "disputes" -> {
+                val id = parts.getOrNull(2)
+                if (id == null) Route.Feature("disputes", "root") else Route.Feature("disputes", "detail", mapOf("disputeId" to id))
+            }
+            parts[0] == "account" && parts.getOrNull(1) == "support" -> Route.Feature("support", "tickets")
             parts[0] == "deals" || parts[0] == "deal" -> {
                 val id = parts.getOrNull(2) ?: parts.getOrNull(1)
                 if (id == null) null else Route.Feature("deals", "detail", mapOf("dealId" to id))
             }
-            parts[0] == "deal-invite" && parts.size >= 2 -> Route.Feature("deals", "invite", mapOf("dealId" to parts[1]))
+            // The invitation link carries the token the claim call takes, not a deal id (LINK-INVITE-01).
+            parts[0] == "deal-invite" && parts.size >= 2 -> Route.Feature("deals", "invite", mapOf("token" to parts[1]))
             parts[0] == "classifieds" -> Route.Feature("classifieds", parts.getOrNull(1) ?: "root", parts.drop(2).let { rest ->
                 if (rest.isEmpty()) emptyMap() else mapOf("id" to rest.first())
             })
             parts[0] == "messages" || parts[0] == "chat" -> Route.Feature("messaging", "thread", parts.getOrNull(1)?.let { mapOf("threadId" to it) } ?: emptyMap())
             parts[0] == "notifications" -> Route.Feature("notifications", "root")
+            else -> null
+        }
+    }
+
+    /** The slug a `/category/{slug}` link names, or null for every other link. */
+    fun categorySlugForPath(path: String?): String? {
+        val parts = path.orEmpty().trim('/').split('/').filter { it.isNotEmpty() }
+        return if (parts.size >= 2 && parts[0] == "category") parts[1] else null
+    }
+
+    fun categorySlugFor(uri: Uri): String? = when (uri.scheme?.lowercase()) {
+        "https", "http" -> if (uri.host?.lowercase() in HOSTS) categorySlugForPath(uri.path) else null
+        "edmn" -> categorySlugForPath("/" + listOfNotNull(uri.host).plus(uri.pathSegments).joinToString("/"))
+        else -> null
+    }
+
+    fun categorySlugForLink(link: String?): String? {
+        val parts = splitLink(link) ?: return null
+        return when (parts.scheme) {
+            null -> categorySlugForPath(parts.path)
+            "https", "http" -> if (parts.host in HOSTS) categorySlugForPath(parts.path) else null
+            "edmn" -> categorySlugForPath("/" + parts.path.trim('/'))
             else -> null
         }
     }

@@ -13,7 +13,12 @@ object DealsFeature : AzmnFeature {
         when (route.screen) {
             "root" -> DealsHubScreen(env.state, env.navigator)
             "detail" -> DealDetailScreen(env.state, env.navigator, route.args["dealId"].orEmpty())
-            "join", "invite" -> JoinDealScreen(env.state, env.navigator)
+            // LINK-INVITE-01: an invitation link carries the token the claim takes, so the screen opens with it filled in
+            // and claims it once, instead of showing an empty field that looks like a dead screen.
+            "join", "invite" -> JoinDealScreen(
+                env.state, env.navigator,
+                initialToken = route.args["token"] ?: route.args["dealId"],
+            )
             "new" -> NewDealScreen(env.state, env.navigator)
             "offer" -> DealOfferScreen(env.state, env.navigator, route.args["dealId"].orEmpty())
             else -> AzmnMessageState(title = stringResource(R.string.unavailable))

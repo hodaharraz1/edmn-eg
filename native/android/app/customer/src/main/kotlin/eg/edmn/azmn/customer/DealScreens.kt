@@ -252,11 +252,33 @@ internal fun dealStatusTone(status: String): AzmnTone = when (status.uppercase()
 
 /** The invited side joins with the code they were sent; the answer is the deal both sides now share. */
 @Composable
-fun JoinDealScreen(state: AppState, nav: AzmnNavigator) {
+fun JoinDealScreen(state: AppState, nav: AzmnNavigator, initialToken: String? = null) {
     val scope = rememberCoroutineScope()
-    var token by remember { mutableStateOf("") }
+    var token by remember { mutableStateOf(initialToken?.trim().orEmpty()) }
     var failure by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // LINK-INVITE-01: an invitation link's token is claimed once on arrival, so the buyer sees the deal instead of an
+    // empty field that looks like a dead screen.
+    var claimed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialToken) {
+        val invite = initialToken?.trim().orEmpty()
+        if (invite.isEmpty() || claimed) return@LaunchedEffect
+        claimed = true
+        busy = true
+        failure = null
+        try {
+            val deal = state.api.claimDealInvitation(ClaimDealInvitationRequest(token = invite))
+            nav.pop()
+            nav.push(Route.Feature("deals", "detail", mapOf("dealId" to deal.id.toString())))
+        } catch (refused: AuthFailure) {
+            failure = refused.code ?: "network"
+        } catch (_: Exception) {
+            failure = "network"
+        } finally {
+            busy = false
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {

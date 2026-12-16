@@ -1,0 +1,85 @@
+package eg.edmn.azmn.customer
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/**
+ * LINK-01: the mapping from a link to a screen. The cases are the ones the phone report named - both host spellings, a
+ * notification that carries a full URL instead of a path, the account screens a notice points at, and a category link
+ * whose slug the shell has to resolve.
+ */
+class DeepLinksTest {
+    @Test
+    fun bothHostSpellingsOpenTheApp() {
+        assertEquals(Route.Product("chair"), DeepLinks.routeForLink("https://www.edmneg.com/product/chair"))
+        assertEquals(Route.Product("chair"), DeepLinks.routeForLink("https://edmneg.com/product/chair"))
+    }
+
+    @Test
+    fun aBarePathIsTheSameLink() {
+        assertEquals(Route.Product("chair"), DeepLinks.routeForLink("/product/chair"))
+        assertEquals(Route.Product("chair"), DeepLinks.routeForLink("product/chair"))
+    }
+
+    @Test
+    fun theEdmnSchemeKeepsItsFirstSegmentAsThePath() {
+        assertEquals(
+            Route.Feature("deals", "invite", mapOf("token" to "abc")),
+            DeepLinks.routeForLink("edmn://deal-invite/abc"),
+        )
+        assertEquals(Route.Product("chair"), DeepLinks.routeForLink("edmn://product/chair"))
+    }
+
+    @Test
+    fun anotherHostOpensNothing() {
+        assertNull(DeepLinks.routeForLink("https://evil.example/product/chair"))
+        assertNull(DeepLinks.routeForLink("https://edmneg.com.evil.example/product/chair"))
+    }
+
+    @Test
+    fun anUnknownPathOpensNothing() {
+        assertNull(DeepLinks.routeForLink("https://www.edmneg.com/nowhere"))
+    }
+
+    @Test
+    fun anEmptyLinkIsHome() {
+        assertEquals(Route.Home, DeepLinks.routeForLink("https://www.edmneg.com/"))
+    }
+
+    @Test
+    fun theAccountScreensANotificationLinksTo() {
+        assertEquals(Route.Feature("deals", "root"), DeepLinks.routeForLink("/account/deals"))
+        assertEquals(Route.Feature("returns", "root"), DeepLinks.routeForLink("/account/returns"))
+        assertEquals(
+            Route.Feature("returns", "detail", mapOf("returnId" to "r-1")),
+            DeepLinks.routeForLink("/account/returns/r-1"),
+        )
+        assertEquals(Route.Feature("disputes", "root"), DeepLinks.routeForLink("/account/disputes"))
+        assertEquals(
+            Route.Feature("disputes", "detail", mapOf("disputeId" to "d-1")),
+            DeepLinks.routeForLink("/account/disputes/d-1"),
+        )
+        assertEquals(Route.Feature("support", "tickets"), DeepLinks.routeForLink("/account/support"))
+    }
+
+    @Test
+    fun anInvitationLinkCarriesTheClaimToken() {
+        assertEquals(
+            Route.Feature("deals", "invite", mapOf("token" to "tok-9")),
+            DeepLinks.routeForLink("https://www.edmneg.com/deal-invite/tok-9"),
+        )
+    }
+
+    @Test
+    fun aCategoryLinkWaitsForTheShellToResolveTheSlug() {
+        // A made-up id used to open the whole catalog, so the route is left to the shell, which asks the catalog for the
+        // category the slug names.
+        assertNull(DeepLinks.routeForLink("https://www.edmneg.com/category/furniture"))
+        assertEquals("furniture", DeepLinks.categorySlugForLink("https://edmneg.com/category/furniture"))
+        assertEquals("furniture", DeepLinks.categorySlugForLink("/category/furniture"))
+        assertEquals("furniture", DeepLinks.categorySlugForLink("edmn://category/furniture"))
+        assertNull(DeepLinks.categorySlugForLink("https://evil.example/category/furniture"))
+        assertNull(DeepLinks.categorySlugForLink("/product/chair"))
+    }
+}

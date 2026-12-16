@@ -7,12 +7,14 @@ import Foundation
 /// An unknown path returns nil and the app stays where it is: a wrong guess would open the wrong screen, which is worse
 /// than not moving.
 enum DeepLinks {
-    static let host = "www.edmneg.com"
+    /// The hosts an app link may name. Both spellings, because the server prints the bare domain in some places and the
+    /// `www` one in others, and a link that the app itself generated must open the app (LINK-HOST-01).
+    static let hosts: Set<String> = ["edmneg.com", "www.edmneg.com"]
 
     static func route(for url: URL) -> Route? {
         guard let scheme = url.scheme?.lowercased() else { return nil }
         if scheme == "https" || scheme == "http" {
-            guard url.host == host else { return nil }
+            guard let host = url.host?.lowercased(), hosts.contains(host) else { return nil }
             return route(forPath: url.path)
         }
         if scheme == "edmn" {
@@ -22,8 +24,20 @@ enum DeepLinks {
         return nil
     }
 
-    /// `/product/{slug}`, `/store/{slug}`, `/account/orders/{id}`, `/deals/{id}`, `/deal-invite/{id}`, `/classifieds/{id}`,
-    /// `/messages/{id}`, `/notifications`.
+    /// A notification's `link`. The server sends a full URL on some notices and a bare path on others, and both name the
+    /// same screen; a push tap used to open nothing because only the path form was read (LINK-PUSH-01).
+    static func route(forLink link: String?) -> Route? {
+        guard let link = link?.trimmingCharacters(in: .whitespacesAndNewlines), !link.isEmpty else { return nil }
+        if let url = URL(string: link), let scheme = url.scheme?.lowercased(),
+           scheme == "http" || scheme == "https" || scheme == "edmn" {
+            return route(for: url)
+        }
+        return route(forPath: link)
+    }
+
+    /// `/product/{slug}`, `/store/{slug}`, `/account/orders/{id}`, `/account/deals`, `/account/returns`,
+    /// `/account/disputes`, `/account/support`, `/deals/{id}`, `/deal-invite/{token}`, `/classifieds/{id}`,
+    /// `/messages/{id}`, `/notifications`. `/category/{slug}` is resolved by the shell (see `categorySlug`).
     static func route(forPath path: String?) -> Route? {
         let parts = (path ?? "").split(separator: "/").map(String.init)
         // No path is the home tab from its top, the same answer the Android `DeepLinks` gives an empty path and what
@@ -36,16 +50,30 @@ enum DeepLinks {
         case "store":
             return arg(1).map { .store(slug: $0) }
         case "category":
-            guard let slug = arg(1) else { return nil }
-            return .category(id: UUID(), slug: slug, name: slug)
+            // LINK-CATEGORY-01: a slug is all the link carries, and the id it stands for is the server's. A made-up id
+            // opened a product list filtered by nothing; the shell asks the catalog for the real category instead.
+            return nil
         case "account" where arg(1) == "orders":
             guard let id = arg(2) else { return .feature(feature: "orders", screen: "root", args: [:]) }
             return .feature(feature: "orders", screen: "detail", args: ["orderId": id])
+        case "account" where arg(1) == "deals":
+            return .feature(feature: "deals", screen: "root", args: [:])
+        case "account" where arg(1) == "returns":
+            guard let id = arg(2) else { return .feature(feature: "returns", screen: "root", args: [:]) }
+            return .feature(feature: "returns", screen: "detail", args: ["returnId": id])
+        case "account" where arg(1) == "disputes":
+            guard let id = arg(2) else { return .feature(feature: "disputes", screen: "root", args: [:]) }
+            return .feature(feature: "disputes", screen: "detail", args: ["disputeId": id])
+        case "account" where arg(1) == "support":
+            guard let id = arg(2) else { return .feature(feature: "account", screen: "support", args: [:]) }
+            return .feature(feature: "account", screen: "ticket", args: ["ticketId": id])
         case "deals", "deal":
             guard let id = arg(2) ?? arg(1) else { return nil }
             return .feature(feature: "deals", screen: "detail", args: ["dealId": id])
         case "deal-invite":
-            return arg(1).map { .feature(feature: "deals", screen: "invite", args: ["dealId": $0]) }
+            // The invitation link carries the token the claim call takes, not a deal id: the join screen prefills it and
+            // claims it once (LINK-INVITE-01).
+            return arg(1).map { .feature(feature: "deals", screen: "invite", args: ["token": $0]) }
         case "classifieds":
             let screen = arg(1) ?? "root"
             let rest = parts.dropFirst(2)
@@ -59,5 +87,31 @@ enum DeepLinks {
         default:
             return nil
         }
+    }
+
+    /// The slug a `/category/{slug}` link names, or nil for every other link.
+    static func categorySlug(inPath path: String?) -> String? {
+        let parts = (path ?? "").split(separator: "/").map(String.init)
+        guard parts.count >= 2, parts[0] == "category" else { return nil }
+        return parts[1]
+    }
+
+    static func categorySlug(in url: URL) -> String? {
+        guard let scheme = url.scheme?.lowercased() else { return nil }
+        if scheme == "edmn" {
+            let parts = ([url.host].compactMap { $0 } + url.pathComponents.filter { $0 != "/" }).joined(separator: "/")
+            return categorySlug(inPath: "/" + parts)
+        }
+        guard let host = url.host?.lowercased(), hosts.contains(host) else { return nil }
+        return categorySlug(inPath: url.path)
+    }
+
+    static func categorySlug(inLink link: String?) -> String? {
+        guard let link = link?.trimmingCharacters(in: .whitespacesAndNewlines), !link.isEmpty else { return nil }
+        if let url = URL(string: link), let scheme = url.scheme?.lowercased(),
+           scheme == "http" || scheme == "https" || scheme == "edmn" {
+            return categorySlug(in: url)
+        }
+        return categorySlug(inPath: link)
     }
 }

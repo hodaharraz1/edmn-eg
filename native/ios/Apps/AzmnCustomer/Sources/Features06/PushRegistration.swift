@@ -29,6 +29,9 @@ final class PushRegistrationService {
     /// One key per device token: a retried registration must not ride under another installation's key.
     private var intents: [String: IdempotencyIntent] = [:]
 
+    /// The token the server holds for this installation, so sign-out can delete exactly that one (PUSH-UNREG-01).
+    private var registeredToken: String?
+
     private func intent(_ token: String) -> IdempotencyIntent {
         if let existing = intents[token] { return existing }
         let made = IdempotencyIntent()
@@ -84,11 +87,33 @@ final class PushRegistrationService {
         do {
             try await gateway.registerDevice(token: hex, platform: "APNS", idempotencyKey: intent.key)
             intent.onSuccess()
+            registeredToken = hex
             lastRegistration = .registered
         } catch {
             intent.onFailure(code: Problem.code(error))
             lastRegistration = .failed
         }
+    }
+
+    /// PUSH-REG-01: a device that already granted notifications asks APNs for the token again. Without this the token
+    /// only ever went up when the buyer opened the notifications screen, so a phone that never opened it received
+    /// nothing, and a token the server lost was never re-sent.
+    func refreshRegistration() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        lastPermission = switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral: .granted
+        case .denied: .denied
+        default: .unknown
+        }
+        guard lastPermission == .granted else { return }
+        UIApplication.shared.registerForRemoteNotifications()
+    }
+
+    /// Sign-out: delete the token this installation registered, while the session that owns it is still valid.
+    func unregisterLast(gateway: NotificationsCalling) async {
+        guard let token = registeredToken else { return }
+        registeredToken = nil
+        await unregister(gateway: gateway, token: token)
     }
 
     /// Called when the app is signed out, so the server stops sending to a device nobody is signed in on.

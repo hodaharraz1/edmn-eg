@@ -94,6 +94,9 @@ struct RootView: View {
             await model.restore()
             // The gate is read on the first frame, before anyone signs in: the server decides, the app only obeys.
             await model.loadAppConfig()
+            // PUSH-REG-01: a phone that already allowed notifications registers its token at launch, so the server has it
+            // without the buyer ever opening the notifications screen.
+            if model.session != nil { await PushRegistrationService.shared.refreshRegistration() }
         }
         .onOpenURL { url in ShellHooks.shared.open(url: url) }
     }
