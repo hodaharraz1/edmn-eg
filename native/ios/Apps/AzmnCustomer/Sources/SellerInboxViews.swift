@@ -13,6 +13,8 @@ struct SellerQuestionsView: View {
     @State private var failure: String?
     @State private var notice: LocalizedStringKey?
     @State private var busyId: String?
+    /// PAGING-01: true while a page is in flight, so a second tap on "load more" does not ask for the same page again.
+    @State private var loading = false
     @State private var drafts: [String: String] = [:]
     // One key per answer: a retry after a lost response publishes the same answer instead of posting it twice.
     @State private var answerIntent = IdempotencyIntent()
@@ -112,7 +114,12 @@ struct SellerQuestionsView: View {
     }
 
     private func load(_ next: Int) async {
+        // PAGING-01: a second tap while the first page was in flight asked for the same page again, so the same
+        // questions were appended twice.
+        if loading && next > 1 { return }
+        loading = true
         failure = nil
+        defer { loading = false }
         do {
             let result = try await model.gateway.sellerQaInbox(page: next)
             inbox = result

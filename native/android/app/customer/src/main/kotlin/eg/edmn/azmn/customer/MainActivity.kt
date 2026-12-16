@@ -9,6 +9,8 @@ import eg.edmn.azmn.core.network.AzmnApi
 import eg.edmn.azmn.core.network.GeneratedAuthGateway
 import eg.edmn.azmn.core.session.KeystoreSessionStore
 import eg.edmn.azmn.core.session.SessionManager
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 
 /**
@@ -34,16 +36,26 @@ class MainActivity : ComponentActivity() {
 
         val store = KeystoreSessionStore(this)
         val http = OkHttpClient()
+        // REFRESH-01: the client is built before the session (the session's own refresh call goes through it), so the
+        // token provider reads this holder and the session is put in a moment later.
+        val sessions = AtomicReference<SessionManager?>(null)
         val api = AzmnApi.create(
             ApiEnvironment.fromBuildConfig(BuildConfig.API_FLAVOR),
             http,
-            token = { store.read()?.accessToken },
+            token = {
+                // Asked for through the session, which refreshes the token when it is near expiry: a request no longer
+                // goes out with a token the server has already stopped accepting.
+                val live = runCatching { runBlocking { sessions.get()?.validSession() } }.getOrNull()
+                live?.accessToken ?: store.read()?.accessToken
+            },
             installationId = { store.installationId() },
+            refresh = { stale -> sessions.get()?.refreshAfterUnauthorized(stale)?.accessToken },
         )
-        val sessions = SessionManager(store, GeneratedAuthGateway(api))
+        val manager = SessionManager(store, GeneratedAuthGateway(api))
+        sessions.set(manager)
 
         setContent {
-            AzmnApp(sessions = sessions, api = api, appVersion = BuildConfig.VERSION_NAME)
+            AzmnApp(sessions = manager, api = api, appVersion = BuildConfig.VERSION_NAME)
         }
     }
 

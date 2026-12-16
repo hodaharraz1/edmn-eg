@@ -43,7 +43,7 @@ struct AzmnAdminApp: App {
                 // signing the operator out mid-shift.
                 AdminSessionHeaders(
                     token: { await bridge.token() },
-                    refresh: { await bridge.refresh(staleToken: $0) },
+                    refresh: { try await bridge.refresh(staleToken: $0) },
                     installationId: { store.installationId() }
                 )
             ]
@@ -111,10 +111,11 @@ final class AdminSessionBridge: @unchecked Sendable {
         return session?.accessToken ?? store.read()?.accessToken
     }
 
-    /// The token to retry a refused request with, or nil when the server refused the refresh itself.
-    func refresh(staleToken: String) async -> String? {
+    /// The token to retry a refused request with, or nil when the server refused the refresh itself. Throws when the
+    /// refresh could not reach the server, so the call reads as a network failure rather than a dead session.
+    func refresh(staleToken: String) async throws -> String? {
         guard let sessions else { return nil }
-        return await sessions.refreshAfterUnauthorized(staleToken: staleToken)?.accessToken
+        return try await sessions.refreshAfterUnauthorized(staleToken: staleToken)?.accessToken
     }
 }
 

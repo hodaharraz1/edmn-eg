@@ -70,8 +70,13 @@ fun SellerQuestionsScreen(state: AppState, nav: AzmnNavigator) {
     var failure by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var busyId by remember { mutableStateOf<UUID?>(null) }
+    var loading by remember { mutableStateOf(false) }
 
     suspend fun load(next: Int) {
+        // PAGING-01: a second tap while the first page was in flight asked for the same page again, so the same
+        // questions were appended twice.
+        if (loading && next > 1) return
+        loading = true
         failure = null
         try {
             val result = state.api.sellerQaInbox(next)
@@ -82,6 +87,8 @@ fun SellerQuestionsScreen(state: AppState, nav: AzmnNavigator) {
             failure = refused.code ?: "network"
         } catch (_: Exception) {
             failure = "network"
+        } finally {
+            loading = false
         }
     }
 

@@ -191,7 +191,7 @@ struct SessionManagerTests {
         let gateway = FakeGateway(refreshAnswer: { Fixtures.tokens("access-2", "refresh-2") })
         let manager = SessionManager(store: store, gateway: gateway, now: { Fixtures.base })
 
-        let refreshed = await manager.refreshAfterUnauthorized(staleToken: "access-1")
+        let refreshed = try await manager.refreshAfterUnauthorized(staleToken: "access-1")
 
         #expect(refreshed?.accessToken == "access-2")
         #expect(refreshed?.fullName == "منى")
@@ -207,7 +207,7 @@ struct SessionManagerTests {
         let gateway = FakeGateway(refreshAnswer: { Fixtures.tokens("access-3", "refresh-3") })
         let manager = SessionManager(store: store, gateway: gateway, now: { Fixtures.base })
 
-        let refreshed = await manager.refreshAfterUnauthorized(staleToken: "access-1")
+        let refreshed = try await manager.refreshAfterUnauthorized(staleToken: "access-1")
 
         #expect(refreshed?.accessToken == "access-2")
         #expect(await gateway.refreshCalls == 0)
@@ -219,7 +219,7 @@ struct SessionManagerTests {
         let gateway = FakeGateway(refreshAnswer: { throw AuthFailure.refused(code: "unauthenticated") })
         let manager = SessionManager(store: store, gateway: gateway, now: { Fixtures.base })
 
-        let refreshed = await manager.refreshAfterUnauthorized(staleToken: "access-1")
+        let refreshed = try await manager.refreshAfterUnauthorized(staleToken: "access-1")
 
         #expect(refreshed == nil)
         #expect(store.clears == 1)
@@ -232,9 +232,12 @@ struct SessionManagerTests {
         let gateway = FakeGateway(refreshAnswer: { throw AuthFailure.transient(reason: "offline") })
         let manager = SessionManager(store: store, gateway: gateway, now: { Fixtures.base })
 
-        let refreshed = await manager.refreshAfterUnauthorized(staleToken: "access-1")
+        // A refresh that could not reach the server throws: the caller shows "network" and keeps the session, instead
+        // of reading the 401 as a dead session and signing the buyer out.
+        await #expect(throws: AuthFailure.self) {
+            try await manager.refreshAfterUnauthorized(staleToken: "access-1")
+        }
 
-        #expect(refreshed == nil)
         #expect(store.clears == 0)
         #expect(await manager.current() != nil)
     }

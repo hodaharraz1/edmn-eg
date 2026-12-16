@@ -19,12 +19,16 @@ struct AzmnCustomerApp: App {
         // the AZMN_API_BASE_URL build setting (copied into Info.plist); a build that sets nothing gets staging, which is
         // what the store builds use today.
         let store = KeychainSessionStore()
+        // REFRESH-01: the client is built before the session (the session's own refresh call goes through it), so the
+        // middleware reads this holder and the session is put in a moment later.
+        let bridge = CustomerSessionBridge(store: store)
         let client = Client(
             serverURL: AzmnCustomerApp.serverURL,
             transport: URLSessionTransport(),
             middlewares: [
                 SessionHeaders(
-                    token: { store.read()?.accessToken },
+                    token: { await bridge.token() },
+                    refresh: { try await bridge.refresh(staleToken: $0) },
                     installationId: { store.installationId() }
                 )
             ]
@@ -34,6 +38,7 @@ struct AzmnCustomerApp: App {
         // before any token can arrive.
         PushRegistrationService.shared.attach(gateway: gateway)
         let sessions = SessionManager(store: store, gateway: gateway)
+        bridge.attach(sessions)
         _model = StateObject(
             wrappedValue: AppModel(sessions: sessions, gateway: gateway, appVersion: AzmnCustomerApp.version)
         )
@@ -127,5 +132,39 @@ struct BlockedView: View {
             }
         }
         .padding(AzmnSpacing.screen)
+    }
+}
+
+/// The session, late-bound: the client is built before the `SessionManager` (the manager's gateway needs the client), so
+/// the token middleware reads this box and the app fills it in once both exist.
+///
+/// REFRESH-01: before this, the customer app sent whatever token the Keychain held and refreshed only once at launch, so
+/// the first request after the access token's ten minutes came back 401 and the app dropped the session.
+final class CustomerSessionBridge: @unchecked Sendable {
+    private let lock = NSLock()
+    private let store: KeychainSessionStore
+    private var manager: SessionManager?
+
+    init(store: KeychainSessionStore) { self.store = store }
+
+    func attach(_ manager: SessionManager) {
+        lock.withLock { self.manager = manager }
+    }
+
+    private var sessions: SessionManager? { lock.withLock { manager } }
+
+    /// The token to send: the stored one while it is fresh, a refreshed one when it is not. A refresh that cannot reach
+    /// the server answers the stored token, and the request then fails on its own with a network sentence.
+    func token() async -> String? {
+        guard let sessions else { return store.read()?.accessToken }
+        let session = (try? await sessions.validSession()) ?? nil
+        return session?.accessToken ?? store.read()?.accessToken
+    }
+
+    /// The token to retry a refused request with, or nil when the server refused the refresh itself. Throws when the
+    /// refresh could not reach the server, so the call reads as a network failure rather than a dead session.
+    func refresh(staleToken: String) async throws -> String? {
+        guard let sessions else { return nil }
+        return try await sessions.refreshAfterUnauthorized(staleToken: staleToken)?.accessToken
     }
 }

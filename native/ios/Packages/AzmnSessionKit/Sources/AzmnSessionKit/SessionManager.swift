@@ -84,15 +84,17 @@ public actor SessionManager {
      at the same moment must produce one refresh call. A caller that arrives after another one already refreshed with a
      newer token gets that token and no second call is made.
      */
-    public func refreshAfterUnauthorized(staleToken: String) async -> AzmnSession? {
+    public func refreshAfterUnauthorized(staleToken: String) async throws -> AzmnSession? {
         if let current = store.read(), current.accessToken != staleToken, !current.isAccessExpired(now: now()) {
             return current
         }
-        if let running = refreshTask { return try? await running.value }
+        if let running = refreshTask { return try await running.value }
         let task = Task { try await performRefresh(force: true) }
         refreshTask = task
         defer { refreshTask = nil }
-        return try? await task.value
+        // Throws only when the failure was transient (offline, 5xx): a refusal clears the session and answers nil, so a
+        // caller can tell "sign in again" from "the network is down" (REFRESH-02).
+        return try await task.value
     }
 
     /// Local first, server best effort: a failed logout must never leave the user signed in on this device.

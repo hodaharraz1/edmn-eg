@@ -162,6 +162,11 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
                     runBlocking { refresh(sent) }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (failure: AuthFailure) {
+                    // REFRESH-02: a refresh that could not reach the server is the network's fault, not the session's.
+                    // Letting the 401 through read as `unauthenticated`, which signed the buyer out for being offline.
+                    if (failure.transient) throw java.io.IOException("refresh failed", failure)
+                    null
                 } catch (_: Exception) {
                     null
                 }

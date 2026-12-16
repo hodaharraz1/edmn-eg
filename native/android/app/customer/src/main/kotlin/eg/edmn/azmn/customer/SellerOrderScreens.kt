@@ -80,11 +80,14 @@ fun SellerOrdersScreen(state: AppState, nav: AzmnNavigator) {
     var more by remember { mutableStateOf(true) }
 
     suspend fun load(next: Int) {
+        // PAGING-01: a second tap while the first page was in flight asked for the same page again. The duplicate rows
+        // then collided with the list's keys and Compose threw, closing the app.
+        if (loading && next > 1) return
         loading = true
         failure = null
         try {
             val result = state.api.sellerOrders(page = next)
-            items = if (next == 1) result.items else items + result.items
+            items = if (next == 1) result.items else (items + result.items).distinctBy { it.id }
             page = next
             more = result.items.size >= result.pageSize
         } catch (cancelled: CancellationException) {

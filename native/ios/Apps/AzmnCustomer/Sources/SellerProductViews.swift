@@ -85,7 +85,11 @@ struct SellerProductsView: View {
     }
 
     private func load(_ next: Int) async {
+        // PAGING-01: a second tap while the first page was in flight asked for the same page again, so the same rows
+        // were appended twice.
+        if loading && next > 1 { return }
         loading = true
+
         failure = nil
         do {
             let result = try await model.gateway.sellerProducts(status: status, page: next)

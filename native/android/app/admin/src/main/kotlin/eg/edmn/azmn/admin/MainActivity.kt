@@ -9,6 +9,7 @@ import eg.edmn.azmn.core.network.AzmnApi
 import eg.edmn.azmn.core.session.KeystoreSessionStore
 import eg.edmn.azmn.core.session.SessionManager
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.runBlocking
 
 /**
  * The admin app's single activity, and the only place the object graph is built: one Keystore-backed session store, one
@@ -39,7 +40,12 @@ class MainActivity : ComponentActivity() {
         val store = KeystoreSessionStore(this)
         val sessions = AtomicReference<SessionManager?>(null)
         val http = AzmnApi.authenticated(
-            token = { store.read()?.accessToken },
+            // REFRESH-01: asked for through the session, so a request does not go out with a token the server has already
+            // stopped accepting; the 401 path below stays as the fallback for a token refused for any other reason.
+            token = {
+                val live = runCatching { runBlocking { sessions.get()?.validSession() } }.getOrNull()
+                live?.accessToken ?: store.read()?.accessToken
+            },
             installationId = { store.installationId() },
             // A 401 that means "this access token expired": refresh once, then retry the same request with the new
             // token. `step_up_required` and `mfa_required` are 401 too, and the interceptor leaves those alone.

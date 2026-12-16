@@ -11,7 +11,12 @@ import OpenAPIRuntime
 /// (`src/server/api/rate-limit.ts`), and the Flutter client sends the same header on every request
 /// (`packages/edmn_core/lib/src/api/api_client.dart`), so a request without it is throttled as an unknown client.
 struct SessionHeaders: ClientMiddleware {
-    let token: @Sendable () -> String?
+    /// The token to send. Asked per request, and already refreshed when it was near expiry.
+    let token: @Sendable () async -> String?
+    /// The token to retry a refused request with, or nil when the server refused the refresh itself. A throw means the
+    /// refresh could not reach the server: the call then fails as a network failure and the session survives
+    /// (REFRESH-02), instead of the 401 reading as a dead session.
+    let refresh: @Sendable (_ staleToken: String) async throws -> String?
     let installationId: @Sendable () -> String?
 
     /// The header name the server reads (`X-EDMN-Installation`).
@@ -25,14 +30,62 @@ struct SessionHeaders: ClientMiddleware {
         next: @Sendable (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?)
     ) async throws -> (HTTPResponse, HTTPBody?) {
         var request = request
-        if let token = token(), !token.isEmpty {
-            request.headerFields[.authorization] = "Bearer \(token)"
+        // The refresh call must not go through the session: asking for a token there would wait on the very refresh it is
+        // making, and a 401 from it must never start another one. Sign-in and registration are the same case.
+        let path = request.path ?? ""
+        let isTokenCall = path.hasSuffix("/auth/token/refresh") || path.hasSuffix("/auth/login") || path.hasSuffix("/auth/register")
+        let sent = isTokenCall ? "" : (await token() ?? "")
+        if !sent.isEmpty {
+            request.headerFields[.authorization] = "Bearer \(sent)"
         }
         if let installation = installationId(), !installation.isEmpty,
            let field = Self.installationField {
             request.headerFields[field] = installation
         }
-        return try await next(request, body, baseURL)
+        // Buffered once so a retry sends the same bytes: a stream that has been read cannot produce a second one.
+        let buffered = await Self.buffer(body)
+        let payload = buffered.map { HTTPBody($0) } ?? body
+        let answer = try await next(request, payload, baseURL)
+
+        guard answer.0.status.code == 401, !sent.isEmpty else { return answer }
+        let refused = await Self.text(of: answer.1)
+        let replayable = body == nil || buffered != nil
+        guard replayable, Self.isExpiredToken(refused) else {
+            return (answer.0, refused.map { HTTPBody($0) } ?? answer.1)
+        }
+        guard let fresh = try await refresh(sent), !fresh.isEmpty, fresh != sent else {
+            return (answer.0, refused.map { HTTPBody($0) } ?? answer.1)
+        }
+        var retry = request
+        retry.headerFields[.authorization] = "Bearer \(fresh)"
+        return try await next(retry, payload, baseURL)
+    }
+
+    private static func buffer(_ body: HTTPBody?) async -> Data? {
+        guard let body else { return nil }
+        var data = Data()
+        do {
+            for try await chunk in body { data.append(contentsOf: chunk) }
+        } catch {
+            return nil
+        }
+        return data
+    }
+
+    private static func text(of body: HTTPBody?) async -> String? {
+        guard let data = await buffer(body) else { return nil }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// True when a 401 means "this access token is no longer accepted": no problem document, or the authentication code.
+    /// `step_up_required` and `mfa_required` are answered 401 too (`src/server/api/errors.ts`), and those are the answer
+    /// the screen needs, not a reason to refresh and send the same write twice.
+    private static func isExpiredToken(_ body: String?) -> Bool {
+        guard let body, let data = body.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let code = object["code"] as? String
+        else { return true }
+        return code == "unauthenticated"
     }
 }
 

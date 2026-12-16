@@ -27,8 +27,10 @@ import OpenAPIRuntime
 struct AdminSessionHeaders: ClientMiddleware {
     /// The token to send. Asked per request, and already refreshed when it was near expiry.
     let token: @Sendable () async -> String?
-    /// The token to retry a refused request with, or nil when the server refused the refresh itself.
-    let refresh: @Sendable (_ staleToken: String) async -> String?
+    /// The token to retry a refused request with, or nil when the server refused the refresh itself. A throw means the
+    /// refresh could not reach the server: the call then fails as a network failure and the session survives
+    /// (REFRESH-02), instead of the 401 reading as a dead session.
+    let refresh: @Sendable (_ staleToken: String) async throws -> String?
     let installationId: @Sendable () -> String?
 
     /// The header name the server reads.
@@ -67,7 +69,7 @@ struct AdminSessionHeaders: ClientMiddleware {
         guard replayable, Self.isExpiredToken(refused) else {
             return (answer.0, refused.map { HTTPBody($0) } ?? answer.1)
         }
-        guard let fresh = await refresh(sent), !fresh.isEmpty, fresh != sent else {
+        guard let fresh = try await refresh(sent), !fresh.isEmpty, fresh != sent else {
             return (answer.0, refused.map { HTTPBody($0) } ?? answer.1)
         }
         var retry = request

@@ -115,11 +115,14 @@ fun OrdersScreen(state: AppState, nav: AzmnNavigator) {
     var refreshing by remember { mutableStateOf(false) }
 
     suspend fun load(next: Int) {
+        // PAGING-01: a second tap while the first page was in flight asked for the same page again. The duplicate rows
+        // then collided with the list's keys and Compose threw, closing the app.
+        if (loading && next > 1) return
         loading = true
         failure = null
         try {
             val result = state.api.orders(next)
-            items = if (next == 1) result.items else items + result.items
+            items = if (next == 1) result.items else (items + result.items).distinctBy { it.id }
             page = next
             more = result.items.size >= result.pageSize
         } catch (cancelled: CancellationException) {
@@ -348,6 +351,11 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
                 contentPadding = PaddingValues(AzmnSpacing.screen),
                 verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md),
             ) {
+                // CANCEL-01: a cancel the server refused used to set `failure` and show nothing, because the only branch
+                // that drew it was the one for "no order loaded". The reason now sits above the order.
+                failure?.let { code ->
+                    item { AzmnNotice(message = stringResource(errorText(code)), tone = AzmnTone.Danger) }
+                }
                 // Flutter's header (`orders_screens.dart:151-163`): the number in the section face, the grand total in
                 // `priceLarge`, the placed date, and the status as a chip beside them.
                 item {

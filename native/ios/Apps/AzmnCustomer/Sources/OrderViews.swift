@@ -278,7 +278,11 @@ struct OrdersView: View {
     }
 
     private func load(_ next: Int) async {
+        // PAGING-01: a second tap while the first page was in flight asked for the same page again, so the same rows
+        // were appended twice.
+        if loading && next > 1 { return }
         loading = true
+
         failure = nil
         do {
             let page = try await model.gateway.orders(page: next)
@@ -334,6 +338,11 @@ struct OrderDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                 if let order {
+                    // CANCEL-01: a cancel the server refused used to set `failure` and show nothing, because the only
+                    // branch that drew it was the one for "no order loaded". The reason now sits above the order.
+                    if let failure {
+                        AzmnNotice(key: problemKey(failure), tone: .danger)
+                    }
                     // Flutter's header (`orders_screens.dart:151-163`): the number in the section face, the grand total
                     // in `priceLarge`, the placed date, and the status as a chip beside them.
                     AzmnCard {
