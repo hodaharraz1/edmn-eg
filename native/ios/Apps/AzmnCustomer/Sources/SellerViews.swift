@@ -261,7 +261,7 @@ private struct SellerOrderRow: View {
                     Text(String(localized: "orderRef") + " " + order.number)
                         .font(AzmnCairo.subheadline(.semibold))
                         .foregroundStyle(AzmnColors.textPrimary)
-                    Text(sellerStatusText(order.status))
+                    Text(sellerOrderStatusText(order.status))
                         .font(AzmnCairo.caption)
                         .foregroundStyle(AzmnColors.textSecondary)
                     Text(AzmnDate.dateTime(order.paidAt))
@@ -328,7 +328,7 @@ struct SellerOrderView: View {
                         .font(AzmnCairo.subheadline(.semibold))
                         .foregroundStyle(AzmnColors.textPrimary)
                     Spacer()
-                    AzmnStatusChip(key: sellerStatusText(order.status), tone: .info)
+                    AzmnStatusChip(key: sellerOrderStatusText(order.status), tone: sellerOrderStatusTone(order.status))
                 }
 
                 AzmnSectionHeader(key: "recipientDetailsTitle")

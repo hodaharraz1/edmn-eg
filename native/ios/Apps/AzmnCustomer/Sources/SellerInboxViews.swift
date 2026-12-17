@@ -171,7 +171,7 @@ struct StoreReturnsView: View {
                                         .font(AzmnCairo.subheadline(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
-                                    AzmnStatusChip(key: LocalizedStringKey(item.status), tone: .info)
+                                    AzmnStatusChip(key: returnStatusText(item.status), tone: returnStatusTone(item.status))
                                 }
                                 Text(item.reason)
                                     .font(AzmnCairo.body)
@@ -253,7 +253,7 @@ struct StoreReturnView: View {
                                 .font(AzmnCairo.title3(.bold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Spacer()
-                            AzmnStatusChip(key: LocalizedStringKey(item.status), tone: .info)
+                            AzmnStatusChip(key: returnStatusText(item.status), tone: returnStatusTone(item.status))
                         }
                         AzmnKeyValue(name: String(localized: "orderDetails"), value: item.orderLabel)
                         AzmnKeyValue(name: String(localized: "noteLabel"), value: item.reason)
@@ -347,7 +347,7 @@ struct StoreDisputesView: View {
                                         .font(AzmnCairo.subheadline(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
-                                    AzmnStatusChip(key: LocalizedStringKey(item.status), tone: .warning)
+                                    AzmnStatusChip(key: disputeStatusText(item.status), tone: disputeStatusTone(item.status))
                                 }
                                 Text(item.reasonCode)
                                     .font(AzmnCairo.body)
@@ -417,7 +417,7 @@ struct StoreDisputeView: View {
                                 .font(AzmnCairo.title3(.bold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Spacer()
-                            AzmnStatusChip(key: LocalizedStringKey(item.status), tone: .warning)
+                            AzmnStatusChip(key: disputeStatusText(item.status), tone: disputeStatusTone(item.status))
                         }
                         AzmnKeyValue(name: String(localized: "noteLabel"), value: item.reasonCode)
                         Text(item.description)

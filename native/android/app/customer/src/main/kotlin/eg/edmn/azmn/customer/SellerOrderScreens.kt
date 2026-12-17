@@ -161,7 +161,7 @@ private fun SellerOrderRow(order: ListSellerOrders200ResponseItemsInner, onClick
                 color = AzmnColors.textPrimary,
             )
             Text(
-                sellerStatusLabel(order.status)?.let { stringResource(it) } ?: order.status,
+                sellerOrderStatusLabel(order.status)?.let { stringResource(it) } ?: order.status,
                 style = AzmnType.caption.toTextStyle(),
                 color = AzmnColors.textSecondary,
             )
@@ -269,7 +269,7 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
                         modifier = Modifier.weight(1f),
                     )
                     AzmnStatusChip(
-                        label = sellerStatusLabel(current.status)?.let { stringResource(it) } ?: current.status,
+                        label = sellerOrderStatusLabel(current.status)?.let { stringResource(it) } ?: current.status,
                         tone = AzmnTone.Info,
                     )
                 }

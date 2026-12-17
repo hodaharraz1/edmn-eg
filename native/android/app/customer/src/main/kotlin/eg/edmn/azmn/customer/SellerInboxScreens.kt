@@ -268,7 +268,7 @@ fun StoreReturnsScreen(state: AppState, nav: AzmnNavigator) {
                                 color = AzmnColors.textPrimary,
                                 modifier = Modifier.weight(1f),
                             )
-                            AzmnStatusChip(label = item.status, tone = AzmnTone.Info)
+                            AzmnStatusChip(label = returnStatusLabel(item.status)?.let { stringResource(it) } ?: item.status, tone = returnStatusTone(item.status))
                         }
                         Text(item.reason, style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
                         AzmnPrimaryButton(
@@ -343,7 +343,7 @@ fun StoreReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
                             color = AzmnColors.textPrimary,
                             modifier = Modifier.weight(1f),
                         )
-                        AzmnStatusChip(label = current.status, tone = AzmnTone.Info)
+                        AzmnStatusChip(label = returnStatusLabel(current.status)?.let { stringResource(it) } ?: current.status, tone = returnStatusTone(current.status))
                     }
                     AzmnKeyValue(stringResource(R.string.order_details), current.orderLabel)
                     AzmnKeyValue(stringResource(R.string.note_label), current.reason)
@@ -491,7 +491,7 @@ fun StoreDisputesScreen(state: AppState, nav: AzmnNavigator) {
                                 color = AzmnColors.textPrimary,
                                 modifier = Modifier.weight(1f),
                             )
-                            AzmnStatusChip(label = item.status, tone = AzmnTone.Warning)
+                            AzmnStatusChip(label = disputeStatusLabel(item.status)?.let { stringResource(it) } ?: item.status, tone = disputeStatusTone(item.status))
                         }
                         Text(item.reasonCode, style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
                         AzmnPrimaryButton(
@@ -567,7 +567,7 @@ fun StoreDisputeScreen(state: AppState, nav: AzmnNavigator, disputeId: String) {
                             color = AzmnColors.textPrimary,
                             modifier = Modifier.weight(1f),
                         )
-                        AzmnStatusChip(label = current.status, tone = AzmnTone.Warning)
+                        AzmnStatusChip(label = disputeStatusLabel(current.status)?.let { stringResource(it) } ?: current.status, tone = disputeStatusTone(current.status))
                     }
                     AzmnKeyValue(stringResource(R.string.note_label), current.reasonCode)
                     Text(current.description, style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)

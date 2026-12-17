@@ -42,6 +42,95 @@ func sellerStatusText(_ status: String) -> LocalizedStringKey {
     sellerStatusKey(status) ?? LocalizedStringKey(status)
 }
 
+/// A seller sub-order's state, in the seller's own words (`sellerOrderStatusChip` in the Flutter app). One label per
+/// server state: the buyer's "processing" is the seller's "preparing", and completion never implies the money was
+/// released. The membership map above does not carry these codes, and feeding an order status to it printed the raw
+/// code on screen (SELLER-STATUS-01).
+func sellerOrderStatusKey(_ status: String) -> LocalizedStringKey? {
+    switch status.uppercased() {
+    case "PENDING_PAYMENT": return "soAwaitingPayment"
+    case "PAYMENT_UNDER_REVIEW": return "soPaymentReview"
+    case "PAID": return "soNew"
+    case "SELLER_CONFIRMED": return "soAccepted"
+    case "PROCESSING": return "soPreparing"
+    case "READY_TO_SHIP": return "soReady"
+    case "SHIPPED": return "soShipped"
+    case "AWAITING_BUYER_RESPONSE": return "soAwaitingBuyer"
+    case "DELIVERED": return "soReceived"
+    case "COMPLETED": return "soCompleted"
+    case "DELIVERY_FAILED": return "soDeliveryFailed"
+    case "CANCELLED": return "soCancelled"
+    default: return nil
+    }
+}
+
+func sellerOrderStatusText(_ status: String) -> LocalizedStringKey {
+    sellerOrderStatusKey(status) ?? LocalizedStringKey(status)
+}
+
+func sellerOrderStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+    switch status.uppercased() {
+    case "AWAITING_BUYER_RESPONSE", "DELIVERED", "COMPLETED": return .success
+    case "DELIVERY_FAILED", "CANCELLED": return .danger
+    case "PENDING_PAYMENT", "PAYMENT_UNDER_REVIEW", "PAID": return .warning
+    default: return .info
+    }
+}
+
+/// A return's state (`returnStatus` in the Flutter app). `UNDER_REVIEW` means the same word here and in a dispute, but
+/// the two are separate tables: the store's returns and its disputes are read on different screens.
+func returnStatusKey(_ status: String) -> LocalizedStringKey? {
+    switch status.uppercased() {
+    case "REQUESTED", "UNDER_REVIEW": return "retRequested"
+    case "APPROVED": return "retApproved"
+    case "RETURN_IN_TRANSIT": return "retInTransit"
+    case "RECEIVED": return "retReceived"
+    case "INSPECTION": return "retInspecting"
+    case "REFUND_PENDING": return "retRefundPending"
+    case "REFUNDED": return "retRefunded"
+    case "REJECTED": return "retRejected"
+    case "DISPUTED": return "retDisputed"
+    default: return nil
+    }
+}
+
+func returnStatusText(_ status: String) -> LocalizedStringKey {
+    returnStatusKey(status) ?? LocalizedStringKey(status)
+}
+
+func returnStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+    switch status.uppercased() {
+    case "REFUNDED": return .success
+    case "REJECTED": return .danger
+    case "REQUESTED", "UNDER_REVIEW", "REFUND_PENDING", "DISPUTED": return .warning
+    default: return .info
+    }
+}
+
+/// A dispute's state (`disputeStatus` in the Flutter app).
+func disputeStatusKey(_ status: String) -> LocalizedStringKey? {
+    switch status.uppercased() {
+    case "OPEN": return "dspOpen"
+    case "UNDER_REVIEW": return "dspUnderReview"
+    case "AWAITING_INFORMATION": return "dspAwaitingInfo"
+    case "RESOLVED": return "dspResolved"
+    case "CLOSED": return "dspClosed"
+    default: return nil
+    }
+}
+
+func disputeStatusText(_ status: String) -> LocalizedStringKey {
+    disputeStatusKey(status) ?? LocalizedStringKey(status)
+}
+
+func disputeStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+    switch status.uppercased() {
+    case "RESOLVED": return .success
+    case "OPEN", "AWAITING_INFORMATION": return .warning
+    default: return .info
+    }
+}
+
 func sellerRoleKey(_ role: String) -> LocalizedStringKey? {
     switch role.uppercased() {
     case "STORE_OWNER": return "roleOwner"
