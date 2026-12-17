@@ -138,7 +138,7 @@ struct SellerPayoutsView: View {
                             text: Binding(
                                 get: { amountText },
                                 set: { value in
-                                    amountText = value.filter { $0.isNumber }
+                                    amountText = azmnLatinDigits(value).filter { $0.isNumber }
                                     preview = nil
                                 }
                             ),

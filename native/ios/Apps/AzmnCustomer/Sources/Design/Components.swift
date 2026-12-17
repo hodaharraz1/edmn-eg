@@ -150,20 +150,10 @@ struct AzmnTextButton: View {
 }
 
 /// A text or secure field in the brand's rounded box. `supporting` is the key of a hint or an error line.
-/// Arabic-Indic (٠-٩) and Persian (۰-۹) digits to Western ones, the Arabic decimal mark to a point and the Arabic
-/// thousands mark dropped. Everything else is left as typed.
+/// The digits rule itself lives in `AzmnCore` (`AzmnDigits`), where the workflow can test it; this name is kept so
+/// every existing call site stays as it is.
 func azmnLatinDigits(_ text: String) -> String {
-    var out = ""
-    for scalar in text.unicodeScalars {
-        switch scalar.value {
-        case 0x0660...0x0669: out.unicodeScalars.append(Unicode.Scalar(scalar.value - 0x0660 + 0x30)!)
-        case 0x06F0...0x06F9: out.unicodeScalars.append(Unicode.Scalar(scalar.value - 0x06F0 + 0x30)!)
-        case 0x066B: out.append(".")
-        case 0x066C: break
-        default: out.unicodeScalars.append(scalar)
-        }
-    }
-    return out
+    AzmnDigits.latin(text)
 }
 
 struct AzmnField: View {

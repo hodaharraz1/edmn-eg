@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnCheckboxRow
@@ -172,7 +173,7 @@ private fun StoreSettingsForm(
             AzmnSectionHeader(stringResource(R.string.shipping_rates))
             AzmnField(
                 value = days,
-                onValueChange = { days = it.filter { c -> c.isDigit() } },
+                onValueChange = { days = azmnLatinDigits(it).filter { c -> c.isDigit() } },
                 label = stringResource(R.string.processing_days_hint),
                 keyboardType = KeyboardType.Number,
                 maxLength = 2,
@@ -180,7 +181,7 @@ private fun StoreSettingsForm(
             Spacer(Modifier.height(AzmnSpacing.xs))
             AzmnField(
                 value = threshold,
-                onValueChange = { threshold = it.filter { c -> c.isDigit() } },
+                onValueChange = { threshold = azmnLatinDigits(it).filter { c -> c.isDigit() } },
                 label = stringResource(R.string.free_shipping),
                 keyboardType = KeyboardType.Number,
             )
@@ -196,7 +197,7 @@ private fun StoreSettingsForm(
             if (voluntary) {
                 AzmnField(
                     value = voluntaryDays,
-                    onValueChange = { voluntaryDays = it.filter { c -> c.isDigit() } },
+                    onValueChange = { voluntaryDays = azmnLatinDigits(it).filter { c -> c.isDigit() } },
                     label = stringResource(R.string.return_days_hint),
                     keyboardType = KeyboardType.Number,
                     maxLength = 2,
@@ -321,7 +322,7 @@ fun ShippingRatesScreen(state: AppState, nav: AzmnNavigator) {
                                 AzmnField(
                                     value = (row.feePiastres / 100).toString(),
                                     onValueChange = { value ->
-                                        val pounds = value.filter { c -> c.isDigit() }.toIntOrNull() ?: 0
+                                        val pounds = azmnLatinDigits(value).filter { c -> c.isDigit() }.toIntOrNull() ?: 0
                                         rows = rows.toMutableList().also { it[index] = row.copy(feePiastres = pounds * 100) }
                                     },
                                     label = stringResource(R.string.shipping_fee),
@@ -331,7 +332,7 @@ fun ShippingRatesScreen(state: AppState, nav: AzmnNavigator) {
                                 AzmnField(
                                     value = row.etaMinDays.toString(),
                                     onValueChange = { value ->
-                                        val days = value.filter { c -> c.isDigit() }.toIntOrNull() ?: 1
+                                        val days = azmnLatinDigits(value).filter { c -> c.isDigit() }.toIntOrNull() ?: 1
                                         rows = rows.toMutableList().also { it[index] = row.copy(etaMinDays = days) }
                                     },
                                     label = stringResource(R.string.eta_min),
@@ -341,7 +342,7 @@ fun ShippingRatesScreen(state: AppState, nav: AzmnNavigator) {
                                 AzmnField(
                                     value = row.etaMaxDays.toString(),
                                     onValueChange = { value ->
-                                        val days = value.filter { c -> c.isDigit() }.toIntOrNull() ?: 1
+                                        val days = azmnLatinDigits(value).filter { c -> c.isDigit() }.toIntOrNull() ?: 1
                                         rows = rows.toMutableList().also { it[index] = row.copy(etaMaxDays = days) }
                                     },
                                     label = stringResource(R.string.eta_max),

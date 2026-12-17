@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
@@ -186,7 +187,7 @@ fun SellerPayoutsScreen(state: AppState, nav: AzmnNavigator) {
 
     LaunchedEffect(Unit) { load() }
 
-    val amount = amountText.filter { it.isDigit() }.toIntOrNull()?.times(100)
+    val amount = azmnLatinDigits(amountText).filter { it.isDigit() }.toIntOrNull()?.times(100)
 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -236,7 +237,7 @@ fun SellerPayoutsScreen(state: AppState, nav: AzmnNavigator) {
                     AzmnField(
                         value = amountText,
                         onValueChange = { value ->
-                            amountText = value.filter { c -> c.isDigit() }
+                            amountText = azmnLatinDigits(value).filter { c -> c.isDigit() }
                             preview = null
                         },
                         label = stringResource(R.string.withdrawable),

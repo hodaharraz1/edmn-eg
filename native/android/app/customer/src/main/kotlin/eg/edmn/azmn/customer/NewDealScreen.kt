@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnField
@@ -111,7 +112,7 @@ fun NewDealScreen(state: AppState, nav: AzmnNavigator) {
             }
             AzmnField(
                 value = quantity,
-                onValueChange = { quantity = it.filter { ch -> ch.isDigit() } },
+                onValueChange = { quantity = azmnLatinDigits(it).filter { ch -> ch.isDigit() } },
                 label = stringResource(R.string.quantity_hint),
                 keyboardType = KeyboardType.Number,
                 isError = tried && (quantityValue == null || quantityValue <= 0),

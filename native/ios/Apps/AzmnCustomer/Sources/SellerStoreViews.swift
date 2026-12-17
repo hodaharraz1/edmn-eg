@@ -296,7 +296,7 @@ struct ShippingRatesView: View {
                 ShippingRowData(
                     governorateId: current.governorateId,
                     enabled: current.enabled,
-                    feePiastres: (Int(value.filter { $0.isNumber }) ?? 0) * 100,
+                    feePiastres: (Int(azmnLatinDigits(value).filter { $0.isNumber }) ?? 0) * 100,
                     etaMinDays: current.etaMinDays,
                     etaMaxDays: current.etaMaxDays
                 )
@@ -312,7 +312,7 @@ struct ShippingRatesView: View {
                     governorateId: current.governorateId,
                     enabled: current.enabled,
                     feePiastres: current.feePiastres,
-                    etaMinDays: Int(value.filter { $0.isNumber }) ?? 1,
+                    etaMinDays: Int(azmnLatinDigits(value).filter { $0.isNumber }) ?? 1,
                     etaMaxDays: current.etaMaxDays
                 )
             } }
@@ -328,7 +328,7 @@ struct ShippingRatesView: View {
                     enabled: current.enabled,
                     feePiastres: current.feePiastres,
                     etaMinDays: current.etaMinDays,
-                    etaMaxDays: Int(value.filter { $0.isNumber }) ?? 1
+                    etaMaxDays: Int(azmnLatinDigits(value).filter { $0.isNumber }) ?? 1
                 )
             } }
         )

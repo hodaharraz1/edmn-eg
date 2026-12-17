@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
@@ -348,7 +349,7 @@ fun DisputeNewScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String)
             )
             AzmnField(
                 value = claimed,
-                onValueChange = { claimed = it.filter { ch -> ch.isDigit() } },
+                onValueChange = { claimed = azmnLatinDigits(it).filter { ch -> ch.isDigit() } },
                 label = stringResource(R.string.dispute_claim_hint),
                 keyboardType = KeyboardType.Number,
             )

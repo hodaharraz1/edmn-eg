@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
@@ -254,7 +255,7 @@ private fun ReceiptForm(state: AppState, paymentId: String, onSent: () -> Unit) 
                 AzmnField(
                     value = claimed,
                     onValueChange = {
-                        claimed = it.filter { char -> char.isDigit() || char == '.' }
+                        claimed = azmnLatinDigits(it).filter { char -> char.isDigit() || char == '.' }
                         amountMissing = false
                     },
                     label = stringResource(R.string.claimed_amount_hint),

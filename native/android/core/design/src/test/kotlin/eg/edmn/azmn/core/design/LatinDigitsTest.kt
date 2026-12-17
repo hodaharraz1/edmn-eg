@@ -21,6 +21,17 @@ class LatinDigitsTest {
     }
 
     @Test
+    fun `empty stays empty`() {
+        assertEquals("", azmnLatinDigits(""))
+    }
+
+    @Test
+    fun `a mixed value converts only the digits`() {
+        assertEquals("500 12", azmnLatinDigits("\u0665\u0660\u0660 \u06f1\u06f2"))
+        assertEquals("1,250.50 EGP", azmnLatinDigits("1,250.50 EGP"))
+    }
+
+    @Test
     fun `western digits and other text are left as typed`() {
         assertEquals("01012345678", azmnLatinDigits("01012345678"))
         assertEquals("abc \u062c.\u0645", azmnLatinDigits("abc \u062c.\u0645"))

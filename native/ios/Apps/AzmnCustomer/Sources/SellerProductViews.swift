@@ -429,7 +429,7 @@ private struct SellerVariantsForm: View {
                             key: "dashLowStock",
                             text: Binding(
                                 get: { stock[variant.id] ?? String(variant.stockOnHand) },
-                                set: { stock[variant.id] = $0.filter { $0.isNumber } }
+                                set: { stock[variant.id] = azmnLatinDigits($0).filter { $0.isNumber } }
                             ),
                             keyboard: .numberPad
                         )

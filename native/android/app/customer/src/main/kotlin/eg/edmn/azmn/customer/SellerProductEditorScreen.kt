@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
@@ -356,7 +357,7 @@ private fun VariantsForm(
                 }
                 AzmnField(
                     value = stock[variant.id].orEmpty(),
-                    onValueChange = { value -> stock = stock + (variant.id to value.filter { c -> c.isDigit() }) },
+                    onValueChange = { value -> stock = stock + (variant.id to azmnLatinDigits(value).filter { c -> c.isDigit() }) },
                     label = stringResource(R.string.dash_low_stock),
                     keyboardType = KeyboardType.Number,
                     modifier = Modifier.weight(1f),
