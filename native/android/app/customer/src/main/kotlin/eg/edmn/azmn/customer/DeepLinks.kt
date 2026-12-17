@@ -21,8 +21,8 @@ object DeepLinks {
     const val SHARE_HOST: String = "www.edmneg.com"
 
     fun routeFor(uri: Uri): Route? = when (uri.scheme?.lowercase()) {
-        "https", "http" -> if (uri.host?.lowercase() in HOSTS) routeForPath(uri.path.orEmpty()) else null
-        "edmn" -> routeForPath("/" + listOfNotNull(uri.host).plus(uri.pathSegments).joinToString("/"))
+        "https", "http" -> if (uri.host?.lowercase() in HOSTS) routeForPath(uri.path.orEmpty(), uri.fragment) else null
+        "edmn" -> routeForPath("/" + listOfNotNull(uri.host).plus(uri.pathSegments).joinToString("/"), uri.fragment)
         else -> null
     }
 
@@ -35,15 +35,18 @@ object DeepLinks {
     fun routeForLink(link: String?): Route? {
         val parts = splitLink(link) ?: return null
         return when (parts.scheme) {
-            null -> routeForPath(parts.path)
-            "https", "http" -> if (parts.host in HOSTS) routeForPath(parts.path) else null
-            "edmn" -> routeForPath(parts.edmnPath())
+            null -> routeForPath(parts.path, parts.fragment)
+            "https", "http" -> if (parts.host in HOSTS) routeForPath(parts.path, parts.fragment) else null
+            "edmn" -> routeForPath(parts.edmnPath(), parts.fragment)
             else -> null
         }
     }
 
-    /** A link split into its scheme, host and path; a bare path has no scheme and no host. */
-    data class LinkParts(val scheme: String?, val host: String, val path: String) {
+    /**
+     * A link split into its scheme, host, path and fragment; a bare path has no scheme and no host. The fragment is kept
+     * apart from the path because `/product/{slug}#qa` used to hand the screen a slug ending in `#qa` (LINK-QA-01).
+     */
+    data class LinkParts(val scheme: String?, val host: String, val path: String, val fragment: String? = null) {
         /**
          * The path an `edmn://` link names. Its first segment sits where a host would (`edmn://deal-invite/abc`), so it is
          * put back in front of the rest, the same way [routeFor] reads it from a `Uri`.
@@ -52,15 +55,18 @@ object DeepLinks {
     }
 
     fun splitLink(link: String?): LinkParts? {
-        val text = link?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val trimmed = link?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        // The anchor is split off first, so no path below can end up carrying a `#`.
+        val text = trimmed.substringBefore('#')
+        val fragment = trimmed.substringAfter('#', "").takeIf { it.isNotEmpty() }
         val marker = text.indexOf("://")
-        if (marker <= 0) return LinkParts(null, "", text)
+        if (marker <= 0) return LinkParts(null, "", text, fragment)
         val scheme = text.substring(0, marker).lowercase()
         val rest = text.substring(marker + 3)
         val slash = rest.indexOf('/')
         val authority = if (slash < 0) rest else rest.substring(0, slash)
         val path = if (slash < 0) "" else rest.substring(slash)
-        return LinkParts(scheme, authority.substringBefore(':').lowercase(), path)
+        return LinkParts(scheme, authority.substringBefore(':').lowercase(), path, fragment)
     }
 
     /**
@@ -68,10 +74,13 @@ object DeepLinks {
      * `/account/support`, `/deal/invite/{token}`, `/deals/{id}`, `/store/{slug}`. `/category/{slug}` is resolved by the
      * shell (see [categorySlugForLink]).
      */
-    fun routeForPath(path: String?): Route? {
+    fun routeForPath(path: String?, fragment: String? = null): Route? {
         val parts = path.orEmpty().trim('/').split('/').filter { it.isNotEmpty() }
         if (parts.isEmpty()) return Route.Home
         return when {
+            // LINK-QA-01: `/product/{slug}#qa` is a question notice; it opens the page at its questions section. Any
+            // other anchor keeps the plain page.
+            parts[0] == "product" && parts.size >= 2 && fragment == "qa" -> Route.ProductQA(parts[1])
             parts[0] == "product" && parts.size >= 2 -> Route.Product(parts[1])
             parts[0] == "store" && parts.size >= 2 -> Route.Store(parts[1])
             // LINK-CATEGORY-01: a slug is all the link carries, and the id behind it is the server's. A blank id opened

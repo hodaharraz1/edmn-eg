@@ -195,6 +195,8 @@ struct RouteView: View {
             )
         case .product(let slug):
             ProductView(model: model, router: router, slug: slug)
+        case .productQuestions(let slug):
+            ProductView(model: model, router: router, slug: slug, focusQA: true)
         case .store(let slug):
             StoreView(model: model, router: router, slug: slug)
         case .questions(let productId, _):

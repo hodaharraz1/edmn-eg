@@ -210,6 +210,7 @@ private fun Screen(route: Route, state: AppState, nav: AzmnNavigator) {
             searchable = true,
         )
         is Route.Product -> ProductScreen(state, nav, route.slug)
+        is Route.ProductQA -> ProductScreen(state, nav, route.slug, focusQA = true)
         is Route.Store -> StoreScreen(state, nav, route.slug)
         is Route.Questions -> QuestionsScreen(state, nav, route)
         Route.RecentlyViewed -> RecentlyViewedScreen(state, nav)

@@ -19,6 +19,9 @@ enum Route: Hashable {
     /// Flutter's `/search?sort=newest` (`catalog_home_screen.dart:100`): the list opens with the sort chosen.
     case search(String, sort: String?)
     case product(slug: String)
+    /// `/product/{slug}#qa`: the same page, opened at its questions section (LINK-QA-01). The anchor is the whole reason
+    /// the link carries a fragment, so it gets its own case rather than a flag on every other product push.
+    case productQuestions(slug: String)
     case store(slug: String)
     case questions(productId: UUID, title: String)
     case recentlyViewed

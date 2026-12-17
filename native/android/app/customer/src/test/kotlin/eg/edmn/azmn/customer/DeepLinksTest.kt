@@ -139,6 +139,20 @@ class DeepLinksTest {
     }
 
     @Test
+    fun theQuestionsAnchorOpensTheQuestionsSection() {
+        // LINK-QA-01: the server prints `/product/{slug}#qa` for a question notice. The anchor used to be read as part of
+        // the slug, so the page asked the catalog for a product whose slug ended in `#qa`.
+        assertEquals(Route.ProductQA("chair"), DeepLinks.routeForLink("/product/chair#qa"))
+        assertEquals(Route.ProductQA("chair"), DeepLinks.routeForLink("https://edmneg.com/product/chair#qa"))
+        assertEquals(Route.ProductQA("chair"), DeepLinks.routeForLink("https://www.edmneg.com/product/chair#qa"))
+        // The slug itself never carries the anchor.
+        assertEquals("chair", (DeepLinks.routeForLink("/product/chair#qa") as Route.ProductQA).slug)
+        // Any other anchor is not the questions section, and the plain page opens.
+        assertEquals(Route.Product("chair"), DeepLinks.routeForLink("/product/chair#reviews"))
+        assertEquals(Route.Product("chair"), DeepLinks.routeForLink("/product/chair"))
+    }
+
+    @Test
     fun theAccountLinksTheServerPrints() {
         // `grep "link: " src/server`: /account, /account/support/{id}, /account/orders/{id}, /account/returns/{id}.
         assertEquals(Route.Account, DeepLinks.routeForLink("https://www.edmneg.com/account"))

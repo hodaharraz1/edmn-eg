@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -99,7 +100,7 @@ import kotlinx.coroutines.launch
  * reviews and the questions. Buying belongs to the cart package; nothing here draws a dead button for it.
  */
 @Composable
-fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String) {
+fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String, focusQA: Boolean = false) {
     val installation = state.installationId()
     val (detail, retry) = rememberLoad(slug, cacheKey = "product:$slug") { state.api.product(slug, installation) }
     val (reviews, _) = rememberLoad("reviews:$slug") { state.api.productReviews(slug, 5, installation).items }
@@ -144,7 +145,7 @@ fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String) {
             )
         }
         LoadView(detail.value, retry) { product ->
-            ProductBody(product, reviews.value, state, nav)
+            ProductBody(product, reviews.value, state, nav, focusQA)
         }
         if (reporting && loaded != null) {
             ReportTargetDialog(
@@ -163,7 +164,20 @@ fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String) {
 }
 
 @Composable
-private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.core.network.api.models.Review>>, state: AppState, nav: AzmnNavigator) {
+private fun ProductBody(
+    product: ProductDetail,
+    reviews: Load<List<eg.edmn.azmn.core.network.api.models.Review>>,
+    state: AppState,
+    nav: AzmnNavigator,
+    focusQA: Boolean = false,
+) {
+    // LINK-QA-01: the questions section is the last item of the list, so a link that names it scrolls there once the
+    // list has laid out. One scroll after the first layout; the section itself is static, only its contents load.
+    val listState = rememberLazyListState()
+    val itemCount = listState.layoutInfo.totalItemsCount
+    LaunchedEffect(focusQA, itemCount) {
+        if (focusQA && itemCount > 0) listState.animateScrollToItem(itemCount - 1)
+    }
     val scope = rememberCoroutineScope()
     var variantIndex by remember(product.id) { mutableStateOf(product.variants.indexOfFirst { it.available }.coerceAtLeast(0)) }
     var added by remember(product.id) { mutableStateOf(false) }
@@ -179,6 +193,7 @@ private fun ProductBody(product: ProductDetail, reviews: Load<List<eg.edmn.azmn.
     Column(Modifier.fillMaxSize()) {
     LazyColumn(
         Modifier.weight(1f),
+        state = listState,
         contentPadding = PaddingValues(bottom = AzmnSpacing.xxl),
         verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md),
     ) {
