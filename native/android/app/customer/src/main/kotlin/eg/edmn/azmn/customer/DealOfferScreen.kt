@@ -31,11 +31,15 @@ import eg.edmn.azmn.core.design.AzmnCheckboxRow
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnField
 import eg.edmn.azmn.core.design.AzmnLoading
+import eg.edmn.azmn.core.design.AzmnNumberProblem
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
+import eg.edmn.azmn.core.design.azmnAmountProblem
+import eg.edmn.azmn.core.design.azmnDaysRangeProblem
+import eg.edmn.azmn.core.design.azmnWholeNumberProblem
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.DealOfferInput
 import eg.edmn.azmn.core.network.api.models.ListGovernorates200ResponseItemsInner
@@ -46,6 +50,14 @@ import eg.edmn.azmn.core.session.AuthFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
+
+/** The line under a number field. One message per problem, so no form invents its own wording. */
+@androidx.annotation.StringRes
+fun numberProblemLabel(problem: AzmnNumberProblem): Int = when (problem) {
+    AzmnNumberProblem.Empty, AzmnNumberProblem.NotANumber -> R.string.number_required
+    AzmnNumberProblem.TooSmall -> R.string.number_not_positive
+    AzmnNumberProblem.RangeInverted -> R.string.days_range_invalid
+}
 
 /**
  * The seller's offer: price, shipping fee, delivery time, defects and the return policy, and on the first offer the name,
@@ -81,6 +93,17 @@ fun DealOfferScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
     var failure by remember { mutableStateOf<String?>(null) }
     // One key for this offer: a retry after a lost response must not send the same terms twice.
     val intent = remember { MoneyIntent() }
+    // NUMBER-FIELDS-01: what the seller typed decides whether the offer can be sent. Nothing below turns an unusable
+    // field into a default: the message sits under the field and the button stays off until every one of them is usable.
+    val minProblem = azmnDaysRangeProblem(minDays, maxDays).takeIf { it == AzmnNumberProblem.RangeInverted }
+        ?: azmnWholeNumberProblem(minDays)
+    val maxProblem = azmnDaysRangeProblem(minDays, maxDays).takeIf { it == AzmnNumberProblem.RangeInverted }
+        ?: azmnWholeNumberProblem(maxDays)
+    val returnProblem = if (acceptsReturns) azmnWholeNumberProblem(returnDays) else null
+    val unitPriceProblem = if (unitPrice.isBlank()) null else azmnAmountProblem(unitPrice, allowZero = false)
+    val shippingProblem = azmnAmountProblem(shippingFee)
+    val blocked = minProblem != null || maxProblem != null || returnProblem != null ||
+        unitPriceProblem != null || shippingProblem != null
 
     LaunchedEffect(id) {
         loading = true
@@ -151,6 +174,8 @@ fun DealOfferScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                     onValueChange = { unitPrice = it },
                     label = stringResource(R.string.deal_unit_price_hint),
                     keyboardType = KeyboardType.Decimal,
+                    isError = unitPriceProblem != null,
+                    supporting = unitPriceProblem?.let { stringResource(numberProblemLabel(it)) },
                 )
             }
             item {
@@ -159,6 +184,8 @@ fun DealOfferScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                     onValueChange = { shippingFee = it },
                     label = stringResource(R.string.shipping_fee),
                     keyboardType = KeyboardType.Decimal,
+                    isError = shippingProblem != null,
+                    supporting = shippingProblem?.let { stringResource(numberProblemLabel(it)) },
                 )
             }
             item { AzmnField(value = deliveryMethod, onValueChange = { deliveryMethod = it }, label = stringResource(R.string.deal_delivery_hint)) }
@@ -170,6 +197,8 @@ fun DealOfferScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                         label = stringResource(R.string.eta_min),
                         modifier = Modifier.weight(1f),
                         keyboardType = KeyboardType.Number,
+                        isError = minProblem != null,
+                        supporting = minProblem?.let { stringResource(numberProblemLabel(it)) },
                     )
                     AzmnField(
                         value = maxDays,
@@ -177,6 +206,8 @@ fun DealOfferScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                         label = stringResource(R.string.eta_max),
                         modifier = Modifier.weight(1f),
                         keyboardType = KeyboardType.Number,
+                        isError = maxProblem != null,
+                        supporting = maxProblem?.let { stringResource(numberProblemLabel(it)) },
                     )
                 }
             }
@@ -195,6 +226,8 @@ fun DealOfferScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                         onValueChange = { returnDays = it },
                         label = stringResource(R.string.return_days_hint),
                         keyboardType = KeyboardType.Number,
+                        isError = returnProblem != null,
+                        supporting = returnProblem?.let { stringResource(numberProblemLabel(it)) },
                     )
                 }
             }
@@ -215,9 +248,16 @@ fun DealOfferScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                 }
             }
             item {
-                AzmnPrimaryButton(label = stringResource(R.string.send_offer), loading = saving) {
-                    if (saving) return@AzmnPrimaryButton
+                AzmnPrimaryButton(label = stringResource(R.string.send_offer), loading = saving, enabled = !blocked) {
+                    if (saving || blocked) return@AzmnPrimaryButton
                     val chosen = id ?: return@AzmnPrimaryButton
+                    // Read once, and only when every field is usable; there is no fallback value behind any of them.
+                    val minValue = minDays.trim().toIntOrNull()
+                    val maxValue = maxDays.trim().toIntOrNull()
+                    val returnValue = if (acceptsReturns) returnDays.trim().toIntOrNull() else null
+                    if (minValue == null || maxValue == null || (acceptsReturns && returnValue == null)) {
+                        return@AzmnPrimaryButton
+                    }
                     scope.launch {
                         saving = true
                         failure = null
@@ -235,10 +275,10 @@ fun DealOfferScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                                     unitPrice = unitPrice.trim().ifBlank { null },
                                     shippingFee = shippingFee.trim().ifBlank { "0" },
                                     deliveryMethod = deliveryMethod.trim(),
-                                    deliveryMinDays = minDays.trim().toIntOrNull() ?: 1,
-                                    deliveryMaxDays = maxDays.trim().toIntOrNull() ?: 3,
+                                    deliveryMinDays = minValue,
+                                    deliveryMaxDays = maxValue,
                                     defects = defects.trim(),
-                                    returnWindowDays = if (acceptsReturns) returnDays.trim().toIntOrNull() ?: 7 else null,
+                                    returnWindowDays = returnValue,
                                 ),
                                 intent.key,
                             )

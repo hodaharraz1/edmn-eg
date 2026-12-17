@@ -7,6 +7,15 @@ import SwiftUI
 ///
 /// The fields, their order and their defaults are the Flutter form's, so both apps ask a seller for the same thing and send
 /// the same body. Nothing is computed here: the server decides what the offer means and what the buyer sees.
+/// The line under a number field. One message per problem, so no form invents its own wording.
+func numberProblemKey(_ problem: AzmnNumberProblem) -> LocalizedStringKey {
+    switch problem {
+    case .empty, .notANumber: return "numberRequired"
+    case .tooSmall: return "numberNotPositive"
+    case .rangeInverted: return "daysRangeInvalid"
+    }
+}
+
 struct DealOfferView: View {
     @ObservedObject var model: AppModel
     let dealId: UUID
@@ -67,25 +76,55 @@ struct DealOfferView: View {
                     AzmnField(key: "holderName", text: $holderName)
                     AzmnField(key: "destInstapayAddress", text: $instapay)
                 }
-                AzmnField(key: "dealUnitPriceHint", text: $unitPrice, keyboard: .decimalPad)
-                AzmnField(key: "shippingFee", text: $shippingFee, keyboard: .decimalPad)
+                AzmnField(
+                    key: "dealUnitPriceHint",
+                    text: $unitPrice,
+                    isError: unitPriceProblem != nil,
+                    supporting: unitPriceProblem.map(numberProblemKey),
+                    keyboard: .decimalPad
+                )
+                AzmnField(
+                    key: "shippingFee",
+                    text: $shippingFee,
+                    isError: shippingProblem != nil,
+                    supporting: shippingProblem.map(numberProblemKey),
+                    keyboard: .decimalPad
+                )
                 AzmnField(key: "dealDeliveryHint", text: $deliveryMethod)
                 HStack(spacing: AzmnSpacing.xs) {
-                    AzmnField(key: "etaMin", text: $minDays, keyboard: .numberPad)
-                    AzmnField(key: "etaMax", text: $maxDays, keyboard: .numberPad)
+                    AzmnField(
+                        key: "etaMin",
+                        text: $minDays,
+                        isError: minProblem != nil,
+                        supporting: minProblem.map(numberProblemKey),
+                        keyboard: .numberPad
+                    )
+                    AzmnField(
+                        key: "etaMax",
+                        text: $maxDays,
+                        isError: maxProblem != nil,
+                        supporting: maxProblem.map(numberProblemKey),
+                        keyboard: .numberPad
+                    )
                 }
                 AzmnField(key: "defects", text: $defects)
                 Toggle(isOn: $acceptsReturns) {
                     Text("acceptsReturns").font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textPrimary)
                 }
                 if acceptsReturns {
-                    AzmnField(key: "returnDaysHint", text: $returnDays, keyboard: .numberPad)
+                    AzmnField(
+                        key: "returnDaysHint",
+                        text: $returnDays,
+                        isError: returnProblem != nil,
+                        supporting: returnProblem.map(numberProblemKey),
+                        keyboard: .numberPad
+                    )
                 }
                 Text("dealTermsAccept").font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
                 if let failure {
                     AzmnNotice(key: problemKey(failure), tone: .danger)
                 }
-                AzmnPrimaryButton(key: "sendOffer", loading: saving) {
+                AzmnPrimaryButton(key: "sendOffer", loading: saving, enabled: !blocked) {
                     Task { await send() }
                 }
                 AzmnSecondaryButton(key: "cancel") { dismiss() }
@@ -100,13 +139,46 @@ struct DealOfferView: View {
         }
     }
 
+    /// NUMBER-FIELDS-01: what the seller typed decides whether the offer can be sent. Nothing below turns an unusable
+    /// field into a default; the message sits under the field and the button stays off.
+    private var minProblem: AzmnNumberProblem? {
+        AzmnNumbers.daysRangeProblem(min: minDays, max: maxDays) == .rangeInverted
+            ? .rangeInverted : AzmnNumbers.wholeNumberProblem(minDays)
+    }
+
+    private var maxProblem: AzmnNumberProblem? {
+        AzmnNumbers.daysRangeProblem(min: minDays, max: maxDays) == .rangeInverted
+            ? .rangeInverted : AzmnNumbers.wholeNumberProblem(maxDays)
+    }
+
+    private var returnProblem: AzmnNumberProblem? {
+        acceptsReturns ? AzmnNumbers.wholeNumberProblem(returnDays) : nil
+    }
+
+    private var unitPriceProblem: AzmnNumberProblem? {
+        unitPrice.trimmingCharacters(in: .whitespaces).isEmpty
+            ? nil : AzmnNumbers.amountProblem(unitPrice, allowZero: false)
+    }
+
+    private var shippingProblem: AzmnNumberProblem? {
+        AzmnNumbers.amountProblem(shippingFee)
+    }
+
+    private var blocked: Bool {
+        minProblem != nil || maxProblem != nil || returnProblem != nil
+            || unitPriceProblem != nil || shippingProblem != nil
+    }
+
     private func send() async {
-        guard !saving else { return }
+        guard !saving, !blocked else { return }
         saving = true
         failure = nil
-        let days = Int(minDays.trimmingCharacters(in: .whitespaces)) ?? 1
-        let maxDaysValue = Int(maxDays.trimmingCharacters(in: .whitespaces)) ?? 3
-        let window = acceptsReturns ? (Int(returnDays.trimmingCharacters(in: .whitespaces)) ?? 7) : nil
+        // Read once, and only when every field is usable; there is no fallback value behind any of them.
+        guard let days = Int(minDays.trimmingCharacters(in: .whitespaces)),
+              let maxDaysValue = Int(maxDays.trimmingCharacters(in: .whitespaces)),
+              !acceptsReturns || Int(returnDays.trimmingCharacters(in: .whitespaces)) != nil
+        else { return }
+        let window = acceptsReturns ? Int(returnDays.trimmingCharacters(in: .whitespaces)) : nil
         do {
             _ = try await model.gateway.submitDealOffer(
                 dealId: dealId,

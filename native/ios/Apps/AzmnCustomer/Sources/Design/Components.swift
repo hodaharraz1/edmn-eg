@@ -149,13 +149,13 @@ struct AzmnTextButton: View {
     }
 }
 
-/// A text or secure field in the brand's rounded box. `supporting` is the key of a hint or an error line.
 /// The digits rule itself lives in `AzmnCore` (`AzmnDigits`), where the workflow can test it; this name is kept so
 /// every existing call site stays as it is.
 func azmnLatinDigits(_ text: String) -> String {
     AzmnDigits.latin(text)
 }
 
+/// A text or secure field in the brand's rounded box. `supporting` is the key of a hint or an error line.
 struct AzmnField: View {
     let key: LocalizedStringKey
     @Binding var text: String
