@@ -65,3 +65,27 @@ fun azmnReceivingProblem(input: AzmnReceivingInput): AzmnReceivingProblem? {
         else -> null
     }
 }
+
+/**
+ * The body's `account` object for the chosen shape: only that shape's fields, read the way the check above reads them
+ * (Western digits, no spaces in numbers, the IBAN upper-cased, the InstaPay address lower-cased), so what is sent is what
+ * was checked. A bank account sends whichever of the number and the IBAN it has; the server takes either on its own.
+ */
+fun AzmnReceivingInput.accountFields(): Map<String, String> = buildMap {
+    put("type", type)
+    put("holderName", holderName.trim())
+    when (type) {
+        "BANK_ACCOUNT" -> {
+            put("bankName", bankName.trim())
+            val ibanText = azmnLatinDigits(iban).replace(" ", "").uppercase()
+            val number = azmnLatinDigits(accountNumber).replace(" ", "")
+            if (ibanText.isNotEmpty()) put("iban", ibanText)
+            if (number.isNotEmpty()) put("accountNumber", number)
+        }
+        "INSTAPAY" -> put("instapayAddress", azmnLatinDigits(instapayAddress).trim().lowercase())
+        "MOBILE_WALLET" -> {
+            put("walletProvider", walletProvider.trim())
+            put("walletNumber", azmnLatinDigits(walletNumber).replace(" ", ""))
+        }
+    }
+}

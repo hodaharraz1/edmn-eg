@@ -10,8 +10,7 @@ import eg.edmn.azmn.core.network.api.models.ListReceivingAccounts200Response
 import eg.edmn.azmn.core.network.api.models.ListWalletTopups200Response
 import eg.edmn.azmn.core.network.api.models.PreviewAccountPayoutRequest200Response
 import eg.edmn.azmn.core.network.api.models.PreviewAccountPayoutRequestRequest
-import eg.edmn.azmn.core.design.AzmnReceivingInput
-import eg.edmn.azmn.core.design.azmnLatinDigits
+import eg.edmn.azmn.core.session.AuthFailure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -60,30 +59,13 @@ suspend fun AzmnApi.receivingAccounts(): ListReceivingAccounts200Response = with
  * `POST /api/v1/wallet/receiving-accounts` (openapi/mobile.v1.json): body `{account, replacesId?}`, `Idempotency-Key`
  * required, and the server refuses a sixth account with its own message (`receiving.ts:104`).
  */
-suspend fun AzmnApi.addReceivingAccount(input: AzmnReceivingInput, idempotencyKey: String): Unit =
+suspend fun AzmnApi.addReceivingAccount(account: Map<String, String>, idempotencyKey: String): Unit =
     withContext(Dispatchers.IO) {
+        // The fields arrive already read and trimmed (`AzmnReceivingInput.accountFields()` in core:design): this module
+        // does not depend on the design module, and the body is sent exactly as the form checked it.
         val json = buildJsonObject {
             putJsonObject("account") {
-                put("type", input.type)
-                put("holderName", input.holderName.trim())
-                when (input.type) {
-                    "BANK_ACCOUNT" -> {
-                        put("bankName", input.bankName.trim())
-                        val iban = azmnLatinDigits(input.iban).replace(" ", "").uppercase()
-                        val number = azmnLatinDigits(input.accountNumber).replace(" ", "")
-                        // The server refuses a bank account with neither, and takes either one on its own.
-                        if (iban.isNotEmpty()) put("iban", iban)
-                        if (number.isNotEmpty()) put("accountNumber", number)
-                    }
-                    "INSTAPAY" -> put(
-                        "instapayAddress",
-                        azmnLatinDigits(input.instapayAddress).trim().lowercase(),
-                    )
-                    "MOBILE_WALLET" -> {
-                        put("walletProvider", input.walletProvider.trim())
-                        put("walletNumber", azmnLatinDigits(input.walletNumber).replace(" ", ""))
-                    }
-                }
+                account.forEach { (key, value) -> put(key, value) }
             }
         }
         val request = Request.Builder()

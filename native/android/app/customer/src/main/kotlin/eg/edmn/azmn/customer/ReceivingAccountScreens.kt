@@ -31,6 +31,7 @@ import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnDate
 import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnReceivingInput
+import eg.edmn.azmn.core.design.accountFields
 import eg.edmn.azmn.core.design.AzmnReceivingProblem
 import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.azmnReceivingProblem
@@ -319,7 +320,7 @@ private fun AddReceivingAccountCard(state: AppState, onAdded: () -> Unit) {
                     notice = null
                     scope.launch {
                         try {
-                            state.api.addReceivingAccount(input, intent.key)
+                            state.api.addReceivingAccount(input.accountFields(), intent.key)
                             intent.onSuccess()
                             intent = MoneyIntent()
                             open = false
