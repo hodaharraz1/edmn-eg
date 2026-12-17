@@ -26,6 +26,15 @@ fun azmnAmountProblem(text: String, allowZero: Boolean = true): AzmnNumberProble
     return null
 }
 
+/**
+ * The amount problem for a field that has not been touched yet: a form nobody has typed in is not an error, so the message
+ * waits for the first keystroke while the button stays off because the value is still unusable.
+ */
+fun azmnTouchedAmountProblem(text: String, touched: Boolean, allowZero: Boolean = false): AzmnNumberProblem? {
+    if (!touched && text.isBlank()) return null
+    return azmnAmountProblem(text, allowZero)
+}
+
 /** One governorate's shipping numbers as the form holds them, before they are written to the row. */
 data class AzmnShippingNumbers(
     val enabled: Boolean,

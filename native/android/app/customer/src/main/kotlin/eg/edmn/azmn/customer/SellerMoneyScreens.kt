@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import eg.edmn.azmn.core.design.azmnLatinDigits
+import eg.edmn.azmn.core.design.azmnTouchedAmountProblem
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
@@ -169,6 +170,7 @@ fun SellerPayoutsScreen(state: AppState, nav: AzmnNavigator) {
     var busy by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<PreviewSellerPayoutRequest200Response?>(null) }
     var amountText by remember { mutableStateOf("") }
+    var amountTouched by remember { mutableStateOf(false) }
     var clientKey by remember { mutableStateOf(UUID.randomUUID().toString()) }
 
     suspend fun load() {
@@ -188,6 +190,10 @@ fun SellerPayoutsScreen(state: AppState, nav: AzmnNavigator) {
     LaunchedEffect(Unit) { load() }
 
     val amount = azmnLatinDigits(amountText).filter { it.isDigit() }.toIntOrNull()?.times(100)
+    // NUMBER-FIELDS-01: the amount is required by POST /api/v1/seller/payout-requests (`required: [amountPiastres,
+    // clientKey]` in openapi/mobile.v1.json), so an empty or zero field says so instead of only greying the button. The
+    // message waits for the first keystroke: a form that has not been touched yet is not an error.
+    val amountProblem = azmnTouchedAmountProblem(amountText, amountTouched)
 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -237,11 +243,14 @@ fun SellerPayoutsScreen(state: AppState, nav: AzmnNavigator) {
                     AzmnField(
                         value = amountText,
                         onValueChange = { value ->
+                            amountTouched = true
                             amountText = azmnLatinDigits(value).filter { c -> c.isDigit() }
                             preview = null
                         },
                         label = stringResource(R.string.withdrawable),
                         keyboardType = KeyboardType.Number,
+                        isError = amountProblem != null,
+                        supporting = amountProblem?.let { stringResource(numberProblemLabel(it)) },
                     )
                     Spacer(Modifier.height(AzmnSpacing.xs))
                     val shown = preview
@@ -264,7 +273,7 @@ fun SellerPayoutsScreen(state: AppState, nav: AzmnNavigator) {
                         AzmnSecondaryButton(
                             label = stringResource(R.string.payout_net_amount),
                             modifier = Modifier.weight(1f),
-                            enabled = amount != null && !busy,
+                            enabled = amount != null && !busy && amountProblem == null,
                             onClick = {
                                 val value = amount ?: return@AzmnSecondaryButton
                                 busy = true
@@ -288,7 +297,7 @@ fun SellerPayoutsScreen(state: AppState, nav: AzmnNavigator) {
                             label = stringResource(R.string.send_payout_request),
                             modifier = Modifier.weight(1f),
                             loading = busy,
-                            enabled = !busy && amount != null && shown != null && shown.violations.isEmpty(),
+                            enabled = !busy && amount != null && amountProblem == null && shown != null && shown.violations.isEmpty(),
                             onClick = {
                                 val value = amount ?: return@AzmnPrimaryButton
                                 busy = true

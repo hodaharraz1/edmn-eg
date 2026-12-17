@@ -44,6 +44,14 @@ class AzmnNumbersTest {
     }
 
     @Test
+    fun `a form nobody has typed in is not an error`() {
+        assertNull(azmnTouchedAmountProblem("", touched = false))
+        assertEquals(AzmnNumberProblem.Empty, azmnTouchedAmountProblem("", touched = true))
+        assertEquals(AzmnNumberProblem.TooSmall, azmnTouchedAmountProblem("0", touched = true))
+        assertNull(azmnTouchedAmountProblem("250", touched = true))
+    }
+
+    @Test
     fun `a switched off shipping row cannot block the save`() {
         val rows = listOf(
             AzmnShippingNumbers(enabled = true, fee = "25", minDays = "1", maxDays = "3"),

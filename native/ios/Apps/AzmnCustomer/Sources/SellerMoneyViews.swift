@@ -77,6 +77,14 @@ struct SellerPayoutsView: View {
     @State private var busy = false
     @State private var preview: SellerPayoutPreviewData?
     @State private var amountText = ""
+    @State private var amountTouched = false
+
+    /// NUMBER-FIELDS-01: the amount is required by POST /api/v1/seller/payout-requests (`required: [amountPiastres,
+    /// clientKey]` in openapi/mobile.v1.json), so an empty or zero field says so instead of only greying the button. The
+    /// message waits for the first keystroke: a form that has not been touched yet is not an error.
+    private var amountProblem: AzmnNumberProblem? {
+        AzmnNumbers.touchedAmountProblem(amountText, touched: amountTouched)
+    }
     @State private var clientKey = UUID().uuidString
     @State private var cancelIntent = IdempotencyIntent()
 
@@ -138,10 +146,13 @@ struct SellerPayoutsView: View {
                             text: Binding(
                                 get: { amountText },
                                 set: { value in
+                                    amountTouched = true
                                     amountText = azmnLatinDigits(value).filter { $0.isNumber }
                                     preview = nil
                                 }
                             ),
+                            isError: amountProblem != nil,
+                            supporting: amountProblem.map(numberProblemKey),
                             keyboard: .numberPad
                         )
                         if let preview {
@@ -161,13 +172,14 @@ struct SellerPayoutsView: View {
                                 .foregroundStyle(AzmnColors.textSecondary)
                         }
                         HStack(spacing: AzmnSpacing.sm) {
-                            AzmnSecondaryButton(key: "payoutNetAmount") {
+                            AzmnSecondaryButton(key: "payoutNetAmount", enabled: amountProblem == nil) {
                                 Task { await runPreview() }
                             }
                             AzmnPrimaryButton(
                                 key: "sendPayoutRequest",
                                 loading: busy,
-                                enabled: !busy && amount != nil && preview != nil && (preview?.violations.isEmpty ?? false)
+                                enabled: !busy && amount != nil && amountProblem == nil && preview != nil
+                                    && (preview?.violations.isEmpty ?? false)
                             ) {
                                 Task { await send() }
                             }

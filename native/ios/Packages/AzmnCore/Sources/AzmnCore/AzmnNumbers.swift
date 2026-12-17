@@ -30,6 +30,17 @@ public enum AzmnNumbers {
         return nil
     }
 
+    /// The amount problem for a field that has not been touched yet: a form nobody has typed in is not an error, so the
+    /// message waits for the first keystroke while the button stays off because the value is still unusable.
+    public static func touchedAmountProblem(
+        _ text: String,
+        touched: Bool,
+        allowZero: Bool = false
+    ) -> AzmnNumberProblem? {
+        if !touched && text.trimmingCharacters(in: .whitespaces).isEmpty { return nil }
+        return amountProblem(text, allowZero: allowZero)
+    }
+
     /// One governorate's shipping numbers as the form holds them, before they are written to the row.
     public struct ShippingNumbers: Equatable {
         public let enabled: Bool

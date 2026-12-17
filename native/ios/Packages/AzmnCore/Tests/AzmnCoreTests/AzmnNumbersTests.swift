@@ -35,6 +35,13 @@ final class AzmnNumbersTests: XCTestCase {
         XCTAssertNil(AzmnNumbers.daysRangeProblem(min: "\u{0661}", max: "\u{0663}"))
     }
 
+    func testAFormNobodyHasTypedInIsNotAnError() {
+        XCTAssertNil(AzmnNumbers.touchedAmountProblem("", touched: false))
+        XCTAssertEqual(AzmnNumbers.touchedAmountProblem("", touched: true), .empty)
+        XCTAssertEqual(AzmnNumbers.touchedAmountProblem("0", touched: true), .tooSmall)
+        XCTAssertNil(AzmnNumbers.touchedAmountProblem("250", touched: true))
+    }
+
     func testASwitchedOffShippingRowCannotBlockTheSave() {
         let rows = [
             AzmnNumbers.ShippingNumbers(enabled: true, fee: "25", minDays: "1", maxDays: "3"),
