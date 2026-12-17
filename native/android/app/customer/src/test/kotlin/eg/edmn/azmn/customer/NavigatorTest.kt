@@ -16,6 +16,24 @@ class NavigatorTest {
     private fun navigator(): AzmnNavigator = AzmnNavigator()
 
     @Test
+    fun `a wallet link goes to the wallet tab from its top`() {
+        // NOTIF-WALLET-01: the wallet is a tab. Selecting it without clearing its stack would drop the buyer in the middle
+        // of whatever they left there, and pushing its root would leave the bar on another tab.
+        val nav = navigator()
+        nav.select(Tab.Wallet)
+        nav.push(Route.Product("a"))
+        nav.select(Tab.Home)
+        nav.push(Route.Product("b"))
+
+        nav.openWallet()
+
+        assertEquals(Tab.Wallet, nav.tab)
+        assertNull(nav.current())
+        nav.select(Tab.Home)
+        assertEquals(Route.Product("b"), nav.current())
+    }
+
+    @Test
     fun `a tab keeps its own place when the user switches away and back`() {
         val nav = navigator()
         nav.push(Route.Product("a"))

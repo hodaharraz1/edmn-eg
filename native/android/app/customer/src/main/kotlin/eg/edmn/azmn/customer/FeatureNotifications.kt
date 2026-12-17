@@ -37,8 +37,16 @@ object NotificationsFeature : AzmnFeature {
                             env.navigator.push(Route.Feature("orders", "detail", mapOf("orderId" to destination.id)))
                         is NotificationDestination.Conversation ->
                             env.navigator.push(Route.Feature("messaging", "thread", mapOf("threadId" to destination.id)))
-                        NotificationDestination.Wallet, NotificationDestination.ReceivingAccounts ->
-                            env.navigator.push(Route.Feature("wallet", "root"))
+                        // NOTIF-WALLET-01: the wallet is a TAB. Pushing its root left the tab bar on whatever tab the
+                        // notification was read on, so the bar and the screen disagreed - the same defect the link
+                        // package fixed for `/wallet`, and the notification list is the other way in.
+                        NotificationDestination.Wallet -> env.navigator.openWallet()
+                        NotificationDestination.ReceivingAccounts -> {
+                            // The accounts screen sits on the wallet tab, so the tab is selected first and the screen is
+                            // pushed onto its stack.
+                            env.navigator.openWallet()
+                            env.navigator.push(Route.Feature("wallet", "accounts"))
+                        }
                         NotificationDestination.Orders ->
                             env.navigator.push(Route.Feature("orders", "root"))
                         else -> Unit
