@@ -11,6 +11,29 @@ struct StoreSettingsView: View {
     @State private var failure: String?
     @State private var notice: LocalizedStringKey?
     @State private var busy = false
+    // NUMBER-FIELDS-01: the box keeps what the seller typed even when it is not a number yet. Before this, clearing a
+    // field wrote 0 into the row and redrew it as "0", so the seller could not empty it and was never told why.
+    @State private var drafts: [Int: ShippingDraft] = [:]
+
+    private func draft(_ row: ShippingRowData) -> ShippingDraft {
+        drafts[row.governorateId] ?? ShippingDraft(
+            fee: String(row.feePiastres / 100),
+            minDays: String(row.etaMinDays),
+            maxDays: String(row.etaMaxDays)
+        )
+    }
+
+    private var shippingProblem: AzmnNumberProblem? {
+        AzmnNumbers.shippingProblem(rows.map { row in
+            let current = draft(row)
+            return AzmnNumbers.ShippingNumbers(
+                enabled: row.enabled,
+                fee: current.fee,
+                minDays: current.minDays,
+                maxDays: current.maxDays
+            )
+        })
+    }
 
     var body: some View {
         Group {
@@ -78,6 +101,24 @@ private struct StoreSettingsForm: View {
 
     private static let payers = ["SELLER", "BUYER", "BY_REASON"]
 
+    // NUMBER-FIELDS-01: a number the store did not choose is not sent. Blank means "not set", which the server keeps as
+    // it is; a number that is not usable shows under its field and keeps the save button off.
+    private var daysProblem: AzmnNumberProblem? {
+        days.trimmingCharacters(in: .whitespaces).isEmpty ? nil : AzmnNumbers.wholeNumberProblem(days)
+    }
+
+    private var thresholdProblem: AzmnNumberProblem? {
+        threshold.trimmingCharacters(in: .whitespaces).isEmpty ? nil : AzmnNumbers.amountProblem(threshold)
+    }
+
+    private var voluntaryDaysProblem: AzmnNumberProblem? {
+        voluntary ? AzmnNumbers.wholeNumberProblem(voluntaryDays) : nil
+    }
+
+    private var numbersBlocked: Bool {
+        daysProblem != nil || thresholdProblem != nil || voluntaryDaysProblem != nil
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
@@ -97,8 +138,20 @@ private struct StoreSettingsForm: View {
                 AzmnCard {
                     VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
                         AzmnSectionHeader(key: "shippingRates")
-                        AzmnField(key: "processingDaysHint", text: $days, keyboard: .numberPad)
-                        AzmnField(key: "freeShipping", text: $threshold, keyboard: .numberPad)
+                        AzmnField(
+                            key: "processingDaysHint",
+                            text: $days,
+                            isError: daysProblem != nil,
+                            supporting: daysProblem.map(numberProblemKey),
+                            keyboard: .numberPad
+                        )
+                        AzmnField(
+                            key: "freeShipping",
+                            text: $threshold,
+                            isError: thresholdProblem != nil,
+                            supporting: thresholdProblem.map(numberProblemKey),
+                            keyboard: .numberPad
+                        )
                     }
                 }
 
@@ -107,7 +160,13 @@ private struct StoreSettingsForm: View {
                         AzmnSectionHeader(key: "returnsPolicy")
                         SellerToggleRow(key: "productReturnStoreDefault", on: $voluntary)
                         if voluntary {
-                            AzmnField(key: "returnDaysHint", text: $voluntaryDays, keyboard: .numberPad)
+                            AzmnField(
+                                key: "returnDaysHint",
+                                text: $voluntaryDays,
+                                isError: voluntaryDaysProblem != nil,
+                                supporting: voluntaryDaysProblem.map(numberProblemKey),
+                                keyboard: .numberPad
+                            )
                         }
                         HStack(spacing: AzmnSpacing.sm) {
                             ForEach(Self.payers, id: \.self) { option in
@@ -125,7 +184,7 @@ private struct StoreSettingsForm: View {
                 AzmnPrimaryButton(
                     key: "save",
                     loading: busy,
-                    enabled: !busy
+                    enabled: !busy && !numbersBlocked
                         && name.trimmingCharacters(in: .whitespaces).count >= 3
                         && address.trimmingCharacters(in: .whitespaces).count >= 5
                 ) {
@@ -140,7 +199,7 @@ private struct StoreSettingsForm: View {
                         returnConditionKeys: settings.returnConditionKeys,
                         returnShippingPayer: payer,
                         shippingPolicy: settings.shippingPolicy,
-                        defaultProcessingDays: Int(days) ?? 0,
+                        defaultProcessingDays: Int(days.trimmingCharacters(in: .whitespaces)),
                         freeShippingThresholdPiastres: Int(threshold).map { $0 * 100 }
                     ))
                 }
@@ -196,6 +255,32 @@ struct SellerToggleRow: View {
 
 /// The governorates the store ships to. Switch a row on, put the fee in whole pounds and the delivery window in days, then
 /// save the whole table at once - the endpoint replaces it.
+/// What a row's three fields hold while they are being typed. The row itself only takes a value that parses.
+extension ShippingRowData {
+    /// The row with one number changed, the other two untouched. The form writes one field at a time, and rebuilding the
+    /// whole row by hand is how a field gets dropped.
+    func with(
+        enabled: Bool? = nil,
+        feePiastres: Int? = nil,
+        etaMinDays: Int? = nil,
+        etaMaxDays: Int? = nil
+    ) -> ShippingRowData {
+        ShippingRowData(
+            governorateId: governorateId,
+            enabled: enabled ?? self.enabled,
+            feePiastres: feePiastres ?? self.feePiastres,
+            etaMinDays: etaMinDays ?? self.etaMinDays,
+            etaMaxDays: etaMaxDays ?? self.etaMaxDays
+        )
+    }
+}
+
+private struct ShippingDraft {
+    var fee: String
+    var minDays: String
+    var maxDays: String
+}
+
 struct ShippingRatesView: View {
     @ObservedObject var model: AppModel
 
@@ -236,19 +321,31 @@ struct ShippingRatesView: View {
                                     }
                                     if row.enabled {
                                         HStack(spacing: AzmnSpacing.sm) {
+                                            let current = draft(row)
+                                            let feeProblem = AzmnNumbers.amountProblem(current.fee)
+                                            let daysProblem = AzmnNumbers.daysRangeProblem(
+                                                min: current.minDays,
+                                                max: current.maxDays
+                                            )
                                             AzmnField(
                                                 key: "shippingFee",
                                                 text: fee(row),
+                                                isError: feeProblem != nil,
+                                                supporting: feeProblem.map(numberProblemKey),
                                                 keyboard: .numberPad
                                             )
                                             AzmnField(
                                                 key: "etaMin",
                                                 text: etaMin(row),
+                                                isError: daysProblem != nil,
+                                                supporting: daysProblem.map(numberProblemKey),
                                                 keyboard: .numberPad
                                             )
                                             AzmnField(
                                                 key: "etaMax",
                                                 text: etaMax(row),
+                                                isError: daysProblem != nil,
+                                                supporting: daysProblem.map(numberProblemKey),
                                                 keyboard: .numberPad
                                             )
                                         }
@@ -256,7 +353,11 @@ struct ShippingRatesView: View {
                                 }
                             }
                         }
-                        AzmnPrimaryButton(key: "save", loading: busy, enabled: !busy && !rows.isEmpty) {
+                        AzmnPrimaryButton(
+                            key: "save",
+                            loading: busy,
+                            enabled: !busy && !rows.isEmpty && shippingProblem == nil
+                        ) {
                             Task { await save() }
                         }
                     }
@@ -291,46 +392,43 @@ struct ShippingRatesView: View {
 
     private func fee(_ row: ShippingRowData) -> Binding<String> {
         Binding(
-            get: { String(row.feePiastres / 100) },
-            set: { value in update(row.governorateId) { current in
-                ShippingRowData(
-                    governorateId: current.governorateId,
-                    enabled: current.enabled,
-                    feePiastres: (Int(azmnLatinDigits(value).filter { $0.isNumber }) ?? 0) * 100,
-                    etaMinDays: current.etaMinDays,
-                    etaMaxDays: current.etaMaxDays
-                )
-            } }
+            get: { draft(row).fee },
+            set: { value in
+                let text = azmnLatinDigits(value).filter { $0.isNumber }
+                var current = draft(row)
+                current.fee = text
+                drafts[row.governorateId] = current
+                guard let pounds = Int(text), AzmnNumbers.amountProblem(text) == nil else { return }
+                update(row.governorateId) { $0.with(feePiastres: pounds * 100) }
+            }
         )
     }
 
     private func etaMin(_ row: ShippingRowData) -> Binding<String> {
         Binding(
-            get: { String(row.etaMinDays) },
-            set: { value in update(row.governorateId) { current in
-                ShippingRowData(
-                    governorateId: current.governorateId,
-                    enabled: current.enabled,
-                    feePiastres: current.feePiastres,
-                    etaMinDays: Int(azmnLatinDigits(value).filter { $0.isNumber }) ?? 1,
-                    etaMaxDays: current.etaMaxDays
-                )
-            } }
+            get: { draft(row).minDays },
+            set: { value in
+                let text = azmnLatinDigits(value).filter { $0.isNumber }
+                var current = draft(row)
+                current.minDays = text
+                drafts[row.governorateId] = current
+                guard let days = Int(text), AzmnNumbers.wholeNumberProblem(text) == nil else { return }
+                update(row.governorateId) { $0.with(etaMinDays: days) }
+            }
         )
     }
 
     private func etaMax(_ row: ShippingRowData) -> Binding<String> {
         Binding(
-            get: { String(row.etaMaxDays) },
-            set: { value in update(row.governorateId) { current in
-                ShippingRowData(
-                    governorateId: current.governorateId,
-                    enabled: current.enabled,
-                    feePiastres: current.feePiastres,
-                    etaMinDays: current.etaMinDays,
-                    etaMaxDays: Int(azmnLatinDigits(value).filter { $0.isNumber }) ?? 1
-                )
-            } }
+            get: { draft(row).maxDays },
+            set: { value in
+                let text = azmnLatinDigits(value).filter { $0.isNumber }
+                var current = draft(row)
+                current.maxDays = text
+                drafts[row.governorateId] = current
+                guard let days = Int(text), AzmnNumbers.wholeNumberProblem(text) == nil else { return }
+                update(row.governorateId) { $0.with(etaMaxDays: days) }
+            }
         )
     }
 

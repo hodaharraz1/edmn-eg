@@ -35,6 +35,31 @@ final class AzmnNumbersTests: XCTestCase {
         XCTAssertNil(AzmnNumbers.daysRangeProblem(min: "\u{0661}", max: "\u{0663}"))
     }
 
+    func testASwitchedOffShippingRowCannotBlockTheSave() {
+        let rows = [
+            AzmnNumbers.ShippingNumbers(enabled: true, fee: "25", minDays: "1", maxDays: "3"),
+            AzmnNumbers.ShippingNumbers(enabled: false, fee: "", minDays: "", maxDays: "x"),
+        ]
+        XCTAssertNil(AzmnNumbers.shippingProblem(rows))
+    }
+
+    func testASwitchedOnShippingRowMustBeComplete() {
+        let good = AzmnNumbers.ShippingNumbers(enabled: true, fee: "25", minDays: "1", maxDays: "3")
+        XCTAssertEqual(
+            AzmnNumbers.shippingProblem([good, AzmnNumbers.ShippingNumbers(enabled: true, fee: "", minDays: "1", maxDays: "3")]),
+            .empty
+        )
+        XCTAssertEqual(
+            AzmnNumbers.shippingProblem([AzmnNumbers.ShippingNumbers(enabled: true, fee: "0", minDays: "4", maxDays: "3")]),
+            .rangeInverted
+        )
+        XCTAssertEqual(
+            AzmnNumbers.shippingProblem([AzmnNumbers.ShippingNumbers(enabled: true, fee: "25", minDays: "0", maxDays: "3")]),
+            .tooSmall
+        )
+        XCTAssertNil(AzmnNumbers.shippingProblem([good]))
+    }
+
     func testAnAmountKeepsItsDecimals() {
         XCTAssertNil(AzmnNumbers.amountProblem("12.50"))
         XCTAssertNil(AzmnNumbers.amountProblem("\u{0661}\u{0662}\u{066B}\u{0665}\u{0660}"))

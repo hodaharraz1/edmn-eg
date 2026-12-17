@@ -30,6 +30,31 @@ public enum AzmnNumbers {
         return nil
     }
 
+    /// One governorate's shipping numbers as the form holds them, before they are written to the row.
+    public struct ShippingNumbers: Equatable {
+        public let enabled: Bool
+        public let fee: String
+        public let minDays: String
+        public let maxDays: String
+
+        public init(enabled: Bool, fee: String, minDays: String, maxDays: String) {
+            self.enabled = enabled
+            self.fee = fee
+            self.minDays = minDays
+            self.maxDays = maxDays
+        }
+    }
+
+    /// The first problem among the rows that are switched on. A switched-off row is not sent, so a half-typed number in
+    /// it must not block the save; a switched-on row must be complete.
+    public static func shippingProblem(_ rows: [ShippingNumbers]) -> AzmnNumberProblem? {
+        for row in rows where row.enabled {
+            if let problem = amountProblem(row.fee) { return problem }
+            if let problem = daysRangeProblem(min: row.minDays, max: row.maxDays) { return problem }
+        }
+        return nil
+    }
+
     /// The two ends of a day range: each end must be usable, and the low end must not pass the high one.
     public static func daysRangeProblem(min minText: String, max maxText: String) -> AzmnNumberProblem? {
         if let problem = wholeNumberProblem(minText) { return problem }

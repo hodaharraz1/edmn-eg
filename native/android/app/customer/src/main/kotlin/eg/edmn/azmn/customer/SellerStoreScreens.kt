@@ -26,6 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import eg.edmn.azmn.core.design.azmnLatinDigits
+import eg.edmn.azmn.core.design.AzmnNumberProblem
+import eg.edmn.azmn.core.design.AzmnShippingNumbers
+import eg.edmn.azmn.core.design.azmnAmountProblem
+import eg.edmn.azmn.core.design.azmnDaysRangeProblem
+import eg.edmn.azmn.core.design.azmnShippingProblem
+import eg.edmn.azmn.core.design.azmnWholeNumberProblem
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnCheckboxRow
@@ -65,6 +71,9 @@ fun StoreSettingsScreen(state: AppState, nav: AzmnNavigator) {
     var failure by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // NUMBER-FIELDS-01: the box keeps what the seller typed even when it is not a number yet. Before this, clearing a
+    // field wrote 0 into the row and redrew it as "0", so the seller could not empty it and was never told why.
+    var drafts by remember { mutableStateOf<Map<Int, ShippingDraft>>(emptyMap()) }
 
     suspend fun load() {
         failure = null
@@ -145,6 +154,13 @@ private fun StoreSettingsForm(
         )
     }
 
+    // NUMBER-FIELDS-01: a number the store did not choose is not sent. Blank means "not set", which the server keeps as
+    // it is; a number that is not usable shows under its field and keeps the save button off.
+    val daysProblem = if (days.isBlank()) null else azmnWholeNumberProblem(days)
+    val thresholdProblem = if (threshold.isBlank()) null else azmnAmountProblem(threshold)
+    val voluntaryDaysProblem = if (voluntary) azmnWholeNumberProblem(voluntaryDays) else null
+    val numbersBlocked = daysProblem != null || thresholdProblem != null || voluntaryDaysProblem != null
+
     Column(
         Modifier
             .fillMaxSize()
@@ -177,6 +193,8 @@ private fun StoreSettingsForm(
                 label = stringResource(R.string.processing_days_hint),
                 keyboardType = KeyboardType.Number,
                 maxLength = 2,
+                isError = daysProblem != null,
+                supporting = daysProblem?.let { stringResource(numberProblemLabel(it)) },
             )
             Spacer(Modifier.height(AzmnSpacing.xs))
             AzmnField(
@@ -184,6 +202,8 @@ private fun StoreSettingsForm(
                 onValueChange = { threshold = azmnLatinDigits(it).filter { c -> c.isDigit() } },
                 label = stringResource(R.string.free_shipping),
                 keyboardType = KeyboardType.Number,
+                isError = thresholdProblem != null,
+                supporting = thresholdProblem?.let { stringResource(numberProblemLabel(it)) },
             )
         }
 
@@ -201,6 +221,8 @@ private fun StoreSettingsForm(
                     label = stringResource(R.string.return_days_hint),
                     keyboardType = KeyboardType.Number,
                     maxLength = 2,
+                    isError = voluntaryDaysProblem != null,
+                    supporting = voluntaryDaysProblem?.let { stringResource(numberProblemLabel(it)) },
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
@@ -221,7 +243,7 @@ private fun StoreSettingsForm(
             label = stringResource(R.string.save),
             modifier = Modifier.fillMaxWidth(),
             loading = busy,
-            enabled = !busy && name.trim().length >= 3 && address.trim().length >= 5,
+            enabled = !busy && name.trim().length >= 3 && address.trim().length >= 5 && !numbersBlocked,
             onClick = {
                 onSave(
                     SaveSellerStoreSettingsRequest(
@@ -229,7 +251,7 @@ private fun StoreSettingsForm(
                         returnAddress = address.trim(),
                         acceptsVoluntaryReturns = voluntary,
                         voluntaryReturnDays = voluntaryDays.toIntOrNull(),
-                        defaultProcessingDays = days.toIntOrNull() ?: 0,
+                        defaultProcessingDays = days.trim().toIntOrNull(),
                         freeShippingThreshold = threshold.toIntOrNull()?.times(100),
                         description = description.trim(),
                         supportPhone = phone.trim(),
@@ -251,6 +273,9 @@ private fun StoreSettingsForm(
  * The governorates the store ships to. Every row is the server's: switch it on, put the fee in whole pounds and the
  * delivery window in days, then save the whole table at once.
  */
+/** What a row's three fields hold while they are being typed. The row itself only takes a value that parses. */
+private data class ShippingDraft(val fee: String, val minDays: String, val maxDays: String)
+
 @Composable
 fun ShippingRatesScreen(state: AppState, nav: AzmnNavigator) {
     val scope = rememberCoroutineScope()
@@ -300,6 +325,18 @@ fun ShippingRatesScreen(state: AppState, nav: AzmnNavigator) {
                 AzmnNotice(message = stringResource(R.string.shipping_rates_note), tone = AzmnTone.Info)
                 notice?.let { AzmnNotice(message = stringResource(it), tone = AzmnTone.Info) }
                 val byId = provinces.associateBy { it.id }
+                fun draftOf(row: GetSellerShippingRates200ResponseItemsInner): ShippingDraft =
+                    drafts[row.governorateId] ?: ShippingDraft(
+                        fee = (row.feePiastres / 100).toString(),
+                        minDays = row.etaMinDays.toString(),
+                        maxDays = row.etaMaxDays.toString(),
+                    )
+                val shippingProblem = azmnShippingProblem(
+                    rows.map { row ->
+                        val draft = draftOf(row)
+                        AzmnShippingNumbers(row.enabled, draft.fee, draft.minDays, draft.maxDays)
+                    },
+                )
                 rows.forEachIndexed { index, row ->
                     AzmnCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -319,35 +356,56 @@ fun ShippingRatesScreen(state: AppState, nav: AzmnNavigator) {
                         }
                         if (row.enabled) {
                             Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+                                val draft = draftOf(row)
+                                val feeProblem = azmnAmountProblem(draft.fee)
                                 AzmnField(
-                                    value = (row.feePiastres / 100).toString(),
+                                    value = draft.fee,
                                     onValueChange = { value ->
-                                        val pounds = azmnLatinDigits(value).filter { c -> c.isDigit() }.toIntOrNull() ?: 0
-                                        rows = rows.toMutableList().also { it[index] = row.copy(feePiastres = pounds * 100) }
+                                        val text = azmnLatinDigits(value).filter { c -> c.isDigit() }
+                                        drafts = drafts + (row.governorateId to draft.copy(fee = text))
+                                        val pounds = text.toIntOrNull()
+                                        if (pounds != null && azmnAmountProblem(text) == null) {
+                                            rows = rows.toMutableList().also { it[index] = row.copy(feePiastres = pounds * 100) }
+                                        }
                                     },
                                     label = stringResource(R.string.shipping_fee),
                                     keyboardType = KeyboardType.Number,
                                     modifier = Modifier.weight(1f),
+                                    isError = feeProblem != null,
+                                    supporting = feeProblem?.let { stringResource(numberProblemLabel(it)) },
                                 )
+                                val daysProblem = azmnDaysRangeProblem(draft.minDays, draft.maxDays)
                                 AzmnField(
-                                    value = row.etaMinDays.toString(),
+                                    value = draft.minDays,
                                     onValueChange = { value ->
-                                        val days = azmnLatinDigits(value).filter { c -> c.isDigit() }.toIntOrNull() ?: 1
-                                        rows = rows.toMutableList().also { it[index] = row.copy(etaMinDays = days) }
+                                        val text = azmnLatinDigits(value).filter { c -> c.isDigit() }
+                                        drafts = drafts + (row.governorateId to draft.copy(minDays = text))
+                                        val days = text.toIntOrNull()
+                                        if (days != null && azmnWholeNumberProblem(text) == null) {
+                                            rows = rows.toMutableList().also { it[index] = row.copy(etaMinDays = days) }
+                                        }
                                     },
                                     label = stringResource(R.string.eta_min),
                                     keyboardType = KeyboardType.Number,
                                     modifier = Modifier.weight(1f),
+                                    isError = daysProblem != null,
+                                    supporting = daysProblem?.let { stringResource(numberProblemLabel(it)) },
                                 )
                                 AzmnField(
-                                    value = row.etaMaxDays.toString(),
+                                    value = draft.maxDays,
                                     onValueChange = { value ->
-                                        val days = azmnLatinDigits(value).filter { c -> c.isDigit() }.toIntOrNull() ?: 1
-                                        rows = rows.toMutableList().also { it[index] = row.copy(etaMaxDays = days) }
+                                        val text = azmnLatinDigits(value).filter { c -> c.isDigit() }
+                                        drafts = drafts + (row.governorateId to draft.copy(maxDays = text))
+                                        val days = text.toIntOrNull()
+                                        if (days != null && azmnWholeNumberProblem(text) == null) {
+                                            rows = rows.toMutableList().also { it[index] = row.copy(etaMaxDays = days) }
+                                        }
                                     },
                                     label = stringResource(R.string.eta_max),
                                     keyboardType = KeyboardType.Number,
                                     modifier = Modifier.weight(1f),
+                                    isError = daysProblem != null,
+                                    supporting = daysProblem?.let { stringResource(numberProblemLabel(it)) },
                                 )
                             }
                         }
@@ -357,7 +415,7 @@ fun ShippingRatesScreen(state: AppState, nav: AzmnNavigator) {
                     label = stringResource(R.string.save),
                     modifier = Modifier.fillMaxWidth(),
                     loading = busy,
-                    enabled = !busy && rows.isNotEmpty(),
+                    enabled = !busy && rows.isNotEmpty() && shippingProblem == null,
                     onClick = {
                         busy = true
                         notice = null

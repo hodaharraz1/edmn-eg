@@ -26,6 +26,27 @@ fun azmnAmountProblem(text: String, allowZero: Boolean = true): AzmnNumberProble
     return null
 }
 
+/** One governorate's shipping numbers as the form holds them, before they are written to the row. */
+data class AzmnShippingNumbers(
+    val enabled: Boolean,
+    val fee: String,
+    val minDays: String,
+    val maxDays: String,
+)
+
+/**
+ * The first problem among the rows that are switched on. A switched-off row is not sent, so a half-typed number in it
+ * must not block the save; a switched-on row must be complete.
+ */
+fun azmnShippingProblem(rows: List<AzmnShippingNumbers>): AzmnNumberProblem? {
+    for (row in rows) {
+        if (!row.enabled) continue
+        azmnAmountProblem(row.fee)?.let { return it }
+        azmnDaysRangeProblem(row.minDays, row.maxDays)?.let { return it }
+    }
+    return null
+}
+
 /** The two ends of a day range: each end must be usable, and the low end must not pass the high one. */
 fun azmnDaysRangeProblem(minText: String, maxText: String): AzmnNumberProblem? {
     azmnWholeNumberProblem(minText)?.let { return it }

@@ -44,6 +44,33 @@ class AzmnNumbersTest {
     }
 
     @Test
+    fun `a switched off shipping row cannot block the save`() {
+        val rows = listOf(
+            AzmnShippingNumbers(enabled = true, fee = "25", minDays = "1", maxDays = "3"),
+            AzmnShippingNumbers(enabled = false, fee = "", minDays = "", maxDays = "x"),
+        )
+        assertNull(azmnShippingProblem(rows))
+    }
+
+    @Test
+    fun `a switched on shipping row must be complete`() {
+        val good = AzmnShippingNumbers(enabled = true, fee = "25", minDays = "1", maxDays = "3")
+        assertEquals(
+            AzmnNumberProblem.Empty,
+            azmnShippingProblem(listOf(good, AzmnShippingNumbers(true, "", "1", "3"))),
+        )
+        assertEquals(
+            AzmnNumberProblem.RangeInverted,
+            azmnShippingProblem(listOf(AzmnShippingNumbers(true, "0", "4", "3"))),
+        )
+        assertEquals(
+            AzmnNumberProblem.TooSmall,
+            azmnShippingProblem(listOf(AzmnShippingNumbers(true, "25", "0", "3"))),
+        )
+        assertNull(azmnShippingProblem(listOf(good)))
+    }
+
+    @Test
     fun `an amount keeps its decimals`() {
         assertNull(azmnAmountProblem("12.50"))
         assertNull(azmnAmountProblem("\u0661\u0662\u066b\u0665\u0660"))

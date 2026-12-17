@@ -171,6 +171,7 @@ struct DealOfferView: View {
 
     private func send() async {
         guard !saving, !blocked else { return }
+        // After the guard, never before it: a return with `saving` already true would spin the button for good.
         saving = true
         failure = nil
         // Read once, and only when every field is usable; there is no fallback value behind any of them.
