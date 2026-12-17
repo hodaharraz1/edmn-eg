@@ -44,18 +44,18 @@ class SellerStatesTest {
     fun aReturnAndADisputeReadUnderReviewDifferently() {
         // The two tables share the code UNDER_REVIEW and must not share the words: a return waiting on the seller is not
         // a dispute under review. This is the comparison the owner asked for after a rule was written twice.
-        assertEquals(R.string.ret_requested, returnStatusLabel("UNDER_REVIEW"))
-        assertEquals(R.string.dsp_under_review, disputeStatusLabel("UNDER_REVIEW"))
-        assertNotEquals(returnStatusLabel("UNDER_REVIEW"), disputeStatusLabel("UNDER_REVIEW"))
-        assertEquals(R.string.ret_refunded, returnStatusLabel("REFUNDED"))
-        assertEquals(R.string.ret_in_transit, returnStatusLabel("RETURN_IN_TRANSIT"))
-        assertNull(returnStatusLabel("SOMETHING_NEW"))
-        assertEquals(R.string.dsp_awaiting_info, disputeStatusLabel("AWAITING_INFORMATION"))
-        assertEquals(R.string.dsp_resolved, disputeStatusLabel("RESOLVED"))
-        assertNull(disputeStatusLabel("SOMETHING_NEW"))
-        assertEquals(AzmnTone.Success, returnStatusTone("REFUNDED"))
-        assertEquals(AzmnTone.Danger, returnStatusTone("REJECTED"))
-        assertEquals(AzmnTone.Success, disputeStatusTone("RESOLVED"))
+        assertEquals(R.string.ret_requested, storeReturnStatusLabel("UNDER_REVIEW"))
+        assertEquals(R.string.dsp_under_review, storeDisputeStatusLabel("UNDER_REVIEW"))
+        assertNotEquals(storeReturnStatusLabel("UNDER_REVIEW"), storeDisputeStatusLabel("UNDER_REVIEW"))
+        assertEquals(R.string.ret_refunded, storeReturnStatusLabel("REFUNDED"))
+        assertEquals(R.string.ret_in_transit, storeReturnStatusLabel("RETURN_IN_TRANSIT"))
+        assertNull(storeReturnStatusLabel("SOMETHING_NEW"))
+        assertEquals(R.string.dsp_awaiting_info, storeDisputeStatusLabel("AWAITING_INFORMATION"))
+        assertEquals(R.string.dsp_resolved, storeDisputeStatusLabel("RESOLVED"))
+        assertNull(storeDisputeStatusLabel("SOMETHING_NEW"))
+        assertEquals(AzmnTone.Success, storeReturnStatusTone("REFUNDED"))
+        assertEquals(AzmnTone.Danger, storeReturnStatusTone("REJECTED"))
+        assertEquals(AzmnTone.Success, storeDisputeStatusTone("RESOLVED"))
     }
 
     @Test

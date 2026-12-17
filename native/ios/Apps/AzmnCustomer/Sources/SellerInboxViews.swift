@@ -171,7 +171,7 @@ struct StoreReturnsView: View {
                                         .font(AzmnCairo.subheadline(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
-                                    AzmnStatusChip(key: returnStatusText(item.status), tone: returnStatusTone(item.status))
+                                    AzmnStatusChip(key: storeReturnStatusText(item.status), tone: storeReturnStatusTone(item.status))
                                 }
                                 Text(item.reason)
                                     .font(AzmnCairo.body)
@@ -253,7 +253,7 @@ struct StoreReturnView: View {
                                 .font(AzmnCairo.title3(.bold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Spacer()
-                            AzmnStatusChip(key: returnStatusText(item.status), tone: returnStatusTone(item.status))
+                            AzmnStatusChip(key: storeReturnStatusText(item.status), tone: storeReturnStatusTone(item.status))
                         }
                         AzmnKeyValue(name: String(localized: "orderDetails"), value: item.orderLabel)
                         AzmnKeyValue(name: String(localized: "noteLabel"), value: item.reason)
@@ -347,7 +347,7 @@ struct StoreDisputesView: View {
                                         .font(AzmnCairo.subheadline(.semibold))
                                         .foregroundStyle(AzmnColors.textPrimary)
                                     Spacer()
-                                    AzmnStatusChip(key: disputeStatusText(item.status), tone: disputeStatusTone(item.status))
+                                    AzmnStatusChip(key: storeDisputeStatusText(item.status), tone: storeDisputeStatusTone(item.status))
                                 }
                                 Text(item.reasonCode)
                                     .font(AzmnCairo.body)
@@ -417,7 +417,7 @@ struct StoreDisputeView: View {
                                 .font(AzmnCairo.title3(.bold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             Spacer()
-                            AzmnStatusChip(key: disputeStatusText(item.status), tone: disputeStatusTone(item.status))
+                            AzmnStatusChip(key: storeDisputeStatusText(item.status), tone: storeDisputeStatusTone(item.status))
                         }
                         AzmnKeyValue(name: String(localized: "noteLabel"), value: item.reasonCode)
                         Text(item.description)

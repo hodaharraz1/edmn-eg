@@ -79,7 +79,7 @@ func sellerOrderStatusTone(_ status: String) -> AzmnStatusChip.Tone {
 
 /// A return's state (`returnStatus` in the Flutter app). `UNDER_REVIEW` means the same word here and in a dispute, but
 /// the two are separate tables: the store's returns and its disputes are read on different screens.
-func returnStatusKey(_ status: String) -> LocalizedStringKey? {
+func storeReturnStatusKey(_ status: String) -> LocalizedStringKey? {
     switch status.uppercased() {
     case "REQUESTED", "UNDER_REVIEW": return "retRequested"
     case "APPROVED": return "retApproved"
@@ -94,11 +94,11 @@ func returnStatusKey(_ status: String) -> LocalizedStringKey? {
     }
 }
 
-func returnStatusText(_ status: String) -> LocalizedStringKey {
-    returnStatusKey(status) ?? LocalizedStringKey(status)
+func storeReturnStatusText(_ status: String) -> LocalizedStringKey {
+    storeReturnStatusKey(status) ?? LocalizedStringKey(status)
 }
 
-func returnStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+func storeReturnStatusTone(_ status: String) -> AzmnStatusChip.Tone {
     switch status.uppercased() {
     case "REFUNDED": return .success
     case "REJECTED": return .danger
@@ -108,7 +108,7 @@ func returnStatusTone(_ status: String) -> AzmnStatusChip.Tone {
 }
 
 /// A dispute's state (`disputeStatus` in the Flutter app).
-func disputeStatusKey(_ status: String) -> LocalizedStringKey? {
+func storeDisputeStatusKey(_ status: String) -> LocalizedStringKey? {
     switch status.uppercased() {
     case "OPEN": return "dspOpen"
     case "UNDER_REVIEW": return "dspUnderReview"
@@ -119,11 +119,11 @@ func disputeStatusKey(_ status: String) -> LocalizedStringKey? {
     }
 }
 
-func disputeStatusText(_ status: String) -> LocalizedStringKey {
-    disputeStatusKey(status) ?? LocalizedStringKey(status)
+func storeDisputeStatusText(_ status: String) -> LocalizedStringKey {
+    storeDisputeStatusKey(status) ?? LocalizedStringKey(status)
 }
 
-func disputeStatusTone(_ status: String) -> AzmnStatusChip.Tone {
+func storeDisputeStatusTone(_ status: String) -> AzmnStatusChip.Tone {
     switch status.uppercased() {
     case "RESOLVED": return .success
     case "OPEN", "AWAITING_INFORMATION": return .warning

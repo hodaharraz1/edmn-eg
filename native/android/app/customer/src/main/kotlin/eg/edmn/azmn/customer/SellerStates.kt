@@ -69,7 +69,7 @@ fun sellerOrderStatusTone(status: String): AzmnTone = when (status.uppercase()) 
  * two are separate tables: the store's returns and its disputes are read on different screens.
  */
 @StringRes
-fun returnStatusLabel(status: String): Int? = when (status.uppercase()) {
+fun storeReturnStatusLabel(status: String): Int? = when (status.uppercase()) {
     "REQUESTED", "UNDER_REVIEW" -> R.string.ret_requested
     "APPROVED" -> R.string.ret_approved
     "RETURN_IN_TRANSIT" -> R.string.ret_in_transit
@@ -82,7 +82,7 @@ fun returnStatusLabel(status: String): Int? = when (status.uppercase()) {
     else -> null
 }
 
-fun returnStatusTone(status: String): AzmnTone = when (status.uppercase()) {
+fun storeReturnStatusTone(status: String): AzmnTone = when (status.uppercase()) {
     "REFUNDED" -> AzmnTone.Success
     "REJECTED" -> AzmnTone.Danger
     "REQUESTED", "UNDER_REVIEW", "REFUND_PENDING", "DISPUTED" -> AzmnTone.Warning
@@ -91,7 +91,7 @@ fun returnStatusTone(status: String): AzmnTone = when (status.uppercase()) {
 
 /** A dispute's state (`disputeStatus` in the Flutter app). */
 @StringRes
-fun disputeStatusLabel(status: String): Int? = when (status.uppercase()) {
+fun storeDisputeStatusLabel(status: String): Int? = when (status.uppercase()) {
     "OPEN" -> R.string.dsp_open
     "UNDER_REVIEW" -> R.string.dsp_under_review
     "AWAITING_INFORMATION" -> R.string.dsp_awaiting_info
@@ -100,7 +100,7 @@ fun disputeStatusLabel(status: String): Int? = when (status.uppercase()) {
     else -> null
 }
 
-fun disputeStatusTone(status: String): AzmnTone = when (status.uppercase()) {
+fun storeDisputeStatusTone(status: String): AzmnTone = when (status.uppercase()) {
     "RESOLVED" -> AzmnTone.Success
     "OPEN", "AWAITING_INFORMATION" -> AzmnTone.Warning
     else -> AzmnTone.Info
