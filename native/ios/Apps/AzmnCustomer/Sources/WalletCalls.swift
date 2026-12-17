@@ -407,6 +407,8 @@ extension GeneratedGateway {
     }
 
     /// The shape the seller chose, with only the fields that shape has. A bank account must not carry a wallet number.
+    /// `type` is a `const` in the schema, so the generator makes it a one-case enum per shape; the raw value is that const
+    /// and cannot be anything else, which is why the unwrap cannot fail.
     private static func destination(
         _ input: AzmnReceivingInput
     ) -> Operations.addReceivingAccount.Input.Body.jsonPayload.accountPayload {
@@ -415,7 +417,7 @@ extension GeneratedGateway {
             let iban = AzmnDigits.latin(input.iban).replacingOccurrences(of: " ", with: "").uppercased()
             let number = AzmnDigits.latin(input.accountNumber).replacingOccurrences(of: " ", with: "")
             return .case1(.init(
-                _type: "BANK_ACCOUNT",
+                _type: .init(rawValue: "BANK_ACCOUNT")!,
                 holderName: input.holderName.trimmingCharacters(in: .whitespacesAndNewlines),
                 bankName: input.bankName.trimmingCharacters(in: .whitespacesAndNewlines),
                 accountNumber: number.isEmpty ? nil : number,
@@ -423,14 +425,14 @@ extension GeneratedGateway {
             ))
         case "MOBILE_WALLET":
             return .case3(.init(
-                _type: "MOBILE_WALLET",
+                _type: .init(rawValue: "MOBILE_WALLET")!,
                 holderName: input.holderName.trimmingCharacters(in: .whitespacesAndNewlines),
                 walletProvider: input.walletProvider.trimmingCharacters(in: .whitespacesAndNewlines),
                 walletNumber: AzmnDigits.latin(input.walletNumber).replacingOccurrences(of: " ", with: "")
             ))
         default:
             return .case2(.init(
-                _type: "INSTAPAY",
+                _type: .init(rawValue: "INSTAPAY")!,
                 holderName: input.holderName.trimmingCharacters(in: .whitespacesAndNewlines),
                 instapayAddress: AzmnDigits.latin(input.instapayAddress)
                     .trimmingCharacters(in: .whitespacesAndNewlines)
