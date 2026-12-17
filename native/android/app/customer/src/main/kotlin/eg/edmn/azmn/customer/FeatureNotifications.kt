@@ -33,8 +33,12 @@ object NotificationsFeature : AzmnFeature {
 
                 override fun open(destination: NotificationDestination) {
                     when (destination) {
-                        is NotificationDestination.Order ->
+                        // NOTIF-ORDERS-01: orders are a tab. The tab is selected first, then the one order is pushed onto
+                        // that tab's stack, so the bar and the screen agree. Messages are not a tab and stay a push.
+                        is NotificationDestination.Order -> {
+                            env.navigator.openOrders()
                             env.navigator.push(Route.Feature("orders", "detail", mapOf("orderId" to destination.id)))
+                        }
                         is NotificationDestination.Conversation ->
                             env.navigator.push(Route.Feature("messaging", "thread", mapOf("threadId" to destination.id)))
                         // NOTIF-WALLET-01: the wallet is a TAB. Pushing its root left the tab bar on whatever tab the
@@ -47,8 +51,7 @@ object NotificationsFeature : AzmnFeature {
                             env.navigator.openWallet()
                             env.navigator.push(Route.Feature("wallet", "accounts"))
                         }
-                        NotificationDestination.Orders ->
-                            env.navigator.push(Route.Feature("orders", "root"))
+                        NotificationDestination.Orders -> env.navigator.openOrders()
                         else -> Unit
                     }
                 }

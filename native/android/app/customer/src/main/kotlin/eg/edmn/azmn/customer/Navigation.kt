@@ -75,6 +75,15 @@ class AzmnNavigator {
         stacks.getValue(Tab.Wallet).clear()
     }
 
+    /**
+     * An order notice: the orders tab from its top. Orders are a tab, so pushing an order screen left the bar on whatever
+     * tab the notice was read on; messages are not a tab and stay a push (owner's decision, NOTIF-ORDERS-01).
+     */
+    fun openOrders() {
+        tab = Tab.Orders
+        stacks.getValue(Tab.Orders).clear()
+    }
+
     fun push(route: Route) {
         when (route) {
             Route.Login, Route.Register, Route.ForgotPassword, is Route.ResetPassword, is Route.Verify -> overlay.add(route)

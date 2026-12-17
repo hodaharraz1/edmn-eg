@@ -34,6 +34,20 @@ class NavigatorTest {
     }
 
     @Test
+    fun `an order notice goes to the orders tab from its top`() {
+        // NOTIF-ORDERS-01: orders are a tab, so the notice selects it before it pushes the one order onto its stack.
+        val nav = navigator()
+        nav.select(Tab.Orders)
+        nav.push(Route.Product("a"))
+        nav.select(Tab.Home)
+
+        nav.openOrders()
+
+        assertEquals(Tab.Orders, nav.tab)
+        assertNull(nav.current())
+    }
+
+    @Test
     fun `a tab keeps its own place when the user switches away and back`() {
         val nav = navigator()
         nav.push(Route.Product("a"))
