@@ -634,7 +634,8 @@ struct NewDealView: View {
 
     private func create() async {
         // No fallback: the button is only live when this parses, and a value the seller did not type is never sent.
-        guard let quantityValue = Int(quantity.trimmingCharacters(in: .whitespaces)), quantityProblem == nil else { return }
+        guard let quantityValue = Int(azmnLatinDigits(quantity).trimmingCharacters(in: .whitespacesAndNewlines)),
+              quantityProblem == nil else { return }
         busy = true
         failure = nil
         do {

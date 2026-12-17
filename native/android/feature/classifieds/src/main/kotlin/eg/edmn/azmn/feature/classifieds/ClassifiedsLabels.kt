@@ -10,11 +10,11 @@ import eg.edmn.azmn.core.strings.R
  * the listing screen can never disagree about what "SEMI_FINISHED" is called.
  */
 
-@Composable
 /**
  * A brand the server adds later keeps its own value on screen instead of reading "other": the same rule the store's
  * statuses follow, where an unknown code is shown as it came rather than replaced by a label nobody wrote.
  */
+@Composable
 fun brandLabel(value: String): String = when (value) {
     "toyota" -> stringResource(R.string.brand_toyota)
     "hyundai" -> stringResource(R.string.brand_hyundai)
