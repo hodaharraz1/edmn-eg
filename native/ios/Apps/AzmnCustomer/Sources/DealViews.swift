@@ -588,10 +588,17 @@ struct NewDealView: View {
     // A deal created twice is two deals, so a retry after a lost response must carry the same key.
     @State private var createIntent = IdempotencyIntent()
 
+    /// NUMBER-FIELDS-01: the quantity is read once and its problem is shown under the field, the same three pieces the
+    /// Android form already has (`NewDealScreen.kt:74-75, 118-119`). An empty or zero field says so instead of only
+    /// greying the button, and nothing behind the field is defaulted.
+    private var quantityProblem: AzmnNumberProblem? {
+        AzmnNumbers.wholeNumberProblem(quantity)
+    }
+
     private var valid: Bool {
         title.trimmingCharacters(in: .whitespaces).count >= 3
             && detail.trimmingCharacters(in: .whitespaces).count >= 10
-            && (Int(quantity) ?? 0) > 0
+            && quantityProblem == nil
     }
 
     var body: some View {
@@ -604,7 +611,13 @@ struct NewDealView: View {
                     FilterButton(key: "conditionNew", selected: condition == "NEW") { condition = "NEW" }
                     FilterButton(key: "conditionUsed", selected: condition == "USED") { condition = "USED" }
                 }
-                AzmnField(key: "quantityHint", text: $quantity, keyboard: .numberPad)
+                AzmnField(
+                    key: "quantityHint",
+                    text: $quantity,
+                    isError: quantityProblem != nil,
+                    supporting: quantityProblem.map(numberProblemKey),
+                    keyboard: .numberPad
+                )
                 AzmnNotice(key: "dealNoReleaseNote", tone: .info)
                 if let failure {
                     AzmnNotice(key: problemKey(failure), tone: .danger)
@@ -620,6 +633,8 @@ struct NewDealView: View {
     }
 
     private func create() async {
+        // No fallback: the button is only live when this parses, and a value the seller did not type is never sent.
+        guard let quantityValue = Int(quantity.trimmingCharacters(in: .whitespaces)), quantityProblem == nil else { return }
         busy = true
         failure = nil
         do {
@@ -627,7 +642,7 @@ struct NewDealView: View {
                 title: title.trimmingCharacters(in: .whitespaces),
                 description: detail.trimmingCharacters(in: .whitespaces),
                 condition: condition,
-                quantity: Int(quantity) ?? 1,
+                quantity: quantityValue,
                 idempotencyKey: createIntent.key
             )
             createIntent.onSuccess()

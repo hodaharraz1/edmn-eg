@@ -11,6 +11,10 @@ import eg.edmn.azmn.core.strings.R
  */
 
 @Composable
+/**
+ * A brand the server adds later keeps its own value on screen instead of reading "other": the same rule the store's
+ * statuses follow, where an unknown code is shown as it came rather than replaced by a label nobody wrote.
+ */
 fun brandLabel(value: String): String = when (value) {
     "toyota" -> stringResource(R.string.brand_toyota)
     "hyundai" -> stringResource(R.string.brand_hyundai)
@@ -24,7 +28,7 @@ fun brandLabel(value: String): String = when (value) {
     "skoda" -> stringResource(R.string.brand_skoda)
     "mg" -> stringResource(R.string.brand_mg)
     "chery" -> stringResource(R.string.brand_chery)
-    else -> stringResource(R.string.brand_other)
+    else -> value.ifBlank { stringResource(R.string.brand_other) }
 }
 
 @Composable
