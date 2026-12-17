@@ -76,7 +76,11 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
     // A tapped notification or an app link arrives here as a route request (see ShellHooks) and is opened once.
     LaunchedEffect(ShellHooks.pending) {
         val route = ShellHooks.consume() ?: return@LaunchedEffect
-        if (route == Route.Home) nav.openHome() else nav.push(route)
+        when (route) {
+            Route.Home -> nav.openHome()
+            Route.Wallet -> nav.openWallet()
+            else -> nav.push(route)
+        }
     }
 
     // LINK-CATEGORY-01: a `/category/{slug}` link carries a slug, and the id behind it is the server's, so the route is
@@ -201,6 +205,7 @@ private fun Screen(route: Route, state: AppState, nav: AzmnNavigator) {
         is Route.ResetPassword -> ResetPasswordScreen(state, token = route.token, onBack = { nav.pop() }, onDone = { nav.closeOverlay() })
         is Route.Verify -> VerifyScreen(state, route.channel, onBack = { nav.pop() }, onVerified = { nav.pop() })
         Route.Home -> HomeScreen(state, nav)
+        Route.Wallet -> FeatureHost("wallet", "root", state, nav)
         Route.Categories -> CategoriesScreen(state, nav)
         is Route.Category -> CategoryScreen(state, nav, route)
         is Route.Search -> ProductListScreen(

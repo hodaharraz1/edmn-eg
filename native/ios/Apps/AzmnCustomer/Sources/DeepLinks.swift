@@ -79,7 +79,7 @@ enum DeepLinks {
             return .feature(feature: "disputes", screen: "detail", args: ["disputeId": id])
         case "account" where arg(1) == "wallet":
             // The server's top-up notices name `/account/wallet` (`finance/wallet-topups.ts`).
-            return .feature(feature: "wallet", screen: "root", args: [:])
+            return .wallet
         case "account" where arg(1) == "earnings":
             // LINK-EARNINGS-01: temporary landing - there is no earnings screen; the payout screen is the closest one.
             // Recorded as an open point in the package meta.
@@ -135,9 +135,8 @@ enum DeepLinks {
                 return .feature(feature: "seller", screen: "root", args: [:])
             }
         case "wallet":
-            // LINK-WALLET-01: a top-up notice. The wallet is a tab; the root is pushed inside the current one, which is
-            // the smallest change and the easiest to undo if the owner wants a tab switch instead.
-            return .feature(feature: "wallet", screen: "root", args: [:])
+            // LINK-WALLET-01: a top-up notice names the wallet tab, so the tab bar follows the screen.
+            return .wallet
         case "notifications":
             return .feature(feature: "notifications", screen: "root", args: [:])
         case "payments":

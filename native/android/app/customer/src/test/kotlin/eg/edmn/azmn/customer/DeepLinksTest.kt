@@ -132,8 +132,9 @@ class DeepLinksTest {
 
     @Test
     fun theWalletAndEarningsLinks() {
-        assertEquals(Route.Feature("wallet", "root"), DeepLinks.routeForLink("/wallet"))
-        assertEquals(Route.Feature("wallet", "root"), DeepLinks.routeForLink("/account/wallet"))
+        // A wallet link names the tab, so the shell switches to it instead of pushing its root on another tab.
+        assertEquals(Route.Wallet, DeepLinks.routeForLink("/wallet"))
+        assertEquals(Route.Wallet, DeepLinks.routeForLink("/account/wallet"))
         // LINK-EARNINGS-01: temporary landing until an earnings screen exists.
         assertEquals(Route.Feature("wallet", "payout"), DeepLinks.routeForLink("/account/earnings"))
     }

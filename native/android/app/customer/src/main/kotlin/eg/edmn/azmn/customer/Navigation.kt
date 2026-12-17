@@ -26,6 +26,11 @@ sealed interface Route {
     /** [sort] is Flutter's `/search?sort=newest` (`catalog_home_screen.dart:100`): the list opens with the sort chosen. */
     data class Search(val query: String, val sort: CatalogApi.SortSearchProducts? = null) : Route
     data class Product(val slug: String) : Route
+    /**
+     * A `/wallet` link names the wallet TAB, not a screen: the shell selects the tab and clears its stack, the same answer
+     * [Home] gives a `/` link. Pushing the wallet root left the tab bar on another tab while the wallet was showing.
+     */
+    data object Wallet : Route
     /** `/product/{slug}#qa`: the same page opened at its questions section (LINK-QA-01). */
     data class ProductQA(val slug: String) : Route
     data class Store(val slug: String) : Route
@@ -62,6 +67,12 @@ class AzmnNavigator {
     fun openHome() {
         tab = Tab.Home
         stacks.getValue(Tab.Home).clear()
+    }
+
+    /** A `/wallet` link: the wallet tab from its top, the answer [openHome] gives the home tab. */
+    fun openWallet() {
+        tab = Tab.Wallet
+        stacks.getValue(Tab.Wallet).clear()
     }
 
     fun push(route: Route) {

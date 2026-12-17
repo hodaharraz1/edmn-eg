@@ -105,7 +105,7 @@ object DeepLinks {
                 val id = parts.getOrNull(2)
                 if (id == null) Route.Feature("disputes", "root") else Route.Feature("disputes", "detail", mapOf("disputeId" to id))
             }
-            parts[0] == "account" && parts.getOrNull(1) == "wallet" -> Route.Feature("wallet", "root")
+            parts[0] == "account" && parts.getOrNull(1) == "wallet" -> Route.Wallet
             // LINK-EARNINGS-01: temporary landing - there is no earnings screen; the payout screen is the closest one.
             parts[0] == "account" && parts.getOrNull(1) == "earnings" -> Route.Feature("wallet", "payout")
             parts[0] == "account" && parts.getOrNull(1) == "support" -> {
@@ -154,7 +154,7 @@ object DeepLinks {
             }
             // LINK-WALLET-01: a top-up notice. The wallet is a tab; the root is pushed inside the current one, which is the
             // smallest change and the easiest to undo if the owner wants a tab switch instead.
-            parts[0] == "wallet" -> Route.Feature("wallet", "root")
+            parts[0] == "wallet" -> Route.Wallet
             parts[0] == "notifications" -> Route.Feature("notifications", "root")
             else -> null
         }

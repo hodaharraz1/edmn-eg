@@ -38,8 +38,9 @@ struct PayoutView: View {
                         AzmnSectionHeader(key: "payoutDestination")
                         ForEach(wallet.payout.destinations) { option in
                             Button {
+                                // The preview follows `destination` through `.task(id: previewKey)`, which debounces and
+                                // drops a stale quote; calling it here as well asked twice and let the slower answer win.
                                 destination = option.key
-                                Task { await loadPreview() }
                             } label: {
                                 HStack {
                                     Text(option.label).font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary)

@@ -19,6 +19,9 @@ enum Route: Hashable {
     /// Flutter's `/search?sort=newest` (`catalog_home_screen.dart:100`): the list opens with the sort chosen.
     case search(String, sort: String?)
     case product(slug: String)
+    /// `/wallet` and `/account/wallet` name the wallet TAB, not a screen: the router selects the tab and clears its stack,
+    /// the answer `.home` gives a `/` link. Pushing the wallet root left the tab bar on another tab while it was showing.
+    case wallet
     /// `/product/{slug}#qa`: the same page, opened at its questions section (LINK-QA-01). The anchor is the whole reason
     /// the link carries a fragment, so it gets its own case rather than a flag on every other product push.
     case productQuestions(slug: String)
@@ -68,6 +71,9 @@ final class AzmnRouter: ObservableObject {
         case .home:
             tab = .home
             homePath = []
+        case .wallet:
+            tab = .wallet
+            walletPath = []
         default:
             push(route)
         }

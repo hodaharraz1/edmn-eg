@@ -175,8 +175,14 @@ private fun ProductBody(
     // list has laid out. One scroll after the first layout; the section itself is static, only its contents load.
     val listState = rememberLazyListState()
     val itemCount = listState.layoutInfo.totalItemsCount
+    // Once, not on every layout: the count changes as the reviews and the questions load, and a scroll per change dragged
+    // the page back to the bottom while the buyer was reading.
+    var scrolledToQuestions by rememberSaveable(focusQA) { mutableStateOf(false) }
     LaunchedEffect(focusQA, itemCount) {
-        if (focusQA && itemCount > 0) listState.animateScrollToItem(itemCount - 1)
+        if (focusQA && !scrolledToQuestions && itemCount > 0) {
+            listState.animateScrollToItem(itemCount - 1)
+            scrolledToQuestions = true
+        }
     }
     val scope = rememberCoroutineScope()
     var variantIndex by remember(product.id) { mutableStateOf(product.variants.indexOfFirst { it.available }.coerceAtLeast(0)) }

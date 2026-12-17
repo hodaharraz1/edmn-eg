@@ -205,6 +205,8 @@ struct RouteView: View {
             RecentlyViewedView(model: model, router: router)
         case .home:
             HomeView(model: model, router: router)
+        case .wallet:
+            FeatureHost(feature: "wallet", model: model, router: router)
         case .account:
             MeView(model: model, router: router)
         case .feature(let feature, let screen, let args):
