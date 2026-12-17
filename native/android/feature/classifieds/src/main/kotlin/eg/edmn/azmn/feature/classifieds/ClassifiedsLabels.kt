@@ -31,10 +31,15 @@ fun brandLabel(value: String): String = when (value) {
     else -> value.ifBlank { stringResource(R.string.brand_other) }
 }
 
+/**
+ * The server accepts any text for `transmission`, so a value this build does not know keeps its own words on screen
+ * instead of reading "automatic": a car that is not automatic would otherwise be described wrongly.
+ */
 @Composable
 fun transmissionLabel(value: String): String = when (value) {
     "MANUAL" -> stringResource(R.string.transmission_manual)
-    else -> stringResource(R.string.transmission_automatic)
+    "AUTOMATIC" -> stringResource(R.string.transmission_automatic)
+    else -> value.ifBlank { stringResource(R.string.transmission_automatic) }
 }
 
 @Composable

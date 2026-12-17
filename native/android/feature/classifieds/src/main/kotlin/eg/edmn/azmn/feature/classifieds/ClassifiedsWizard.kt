@@ -1,5 +1,7 @@
 package eg.edmn.azmn.feature.classifieds
 
+import eg.edmn.azmn.core.design.azmnLatinDigits
+
 /**
  * The new-ad wizard: section, specs, photos, price and place, review. Pure state and pure rules, so the five steps can
  * be tested without a screen; the screen only draws [ClassifiedDraft] and asks [validate] before moving on.
@@ -95,19 +97,19 @@ data class ClassifiedDraft(
         if (description.trim().length < MIN_DESCRIPTION) return WizardProblem.DescriptionTooShort
         if (isVehicles) {
             if (brand == null || model.trim().isEmpty()) return WizardProblem.SpecsInvalid
-            if (year.toIntOrNull() == null || mileage.toIntOrNull() == null) return WizardProblem.InvalidNumber
+            if (readOrNull(year) == null || readOrNull(mileage) == null) return WizardProblem.InvalidNumber
             if (transmission == null || fuel == null || condition == null) return WizardProblem.SpecsInvalid
-            if (engineCc.trim().isNotEmpty() && engineCc.toIntOrNull() == null) return WizardProblem.InvalidNumber
-            if (owners.trim().isNotEmpty() && owners.toIntOrNull() == null) return WizardProblem.InvalidNumber
+            if (engineCc.trim().isNotEmpty() && readOrNull(engineCc) == null) return WizardProblem.InvalidNumber
+            if (owners.trim().isNotEmpty() && readOrNull(owners) == null) return WizardProblem.InvalidNumber
             if (license.trim().isNotEmpty() && !LICENSE.matches(license.trim())) return WizardProblem.InvalidNumber
             return null
         }
         if (listingKind == null || propertyType == null || finishing == null || furnished == null || paymentMethod == null) {
             return WizardProblem.SpecsInvalid
         }
-        if (areaSqm.toIntOrNull() == null) return WizardProblem.InvalidNumber
+        if (readOrNull(areaSqm) == null) return WizardProblem.InvalidNumber
         if (propertyType in ClassifiedOptions.residential) {
-            if (rooms.toIntOrNull() == null || bathrooms.toIntOrNull() == null) return WizardProblem.SpecsInvalid
+            if (readOrNull(rooms) == null || readOrNull(bathrooms) == null) return WizardProblem.SpecsInvalid
         }
         if (paymentMethod == "INSTALLMENT" && ClassifiedMoney.parseEgp(downPayment) == null) return WizardProblem.SpecsInvalid
         return null
@@ -122,22 +124,22 @@ data class ClassifiedDraft(
         if (isVehicles) {
             fields["brand"] = quote(brand.orEmpty())
             fields["model"] = quote(model.trim())
-            fields["year"] = number(year)
-            fields["mileageKm"] = number(mileage)
+            fields["year"] = number(read(year))
+            fields["mileageKm"] = number(read(mileage))
             fields["transmission"] = quote(transmission.orEmpty())
             fields["fuel"] = quote(fuel.orEmpty())
             fields["condition"] = quote(condition.orEmpty())
-            if (engineCc.trim().isNotEmpty()) fields["engineCc"] = number(engineCc)
+            if (engineCc.trim().isNotEmpty()) fields["engineCc"] = number(read(engineCc))
             if (color.trim().isNotEmpty()) fields["color"] = quote(color.trim())
-            if (owners.trim().isNotEmpty()) fields["ownersCount"] = number(owners)
+            if (owners.trim().isNotEmpty()) fields["ownersCount"] = number(read(owners))
             if (license.trim().isNotEmpty()) fields["licenseValidUntil"] = quote(license.trim())
         } else {
             fields["listingKind"] = quote(listingKind.orEmpty())
             fields["propertyType"] = quote(propertyType.orEmpty())
-            fields["areaSqm"] = number(areaSqm)
-            if (rooms.trim().isNotEmpty()) fields["rooms"] = number(rooms)
-            if (bathrooms.trim().isNotEmpty()) fields["bathrooms"] = number(bathrooms)
-            if (floor.trim().isNotEmpty()) fields["floor"] = number(floor)
+            fields["areaSqm"] = number(read(areaSqm))
+            if (rooms.trim().isNotEmpty()) fields["rooms"] = number(read(rooms))
+            if (bathrooms.trim().isNotEmpty()) fields["bathrooms"] = number(read(bathrooms))
+            if (floor.trim().isNotEmpty()) fields["floor"] = number(read(floor))
             fields["finishing"] = quote(finishing.orEmpty())
             fields["furnished"] = quote(furnished.orEmpty())
             fields["paymentMethod"] = quote(paymentMethod.orEmpty())
@@ -157,7 +159,21 @@ data class ClassifiedDraft(
         /** A plate that is valid until a month, as the server validates it: 2019-05. */
         val LICENSE = Regex("^\\d{4}-(0[1-9]|1[0-2])$")
 
-        private fun number(value: String): String = (value.trim().toIntOrNull() ?: 0).toString()
+        /**
+         * The one way this wizard reads a number the advertiser typed: Arabic-Indic and Persian digits first, exactly the
+         * conversion the check uses, so a value that passes the check is the value that is sent. Null when the text is not
+         * a whole number.
+         */
+        private fun readOrNull(value: String): Int? = azmnLatinDigits(value).trim().toIntOrNull()
+
+        /**
+         * A number the wizard has already accepted in [validateSpecs]. The check above refuses anything [readOrNull] cannot
+         * read, so this cannot fail; if the two ever drift it stops instead of sending a 0 the advertiser never typed.
+         */
+        private fun read(value: String): Int =
+            readOrNull(value) ?: error("validated in validateSpecs(): $value")
+
+        private fun number(value: Int): String = value.toString()
 
         /** JSON string escaping, so a model name or a compound with a quote in it cannot break the payload. */
         fun quote(value: String): String {
