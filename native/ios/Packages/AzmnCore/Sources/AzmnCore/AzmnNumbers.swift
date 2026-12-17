@@ -3,7 +3,7 @@ import Foundation
 /// What is wrong with a number a person typed, or nil when the form may send it. A field never decides this on its own:
 /// the form asks, draws the message under the field and keeps the button off. No screen may turn an unusable value into
 /// a default, because 0 days or 0 pounds is a value the seller never chose.
-public enum AzmnNumberProblem: Equatable {
+public enum AzmnNumberProblem: Equatable, Sendable {
     case empty
     case notANumber
     case tooSmall

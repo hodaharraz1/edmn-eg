@@ -3,7 +3,7 @@ import Foundation
 /// What is wrong with a receiving account before it is sent, or nil when the server will accept it. The rules are the
 /// server's own (`src/server/modules/identity/receiving.ts:33-70`), copied here so the seller is told before the request
 /// leaves the phone; the server still decides, and its refusal is shown as it came.
-public enum AzmnReceivingProblem: Equatable {
+public enum AzmnReceivingProblem: Equatable, Sendable {
     case holderName
     case bankName
     case bankAccountMissing
@@ -15,7 +15,7 @@ public enum AzmnReceivingProblem: Equatable {
 }
 
 /// One of the three shapes the endpoint takes (`BANK_ACCOUNT`, `INSTAPAY`, `MOBILE_WALLET`) and the fields it reads.
-public struct AzmnReceivingInput: Equatable {
+public struct AzmnReceivingInput: Equatable, Sendable {
     public var type: String
     public var holderName: String
     public var bankName: String
