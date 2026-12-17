@@ -71,9 +71,6 @@ fun StoreSettingsScreen(state: AppState, nav: AzmnNavigator) {
     var failure by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
-    // NUMBER-FIELDS-01: the box keeps what the seller typed even when it is not a number yet. Before this, clearing a
-    // field wrote 0 into the row and redrew it as "0", so the seller could not empty it and was never told why.
-    var drafts by remember { mutableStateOf<Map<Int, ShippingDraft>>(emptyMap()) }
 
     suspend fun load() {
         failure = null
@@ -154,9 +151,10 @@ private fun StoreSettingsForm(
         )
     }
 
-    // NUMBER-FIELDS-01: a number the store did not choose is not sent. Blank means "not set", which the server keeps as
-    // it is; a number that is not usable shows under its field and keeps the save button off.
-    val daysProblem = if (days.isBlank()) null else azmnWholeNumberProblem(days)
+    // NUMBER-FIELDS-01: a number that is not usable shows under its field and keeps the save button off. The threshold may be
+    // left blank (no free shipping); the processing days may not.
+    // Required by the server (0 to 30), so an empty box is a problem, not "not set"; 0 means it ships the same day.
+    val daysProblem = azmnWholeNumberProblem(days, minimum = 0)
     val thresholdProblem = if (threshold.isBlank()) null else azmnAmountProblem(threshold)
     val voluntaryDaysProblem = if (voluntary) azmnWholeNumberProblem(voluntaryDays) else null
     val numbersBlocked = daysProblem != null || thresholdProblem != null || voluntaryDaysProblem != null
@@ -245,13 +243,14 @@ private fun StoreSettingsForm(
             loading = busy,
             enabled = !busy && name.trim().length >= 3 && address.trim().length >= 5 && !numbersBlocked,
             onClick = {
+                val processingDays = azmnLatinDigits(days).trim().toIntOrNull() ?: return@AzmnPrimaryButton
                 onSave(
                     SaveSellerStoreSettingsRequest(
                         name = name.trim(),
                         returnAddress = address.trim(),
                         acceptsVoluntaryReturns = voluntary,
                         voluntaryReturnDays = voluntaryDays.toIntOrNull(),
-                        defaultProcessingDays = days.trim().toIntOrNull(),
+                        defaultProcessingDays = processingDays,
                         freeShippingThreshold = threshold.toIntOrNull()?.times(100),
                         description = description.trim(),
                         supportPhone = phone.trim(),
@@ -285,6 +284,9 @@ fun ShippingRatesScreen(state: AppState, nav: AzmnNavigator) {
     var failure by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // NUMBER-FIELDS-01: the box keeps what the seller typed even when it is not a number yet. Before this, clearing a
+    // field wrote 0 into the row and redrew it as "0", so the seller could not empty it and was never told why.
+    var drafts by remember { mutableStateOf<Map<Int, ShippingDraft>>(emptyMap()) }
 
     suspend fun load() {
         failure = null

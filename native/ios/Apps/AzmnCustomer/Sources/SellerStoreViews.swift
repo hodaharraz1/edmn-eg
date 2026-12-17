@@ -11,30 +11,6 @@ struct StoreSettingsView: View {
     @State private var failure: String?
     @State private var notice: LocalizedStringKey?
     @State private var busy = false
-    // NUMBER-FIELDS-01: the box keeps what the seller typed even when it is not a number yet. Before this, clearing a
-    // field wrote 0 into the row and redrew it as "0", so the seller could not empty it and was never told why.
-    @State private var drafts: [Int: ShippingDraft] = [:]
-
-    private func draft(_ row: ShippingRowData) -> ShippingDraft {
-        drafts[row.governorateId] ?? ShippingDraft(
-            fee: String(row.feePiastres / 100),
-            minDays: String(row.etaMinDays),
-            maxDays: String(row.etaMaxDays)
-        )
-    }
-
-    private var shippingProblem: AzmnNumberProblem? {
-        AzmnNumbers.shippingProblem(rows.map { row in
-            let current = draft(row)
-            return AzmnNumbers.ShippingNumbers(
-                enabled: row.enabled,
-                fee: current.fee,
-                minDays: current.minDays,
-                maxDays: current.maxDays
-            )
-        })
-    }
-
     var body: some View {
         Group {
             if let failure, settings == nil {
@@ -101,10 +77,11 @@ private struct StoreSettingsForm: View {
 
     private static let payers = ["SELLER", "BUYER", "BY_REASON"]
 
-    // NUMBER-FIELDS-01: a number the store did not choose is not sent. Blank means "not set", which the server keeps as
-    // it is; a number that is not usable shows under its field and keeps the save button off.
+    // NUMBER-FIELDS-01: a number that is not usable shows under its field and keeps the save button off. The threshold may be
+    // left blank (no free shipping); the processing days may not.
     private var daysProblem: AzmnNumberProblem? {
-        days.trimmingCharacters(in: .whitespaces).isEmpty ? nil : AzmnNumbers.wholeNumberProblem(days)
+        // Required by the server (0 to 30), so an empty box is a problem, not "not set"; 0 means it ships the same day.
+        AzmnNumbers.wholeNumberProblem(days, minimum: 0)
     }
 
     private var thresholdProblem: AzmnNumberProblem? {
@@ -188,6 +165,7 @@ private struct StoreSettingsForm: View {
                         && name.trimmingCharacters(in: .whitespaces).count >= 3
                         && address.trimmingCharacters(in: .whitespaces).count >= 5
                 ) {
+                    guard let processingDays = Int(azmnLatinDigits(days).trimmingCharacters(in: .whitespaces)) else { return }
                     onSave(SellerStoreSettingsDraft(
                         name: name.trimmingCharacters(in: .whitespaces),
                         description: description.trimmingCharacters(in: .whitespaces),
@@ -199,7 +177,7 @@ private struct StoreSettingsForm: View {
                         returnConditionKeys: settings.returnConditionKeys,
                         returnShippingPayer: payer,
                         shippingPolicy: settings.shippingPolicy,
-                        defaultProcessingDays: Int(days.trimmingCharacters(in: .whitespaces)),
+                        defaultProcessingDays: processingDays,
                         freeShippingThresholdPiastres: Int(threshold).map { $0 * 100 }
                     ))
                 }
@@ -290,6 +268,29 @@ struct ShippingRatesView: View {
     @State private var failure: String?
     @State private var notice: LocalizedStringKey?
     @State private var busy = false
+    // NUMBER-FIELDS-01: the box keeps what the seller typed even when it is not a number yet. Before this, clearing a
+    // field wrote 0 into the row and redrew it as "0", so the seller could not empty it and was never told why.
+    @State private var drafts: [Int: ShippingDraft] = [:]
+
+    private func draft(_ row: ShippingRowData) -> ShippingDraft {
+        drafts[row.governorateId] ?? ShippingDraft(
+            fee: String(row.feePiastres / 100),
+            minDays: String(row.etaMinDays),
+            maxDays: String(row.etaMaxDays)
+        )
+    }
+
+    private var shippingProblem: AzmnNumberProblem? {
+        AzmnNumbers.shippingProblem(rows.map { row in
+            let current = draft(row)
+            return AzmnNumbers.ShippingNumbers(
+                enabled: row.enabled,
+                fee: current.fee,
+                minDays: current.minDays,
+                maxDays: current.maxDays
+            )
+        })
+    }
 
     var body: some View {
         Group {
