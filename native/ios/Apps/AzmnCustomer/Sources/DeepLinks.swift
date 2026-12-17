@@ -17,11 +17,11 @@ enum DeepLinks {
         guard let scheme = url.scheme?.lowercased() else { return nil }
         if scheme == "https" || scheme == "http" {
             guard let host = url.host?.lowercased(), hosts.contains(host) else { return nil }
-            return route(forPath: url.path)
+            return route(forPath: url.path, fragment: url.fragment)
         }
         if scheme == "edmn" {
             let parts = ([url.host].compactMap { $0 } + url.pathComponents.filter { $0 != "/" }).joined(separator: "/")
-            return route(forPath: "/" + parts)
+            return route(forPath: "/" + parts, fragment: url.fragment)
         }
         return nil
     }
@@ -34,13 +34,16 @@ enum DeepLinks {
            scheme == "http" || scheme == "https" || scheme == "edmn" {
             return route(for: url)
         }
-        return route(forPath: link)
+        // A bare path can still carry the anchor: `/product/chair#qa`.
+        let path = link.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init)
+        let anchor = link.contains("#") ? String(link.split(separator: "#", maxSplits: 1).last ?? "") : nil
+        return route(forPath: path, fragment: anchor)
     }
 
     /// `/product/{slug}`, `/store/{slug}`, `/account/orders/{id}`, `/account/deals`, `/account/returns`,
     /// `/account/disputes`, `/account/support`, `/deals/{id}`, `/deal-invite/{token}`, `/classifieds/{id}`,
     /// `/messages/{id}`, `/notifications`. `/category/{slug}` is resolved by the shell (see `categorySlug`).
-    static func route(forPath path: String?) -> Route? {
+    static func route(forPath path: String?, fragment: String? = nil) -> Route? {
         let parts = (path ?? "").split(separator: "/").map(String.init)
         // No path is the home tab from its top, the same answer the Android `DeepLinks` gives an empty path and what
         // `context.go('/')` does in the Flutter router. An unknown path is still nil.
@@ -48,7 +51,10 @@ enum DeepLinks {
         func arg(_ index: Int) -> String? { parts.indices.contains(index) ? parts[index] : nil }
         switch first {
         case "product":
-            return arg(1).map { .product(slug: $0) }
+            // LINK-QA-01: the server prints `/product/{slug}#qa` for a question notice; the anchor opens the questions
+            // section of the same page instead of the top of it. Any other anchor keeps the plain page.
+            guard let slug = arg(1) else { return nil }
+            return fragment == "qa" ? .productQuestions(slug: slug) : .product(slug: slug)
         case "store":
             return arg(1).map { .store(slug: $0) }
         case "category":

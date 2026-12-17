@@ -8,10 +8,12 @@ struct ProductView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var router: AzmnRouter
     let slug: String
+    /// LINK-QA-01: a `/product/{slug}#qa` link opens this page scrolled to its questions section.
+    var focusQA: Bool = false
 
     var body: some View {
         LoadView(key: slug, cacheKey: "product:\(slug)", load: { [gateway = model.gateway, slug] in try await gateway.product(slug: slug) }) { product in
-            ProductBody(model: model, router: router, wishlist: model.wishlist, product: product)
+            ProductBody(model: model, router: router, wishlist: model.wishlist, product: product, focusQA: focusQA)
         }
         .background(AzmnColors.background)
     }
@@ -23,6 +25,7 @@ private struct ProductBody: View {
     /// Observed on its own: a save changes the store, and AppModel does not republish for it.
     @ObservedObject var wishlist: WishlistStore
     let product: ProductData
+    var focusQA: Bool = false
     @State private var variantIndex = 0
     @State private var added = false
     @State private var adding = false
@@ -36,7 +39,11 @@ private struct ProductBody: View {
         product.variants.indices.contains(variantIndex) ? product.variants[variantIndex] : nil
     }
 
+    /// The questions section's anchor. One constant so the marker and the scroll cannot drift apart.
+    private static let questionsAnchor = "product-questions"
+
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                 images
@@ -55,8 +62,21 @@ private struct ProductBody: View {
                 specs
                 ProductReviews(model: model, slug: product.slug)
                 ProductQuestionsPreview(model: model, router: router, product: product)
+                    .id(Self.questionsAnchor)
             }
             .padding(.bottom, AzmnSpacing.xxl)
+        }
+        // LINK-QA-01: the questions sit at the end of a page that loads in pieces, so the scroll is retried once: the
+        // first attempt can land before the section has its height, and a single early scroll leaves the page at the top.
+        .task(id: focusQA) {
+            guard focusQA else { return }
+            for delay in [UInt64(300_000_000), UInt64(900_000_000)] {
+                try? await Task.sleep(nanoseconds: delay)
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    proxy.scrollTo(Self.questionsAnchor, anchor: .top)
+                }
+            }
+        }
         }
         .safeAreaInset(edge: .bottom) { bottomBar }
         .task(id: product.id) {

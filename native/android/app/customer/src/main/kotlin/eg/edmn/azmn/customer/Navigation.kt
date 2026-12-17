@@ -26,6 +26,8 @@ sealed interface Route {
     /** [sort] is Flutter's `/search?sort=newest` (`catalog_home_screen.dart:100`): the list opens with the sort chosen. */
     data class Search(val query: String, val sort: CatalogApi.SortSearchProducts? = null) : Route
     data class Product(val slug: String) : Route
+    /** `/product/{slug}#qa`: the same page opened at its questions section (LINK-QA-01). */
+    data class ProductQA(val slug: String) : Route
     data class Store(val slug: String) : Route
     data class Questions(val productId: String, val title: String) : Route
     data object RecentlyViewed : Route
