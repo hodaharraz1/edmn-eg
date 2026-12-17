@@ -106,6 +106,30 @@ class ClassifiedsModelTest {
     }
 
     @Test
+    fun propertyFloorThatIsNotANumberIsRefusedOnTheSpecsStep() {
+        val draft = ClassifiedDraft(
+            section = ClassifiedSection.RealEstate,
+            category = "apartments",
+            title = "Apartment in Damietta",
+            description = "b".repeat(30),
+            listingKind = "SALE",
+            propertyType = "APARTMENT",
+            finishing = "FULLY_FINISHED",
+            furnished = "NO",
+            paymentMethod = "CASH",
+            areaSqm = "120",
+            rooms = "3",
+            bathrooms = "2",
+        )
+        // The floor field takes free text: a word is refused here instead of crashing the payload later.
+        assertEquals(WizardProblem.InvalidNumber, draft.copy(floor = "أرضي").validate(WizardStep.Specs, 0))
+        assertNull(draft.copy(floor = "-1").validate(WizardStep.Specs, 0))
+        val accepted = draft.copy(floor = "٣")
+        assertNull(accepted.validate(WizardStep.Specs, 0))
+        assertTrue(accepted.specsJson().contains("\"floor\":3"))
+    }
+
+    @Test
     fun photosStepNeedsThreeAndAcceptsTwenty() {
         val draft = ClassifiedDraft(section = ClassifiedSection.Vehicles, category = "sedans")
         assertEquals(WizardProblem.PhotosCount, draft.validate(WizardStep.Photos, 2))

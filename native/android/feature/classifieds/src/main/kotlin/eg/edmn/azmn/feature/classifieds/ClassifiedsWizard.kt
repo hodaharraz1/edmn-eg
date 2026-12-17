@@ -108,6 +108,12 @@ data class ClassifiedDraft(
             return WizardProblem.SpecsInvalid
         }
         if (readOrNull(areaSqm) == null) return WizardProblem.InvalidNumber
+        // Every optional number the payload sends is checked here too, so [read] never meets text it cannot read. The floor
+        // is a free text field (a basement is negative: the server takes -3..60, `src/domain/classifieds.ts:169`), and a
+        // word such as "ground" must be refused on this step, not reach the serializer.
+        for (optional in listOf(rooms, bathrooms, floor)) {
+            if (optional.trim().isNotEmpty() && readOrNull(optional) == null) return WizardProblem.InvalidNumber
+        }
         if (propertyType in ClassifiedOptions.residential) {
             if (readOrNull(rooms) == null || readOrNull(bathrooms) == null) return WizardProblem.SpecsInvalid
         }
