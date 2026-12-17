@@ -2,6 +2,8 @@ package eg.edmn.azmn.customer
 
 import eg.edmn.azmn.core.design.AzmnTone
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -16,6 +18,44 @@ class SellerStatesTest {
         assertEquals(R.string.seller_suspended, sellerStatusLabel("SUSPENDED"))
         assertEquals(R.string.seller_active, sellerStatusLabel("approved"))
         assertNull(sellerStatusLabel("SOMETHING_NEW"))
+    }
+
+    @Test
+    fun everySellerOrderStateHasItsOwnWords() {
+        // SELLER-STATUS-01: these codes used to fall through the membership table and print in English. One label per
+        // state, and none of them shared: two states reading the same word hides a step from the seller.
+        val codes = listOf(
+            "PENDING_PAYMENT", "PAYMENT_UNDER_REVIEW", "PAID", "SELLER_CONFIRMED", "PROCESSING", "READY_TO_SHIP",
+            "SHIPPED", "AWAITING_BUYER_RESPONSE", "DELIVERED", "COMPLETED", "DELIVERY_FAILED", "CANCELLED",
+        )
+        val labels = codes.map { sellerOrderStatusLabel(it) }
+        labels.forEach { assertNotNull(it) }
+        assertEquals("one label per state", codes.size, labels.toSet().size)
+        assertEquals(R.string.so_awaiting_payment, sellerOrderStatusLabel("PENDING_PAYMENT"))
+        assertEquals(R.string.so_new, sellerOrderStatusLabel("PAID"))
+        assertEquals(R.string.so_completed, sellerOrderStatusLabel("COMPLETED"))
+        assertEquals(R.string.so_awaiting_payment, sellerOrderStatusLabel("pending_payment"))
+        assertNull(sellerOrderStatusLabel("SOMETHING_NEW"))
+        assertEquals(AzmnTone.Success, sellerOrderStatusTone("COMPLETED"))
+        assertEquals(AzmnTone.Danger, sellerOrderStatusTone("CANCELLED"))
+    }
+
+    @Test
+    fun aReturnAndADisputeReadUnderReviewDifferently() {
+        // The two tables share the code UNDER_REVIEW and must not share the words: a return waiting on the seller is not
+        // a dispute under review. This is the comparison the owner asked for after a rule was written twice.
+        assertEquals(R.string.ret_requested, returnStatusLabel("UNDER_REVIEW"))
+        assertEquals(R.string.dsp_under_review, disputeStatusLabel("UNDER_REVIEW"))
+        assertNotEquals(returnStatusLabel("UNDER_REVIEW"), disputeStatusLabel("UNDER_REVIEW"))
+        assertEquals(R.string.ret_refunded, returnStatusLabel("REFUNDED"))
+        assertEquals(R.string.ret_in_transit, returnStatusLabel("RETURN_IN_TRANSIT"))
+        assertNull(returnStatusLabel("SOMETHING_NEW"))
+        assertEquals(R.string.dsp_awaiting_info, disputeStatusLabel("AWAITING_INFORMATION"))
+        assertEquals(R.string.dsp_resolved, disputeStatusLabel("RESOLVED"))
+        assertNull(disputeStatusLabel("SOMETHING_NEW"))
+        assertEquals(AzmnTone.Success, returnStatusTone("REFUNDED"))
+        assertEquals(AzmnTone.Danger, returnStatusTone("REJECTED"))
+        assertEquals(AzmnTone.Success, disputeStatusTone("RESOLVED"))
     }
 
     @Test

@@ -34,6 +34,78 @@ fun sellerStatusLabel(status: String): Int? = when (status.uppercase()) {
     else -> null
 }
 
+/**
+ * A seller sub-order's state, in the seller's own words (`sellerOrderStatusChip` in the Flutter app). One label per
+ * server state: the buyer's "processing" is the seller's "preparing", and completion never implies the money was
+ * released. [sellerStatusLabel] above does not carry these codes, and feeding an order status to it printed the raw
+ * code on screen (SELLER-STATUS-01).
+ */
+@StringRes
+fun sellerOrderStatusLabel(status: String): Int? = when (status.uppercase()) {
+    "PENDING_PAYMENT" -> R.string.so_awaiting_payment
+    "PAYMENT_UNDER_REVIEW" -> R.string.so_payment_review
+    "PAID" -> R.string.so_new
+    "SELLER_CONFIRMED" -> R.string.so_accepted
+    "PROCESSING" -> R.string.so_preparing
+    "READY_TO_SHIP" -> R.string.so_ready
+    "SHIPPED" -> R.string.so_shipped
+    "AWAITING_BUYER_RESPONSE" -> R.string.so_awaiting_buyer
+    "DELIVERED" -> R.string.so_received
+    "COMPLETED" -> R.string.so_completed
+    "DELIVERY_FAILED" -> R.string.so_delivery_failed
+    "CANCELLED" -> R.string.so_cancelled
+    else -> null
+}
+
+fun sellerOrderStatusTone(status: String): AzmnTone = when (status.uppercase()) {
+    "AWAITING_BUYER_RESPONSE", "DELIVERED", "COMPLETED" -> AzmnTone.Success
+    "DELIVERY_FAILED", "CANCELLED" -> AzmnTone.Danger
+    "PENDING_PAYMENT", "PAYMENT_UNDER_REVIEW", "PAID" -> AzmnTone.Warning
+    else -> AzmnTone.Info
+}
+
+/**
+ * A return's state (`returnStatus` in the Flutter app). `UNDER_REVIEW` means the same word here and in a dispute, but the
+ * two are separate tables: the store's returns and its disputes are read on different screens.
+ */
+@StringRes
+fun returnStatusLabel(status: String): Int? = when (status.uppercase()) {
+    "REQUESTED", "UNDER_REVIEW" -> R.string.ret_requested
+    "APPROVED" -> R.string.ret_approved
+    "RETURN_IN_TRANSIT" -> R.string.ret_in_transit
+    "RECEIVED" -> R.string.ret_received
+    "INSPECTION" -> R.string.ret_inspecting
+    "REFUND_PENDING" -> R.string.ret_refund_pending
+    "REFUNDED" -> R.string.ret_refunded
+    "REJECTED" -> R.string.ret_rejected
+    "DISPUTED" -> R.string.ret_disputed
+    else -> null
+}
+
+fun returnStatusTone(status: String): AzmnTone = when (status.uppercase()) {
+    "REFUNDED" -> AzmnTone.Success
+    "REJECTED" -> AzmnTone.Danger
+    "REQUESTED", "UNDER_REVIEW", "REFUND_PENDING", "DISPUTED" -> AzmnTone.Warning
+    else -> AzmnTone.Info
+}
+
+/** A dispute's state (`disputeStatus` in the Flutter app). */
+@StringRes
+fun disputeStatusLabel(status: String): Int? = when (status.uppercase()) {
+    "OPEN" -> R.string.dsp_open
+    "UNDER_REVIEW" -> R.string.dsp_under_review
+    "AWAITING_INFORMATION" -> R.string.dsp_awaiting_info
+    "RESOLVED" -> R.string.dsp_resolved
+    "CLOSED" -> R.string.dsp_closed
+    else -> null
+}
+
+fun disputeStatusTone(status: String): AzmnTone = when (status.uppercase()) {
+    "RESOLVED" -> AzmnTone.Success
+    "OPEN", "AWAITING_INFORMATION" -> AzmnTone.Warning
+    else -> AzmnTone.Info
+}
+
 fun sellerStatusTone(status: String): AzmnTone =
     if (status.uppercase() == "APPROVED") AzmnTone.Success else AzmnTone.Warning
 
