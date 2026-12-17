@@ -193,8 +193,165 @@ struct PayoutView: View {
     }
 }
 
+/// The line under a receiving-account field. One message per problem, so the form never invents its own wording.
+func receivingProblemKey(_ problem: AzmnReceivingProblem) -> LocalizedStringKey {
+    switch problem {
+    case .holderName: return "holderNameInvalid"
+    case .bankName: return "bankNameRequired"
+    case .bankAccountMissing: return "bankAccountMissing"
+    case .iban: return "ibanInvalid"
+    case .accountNumber: return "accountNumberInvalid"
+    case .instapayAddress: return "instapayInvalid"
+    case .walletProvider: return "walletProviderRequired"
+    case .walletNumber: return "walletNumberInvalid"
+    }
+}
+
+/// The add form. Three shapes, and only the fields of the chosen one are drawn and sent: the server's schema is a `oneOf`
+/// (`receiving.ts:33-70`), so a bank account must not carry a wallet number. The checks are the server's own, run here so
+/// the seller is told before the request leaves the phone; a refusal still comes back as the server's problem code.
+private struct AddReceivingAccountForm: View {
+    @ObservedObject var model: AppModel
+    let onAdded: () -> Void
+
+    @State private var type = "INSTAPAY"
+    @State private var holderName = ""
+    @State private var bankName = ""
+    @State private var accountNumber = ""
+    @State private var iban = ""
+    @State private var instapayAddress = ""
+    @State private var walletProvider = ""
+    @State private var walletNumber = ""
+    @State private var saving = false
+    @State private var notice: LocalizedStringKey?
+    @State private var intent = IdempotencyIntent()
+
+    private var input: AzmnReceivingInput {
+        AzmnReceivingInput(
+            type: type,
+            holderName: holderName,
+            bankName: bankName,
+            accountNumber: accountNumber,
+            iban: iban,
+            instapayAddress: instapayAddress,
+            walletProvider: walletProvider,
+            walletNumber: walletNumber
+        )
+    }
+
+    private var problem: AzmnReceivingProblem? { AzmnReceiving.problem(input) }
+
+    private func error(_ wanted: AzmnReceivingProblem) -> LocalizedStringKey? {
+        problem == wanted ? receivingProblemKey(wanted) : nil
+    }
+
+    var body: some View {
+        AzmnCard {
+            VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+                AzmnSectionHeader(key: "addReceivingAccount")
+                HStack(spacing: AzmnSpacing.xs) {
+                    shape("INSTAPAY", "instapayAddressHint")
+                    shape("MOBILE_WALLET", "walletNumberHint")
+                    shape("BANK_ACCOUNT", "bankAccountNumber")
+                }
+                AzmnField(
+                    key: "accountHolderName",
+                    text: $holderName,
+                    isError: problem == .holderName,
+                    supporting: error(.holderName)
+                )
+                if type == "BANK_ACCOUNT" {
+                    AzmnField(
+                        key: "bankNameRequired",
+                        text: $bankName,
+                        isError: problem == .bankName,
+                        supporting: error(.bankName)
+                    )
+                    AzmnField(
+                        key: "bankAccountNumber",
+                        text: Binding(
+                            get: { accountNumber },
+                            set: { accountNumber = azmnLatinDigits($0).filter { $0.isNumber } }
+                        ),
+                        isError: problem == .accountNumber || problem == .bankAccountMissing,
+                        supporting: problem == .accountNumber ? error(.accountNumber) : error(.bankAccountMissing),
+                        keyboard: .numberPad
+                    )
+                    AzmnField(
+                        key: "bankIban",
+                        text: Binding(
+                            get: { iban },
+                            set: { iban = azmnLatinDigits($0).uppercased() }
+                        ),
+                        isError: problem == .iban,
+                        supporting: error(.iban)
+                    )
+                } else if type == "MOBILE_WALLET" {
+                    AzmnField(
+                        key: "walletProviderHint",
+                        text: $walletProvider,
+                        isError: problem == .walletProvider,
+                        supporting: error(.walletProvider)
+                    )
+                    AzmnField(
+                        key: "walletNumberHint",
+                        text: Binding(
+                            get: { walletNumber },
+                            set: { walletNumber = azmnLatinDigits($0).filter { $0.isNumber || $0 == "+" } }
+                        ),
+                        isError: problem == .walletNumber,
+                        supporting: error(.walletNumber),
+                        keyboard: .phonePad
+                    )
+                } else {
+                    AzmnField(
+                        key: "instapayAddressHint",
+                        text: $instapayAddress,
+                        isError: problem == .instapayAddress,
+                        supporting: error(.instapayAddress)
+                    )
+                }
+                if let notice {
+                    AzmnNotice(key: notice, tone: .danger)
+                }
+                AzmnPrimaryButton(key: "save", loading: saving, enabled: problem == nil) {
+                    Task { await save() }
+                }
+            }
+        }
+    }
+
+    private func shape(_ value: String, _ key: LocalizedStringKey) -> some View {
+        Button { type = value } label: {
+            Text(key)
+                .font(AzmnCairo.subheadline(type == value ? .semibold : .regular))
+                .foregroundStyle(type == value ? AzmnColors.primary : AzmnColors.textSecondary)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func save() async {
+        guard problem == nil, !saving else { return }
+        saving = true
+        notice = nil
+        do {
+            _ = try await model.gateway.addReceivingAccount(input: input, idempotencyKey: intent.key)
+            intent.onSuccess()
+            onAdded()
+        } catch let failureCode as AuthFailure {
+            intent.onFailure(code: AppModel.problemCode(failureCode))
+            notice = problemKey(AppModel.problemCode(failureCode))
+        } catch {
+            intent.onFailure(code: nil)
+            notice = "errorNetwork"
+        }
+        saving = false
+    }
+}
+
 /// The accounts a payout can go to. Adding one asks for a shape the server validates per type, so this screen lists what
-/// exists and archives what is no longer wanted; a new account is added from the Flutter-parity form in a later package.
+/// exists, archives what is no longer wanted, and adds a new one through the form below.
 struct ReceivingAccountsView: View {
     @ObservedObject var model: AppModel
 
@@ -202,6 +359,7 @@ struct ReceivingAccountsView: View {
     @State private var loading = true
     @State private var failure: String?
     @State private var archiveIntent = IdempotencyIntent()
+    @State private var adding = false
 
     var body: some View {
         ScrollView {
@@ -232,6 +390,14 @@ struct ReceivingAccountsView: View {
                 }
                 if let failure {
                     AzmnNotice(key: problemKey(failure), tone: .danger)
+                }
+                if adding {
+                    AddReceivingAccountForm(model: model) {
+                        adding = false
+                        Task { await load() }
+                    }
+                } else {
+                    AzmnSecondaryButton(key: "addReceivingAccount") { adding = true }
                 }
             }
             .padding(AzmnSpacing.screen)

@@ -1,4 +1,5 @@
 import AzmnAPIMobile
+import AzmnCore
 import AzmnSessionKit
 import Foundation
 
@@ -387,6 +388,54 @@ extension GeneratedGateway {
                 }
             }
             throw Problem.failure(response)
+        }
+    }
+
+    /// Adds a receiving account through the generated client, so the request carries the session headers, the token refresh
+    /// and the 401 retry. The endpoint's body is a `oneOf` of three shapes with no discriminator
+    /// (`openapi/mobile.v1.json`, `POST /api/v1/wallet/receiving-accounts`), which the generator turns into a case per
+    /// shape in schema order: case1 is the bank account, case2 InstaPay, case3 the mobile wallet.
+    func addReceivingAccount(input: AzmnReceivingInput, idempotencyKey: String) async throws -> [ReceivingAccountData] {
+        try await Problem.guarded {
+            let response = try await client.addReceivingAccount(.init(
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                body: .json(.init(account: Self.destination(input)))
+            ))
+            if case .ok = response { return try await self.receivingAccounts() }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// The shape the seller chose, with only the fields that shape has. A bank account must not carry a wallet number.
+    private static func destination(
+        _ input: AzmnReceivingInput
+    ) -> Operations.addReceivingAccount.Input.Body.jsonPayload.accountPayload {
+        switch input.type {
+        case "BANK_ACCOUNT":
+            let iban = AzmnDigits.latin(input.iban).replacingOccurrences(of: " ", with: "").uppercased()
+            let number = AzmnDigits.latin(input.accountNumber).replacingOccurrences(of: " ", with: "")
+            return .case1(.init(
+                _type: "BANK_ACCOUNT",
+                holderName: input.holderName.trimmingCharacters(in: .whitespacesAndNewlines),
+                bankName: input.bankName.trimmingCharacters(in: .whitespacesAndNewlines),
+                accountNumber: number.isEmpty ? nil : number,
+                iban: iban.isEmpty ? nil : iban
+            ))
+        case "MOBILE_WALLET":
+            return .case3(.init(
+                _type: "MOBILE_WALLET",
+                holderName: input.holderName.trimmingCharacters(in: .whitespacesAndNewlines),
+                walletProvider: input.walletProvider.trimmingCharacters(in: .whitespacesAndNewlines),
+                walletNumber: AzmnDigits.latin(input.walletNumber).replacingOccurrences(of: " ", with: "")
+            ))
+        default:
+            return .case2(.init(
+                _type: "INSTAPAY",
+                holderName: input.holderName.trimmingCharacters(in: .whitespacesAndNewlines),
+                instapayAddress: AzmnDigits.latin(input.instapayAddress)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                    .lowercased()
+            ))
         }
     }
 
