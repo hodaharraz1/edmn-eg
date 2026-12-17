@@ -71,6 +71,13 @@ enum DeepLinks {
         case "account" where arg(1) == "disputes":
             guard let id = arg(2) else { return .feature(feature: "disputes", screen: "root", args: [:]) }
             return .feature(feature: "disputes", screen: "detail", args: ["disputeId": id])
+        case "account" where arg(1) == "wallet":
+            // The server's top-up notices name `/account/wallet` (`finance/wallet-topups.ts`).
+            return .feature(feature: "wallet", screen: "root", args: [:])
+        case "account" where arg(1) == "earnings":
+            // LINK-EARNINGS-01: temporary landing - there is no earnings screen; the payout screen is the closest one.
+            // Recorded as an open point in the package meta.
+            return .feature(feature: "wallet", screen: "payout", args: [:])
         case "account" where arg(1) == "support":
             // LINK-ACCOUNT-01: a support notice names the ticket (`/account/support/{id}`); it opened the list and
             // dropped the id.
@@ -93,6 +100,38 @@ enum DeepLinks {
             return .feature(feature: "classifieds", screen: screen, args: rest.isEmpty ? [:] : ["id": rest[0]])
         case "messages", "chat":
             return .feature(feature: "messaging", screen: "thread", args: arg(1).map { ["threadId": $0] } ?? [:])
+        case "seller":
+            // LINK-SELLER-01: the nine paths the server prints for the store side (`grep "link: " src/server`).
+            switch arg(1) {
+            case nil, "":
+                return .feature(feature: "seller", screen: "root", args: [:])
+            case "orders":
+                guard let id = arg(2) else { return .feature(feature: "seller", screen: "orders", args: [:]) }
+                return .feature(feature: "seller", screen: "order", args: ["sellerOrderId": id])
+            case "products":
+                guard let id = arg(2) else { return .feature(feature: "seller", screen: "products", args: [:]) }
+                return .feature(feature: "seller", screen: "product", args: ["productId": id])
+            case "returns":
+                guard let id = arg(2) else { return .feature(feature: "seller", screen: "returns", args: [:]) }
+                return .feature(feature: "seller", screen: "return", args: ["returnId": id])
+            case "questions":
+                return .feature(feature: "seller", screen: "questions", args: [:])
+            case "withdrawals":
+                return .feature(feature: "seller", screen: "payouts", args: [:])
+            case "finance":
+                return .feature(feature: "seller", screen: "funds", args: [:])
+            case "promotions":
+                return .feature(feature: "seller", screen: "promotions", args: [:])
+            case "settings":
+                return .feature(feature: "seller", screen: "store", args: [:])
+            default:
+                // `reviews` and anything else the store side prints without a screen of its own lands on the centre.
+                return .feature(feature: "seller", screen: "root", args: [:])
+            }
+        case "wallet":
+            // LINK-WALLET-01: a top-up notice. The wallet is a tab; the root is pushed inside the current one, which is
+            // the smallest change and the easiest to undo if the owner wants a tab switch instead.
+            return .feature(feature: "wallet", screen: "root", args: [:])
         case "notifications":
             return .feature(feature: "notifications", screen: "root", args: [:])
         case "payments":

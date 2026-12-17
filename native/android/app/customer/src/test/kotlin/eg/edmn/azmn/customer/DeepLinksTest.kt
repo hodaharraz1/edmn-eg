@@ -105,6 +105,40 @@ class DeepLinksTest {
     }
 
     @Test
+    fun theSellerLinksTheServerPrints() {
+        // `grep "link: " src/server`: /seller, /seller/orders/{id}, /seller/products/{id}, /seller/returns/{id},
+        // /seller/questions, /seller/withdrawals, /seller/settings, /seller/reviews, /seller/promotions, /seller/finance.
+        assertEquals(Route.Feature("seller", "root"), DeepLinks.routeForLink("/seller"))
+        assertEquals(
+            Route.Feature("seller", "order", mapOf("sellerOrderId" to "so-1")),
+            DeepLinks.routeForLink("/seller/orders/so-1"),
+        )
+        assertEquals(
+            Route.Feature("seller", "product", mapOf("productId" to "p-1")),
+            DeepLinks.routeForLink("/seller/products/p-1"),
+        )
+        assertEquals(
+            Route.Feature("seller", "return", mapOf("returnId" to "r-1")),
+            DeepLinks.routeForLink("/seller/returns/r-1"),
+        )
+        assertEquals(Route.Feature("seller", "questions"), DeepLinks.routeForLink("/seller/questions"))
+        assertEquals(Route.Feature("seller", "payouts"), DeepLinks.routeForLink("/seller/withdrawals"))
+        assertEquals(Route.Feature("seller", "funds"), DeepLinks.routeForLink("/seller/finance"))
+        assertEquals(Route.Feature("seller", "promotions"), DeepLinks.routeForLink("/seller/promotions"))
+        assertEquals(Route.Feature("seller", "store"), DeepLinks.routeForLink("/seller/settings"))
+        // No reviews screen exists yet: the centre is the documented temporary landing.
+        assertEquals(Route.Feature("seller", "root"), DeepLinks.routeForLink("/seller/reviews"))
+    }
+
+    @Test
+    fun theWalletAndEarningsLinks() {
+        assertEquals(Route.Feature("wallet", "root"), DeepLinks.routeForLink("/wallet"))
+        assertEquals(Route.Feature("wallet", "root"), DeepLinks.routeForLink("/account/wallet"))
+        // LINK-EARNINGS-01: temporary landing until an earnings screen exists.
+        assertEquals(Route.Feature("wallet", "payout"), DeepLinks.routeForLink("/account/earnings"))
+    }
+
+    @Test
     fun theAccountLinksTheServerPrints() {
         // `grep "link: " src/server`: /account, /account/support/{id}, /account/orders/{id}, /account/returns/{id}.
         assertEquals(Route.Account, DeepLinks.routeForLink("https://www.edmneg.com/account"))

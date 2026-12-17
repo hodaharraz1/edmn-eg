@@ -96,6 +96,9 @@ object DeepLinks {
                 val id = parts.getOrNull(2)
                 if (id == null) Route.Feature("disputes", "root") else Route.Feature("disputes", "detail", mapOf("disputeId" to id))
             }
+            parts[0] == "account" && parts.getOrNull(1) == "wallet" -> Route.Feature("wallet", "root")
+            // LINK-EARNINGS-01: temporary landing - there is no earnings screen; the payout screen is the closest one.
+            parts[0] == "account" && parts.getOrNull(1) == "earnings" -> Route.Feature("wallet", "payout")
             parts[0] == "account" && parts.getOrNull(1) == "support" -> {
                 // LINK-ACCOUNT-01: a support notice names the ticket; it opened the list and dropped the id.
                 val id = parts.getOrNull(2)
@@ -119,6 +122,30 @@ object DeepLinks {
                 if (rest.isEmpty()) emptyMap() else mapOf("id" to rest.first())
             })
             parts[0] == "messages" || parts[0] == "chat" -> Route.Feature("messaging", "thread", parts.getOrNull(1)?.let { mapOf("threadId" to it) } ?: emptyMap())
+            // LINK-SELLER-01: the nine paths the server prints for the store side (`grep "link: " src/server`).
+            parts[0] == "seller" -> {
+                val second = parts.getOrNull(1)
+                val id = parts.getOrNull(2)
+                when {
+                    second == null -> Route.Feature("seller", "root")
+                    second == "orders" && id != null -> Route.Feature("seller", "order", mapOf("sellerOrderId" to id))
+                    second == "orders" -> Route.Feature("seller", "orders")
+                    second == "products" && id != null -> Route.Feature("seller", "product", mapOf("productId" to id))
+                    second == "products" -> Route.Feature("seller", "products")
+                    second == "returns" && id != null -> Route.Feature("seller", "return", mapOf("returnId" to id))
+                    second == "returns" -> Route.Feature("seller", "returns")
+                    second == "questions" -> Route.Feature("seller", "questions")
+                    second == "withdrawals" -> Route.Feature("seller", "payouts")
+                    second == "finance" -> Route.Feature("seller", "funds")
+                    second == "promotions" -> Route.Feature("seller", "promotions")
+                    second == "settings" -> Route.Feature("seller", "store")
+                    // `reviews` and anything else the store side prints without a screen of its own lands on the centre.
+                    else -> Route.Feature("seller", "root")
+                }
+            }
+            // LINK-WALLET-01: a top-up notice. The wallet is a tab; the root is pushed inside the current one, which is the
+            // smallest change and the easiest to undo if the owner wants a tab switch instead.
+            parts[0] == "wallet" -> Route.Feature("wallet", "root")
             parts[0] == "notifications" -> Route.Feature("notifications", "root")
             else -> null
         }
