@@ -167,24 +167,33 @@ struct AzmnField: View {
     /// `visibility` icon at `EdmnSizes.icon` in the secondary colour.
     @State private var revealed = false
     @FocusState private var focused: Bool
+    @State private var secureFocused = false
     private static let numeric: Set<UIKeyboardType> = [.numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad]
 
     /// Flutter's `inputDecorationTheme` (`theme.dart:81-104`): a grey border at rest, primary at 1.5 while focused,
     /// and the error colour when the field is in error.
     private var borderColor: Color {
         if isError { return AzmnColors.error }
-        return focused ? AzmnColors.primary : AzmnColors.border
+        return focused || secureFocused ? AzmnColors.primary : AzmnColors.border
     }
 
-    private var borderWidth: CGFloat { focused ? 1.5 : 1 }
+    private var borderWidth: CGFloat { focused || secureFocused ? 1.5 : 1 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
             HStack(spacing: AzmnSpacing.sm) {
                 Group {
-                    if secure && !revealed {
-                        SecureField(key, text: $text)
-                            .focused($focused)
+                    if secure {
+                        // FIX-PASSWORD-01: the UIKit-backed field; SwiftUI's `SecureField` dropped typed keys.
+                        AzmnSecureInput(text: $text, revealed: revealed, onFocusChange: { secureFocused = $0 })
+                            .frame(maxWidth: .infinity)
+                            .overlay(alignment: .leading) {
+                                Text(key)
+                                    .foregroundStyle(AzmnColors.textSecondary)
+                                    .opacity(text.isEmpty ? 1 : 0)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
                     } else {
                         TextField(key, text: $text)
                             .keyboardType(keyboard)

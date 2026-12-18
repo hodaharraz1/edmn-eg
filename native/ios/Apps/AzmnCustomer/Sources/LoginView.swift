@@ -13,6 +13,7 @@ struct LoginView: View {
     @State private var identifier = ""
     @State private var password = ""
     @State private var showRequired = false
+    @State private var revealed = false
 
     private var identifierBlank: Bool {
         identifier.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -36,7 +37,10 @@ struct LoginView: View {
                 // The colours are written on the field instead of being left to the system scheme: Flutter's field
                 // text is `EdmnType.body` in `textPrimary`, the hint is the same size in `textSecondary`, and the
                 // cursor is `primary` (`packages/edmn_design/lib/src/theme.dart`, `inputDecorationTheme`).
-                TextField("", text: $identifier, prompt: Text("phoneHint").foregroundColor(AzmnColors.textSecondary))
+                // FIX-PASSWORD-01: the hint is drawn by the screen while the field is empty. The `prompt:` hint was not
+                // drawn on the simulator (Xcode 26.3), so both fields showed as blank boxes with no label.
+                TextField("", text: $identifier)
+                    .overlay(alignment: .leading) { hint("phoneHint", shown: identifier.isEmpty) }
                     .foregroundStyle(AzmnColors.textPrimary)
                     .tint(AzmnColors.primary)
                     .textContentType(.username)
@@ -53,11 +57,25 @@ struct LoginView: View {
                     ))
                     .padding(.top, AzmnSpacing.xl)
 
-                SecureField("", text: $password, prompt: Text("passwordLabel").foregroundColor(AzmnColors.textSecondary))
-                    .foregroundStyle(AzmnColors.textPrimary)
-                    .tint(AzmnColors.primary)
-                    .textContentType(.password)
-                    .accessibilityIdentifier("login.password")
+                // FIX-PASSWORD-01: a UIKit-backed field (`AzmnSecureInput`). The SwiftUI `SecureField` kept 2 of 8 typed
+                // keys on a local simulator run of `testSignInFieldsShowWhatIsTyped`.
+                HStack(spacing: AzmnSpacing.sm) {
+                    AzmnSecureInput(text: $password, revealed: revealed, identifier: "login.password")
+                        .frame(maxWidth: .infinity)
+                        .overlay(alignment: .leading) { hint("passwordLabel", shown: password.isEmpty) }
+                    Button {
+                        revealed.toggle()
+                    } label: {
+                        AzmnIcons.glyph(
+                            revealed ? AzmnIcons.visibilityOffOutlined : AzmnIcons.visibilityOutlined,
+                            size: AzmnSizes.icon
+                        )
+                        .foregroundStyle(AzmnColors.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("passwordLabel"))
+                    .accessibilityIdentifier("login.password.reveal")
+                }
                     .padding(.horizontal)
                     .frame(minHeight: AzmnSizes.fieldHeight)
                     .background(AzmnColors.surface)
@@ -119,5 +137,15 @@ struct LoginView: View {
         .toolbarBackground(AzmnColors.background, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// A field's hint in the secondary colour, drawn only while the field is empty and never in the way of a tap.
+    private func hint(_ key: LocalizedStringKey, shown: Bool) -> some View {
+        Text(key)
+            .font(AzmnCairo.body)
+            .foregroundStyle(AzmnColors.textSecondary)
+            .opacity(shown ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

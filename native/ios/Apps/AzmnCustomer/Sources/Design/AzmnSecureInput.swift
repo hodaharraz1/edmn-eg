@@ -1,0 +1,108 @@
+import AzmnCore
+import SwiftUI
+import UIKit
+
+/// FIX-PASSWORD-01: the password field, backed by a UIKit `UITextField` instead of SwiftUI's `SecureField`.
+///
+/// Measured on a local simulator (Xcode 26.3, iPhone 13 mini, commit 80b19b6): `testSignInFieldsShowWhatIsTyped` typed
+/// eight keys one at a time into the sign-in `SecureField` and the field held two. A secure `UITextField` empties itself
+/// when editing resumes, and SwiftUI's `SecureField` resumes editing as the screen redraws around it, so earlier keys
+/// were thrown away. Here every change is applied by the delegate to the bound string and written back to the field,
+/// and the delegate returns `false`, so the system never gets to replace the whole text with the latest key.
+///
+/// The colours are set on the UIKit field directly (text `textPrimary`, cursor `primary`), so the dots are drawn in the
+/// same colour as any other field's text whatever the system scheme. The placeholder is drawn by the caller in SwiftUI,
+/// where the catalog and the in-app language are resolved.
+struct AzmnSecureInput: UIViewRepresentable {
+    @Binding var text: String
+    /// Shows the characters instead of dots (the eye button).
+    var revealed = false
+    var contentType: UITextContentType? = .password
+    var identifier: String?
+    var onFocusChange: (Bool) -> Void = { _ in }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField()
+        field.delegate = context.coordinator
+        field.isSecureTextEntry = !revealed
+        field.textContentType = contentType
+        field.autocapitalizationType = .none
+        field.autocorrectionType = .no
+        field.spellCheckingType = .no
+        field.smartDashesType = .no
+        field.smartQuotesType = .no
+        field.smartInsertDeleteType = .no
+        let base = UIFont(name: "Cairo-Regular", size: 17) ?? .preferredFont(forTextStyle: .body)
+        field.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
+        field.adjustsFontForContentSizeCategory = true
+        field.textColor = UIColor(AzmnColors.textPrimary)
+        field.tintColor = UIColor(AzmnColors.primary)
+        field.textAlignment = .natural
+        field.returnKeyType = .done
+        field.accessibilityIdentifier = identifier
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.addTarget(context.coordinator, action: #selector(Coordinator.edited(_:)), for: .editingChanged)
+        field.text = text
+        return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.parent = self
+        if field.isSecureTextEntry == revealed {
+            field.isSecureTextEntry = !revealed
+        }
+        if field.text != text {
+            field.text = text
+        }
+        field.accessibilityIdentifier = identifier
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var parent: AzmnSecureInput
+
+        init(_ parent: AzmnSecureInput) {
+            self.parent = parent
+        }
+
+        func textField(
+            _ field: UITextField,
+            shouldChangeCharactersIn range: NSRange,
+            replacementString string: String
+        ) -> Bool {
+            let current = (field.text ?? "") as NSString
+            guard range.location != NSNotFound, NSMaxRange(range) <= current.length else { return false }
+            let next = current.replacingCharacters(in: range, with: string)
+            field.text = next
+            let caret = range.location + (string as NSString).length
+            if let position = field.position(from: field.beginningOfDocument, offset: caret) {
+                field.selectedTextRange = field.textRange(from: position, to: position)
+            }
+            parent.text = next
+            return false
+        }
+
+        /// Password autofill and dictation can write the field without asking the delegate; keep the binding in step.
+        @objc func edited(_ field: UITextField) {
+            let typed = field.text ?? ""
+            if parent.text != typed { parent.text = typed }
+        }
+
+        func textFieldDidBeginEditing(_ field: UITextField) {
+            parent.onFocusChange(true)
+        }
+
+        func textFieldDidEndEditing(_ field: UITextField) {
+            edited(field)
+            parent.onFocusChange(false)
+        }
+
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            field.resignFirstResponder()
+            return true
+        }
+    }
+}
