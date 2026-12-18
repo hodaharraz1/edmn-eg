@@ -46,9 +46,17 @@ struct AzmnSecureInput: UIViewRepresentable {
         field.accessibilityIdentifier = identifier
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.setContentHuggingPriority(.required, for: .vertical)
         field.addTarget(context.coordinator, action: #selector(Coordinator.edited(_:)), for: .editingChanged)
         field.text = text
         return field
+    }
+
+    /// One line high, as wide as offered. Without this a `UITextField` takes every point of height it is offered: on the
+    /// admin sign-in, a VStack with a Spacer, the password box grew to fill the screen.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextField, context: Context) -> CGSize? {
+        let natural = uiView.intrinsicContentSize
+        return CGSize(width: proposal.width ?? natural.width, height: natural.height)
     }
 
     func updateUIView(_ field: UITextField, context: Context) {
