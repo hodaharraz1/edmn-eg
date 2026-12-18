@@ -183,7 +183,12 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
                                             AdminButton(
                                                 textRes = R.string.admin_safety_remove,
                                                 primary = false,
-                                                onClick = { openForNote.value = row.id },
+                                                onClick = {
+                                                    // ADMIN-NOTECLEAR-01: a note written on another report must not
+                                                    // become this report's justification.
+                                                    if (rowFieldStartsEmpty(openForNote.value, row.id)) note.value = ""
+                                                    openForNote.value = row.id
+                                                },
                                             )
                                         }
                                     }

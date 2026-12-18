@@ -162,7 +162,12 @@ fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
                                                 AdminButton(
                                                     textRes = R.string.classifieds_decline,
                                                     primary = false,
-                                                    onClick = { openForReason.value = row.id },
+                                                    onClick = {
+                                                        // ADMIN-NOTECLEAR-01: a reason written for another ad must not
+                                                        // become this ad's rejection reason.
+                                                        if (rowFieldStartsEmpty(openForReason.value, row.id)) reason.value = ""
+                                                        openForReason.value = row.id
+                                                    },
                                                 )
                                             }
                                         }
