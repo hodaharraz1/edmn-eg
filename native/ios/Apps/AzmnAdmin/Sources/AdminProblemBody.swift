@@ -6,13 +6,13 @@ import OpenAPIRuntime
 /**
  Keeps the body of the last refused call, per operation, so the app can read what the generated client cannot hand it.
 
- The admin spec declares no content on its error answers (the login operation's 422 has no schema), so the generated
- response case carries no body and `fieldErrors` - the one thing SEC-194 needs - would be out of reach. The bytes are
- still there on the wire, and a middleware sees them before the generated decoder does.
+ The app reads a refusal's `code` and `fieldErrors` (SEC-194) from the raw bytes, kept here per operation id so two
+ calls in flight cannot read each other's answer. Successful answers are never touched.
 
- Reading the body means consuming it, which is harmless here: an error answer declares no content, so nothing downstream
- reads it. Successful answers are never touched. Bodies are kept per operation id, so two calls in flight cannot read each
- other's answer.
+ Reading the body consumes it, so the same bytes are handed on to the generated decoder. The spec declares an
+ `application/problem+json` body on the 401/422/429/500 answers, and the generated client fails a declared body that is
+ missing with a client error - which `AdminProblem.guardCall` reports as "no internet". Returning nil here made every
+ refused sign-in (a wrong password) read as a network failure.
  */
 final class AdminProblemBody: ClientMiddleware, @unchecked Sendable {
     static let shared = AdminProblemBody()
@@ -49,6 +49,6 @@ final class AdminProblemBody: ClientMiddleware, @unchecked Sendable {
             return (response, nil)
         }
         lock.withLock { bodies[key] = String(decoding: data, as: UTF8.self) }
-        return (response, nil)
+        return (response, HTTPBody(data))
     }
 }
