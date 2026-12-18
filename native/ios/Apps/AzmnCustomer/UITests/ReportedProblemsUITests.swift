@@ -148,9 +148,13 @@ final class ReportedProblemsUITests: XCTestCase {
         identifier.typeText("01012345678")
         let password = element("login.password")
         password.tap()
-        // The simulator's secure keyboard drops keys when a whole string is sent in one burst (the first run kept 2 of
-        // 8). A person types one key at a time, so the test does too; the check below still wants all 8.
-        for key in "secret12" {
+        // The app runs in Arabic, so the keyboard that opens on the password field is the Arabic one (the phone field
+        // asks for the e-mail keyboard, which is Latin). Latin letters sent to it are dropped: "secret12" kept only
+        // "12", on CI and on a local simulator alike, while a person typing on that keyboard keeps every key (checked
+        // by hand with the eye button, Dec 18). The server takes Arabic letters in a password
+        // (`src/server/auth/password.ts`), so the test types what an Egyptian user types on that keyboard: Arabic
+        // letters and digits, one key at a time. The check below still wants all 8.
+        for key in "كلمةسر12" {
             password.typeText(String(key))
         }
         shoot("typing on sign-in")
