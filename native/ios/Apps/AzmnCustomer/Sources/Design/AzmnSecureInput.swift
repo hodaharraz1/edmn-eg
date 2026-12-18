@@ -2,7 +2,7 @@ import AzmnCore
 import SwiftUI
 import UIKit
 
-/// FIX-PASSWORD-01: the password field, backed by a UIKit `UITextField` instead of SwiftUI's `SecureField`.
+/// FIX-PASSWORD-01: the password field of both apps (the admin target compiles this same file, see its `project.yml`), backed by a UIKit `UITextField` instead of SwiftUI's `SecureField`.
 ///
 /// Measured on a local simulator (Xcode 26.3, iPhone 13 mini, commit 80b19b6): `testSignInFieldsShowWhatIsTyped` typed
 /// eight keys one at a time into the sign-in `SecureField` and the field held two. A secure `UITextField` empties itself
@@ -19,6 +19,8 @@ struct AzmnSecureInput: UIViewRepresentable {
     var revealed = false
     var contentType: UITextContentType? = .password
     var identifier: String?
+    /// `.natural` follows the app's direction; the admin sign-in passes `.left` for its left-to-right fields.
+    var alignment: NSTextAlignment = .natural
     var onFocusChange: (Bool) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -39,7 +41,7 @@ struct AzmnSecureInput: UIViewRepresentable {
         field.adjustsFontForContentSizeCategory = true
         field.textColor = UIColor(AzmnColors.textPrimary)
         field.tintColor = UIColor(AzmnColors.primary)
-        field.textAlignment = .natural
+        field.textAlignment = alignment
         field.returnKeyType = .done
         field.accessibilityIdentifier = identifier
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -58,6 +60,7 @@ struct AzmnSecureInput: UIViewRepresentable {
             field.text = text
         }
         field.accessibilityIdentifier = identifier
+        field.textAlignment = alignment
     }
 
     @MainActor

@@ -191,7 +191,8 @@ private struct LoginView: View {
     @State private var password = ""
     @State private var busy = false
     @FocusState private var identifierFocused: Bool
-    @FocusState private var passwordFocused: Bool
+    @State private var passwordFocused = false
+    @State private var revealed = false
     /// Set by the first submit. From then on an empty field carries the sentence the Flutter form's validator shows
     /// under it, and the button is never greyed for a reason the screen does not say.
     @State private var attempted = false
@@ -217,9 +218,35 @@ private struct LoginView: View {
                 if attempted && trimmedIdentifier.isEmpty {
                     requiredMessage.padding(.top, AzmnSpacing.sm)
                 }
-                SecureField("", text: $password, prompt: AdminText(key: "passwordLabel").text)
+                // FIX-PASSWORD-01: the UIKit-backed field the customer app uses; SwiftUI's `SecureField` kept 2 of 8 typed
+                // keys there. The hint is drawn while the field is empty, and the eye reveals what was typed.
+                HStack(spacing: AzmnSpacing.sm) {
+                    AzmnSecureInput(
+                        text: $password,
+                        revealed: revealed,
+                        identifier: "admin.password",
+                        alignment: .left,
+                        onFocusChange: { passwordFocused = $0 }
+                    )
+                    .frame(maxWidth: .infinity)
+                    .overlay(alignment: .leading) {
+                        AdminText(key: "passwordLabel")
+                            .foregroundStyle(AzmnColors.textSecondary)
+                            .opacity(password.isEmpty ? 1 : 0)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    Button { revealed.toggle() } label: {
+                        AzmnIcons.glyph(
+                            revealed ? AzmnIcons.visibilityOffOutlined : AzmnIcons.visibilityOutlined,
+                            size: AzmnSizes.icon
+                        )
+                        .foregroundStyle(AzmnColors.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(AdminText(key: "passwordLabel").text)
+                }
                     .environment(\.layoutDirection, .leftToRight)
-                    .focused($passwordFocused)
                     .modifier(AdminFieldChrome(focused: passwordFocused))
                     .padding(.top, AzmnSpacing.sm)
                 if attempted && password.isEmpty {
