@@ -231,7 +231,7 @@ private struct LoginView: View {
                     .frame(maxWidth: .infinity)
                     .overlay(alignment: .leading) {
                         AdminText(key: "passwordLabel")
-                            .foregroundStyle(AzmnColors.textSecondary)
+                            .foregroundStyle(Color(uiColor: .placeholderText)) // the same grey as the identifier field's placeholder
                             .opacity(password.isEmpty ? 1 : 0)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
