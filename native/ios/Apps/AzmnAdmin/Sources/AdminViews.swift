@@ -141,15 +141,27 @@ private struct AdminShellView: View {
 
     var body: some View {
         NavigationStack {
-            switch model.route {
-            case .home: HomeView(model: model)
-            case .dashboard: DashboardView(model: model)
-            case .monitor(let specId): MonitorListView(model: model, spec: monitorSpec(specId))
-            case .detail(let kind, let id): DetailView(model: model, kind: kind, id: id)
-            case .safety: SafetyView(model: model)
-            case .revokeSessions: RevokeSessionsView(model: model)
-            case .sessions: SessionsView(model: model)
-            case .classifieds: ClassifiedsView(model: model)
+            Group {
+                switch model.route {
+                case .home: HomeView(model: model)
+                case .dashboard: DashboardView(model: model)
+                case .monitor(let specId): MonitorListView(model: model, spec: monitorSpec(specId))
+                case .detail(let kind, let id): DetailView(model: model, kind: kind, id: id)
+                case .safety: SafetyView(model: model)
+                case .revokeSessions: RevokeSessionsView(model: model)
+                case .sessions: SessionsView(model: model)
+                case .classifieds: ClassifiedsView(model: model)
+                }
+            }
+            // Every screen is a route in the model, not a pushed view, so the system draws no Back button: this is it.
+            // `chevron.backward` turns with the layout, so it points right in Arabic and left in English.
+            .toolbar {
+                if model.route != .home {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button { model.pop() } label: { Image(systemName: "chevron.backward") }
+                            .accessibilityLabel(Text(LocalizedStringKey("classifiedsBack")))
+                    }
+                }
             }
         }
     }

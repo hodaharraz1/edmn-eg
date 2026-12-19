@@ -1,5 +1,7 @@
 import AzmnAdminKit
 import Foundation
+import OpenAPIRuntime
+import os
 
 /**
  One place that turns a generated response into the app's failure, so no call site needs a per-operation switch.
@@ -113,7 +115,29 @@ enum AdminProblem {
         } catch let failure as AdminFailure {
             throw failure
         } catch {
+            logFailure(error)
             throw AdminFailure("network", message: String(describing: error), transient: true)
         }
+    }
+
+    private static let log = Logger(subsystem: "com.edmneg.admin", category: "network")
+
+    /// Every error that is not a refusal reads as "no connection" on screen, so a payload the app cannot read looked
+    /// exactly like being offline. This line names the real cause in the device log. Only the operation, the status and
+    /// the cause are written, never the request: its headers carry the session token.
+    private static func logFailure(_ error: any Error) {
+        let cause: String
+        if let client = error as? ClientError {
+            let status = client.response.map { String($0.status.code) } ?? "-"
+            cause = "\(client.operationID) status=\(status) cause=\(client.causeDescription) " +
+                "underlying=\(String(describing: client.underlyingError))"
+        } else {
+            cause = String(describing: error)
+        }
+        #if DEBUG
+        log.error("admin call failed: \(cause, privacy: .public)")
+        #else
+        log.error("admin call failed: \(cause, privacy: .private)")
+        #endif
     }
 }

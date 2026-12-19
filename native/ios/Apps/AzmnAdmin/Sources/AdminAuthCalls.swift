@@ -186,9 +186,19 @@ struct ProfileWire: Decodable {
 /// One encoder and one decoder for every generated payload this app reads: the payload is re-encoded and read as plain
 /// JSON, so the app never names a generated type and a schema field name appears in exactly one place.
 enum AdminJSON {
+    /// The server writes `toISOString()`, which always carries milliseconds (`.123Z`), and `.iso8601` refuses them.
+    /// A date that reaches the Wire types still in the server's own spelling must be read, so both forms are accepted.
     static let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .custom { source in
+            let container = try source.singleValueContainer()
+            let text = try container.decode(String.self)
+            if let date = try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)) {
+                return date
+            }
+            if let date = try? Date(text, strategy: Date.ISO8601FormatStyle()) { return date }
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Expected an ISO 8601 date, got \(text)")
+        }
         return decoder
     }()
 
