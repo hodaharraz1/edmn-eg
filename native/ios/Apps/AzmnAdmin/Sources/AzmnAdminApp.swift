@@ -33,6 +33,8 @@ struct AzmnAdminApp: App {
         let bridge = AdminSessionBridge(store: store)
         let client = Client(
             serverURL: baseURL,
+            // The server sends milliseconds in every timestamp; the default transcoder cannot read them.
+            configuration: .init(dateTranscoder: AzmnDateTranscoder()),
             transport: URLSessionTransport(configuration: .init(session: session)),
             middlewares: [
                 // Keeps a refused call's body for the readers that need it: SEC-194's `fieldErrors.captcha`, and the
