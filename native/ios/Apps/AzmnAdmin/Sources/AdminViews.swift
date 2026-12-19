@@ -924,6 +924,9 @@ private struct DetailView: View {
     @State private var actionDone: String?
     @State private var actionFailure: AdminFailure?
     @State private var confirmRequest: AdminConfirmRequest?
+    /// A sheet's own confirmation. The screen under an open sheet cannot present, so sharing one binding would ask
+    /// both to show the same dialog at once.
+    @State private var sheetConfirm: AdminConfirmRequest?
     @State private var sending = false
 
     var body: some View {
@@ -1043,7 +1046,7 @@ private struct DetailView: View {
                     Button {
                         guard let picked = pickedAssignee else { return }
                         let name = assignees.first { $0.id == picked }?.name ?? picked
-                        confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.assign(name)) {
+                        sheetConfirm = AdminConfirmRequest(confirmation: AdminConfirmations.assign(name)) {
                             assigning = false
                             Task { await assign(picked) }
                         }
@@ -1053,7 +1056,7 @@ private struct DetailView: View {
                 }
             }
             .navigationTitle(Text(LocalizedStringKey("adminAssign")))
-            .adminConfirm($confirmRequest)
+            .adminConfirm($sheetConfirm)
         }
     }
 
@@ -1067,7 +1070,7 @@ private struct DetailView: View {
                 Section {
                     Button {
                         let body = noteBody
-                        confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.note) {
+                        sheetConfirm = AdminConfirmRequest(confirmation: AdminConfirmations.note) {
                             noteOpen = false
                             Task { await addNote(body) }
                         }
@@ -1077,7 +1080,7 @@ private struct DetailView: View {
                 }
             }
             .navigationTitle(Text(LocalizedStringKey("adminAddNote")))
-            .adminConfirm($confirmRequest)
+            .adminConfirm($sheetConfirm)
         }
     }
 
@@ -1092,7 +1095,7 @@ private struct DetailView: View {
                 Section {
                     Button {
                         let body = replyBody
-                        confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.reply) {
+                        sheetConfirm = AdminConfirmRequest(confirmation: AdminConfirmations.reply) {
                             replyOpen = false
                             Task { await reply(body) }
                         }
@@ -1102,7 +1105,7 @@ private struct DetailView: View {
                 }
             }
             .navigationTitle(Text(LocalizedStringKey("adminReply")))
-            .adminConfirm($confirmRequest)
+            .adminConfirm($sheetConfirm)
         }
     }
 
@@ -1171,6 +1174,9 @@ private struct SafetyView: View {
     @State private var decision = "REMOVED"
     @State private var decideNote = ""
     @State private var confirmRequest: AdminConfirmRequest?
+    /// A sheet's own confirmation. The screen under an open sheet cannot present, so sharing one binding would ask
+    /// both to show the same dialog at once.
+    @State private var sheetConfirm: AdminConfirmRequest?
     @State private var sending = false
 
     private static let filters: [(String?, String)] = [(nil, "adminActorAll"), ("NEW", "adminSafetyStatusNew"),
@@ -1255,7 +1261,7 @@ private struct SafetyView: View {
                             let confirmation = decision == "REMOVED"
                                 ? AdminConfirmations.safetyRemove
                                 : AdminConfirmations.safetyReject
-                            confirmRequest = AdminConfirmRequest(confirmation: confirmation) {
+                            sheetConfirm = AdminConfirmRequest(confirmation: confirmation) {
                                 deciding = nil
                                 Task { await decide(row, decision, note) }
                             }
@@ -1267,7 +1273,7 @@ private struct SafetyView: View {
                     }
                 }
                 .navigationTitle(Text(LocalizedStringKey("adminSafetyNoteHint")))
-                .adminConfirm($confirmRequest)
+                .adminConfirm($sheetConfirm)
             }
         }
     }
@@ -1445,6 +1451,9 @@ private struct ClassifiedsView: View {
     @State private var rejecting: ClassifiedRow?
     @State private var rejectReason = ""
     @State private var confirmRequest: AdminConfirmRequest?
+    /// A sheet's own confirmation. The screen under an open sheet cannot present, so sharing one binding would ask
+    /// both to show the same dialog at once.
+    @State private var sheetConfirm: AdminConfirmRequest?
     @State private var sending = false
 
     private static let filters: [(String?, String)] = [(nil, "adminActorAll"), ("PENDING", "classifiedsStatusPENDING"),
@@ -1509,7 +1518,7 @@ private struct ClassifiedsView: View {
                     Section {
                         Button {
                             let reason = rejectReason
-                            confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.classifiedReject) {
+                            sheetConfirm = AdminConfirmRequest(confirmation: AdminConfirmations.classifiedReject) {
                                 rejecting = nil
                                 Task { await decide(row.id, "REJECT", reason) }
                             }
@@ -1521,7 +1530,7 @@ private struct ClassifiedsView: View {
                     }
                 }
                 .navigationTitle(Text(LocalizedStringKey("adminFieldReason")))
-                .adminConfirm($confirmRequest)
+                .adminConfirm($sheetConfirm)
             }
         }
     }
