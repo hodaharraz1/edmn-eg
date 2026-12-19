@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnIconGlyph
@@ -278,16 +280,34 @@ fun AdminEgp(piastres: Int?, style: TextStyle = AzmnType.body.textStyle(), color
 }
 
 @Composable
-fun AdminButton(textRes: Int, onClick: () -> Unit, enabled: Boolean = true, primary: Boolean = true) {
-    val background = if (primary) AzmnColors.primary else AzmnColors.surface
-    val foreground = if (primary) AzmnColors.onPrimary else AzmnColors.textPrimary
+fun AdminButton(
+    textRes: Int,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    primary: Boolean = true,
+    /**
+     * ADMIN-CONFIRM-01: the one tap that cannot be undone reads as such. Same shape and size as every other button,
+     * filled with the error colour so it is the only red thing on the screen.
+     */
+    danger: Boolean = false,
+) {
+    val background = when {
+        danger -> AzmnColors.error
+        primary -> AzmnColors.primary
+        else -> AzmnColors.surface
+    }
+    val foreground = when {
+        danger -> AzmnColors.onPrimary
+        primary -> AzmnColors.onPrimary
+        else -> AzmnColors.textPrimary
+    }
     Surface(
         modifier = Modifier
             .height(AzmnSizes.buttonHeight)
             .clickable(enabled = enabled) { onClick() },
         shape = RoundedCornerShape(AzmnRadii.button),
         color = if (enabled) background else AzmnColors.subtle,
-        border = if (primary) null else BorderStroke(1.dp, AzmnColors.border),
+        border = if (primary || danger) null else BorderStroke(1.dp, AzmnColors.border),
     ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(
@@ -605,6 +625,57 @@ fun StepUpGate(model: AdminModel, pending: (() -> Unit)?, onDone: () -> Unit) {
                     }
                 },
             )
+        }
+    }
+}
+
+/**
+ * The step every action that changes something goes through.
+ *
+ * ADMIN-CONFIRM-01: the screen hands over the action it was about to run; this asks first, and the action runs only when
+ * the reviewer confirms. Dismissing leaves everything exactly as it was - no request was sent yet, so there is nothing to
+ * undo. The confirm button takes the danger colour for the actions that cannot be taken back.
+ */
+@Composable
+fun AdminConfirmHost(pending: ConfirmRequest?, onDismiss: () -> Unit) {
+    val request = pending ?: return
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(shape = RoundedCornerShape(AzmnRadii.card), color = AzmnColors.background) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(AzmnSpacing.md),
+            ) {
+                Text(
+                    text = stringResource(request.confirmation.titleRes),
+                    style = AzmnType.cardTitle.textStyle(),
+                    color = AzmnColors.textPrimary,
+                )
+                Spacer(Modifier.height(AzmnSpacing.xs))
+                val argument = request.confirmation.messageArg
+                Text(
+                    text = if (argument != null) {
+                        stringResource(request.confirmation.messageRes, argument)
+                    } else {
+                        stringResource(request.confirmation.messageRes)
+                    },
+                    style = AzmnType.body.textStyle(),
+                    color = AzmnColors.textSecondary,
+                )
+                Spacer(Modifier.height(AzmnSpacing.md))
+                AdminButton(
+                    textRes = R.string.confirm,
+                    danger = request.confirmation.danger,
+                    onClick = {
+                        // The dialog closes first: the action may open the step-up gate, and two dialogs on top of each
+                        // other would leave the reviewer with a code prompt they cannot see.
+                        onDismiss()
+                        request.run()
+                    },
+                )
+                Spacer(Modifier.height(AzmnSpacing.xs))
+                AdminButton(textRes = R.string.cancel, primary = false, onClick = onDismiss)
+            }
         }
     }
 }

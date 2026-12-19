@@ -34,6 +34,12 @@ fun RevokeSessionsScreen(model: AdminModel, onBack: () -> Unit) {
     val failure = remember { mutableStateOf<AdminFailure?>(null) }
     val revoked = remember { mutableStateOf<Int?>(null) }
     val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
+    val pendingConfirm = remember { mutableStateOf<ConfirmRequest?>(null) }
+
+    /** ADMIN-CONFIRM-01: cutting another account's sessions asks first; the request keeps the action. */
+    fun confirm(confirmation: AdminConfirmation, action: () -> Unit) {
+        pendingConfirm.value = ConfirmRequest(confirmation, action)
+    }
 
     fun submit() {
         failure.value = null
@@ -78,8 +84,9 @@ fun RevokeSessionsScreen(model: AdminModel, onBack: () -> Unit) {
             Spacer(Modifier.height(AzmnSpacing.md))
             AdminButton(
                 textRes = R.string.sign_out_other_devices,
+                danger = true,
                 enabled = userId.value.isNotBlank() && AdminLimits.longEnough(reason.value, AdminLimits.REVOKE_REASON_MIN) && !model.busy,
-                onClick = { submit() },
+                onClick = { confirm(AdminConfirmations.revokeUser) { submit() } },
             )
             val count = revoked.value
             if (count != null) {
@@ -101,6 +108,7 @@ fun RevokeSessionsScreen(model: AdminModel, onBack: () -> Unit) {
                 AdminError(current) { failure.value = null }
             }
             Spacer(Modifier.height(AzmnSpacing.md))
+            AdminConfirmHost(pendingConfirm.value) { pendingConfirm.value = null }
             StepUpGate(model, pending.value) { pending.value = null }
         }
     }

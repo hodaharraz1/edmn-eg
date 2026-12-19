@@ -37,6 +37,12 @@ fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
     val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
     val openForReason = remember { mutableStateOf<String?>(null) }
     val reason = remember { mutableStateOf("") }
+    val pendingConfirm = remember { mutableStateOf<ConfirmRequest?>(null) }
+
+    /** ADMIN-CONFIRM-01: every action below asks first; the request keeps the action until the reviewer says yes. */
+    fun confirm(confirmation: AdminConfirmation, action: () -> Unit) {
+        pendingConfirm.value = ConfirmRequest(confirmation, action)
+    }
 
     fun perform(done: Int, action: suspend () -> Unit) {
         failure.value = null
@@ -125,10 +131,13 @@ fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
                                             Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
                                                 AdminButton(
                                                     textRes = R.string.classifieds_approve,
+                                                    enabled = !model.busy,
                                                     onClick = {
-                                                        perform(R.string.classifieds_decision_done) {
-                                                            model.write("classifieds.decide:${row.id}:PUBLISH:") { key ->
-                                                                model.gateway.decideClassified(row.id, "PUBLISH", null, key)
+                                                        confirm(AdminConfirmations.classifiedPublish) {
+                                                            perform(R.string.classifieds_decision_done) {
+                                                                model.write("classifieds.decide:${row.id}:PUBLISH:") { key ->
+                                                                    model.gateway.decideClassified(row.id, "PUBLISH", null, key)
+                                                                }
                                                             }
                                                         }
                                                     },
@@ -136,12 +145,14 @@ fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
                                                 AdminButton(
                                                     textRes = R.string.classifieds_decline,
                                                     primary = false,
-                                                    enabled = AdminLimits.longEnough(reason.value, AdminLimits.CLASSIFIED_REASON_MIN),
+                                                    enabled = AdminLimits.longEnough(reason.value, AdminLimits.CLASSIFIED_REASON_MIN) && !model.busy,
                                                     onClick = {
                                                         val text = reason.value.trim()
-                                                        perform(R.string.classifieds_decision_done) {
-                                                            model.write("classifieds.decide:${row.id}:REJECT:$text") { key ->
-                                                                model.gateway.decideClassified(row.id, "REJECT", text, key)
+                                                        confirm(AdminConfirmations.classifiedReject) {
+                                                            perform(R.string.classifieds_decision_done) {
+                                                                model.write("classifieds.decide:${row.id}:REJECT:$text") { key ->
+                                                                    model.gateway.decideClassified(row.id, "REJECT", text, key)
+                                                                }
                                                             }
                                                         }
                                                     },
@@ -151,10 +162,13 @@ fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
                                             Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
                                                 AdminButton(
                                                     textRes = R.string.classifieds_approve,
+                                                    enabled = !model.busy,
                                                     onClick = {
-                                                        perform(R.string.classifieds_decision_done) {
-                                                            model.write("classifieds.decide:${row.id}:PUBLISH:") { key ->
-                                                                model.gateway.decideClassified(row.id, "PUBLISH", null, key)
+                                                        confirm(AdminConfirmations.classifiedPublish) {
+                                                            perform(R.string.classifieds_decision_done) {
+                                                                model.write("classifieds.decide:${row.id}:PUBLISH:") { key ->
+                                                                    model.gateway.decideClassified(row.id, "PUBLISH", null, key)
+                                                                }
                                                             }
                                                         }
                                                     },
@@ -178,6 +192,7 @@ fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
                     }
                 }
             }
+            AdminConfirmHost(pendingConfirm.value) { pendingConfirm.value = null }
             StepUpGate(model, pending.value) { pending.value = null }
         }
     }

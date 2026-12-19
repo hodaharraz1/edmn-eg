@@ -35,6 +35,7 @@ fun DetailScreen(model: AdminModel, kind: String, id: String, onBack: () -> Unit
     val failure = remember { mutableStateOf<AdminFailure?>(null) }
     val doneRes = remember { mutableStateOf(0) }
     val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
+    val pendingConfirm = remember { mutableStateOf<ConfirmRequest?>(null) }
 
     fun perform(done: Int, action: suspend () -> Unit) {
         failure.value = null
@@ -55,6 +56,11 @@ fun DetailScreen(model: AdminModel, kind: String, id: String, onBack: () -> Unit
                 failure.value = AdminFailure(null, e.message)
             }
         }
+    }
+
+    /** ADMIN-CONFIRM-01: every action below asks first; the request keeps the action until the reviewer says yes. */
+    fun confirm(confirmation: AdminConfirmation, action: () -> Unit) {
+        pendingConfirm.value = ConfirmRequest(confirmation, action)
     }
 
     AdminScreen(
@@ -93,11 +99,12 @@ fun DetailScreen(model: AdminModel, kind: String, id: String, onBack: () -> Unit
             }
             failure.value?.let { item { AdminError(it) { failure.value = null } } }
             if (kind == "disputes") {
-                item { DisputeActions(model, id) { done, action -> perform(done, action) } }
+                item { DisputeActions(model, id, { c, a -> confirm(c, a) }) { done, action -> perform(done, action) } }
             }
             if (kind == "support") {
-                item { SupportReply(model, id) { done, action -> perform(done, action) } }
+                item { SupportReply(model, id, { c, a -> confirm(c, a) }) { done, action -> perform(done, action) } }
             }
+            item { AdminConfirmHost(pendingConfirm.value) { pendingConfirm.value = null } }
             item { StepUpGate(model, pending.value) { pending.value = null } }
         }
     }
@@ -118,10 +125,16 @@ private fun titleFor(kind: String): Int = when (kind) {
 
 /** Assign a dispute to a colleague, or leave a note on it: the two actions the console allows on a dispute. */
 @Composable
-private fun DisputeActions(model: AdminModel, disputeId: String, perform: (Int, suspend () -> Unit) -> Unit) {
+private fun DisputeActions(
+    model: AdminModel,
+    disputeId: String,
+    confirm: (AdminConfirmation, () -> Unit) -> Unit,
+    perform: (Int, suspend () -> Unit) -> Unit,
+) {
     val assignee = remember { mutableStateOf<String?>(null) }
     val note = remember { mutableStateOf("") }
     LoadOnce("assignees-$disputeId", { model.gateway.assignees() }) { people ->
+        val meLabel = stringResource(R.string.admin_me)
         AdminCard {
             Column(Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.admin_assign_to), style = AzmnType.section.textStyle(), color = AzmnColors.textPrimary)
@@ -130,7 +143,7 @@ private fun DisputeActions(model: AdminModel, disputeId: String, perform: (Int, 
                     for (person in people) {
                         AdminChip(
                             labelRes = 0,
-                            literal = if (person.isMe) stringResource(R.string.admin_me) else (person.name ?: person.id),
+                            literal = if (person.isMe) meLabel else (person.name ?: person.id),
                             selected = assignee.value == person.id,
                             onClick = { assignee.value = person.id },
                         )
@@ -139,13 +152,18 @@ private fun DisputeActions(model: AdminModel, disputeId: String, perform: (Int, 
                 Spacer(Modifier.height(AzmnSpacing.xs))
                 AdminButton(
                     textRes = R.string.admin_assign,
-                    enabled = assignee.value != null,
+                    enabled = assignee.value != null && !model.busy,
                     onClick = {
                         val chosen = assignee.value
                         if (chosen != null) {
-                            perform(R.string.admin_assigned) {
-                                model.write("dispute.assign:$disputeId:$chosen") { key ->
-                                    model.gateway.assignDispute(disputeId, chosen, key)
+                            val name = people.firstOrNull { it.id == chosen }
+                                ?.let { if (it.isMe) meLabel else (it.name ?: it.id) }
+                                ?: chosen
+                            confirm(AdminConfirmations.assign(name)) {
+                                perform(R.string.admin_assigned) {
+                                    model.write("dispute.assign:$disputeId:$chosen") { key ->
+                                        model.gateway.assignDispute(disputeId, chosen, key)
+                                    }
                                 }
                             }
                         }
@@ -162,12 +180,14 @@ private fun DisputeActions(model: AdminModel, disputeId: String, perform: (Int, 
                 AdminButton(
                     textRes = R.string.admin_add_note,
                     primary = false,
-                    enabled = AdminLimits.longEnough(note.value, AdminLimits.MESSAGE_MIN),
+                    enabled = AdminLimits.longEnough(note.value, AdminLimits.MESSAGE_MIN) && !model.busy,
                     onClick = {
                         val body = note.value.trim()
-                        perform(R.string.admin_note_added) {
-                            model.write("dispute.note:$disputeId:$body") { key ->
-                                model.gateway.addDisputeNote(disputeId, body, key)
+                        confirm(AdminConfirmations.note) {
+                            perform(R.string.admin_note_added) {
+                                model.write("dispute.note:$disputeId:$body") { key ->
+                                    model.gateway.addDisputeNote(disputeId, body, key)
+                                }
                             }
                         }
                     },
@@ -179,7 +199,12 @@ private fun DisputeActions(model: AdminModel, disputeId: String, perform: (Int, 
 
 /** Reply to a support ticket from the phone; the reply reopens a closed ticket, as the Flutter screen says it does. */
 @Composable
-private fun SupportReply(model: AdminModel, ticketId: String, perform: (Int, suspend () -> Unit) -> Unit) {
+private fun SupportReply(
+    model: AdminModel,
+    ticketId: String,
+    confirm: (AdminConfirmation, () -> Unit) -> Unit,
+    perform: (Int, suspend () -> Unit) -> Unit,
+) {
     val body = remember { mutableStateOf("") }
     AdminCard {
         Column(Modifier.fillMaxWidth()) {
@@ -195,12 +220,14 @@ private fun SupportReply(model: AdminModel, ticketId: String, perform: (Int, sus
             Spacer(Modifier.height(AzmnSpacing.xs))
             AdminButton(
                 textRes = R.string.admin_reply_send,
-                enabled = AdminLimits.longEnough(body.value, AdminLimits.MESSAGE_MIN),
+                enabled = AdminLimits.longEnough(body.value, AdminLimits.MESSAGE_MIN) && !model.busy,
                 onClick = {
                     val text = body.value.trim()
-                    perform(R.string.admin_reply_sent) {
-                        model.write("support.reply:$ticketId:$text") { key ->
-                            model.gateway.replySupportTicket(ticketId, text, key)
+                    confirm(AdminConfirmations.reply) {
+                        perform(R.string.admin_reply_sent) {
+                            model.write("support.reply:$ticketId:$text") { key ->
+                                model.gateway.replySupportTicket(ticketId, text, key)
+                            }
                         }
                     }
                 },

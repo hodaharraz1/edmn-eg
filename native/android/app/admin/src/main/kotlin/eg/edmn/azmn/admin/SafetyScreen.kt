@@ -38,6 +38,12 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
     val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
     val openForNote = remember { mutableStateOf<String?>(null) }
     val note = remember { mutableStateOf("") }
+    val pendingConfirm = remember { mutableStateOf<ConfirmRequest?>(null) }
+
+    /** ADMIN-CONFIRM-01: every action below asks first; the request keeps the action until the reviewer says yes. */
+    fun confirm(confirmation: AdminConfirmation, action: () -> Unit) {
+        pendingConfirm.value = ConfirmRequest(confirmation, action)
+    }
 
     fun perform(done: Int, action: suspend () -> Unit) {
         failure.value = null
@@ -134,9 +140,11 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
                                             textRes = R.string.admin_safety_start_review,
                                             primary = false,
                                             onClick = {
-                                                perform(R.string.admin_safety_review_started) {
-                                                    model.write("safety.start:${row.id}") { key ->
-                                                        model.gateway.startSafetyReview(row.id, key)
+                                                confirm(AdminConfirmations.safetyStart) {
+                                                    perform(R.string.admin_safety_review_started) {
+                                                        model.write("safety.start:${row.id}") { key ->
+                                                            model.gateway.startSafetyReview(row.id, key)
+                                                        }
                                                     }
                                                 }
                                             },
@@ -155,12 +163,15 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
                                             Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
                                                 AdminButton(
                                                     textRes = R.string.admin_safety_remove,
-                                                    enabled = AdminLimits.longEnough(note.value, AdminLimits.SAFETY_NOTE_MIN),
+                                                    danger = true,
+                                                    enabled = AdminLimits.longEnough(note.value, AdminLimits.SAFETY_NOTE_MIN) && !model.busy,
                                                     onClick = {
                                                         val body = note.value.trim()
-                                                        perform(R.string.admin_safety_decided) {
-                                                            model.write("safety.decide:${row.id}:REMOVED:$body") { key ->
-                                                                model.gateway.decideSafetyReport(row.id, "REMOVED", body, key)
+                                                        confirm(AdminConfirmations.safetyRemove) {
+                                                            perform(R.string.admin_safety_decided) {
+                                                                model.write("safety.decide:${row.id}:REMOVED:$body") { key ->
+                                                                    model.gateway.decideSafetyReport(row.id, "REMOVED", body, key)
+                                                                }
                                                             }
                                                         }
                                                     },
@@ -168,12 +179,14 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
                                                 AdminButton(
                                                     textRes = R.string.admin_safety_reject,
                                                     primary = false,
-                                                    enabled = AdminLimits.longEnough(note.value, AdminLimits.SAFETY_NOTE_MIN),
+                                                    enabled = AdminLimits.longEnough(note.value, AdminLimits.SAFETY_NOTE_MIN) && !model.busy,
                                                     onClick = {
                                                         val body = note.value.trim()
-                                                        perform(R.string.admin_safety_decided) {
-                                                            model.write("safety.decide:${row.id}:REJECTED:$body") { key ->
-                                                                model.gateway.decideSafetyReport(row.id, "REJECTED", body, key)
+                                                        confirm(AdminConfirmations.safetyReject) {
+                                                            perform(R.string.admin_safety_decided) {
+                                                                model.write("safety.decide:${row.id}:REJECTED:$body") { key ->
+                                                                    model.gateway.decideSafetyReport(row.id, "REJECTED", body, key)
+                                                                }
                                                             }
                                                         }
                                                     },
@@ -198,6 +211,7 @@ fun SafetyScreen(model: AdminModel, onBack: () -> Unit) {
                     }
                 }
             }
+            AdminConfirmHost(pendingConfirm.value) { pendingConfirm.value = null }
             StepUpGate(model, pending.value) { pending.value = null }
         }
     }

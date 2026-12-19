@@ -923,6 +923,8 @@ private struct DetailView: View {
     @State private var replyBody = ""
     @State private var actionDone: String?
     @State private var actionFailure: AdminFailure?
+    @State private var confirmRequest: AdminConfirmRequest?
+    @State private var sending = false
 
     var body: some View {
         ScrollView {
@@ -990,6 +992,7 @@ private struct DetailView: View {
             .padding(AzmnSpacing.sm)
         }
         .navigationTitle("")
+        .adminConfirm($confirmRequest)
         .task(id: id) { await load() }
         .sheet(isPresented: $assigning) { assignSheet }
         .sheet(isPresented: $noteOpen) { noteSheet }
@@ -1039,14 +1042,18 @@ private struct DetailView: View {
                 Section {
                     Button {
                         guard let picked = pickedAssignee else { return }
-                        assigning = false
-                        Task { await assign(picked) }
+                        let name = assignees.first { $0.id == picked }?.name ?? picked
+                        confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.assign(name)) {
+                            assigning = false
+                            Task { await assign(picked) }
+                        }
                     } label: { AdminText(key: "adminAssign") }
-                    .disabled(pickedAssignee == nil)
+                    .disabled(pickedAssignee == nil || sending)
                     Button { assigning = false } label: { AdminText(key: "cancel") }
                 }
             }
             .navigationTitle(Text(LocalizedStringKey("adminAssign")))
+            .adminConfirm($confirmRequest)
         }
     }
 
@@ -1060,14 +1067,17 @@ private struct DetailView: View {
                 Section {
                     Button {
                         let body = noteBody
-                        noteOpen = false
-                        Task { await addNote(body) }
+                        confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.note) {
+                            noteOpen = false
+                            Task { await addNote(body) }
+                        }
                     } label: { AdminText(key: "adminSave") }
-                    .disabled(!AdminLimits.longEnough(noteBody, AdminLimits.messageMin))
+                    .disabled(!AdminLimits.longEnough(noteBody, AdminLimits.messageMin) || sending)
                     Button { noteOpen = false } label: { AdminText(key: "cancel") }
                 }
             }
             .navigationTitle(Text(LocalizedStringKey("adminAddNote")))
+            .adminConfirm($confirmRequest)
         }
     }
 
@@ -1082,14 +1092,17 @@ private struct DetailView: View {
                 Section {
                     Button {
                         let body = replyBody
-                        replyOpen = false
-                        Task { await reply(body) }
+                        confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.reply) {
+                            replyOpen = false
+                            Task { await reply(body) }
+                        }
                     } label: { AdminText(key: "adminReplySend") }
-                    .disabled(!AdminLimits.longEnough(replyBody, AdminLimits.messageMin))
+                    .disabled(!AdminLimits.longEnough(replyBody, AdminLimits.messageMin) || sending)
                     Button { replyOpen = false } label: { AdminText(key: "cancel") }
                 }
             }
             .navigationTitle(Text(LocalizedStringKey("adminReply")))
+            .adminConfirm($confirmRequest)
         }
     }
 
@@ -1131,6 +1144,8 @@ private struct DetailView: View {
     }
 
     private func perform(_ doneKey: String, _ action: @escaping () async throws -> Void) async {
+        sending = true
+        defer { sending = false }
         do {
             try await action()
             actionDone = doneKey
@@ -1155,6 +1170,8 @@ private struct SafetyView: View {
     @State private var deciding: SafetyReportRow?
     @State private var decision = "REMOVED"
     @State private var decideNote = ""
+    @State private var confirmRequest: AdminConfirmRequest?
+    @State private var sending = false
 
     private static let filters: [(String?, String)] = [(nil, "adminActorAll"), ("NEW", "adminSafetyStatusNew"),
                                                        ("UNDER_REVIEW", "adminSafetyStatusReview"),
@@ -1195,8 +1212,13 @@ private struct SafetyView: View {
                             else { Text(row.reason).font(AzmnType.secondary.font) }
                             if let note = row.note { Text(note).font(AzmnType.body.font) }
                             if row.status == "NEW" {
-                                Button { Task { await startReview(row.id) } } label: { AdminText(key: "adminSafetyStartReview") }
+                                Button {
+                                    confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.safetyStart) {
+                                        Task { await startReview(row.id) }
+                                    }
+                                } label: { AdminText(key: "adminSafetyStartReview") }
                                     .buttonStyle(.borderless)
+                                    .disabled(sending)
                             }
                             if row.status == "UNDER_REVIEW" {
                                 // Borderless: in a List row, default-style buttons all fire on one tap of the row.
@@ -1219,6 +1241,7 @@ private struct SafetyView: View {
         }
         .navigationTitle(Text(LocalizedStringKey("adminSafetyReports")))
         .task(id: status) { await load() }
+        .adminConfirm($confirmRequest)
         .sheet(item: $deciding) { row in
             NavigationStack {
                 Form {
@@ -1229,16 +1252,22 @@ private struct SafetyView: View {
                     Section {
                         Button {
                             let note = decideNote
-                            deciding = nil
-                            Task { await decide(row, decision, note) }
+                            let confirmation = decision == "REMOVED"
+                                ? AdminConfirmations.safetyRemove
+                                : AdminConfirmations.safetyReject
+                            confirmRequest = AdminConfirmRequest(confirmation: confirmation) {
+                                deciding = nil
+                                Task { await decide(row, decision, note) }
+                            }
                         } label: {
                             AdminText(key: decision == "REMOVED" ? "adminSafetyRemove" : "adminSafetyReject")
                         }
-                        .disabled(!AdminLimits.longEnough(decideNote, AdminLimits.safetyNoteMin))
+                        .disabled(!AdminLimits.longEnough(decideNote, AdminLimits.safetyNoteMin) || sending)
                         Button { deciding = nil } label: { AdminText(key: "cancel") }
                     }
                 }
                 .navigationTitle(Text(LocalizedStringKey("adminSafetyNoteHint")))
+                .adminConfirm($confirmRequest)
             }
         }
     }
@@ -1273,6 +1302,8 @@ private struct SafetyView: View {
     }
 
     private func run(_ doneKey: String, _ action: @escaping () async throws -> Void) async {
+        sending = true
+        defer { sending = false }
         do {
             try await action()
             done = doneKey
@@ -1292,6 +1323,8 @@ private struct RevokeSessionsView: View {
     @State private var reason = ""
     @State private var revoked: Int?
     @State private var failure: AdminFailure?
+    @State private var confirmRequest: AdminConfirmRequest?
+    @State private var sending = false
 
     var body: some View {
         Form {
@@ -1302,22 +1335,27 @@ private struct RevokeSessionsView: View {
                     if value.count > AdminLimits.revokeReasonMax { reason = String(value.prefix(AdminLimits.revokeReasonMax)) }
                 }
             Button {
-                Task {
-                    do {
-                        revoked = try await model.write("sessions.revoke-user:\(userId):\(reason)") { key in
-                            try await model.gateway.revokeUserSessions(userId: userId, reason: reason, idempotencyKey: key)
-                        }
-                    } catch let refusal as AdminFailure { failure = refusal; model.onRefusal(refusal) }
-                    catch { failure = AdminFailure(nil) }
+                confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.revokeUser) {
+                    Task {
+                        sending = true
+                        defer { sending = false }
+                        do {
+                            revoked = try await model.write("sessions.revoke-user:\(userId):\(reason)") { key in
+                                try await model.gateway.revokeUserSessions(userId: userId, reason: reason, idempotencyKey: key)
+                            }
+                        } catch let refusal as AdminFailure { failure = refusal; model.onRefusal(refusal) }
+                        catch { failure = AdminFailure(nil) }
+                    }
                 }
             } label: { AdminText(key: "signOutOtherDevices") }
-            .disabled(userId.isEmpty || !AdminLimits.longEnough(reason, AdminLimits.revokeReasonMin))
+            .disabled(userId.isEmpty || !AdminLimits.longEnough(reason, AdminLimits.revokeReasonMin) || sending)
             if let revoked {
                 HStack { AdminText(key: "signedOutOthers"); Spacer(); Text("\(revoked)") }
             }
             if let failure { AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
         }
         .navigationTitle(Text(LocalizedStringKey("signOutOtherDevices")))
+        .adminConfirm($confirmRequest)
     }
 }
 
@@ -1326,10 +1364,17 @@ private struct SessionsView: View {
     @State private var rows: [AdminDeviceSession] = []
     @State private var failure: AdminFailure?
     @State private var loading = true
+    @State private var confirmRequest: AdminConfirmRequest?
+    @State private var sending = false
 
     var body: some View {
         List {
-            Button { Task { await revokeOthers() } } label: { AdminText(key: "signOutOtherDevices") }
+            Button {
+                confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.revokeOthers) {
+                    Task { await revokeOthers() }
+                }
+            } label: { AdminText(key: "signOutOtherDevices") }
+                .disabled(sending)
             if loading { AzmnSpinner() }
             else if let failure { AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
             else {
@@ -1344,14 +1389,20 @@ private struct SessionsView: View {
                             Text(AdminFormat.time(seen)).font(AzmnType.secondary.font)
                         }
                         if !session.current {
-                            Button { Task { await revoke(session.id) } } label: { AdminText(key: "signOutDevice") }
+                            Button {
+                                confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.revokeSession) {
+                                    Task { await revoke(session.id) }
+                                }
+                            } label: { AdminText(key: "signOutDevice") }
                                 .buttonStyle(.borderless)
+                                .disabled(sending)
                         }
                     }
                 }
             }
         }
         .navigationTitle(Text(LocalizedStringKey("devices")))
+        .adminConfirm($confirmRequest)
         .task { await load() }
     }
 
@@ -1362,6 +1413,8 @@ private struct SessionsView: View {
     }
 
     private func revokeOthers() async {
+        sending = true
+        defer { sending = false }
         do {
             _ = try await model.write("sessions.revoke-others") { key in
                 try await model.gateway.revokeMyOtherSessions(idempotencyKey: key)
@@ -1371,6 +1424,8 @@ private struct SessionsView: View {
     }
 
     private func revoke(_ id: String) async {
+        sending = true
+        defer { sending = false }
         do {
             try await model.write("sessions.revoke:\(id)") { key in
                 try await model.gateway.revokeMySession(sessionId: id, idempotencyKey: key)
@@ -1389,6 +1444,8 @@ private struct ClassifiedsView: View {
     @State private var done: String?
     @State private var rejecting: ClassifiedRow?
     @State private var rejectReason = ""
+    @State private var confirmRequest: AdminConfirmRequest?
+    @State private var sending = false
 
     private static let filters: [(String?, String)] = [(nil, "adminActorAll"), ("PENDING", "classifiedsStatusPENDING"),
                                                        ("ACTIVE", "classifiedsStatusACTIVE"), ("REJECTED", "classifiedsStatusREJECTED")]
@@ -1422,7 +1479,12 @@ private struct ClassifiedsView: View {
                                 // Borderless: in a List row, default-style buttons all fire on one tap of the row, which
                                 // published the listing and opened the decline sheet together.
                                 HStack {
-                                    Button { Task { await decide(row.id, "PUBLISH", nil) } } label: { AdminText(key: "classifiedsApprove") }
+                                    Button {
+                                        confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.classifiedPublish) {
+                                            Task { await decide(row.id, "PUBLISH", nil) }
+                                        }
+                                    } label: { AdminText(key: "classifiedsApprove") }
+                                        .disabled(sending)
                                     Button { rejecting = row; rejectReason = "" } label: { AdminText(key: "classifiedsDecline") }
                                 }
                                 .buttonStyle(.borderless)
@@ -1436,6 +1498,7 @@ private struct ClassifiedsView: View {
         .padding(.horizontal, AzmnSpacing.screen)
         .navigationTitle(Text(LocalizedStringKey("classifieds")))
         .task(id: status) { await load() }
+        .adminConfirm($confirmRequest)
         .sheet(item: $rejecting) { row in
             NavigationStack {
                 Form {
@@ -1446,16 +1509,19 @@ private struct ClassifiedsView: View {
                     Section {
                         Button {
                             let reason = rejectReason
-                            rejecting = nil
-                            Task { await decide(row.id, "REJECT", reason) }
+                            confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.classifiedReject) {
+                                rejecting = nil
+                                Task { await decide(row.id, "REJECT", reason) }
+                            }
                         } label: {
                             AdminText(key: "classifiedsDecline")
                         }
-                        .disabled(!AdminLimits.longEnough(rejectReason, AdminLimits.classifiedReasonMin))
+                        .disabled(!AdminLimits.longEnough(rejectReason, AdminLimits.classifiedReasonMin) || sending)
                         Button { rejecting = nil } label: { AdminText(key: "cancel") }
                     }
                 }
                 .navigationTitle(Text(LocalizedStringKey("adminFieldReason")))
+                .adminConfirm($confirmRequest)
             }
         }
     }
@@ -1468,6 +1534,8 @@ private struct ClassifiedsView: View {
     }
 
     private func decide(_ id: String, _ decision: String, _ reason: String?) async {
+        sending = true
+        defer { sending = false }
         do {
             try await model.write("classifieds.decide:\(id):\(decision):\(reason ?? "")") { key in
                 try await model.gateway.decideClassified(listingId: id, decision: decision, reason: reason, idempotencyKey: key)

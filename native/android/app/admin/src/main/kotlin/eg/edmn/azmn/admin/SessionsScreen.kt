@@ -34,6 +34,12 @@ fun SessionsScreen(model: AdminModel, onBack: () -> Unit) {
     val failure = remember { mutableStateOf<AdminFailure?>(null) }
     val doneRes = remember { mutableStateOf(0) }
     val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
+    val pendingConfirm = remember { mutableStateOf<ConfirmRequest?>(null) }
+
+    /** ADMIN-CONFIRM-01: every action below asks first; the request keeps the action until the reviewer says yes. */
+    fun confirm(confirmation: AdminConfirmation, action: () -> Unit) {
+        pendingConfirm.value = ConfirmRequest(confirmation, action)
+    }
 
     fun perform(done: Int, action: suspend () -> Unit) {
         failure.value = null
@@ -64,12 +70,15 @@ fun SessionsScreen(model: AdminModel, onBack: () -> Unit) {
             AdminButton(
                 textRes = R.string.sign_out_other_devices,
                 primary = false,
+                enabled = !model.busy,
                 onClick = {
                     // The plural key needs a real count and this endpoint returns none, so the notice says done
                     // rather than inventing a number.
-                    perform(R.string.admin_tab_done) {
-                        model.write("sessions.revoke-others") { key ->
-                            model.gateway.revokeMyOtherSessions(key)
+                    confirm(AdminConfirmations.revokeOthers) {
+                        perform(R.string.sign_out_others_done) {
+                            model.write("sessions.revoke-others") { key ->
+                                model.gateway.revokeMyOtherSessions(key)
+                            }
                         }
                     }
                 },
@@ -115,10 +124,13 @@ fun SessionsScreen(model: AdminModel, onBack: () -> Unit) {
                                         AdminButton(
                                             textRes = R.string.sign_out_device,
                                             primary = false,
+                                            enabled = !model.busy,
                                             onClick = {
-                                                perform(R.string.admin_tab_done) {
-                                                    model.write("sessions.revoke:${session.id}") { key ->
-                                                        model.gateway.revokeMySession(session.id, key)
+                                                confirm(AdminConfirmations.revokeSession) {
+                                                    perform(R.string.admin_tab_done) {
+                                                        model.write("sessions.revoke:${session.id}") { key ->
+                                                            model.gateway.revokeMySession(session.id, key)
+                                                        }
                                                     }
                                                 }
                                             },
@@ -130,6 +142,7 @@ fun SessionsScreen(model: AdminModel, onBack: () -> Unit) {
                     }
                 }
             }
+            AdminConfirmHost(pendingConfirm.value) { pendingConfirm.value = null }
             StepUpGate(model, pending.value) { pending.value = null }
         }
     }

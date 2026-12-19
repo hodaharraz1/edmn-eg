@@ -1403,6 +1403,24 @@
   "adminTabActive": "جارية",
   "adminTabDisputed": "متنازع عليها",
   "adminTabDone": "منتهية",
+  "adminConfirmTitle": "متأكد؟",
+  "adminConfirmAssign": "هيتسند النزاع إلى {name}.",
+  "@adminConfirmAssign": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "adminConfirmNote": "هتتضاف الملاحظة على النزاع.",
+  "adminConfirmReply": "هيتبعت الرد على التذكرة، وهتتفتح تاني لو كانت مقفولة.",
+  "adminConfirmSafetyStart": "هيبدأ المراجعة على البلاغ.",
+  "adminConfirmSafetyRemove": "هيتشال المحتوى من الموقع نهائيًا.",
+  "adminConfirmSafetyReject": "هيترفض البلاغ، والمحتوى هيفضل زي ما هو.",
+  "adminConfirmClassifiedPublish": "هينشر الإعلان ويظهر للناس.",
+  "adminConfirmClassifiedReject": "هيترفض الإعلان بالسبب اللي كتبته.",
+  "adminConfirmRevokeSession": "هتتقفل الجلسة على الجهاز ده.",
+  "adminConfirmRevokeOthers": "هتتقفل كل الجلسات التانية على حسابك.",
+  "adminConfirmRevokeUser": "هتتقفل كل جلسات المستخدم ده.",
+  "signOutOthersDone": "تم الخروج من كل الأجهزة التانية.",
   "adminTabOpen": "مفتوحة",
   "adminTabMine": "مسندة إليّ",
   "adminTabClosed": "منتهية",
