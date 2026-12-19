@@ -63,7 +63,11 @@ struct AdminSessionHeaders: ClientMiddleware {
         let payload = buffered.map { HTTPBody($0) } ?? body
         let answer = try await next(request, payload, baseURL)
 
-        guard answer.0.status.code == 401, !sent.isEmpty else { return answer }
+        // A 2FA code call answers a wrong code with 401 `unauthenticated` too. Retrying it after a refresh sent every
+        // wrong code twice, so an operator hit the 5-per-15-minutes limit after two or three tries ("too many attempts").
+        // The token on these calls was just issued or just refreshed by `token()`, so a 401 here means the code.
+        let isCodeCall = path.hasSuffix("/auth/mfa/verify") || path.hasSuffix("/auth/step-up")
+        guard answer.0.status.code == 401, !sent.isEmpty, !isCodeCall else { return answer }
         let refused = await Self.text(of: answer.1)
         let replayable = body == nil || buffered != nil
         guard replayable, Self.isExpiredToken(refused) else {

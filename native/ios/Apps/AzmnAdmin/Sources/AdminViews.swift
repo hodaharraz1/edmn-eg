@@ -79,6 +79,11 @@ private struct StepUpSheet: View {
                     .foregroundStyle(AzmnColors.warning)
                 TextField("", text: $code, prompt: AdminText(key: "codeHint").text)
                     .keyboardType(.numberPad)
+                    // The app runs in Arabic, so the number pad types ٠١٢٣; the code check and the server want 0123.
+                    .onChange(of: code) { _, typed in
+                        let latin = AzmnDigits.latin(typed)
+                        if latin != typed { code = latin }
+                    }
                     .environment(\.layoutDirection, .leftToRight)
                     .focused($focused)
                     .modifier(AdminFieldChrome(focused: focused))
@@ -346,6 +351,11 @@ private struct MfaView: View {
                     .foregroundStyle(AzmnColors.textPrimary)
                 TextField("", text: $code, prompt: AdminText(key: "codeHint").text)
                     .keyboardType(.numberPad)
+                    // The app runs in Arabic, so the number pad types ٠١٢٣; the code check and the server want 0123.
+                    .onChange(of: code) { _, typed in
+                        let latin = AzmnDigits.latin(typed)
+                        if latin != typed { code = latin }
+                    }
                     .environment(\.layoutDirection, .leftToRight)
                     .focused($codeFocused)
                     .modifier(AdminFieldChrome(focused: codeFocused))
