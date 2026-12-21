@@ -34,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -705,15 +704,20 @@ fun AdminConfirmHost(pending: ConfirmRequest?, onDismiss: () -> Unit) {
  * ADMIN-POLISH-01: a plural sentence with Western digits.
  *
  * The console prints every number the Western way - money goes through [formatEgp] - and a plural formatted with the
- * device locale prints ٣ on an Arabic phone where the rest of the screen prints 3. Only the digits change; the grammar
- * still comes from the same plural resource.
+ * device locale prints ٣ on an Arabic phone where the rest of the screen prints 3. Only the digits change; the language,
+ * the grammar and the plural resource stay those of the screen.
  */
 @Composable
 fun westernPlural(id: Int, count: Int): String {
+    // LocalContext is the language-wrapped context AdminRoot provides; LocalConfiguration is still the device's, so
+    // the language is read from the context, not from LocalConfiguration.
     val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    return remember(id, count, configuration) {
-        val western = Configuration(configuration).apply { setLocale(Locale.US) }
+    return remember(id, count, context) {
+        val base = context.resources.configuration
+        // Same language (so values/ or values-en/ and that language's plural rules), Latin digits only. Locale.US here
+        // would load values-en/ and print the English sentence on an Arabic screen.
+        val latin = Locale.Builder().setLocale(base.locales[0]).setUnicodeLocaleKeyword("nu", "latn").build()
+        val western = Configuration(base).apply { setLocale(latin) }
         context.createConfigurationContext(western).resources.getQuantityString(id, count, count)
     }
 }
