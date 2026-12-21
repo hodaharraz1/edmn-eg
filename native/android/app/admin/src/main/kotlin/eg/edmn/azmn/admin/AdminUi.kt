@@ -1,5 +1,8 @@
 package eg.edmn.azmn.admin
 
+import android.content.res.Configuration
+import java.util.Locale
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -693,5 +698,22 @@ fun AdminConfirmHost(pending: ConfirmRequest?, onDismiss: () -> Unit) {
                 AdminButton(textRes = R.string.cancel, primary = false, onClick = onDismiss)
             }
         }
+    }
+}
+
+/**
+ * ADMIN-POLISH-01: a plural sentence with Western digits.
+ *
+ * The console prints every number the Western way - money goes through [formatEgp] - and a plural formatted with the
+ * device locale prints ٣ on an Arabic phone where the rest of the screen prints 3. Only the digits change; the grammar
+ * still comes from the same plural resource.
+ */
+@Composable
+fun westernPlural(id: Int, count: Int): String {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(id, count, configuration) {
+        val western = Configuration(configuration).apply { setLocale(Locale.US) }
+        context.createConfigurationContext(western).resources.getQuantityString(id, count, count)
     }
 }

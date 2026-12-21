@@ -105,7 +105,10 @@ fun ClassifiedsScreen(model: AdminModel, onBack: () -> Unit) {
                                         )
                                     }
                                     Text(
-                                        text = "${row.categoryLabel} $SEP ${row.governorateName} $SEP ${row.area}",
+                                        // ADMIN-POLISH-01: a part the server left empty leaves no separator behind.
+                                        text = listOf(row.categoryLabel, row.governorateName, row.area)
+                                            .filter { it.isNotBlank() }
+                                            .joinToString(" $SEP "),
                                         style = AzmnType.secondary.textStyle(),
                                         color = AzmnColors.textSecondary,
                                     )

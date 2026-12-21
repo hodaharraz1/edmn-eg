@@ -922,7 +922,7 @@ private struct DetailView: View {
     @State private var detail: AdminDetail?
     @State private var failure: AdminFailure?
     @State private var loading = true
-    @State private var assigning = false
+    @State private var assignSheetOpen = false
     @State private var assignees: [Assignee] = []
     @State private var pickedAssignee: String?
     @State private var noteOpen = false
@@ -1002,10 +1002,12 @@ private struct DetailView: View {
             // `detail_screens.dart:82,85` - both `ListView`s use `EdgeInsetsDirectional.all(EdmnSpacing.sm)`.
             .padding(AzmnSpacing.sm)
         }
-        .navigationTitle("")
+        // ADMIN-POLISH-01: the screen used to open with no title at all, so a reviewer could not tell a dispute from a
+        // return. The Android console titles the same kinds from the same strings.
+        .navigationTitle(adminDetailTitle(kind))
         .adminConfirm($confirmRequest)
         .task(id: id) { await load() }
-        .sheet(isPresented: $assigning) { assignSheet }
+        .sheet(isPresented: $assignSheetOpen) { assignSheet }
         .sheet(isPresented: $noteOpen) { noteSheet }
         .sheet(isPresented: $replyOpen) { replySheet }
     }
@@ -1055,12 +1057,12 @@ private struct DetailView: View {
                         guard let picked = pickedAssignee else { return }
                         let name = assignees.first { $0.id == picked }?.name ?? picked
                         sheetConfirm = AdminConfirmRequest(confirmation: AdminConfirmations.assign(name)) {
-                            assigning = false
+                            assignSheetOpen = false
                             Task { await assign(picked) }
                         }
                     } label: { AdminText(key: "adminAssign") }
                     .disabled(pickedAssignee == nil || sending)
-                    Button { assigning = false } label: { AdminText(key: "cancel") }
+                    Button { assignSheetOpen = false } label: { AdminText(key: "cancel") }
                 }
             }
             .navigationTitle(Text(LocalizedStringKey("adminAssign")))
@@ -1121,7 +1123,7 @@ private struct DetailView: View {
         pickedAssignee = nil
         do {
             assignees = try await model.gateway.assignees()
-            assigning = true
+            assignSheetOpen = true
         } catch let refusal as AdminFailure {
             actionFailure = refusal
             model.onRefusal(refusal)
@@ -1369,7 +1371,9 @@ private struct RevokeSessionsView: View {
             } label: { AdminText(key: "signOutOtherDevices") }
             .disabled(!AdminLimits.isUserId(userId) || !AdminLimits.longEnough(reason, AdminLimits.revokeReasonMin) || sending)
             if let revoked {
-                HStack { AdminText(key: "signedOutOthers"); Spacer(); Text("\(revoked)") }
+                // ADMIN-POLISH-01: one sentence. The plural already carries the count, and the Text beside it printed the
+                // same number again; String(format:) keeps the digits Western like every other number in the console.
+                Text(String(format: NSLocalizedString("signedOutOthers", comment: ""), revoked))
             }
             if let failure { AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
         }
@@ -1400,7 +1404,8 @@ private struct SessionsView: View {
                 ForEach(rows) { session in
                     VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                         HStack {
-                            Text(session.device ?? session.scope).font(AzmnType.cardTitle.font)
+                            Text(session.device.flatMap { $0.isEmpty ? nil : $0 } ?? adminUnknownDevice)
+                                .font(AzmnType.cardTitle.font)
                             Spacer()
                             if session.current { AdminText(key: "thisDevice").font(AzmnType.caption.font).foregroundStyle(AzmnColors.success) }
                         }
@@ -1493,7 +1498,10 @@ private struct ClassifiedsView: View {
                                 Spacer()
                                 AdminStatusChip(code: row.status)
                             }
-                            Text("\(row.categoryLabel) \(row.governorateName) \(row.area)").font(AzmnType.secondary.font)
+                            // ADMIN-POLISH-01: a part the server left empty leaves no separator behind.
+                            Text([row.categoryLabel, row.governorateName, row.area]
+                                .filter { !$0.isEmpty }
+                                .joined(separator: " \(adminSeparator) ")).font(AzmnType.secondary.font)
                             Text(row.advertiserName).font(AzmnType.secondary.font)
                             Text(AdminFormat.egp(row.pricePiastres)).font(AzmnType.bodyStrong.font)
                             if let reason = row.rejectionReason { Text(reason).font(AzmnType.secondary.font).foregroundStyle(AzmnColors.error) }
@@ -1759,5 +1767,31 @@ private func adminErrorKey(_ code: String?) -> String {
     // error that would suggest a retry could work.
     case "not_implemented": return "notAvailableYetBody"
     default: return "errorNetwork"
+    }
+}
+
+
+// MARK: - ADMIN-POLISH-01 pieces
+
+/// The row separator the console prints between two codes: the same middle dot the gateway uses.
+private let adminSeparator = String(UnicodeScalar(0xB7)!)
+
+/// The name of a session whose device the server did not send.
+private var adminUnknownDevice: String { NSLocalizedString("adminUnknownDevice", comment: "") }
+
+/// The title of a detail screen, from the same strings the Android console uses for the same kinds. A kind this build
+/// does not know shows the kind itself rather than another screen's title.
+private func adminDetailTitle(_ kind: String) -> Text {
+    switch kind {
+    case "sellers": return Text(LocalizedStringKey("adminSellerApplications"))
+    case "identity": return Text(LocalizedStringKey("adminIdentityReviews"))
+    case "orders": return Text(LocalizedStringKey("adminOrders"))
+    case "deals": return Text(LocalizedStringKey("adminDeals"))
+    case "disputes": return Text(LocalizedStringKey("adminDisputes"))
+    case "returns": return Text(LocalizedStringKey("adminReturns"))
+    case "customers": return Text(LocalizedStringKey("adminCustomers"))
+    case "support": return Text(LocalizedStringKey("adminSupportInbox"))
+    case "coupons": return Text(LocalizedStringKey("adminUsageReport"))
+    default: return Text(verbatim: kind)
     }
 }

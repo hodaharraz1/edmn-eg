@@ -1241,6 +1241,7 @@
   "adminConfirmTitle": "Are you sure?",
   "adminCodeUnknownWith": "Unknown code ({code})",
   "adminCodeNotSix": "The code is six digits.",
+  "adminUnknownDevice": "Unknown device",
   "adminUserNotUuid": "That is not a valid user id.",
   "adminConfirmAssign": "The dispute will be assigned to {name}.",
   "adminConfirmNote": "The note will be added to the dispute.",

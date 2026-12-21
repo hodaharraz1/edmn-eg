@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnColors
@@ -103,11 +102,12 @@ fun RevokeSessionsScreen(model: AdminModel, onBack: () -> Unit) {
                 AdminCard {
                     Column {
                         Text(
-                            pluralStringResource(R.plurals.signed_out_others, count, count),
+                            // ADMIN-POLISH-01: one sentence. The plural already carries the count, and the second Text
+                            // under it printed the same number again in the price style.
+                            westernPlural(R.plurals.signed_out_others, count),
                             style = AzmnType.body.textStyle(),
                             color = AzmnColors.textPrimary,
                         )
-                        Text("$count", style = AzmnType.price.textStyle(), color = AzmnColors.textPrimary)
                     }
                 }
             }

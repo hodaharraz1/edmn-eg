@@ -98,7 +98,7 @@ fun SessionsScreen(model: AdminModel, onBack: () -> Unit) {
                                 Column(Modifier.fillMaxWidth()) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = session.device ?: session.scope,
+                                            text = session.device?.takeIf { it.isNotBlank() } ?: stringResource(R.string.admin_unknown_device),
                                             style = AzmnType.cardTitle.textStyle(),
                                             color = AzmnColors.textPrimary,
                                             modifier = Modifier.weight(1f),

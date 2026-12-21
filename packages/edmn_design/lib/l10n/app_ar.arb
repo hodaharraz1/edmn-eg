@@ -1411,6 +1411,7 @@
     }
   },
   "adminCodeNotSix": "الكود ٦ أرقام.",
+  "adminUnknownDevice": "جهاز غير معروف",
   "adminUserNotUuid": "ده مش مُعرِّف مستخدم صحيح.",
   "adminConfirmAssign": "هيتسند النزاع إلى {name}.",
   "@adminConfirmAssign": {
