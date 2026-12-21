@@ -1356,13 +1356,14 @@ private struct RevokeSessionsView: View {
                     if value.count > AdminLimits.revokeReasonMax { reason = String(value.prefix(AdminLimits.revokeReasonMax)) }
                 }
             Button {
+                let trimmedUserId = userId.trimmingCharacters(in: .whitespacesAndNewlines)
                 confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.revokeUser) {
                     Task {
                         sending = true
                         defer { sending = false }
                         do {
-                            revoked = try await model.write("sessions.revoke-user:\(userId):\(reason)") { key in
-                                try await model.gateway.revokeUserSessions(userId: userId, reason: reason, idempotencyKey: key)
+                            revoked = try await model.write("sessions.revoke-user:\(trimmedUserId):\(reason)") { key in
+                                try await model.gateway.revokeUserSessions(userId: trimmedUserId, reason: reason, idempotencyKey: key)
                             }
                         } catch let refusal as AdminFailure { failure = refusal; model.onRefusal(refusal) }
                         catch { failure = AdminFailure(nil) }
