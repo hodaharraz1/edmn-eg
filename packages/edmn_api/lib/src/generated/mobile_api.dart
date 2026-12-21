@@ -36,6 +36,7 @@ abstract final class MobileApiPaths {
   static const createAddress = (method: 'POST', path: '/api/v1/me/addresses');
   static const createClassifiedListing = (method: 'POST', path: '/api/v1/classifieds/listings');
   static const createDeal = (method: 'POST', path: '/api/v1/deals');
+  static const createProviderDeal = (method: 'POST', path: '/api/v1/deals/provider');
   static const createReport = (method: 'POST', path: '/api/v1/reports');
   static const createReturn = (method: 'POST', path: '/api/v1/returns');
   static const createSellerCoupon = (method: 'POST', path: '/api/v1/seller/coupons');
@@ -170,6 +171,7 @@ abstract final class MobileApiPaths {
   static const replyStoreDispute = (method: 'POST', path: '/api/v1/seller/disputes/{disputeId}/messages');
   static const replySupportTicket = (method: 'POST', path: '/api/v1/support/tickets/{ticketId}/replies');
   static const reportClassifiedListing = (method: 'POST', path: '/api/v1/classifieds/listings/{listingId}/report');
+  static const reportDeal = (method: 'POST', path: '/api/v1/deals/{dealId}/report');
   static const reportDealNotReceived = (method: 'POST', path: '/api/v1/deals/{dealId}/not-received');
   static const reportMessage = (method: 'POST', path: '/api/v1/conversations/messages/{messageId}/report');
   static const reportOrderProblem = (method: 'POST', path: '/api/v1/seller-orders/{sellerOrderId}/problem');
@@ -1165,6 +1167,61 @@ class CreateDealRequest {
   final String? dealType;
 
   Map<String, dynamic> toJson() => {'title': title, 'description': description, if (productCategory != null) 'productCategory': productCategory, 'condition': condition, if (sourceUrl != null) 'sourceUrl': sourceUrl, 'categoryId': categoryId, 'quantity': quantity, if (dealType != null) 'dealType': dealType};
+}
+
+class CreateProviderDealRequest {
+  const CreateProviderDealRequest({required this.dealType, required this.title, required this.description, required this.unitPrice, required this.deliveryMethod, this.processingDays, this.deliveryMinDays, this.deliveryMaxDays, required this.deliverBy, this.handoverPlace, this.inspectionDays, required this.details, required this.location, required this.payout, required this.returnPolicy, this.message, required this.acceptTerms});
+
+  factory CreateProviderDealRequest.fromJson(Map<String, dynamic> json) => CreateProviderDealRequest(dealType: json['dealType'] as String, title: json['title'] as String, description: json['description'] as String, unitPrice: json['unitPrice'] as String, deliveryMethod: json['deliveryMethod'] as String, processingDays: json['processingDays'] == null ? null : (json['processingDays'] as num).toInt(), deliveryMinDays: json['deliveryMinDays'] == null ? null : (json['deliveryMinDays'] as num).toInt(), deliveryMaxDays: json['deliveryMaxDays'] == null ? null : (json['deliveryMaxDays'] as num).toInt(), deliverBy: json['deliverBy'] as String, handoverPlace: json['handoverPlace'] == null ? null : json['handoverPlace'] as String, inspectionDays: json['inspectionDays'] == null ? null : (json['inspectionDays'] as num).toInt(), details: CreateProviderDealRequestDetails.fromJson(json['details'] as Map<String, dynamic>), location: (json['location'] as Map<String, dynamic>).map((k, e) => MapEntry(k, e as String)), payout: (json['payout'] as Map<String, dynamic>).map((k, e) => MapEntry(k, e as String)), returnPolicy: (json['returnPolicy'] as Map<String, dynamic>).map((k, e) => MapEntry(k, e)), message: json['message'] == null ? null : json['message'] as String, acceptTerms: json['acceptTerms'] as bool);
+
+  /// One of: SERVICE, ADVANCE (kept as String for forward compatibility).
+  final String dealType;
+
+  final String title;
+
+  final String description;
+
+  final String unitPrice;
+
+  final String deliveryMethod;
+
+  final int? processingDays;
+
+  final int? deliveryMinDays;
+
+  final int? deliveryMaxDays;
+
+  final String deliverBy;
+
+  final String? handoverPlace;
+
+  final int? inspectionDays;
+
+  final CreateProviderDealRequestDetails details;
+
+  final Map<String, String> location;
+
+  final Map<String, String> payout;
+
+  final Map<String, Object?> returnPolicy;
+
+  final String? message;
+
+  final bool acceptTerms;
+
+  Map<String, dynamic> toJson() => {'dealType': dealType, 'title': title, 'description': description, 'unitPrice': unitPrice, 'deliveryMethod': deliveryMethod, if (processingDays != null) 'processingDays': processingDays, if (deliveryMinDays != null) 'deliveryMinDays': deliveryMinDays, if (deliveryMaxDays != null) 'deliveryMaxDays': deliveryMaxDays, 'deliverBy': deliverBy, if (handoverPlace != null) 'handoverPlace': handoverPlace, if (inspectionDays != null) 'inspectionDays': inspectionDays, 'details': details.toJson(), 'location': location, 'payout': payout, 'returnPolicy': returnPolicy, if (message != null) 'message': message, 'acceptTerms': acceptTerms};
+}
+
+class CreateProviderDealRequestDetails {
+  const CreateProviderDealRequestDetails({required this.fullName, this.contactEmail});
+
+  factory CreateProviderDealRequestDetails.fromJson(Map<String, dynamic> json) => CreateProviderDealRequestDetails(fullName: json['fullName'] as String, contactEmail: json['contactEmail'] == null ? null : json['contactEmail'] as String);
+
+  final String fullName;
+
+  final String? contactEmail;
+
+  Map<String, dynamic> toJson() => {'fullName': fullName, if (contactEmail != null) 'contactEmail': contactEmail};
 }
 
 class CreateReportRequest {
@@ -5122,9 +5179,9 @@ class Profile {
 }
 
 class ProtectedDeal {
-  const ProtectedDeal({required this.id, required this.ref, required this.role, required this.status, required this.wizardStep, required this.title, required this.description, required this.condition, required this.quantity, required this.sourceUrl, required this.deliveryMethod, required this.deliveryDeadline, required this.inspectionDays, required this.customTerms, required this.buyerName, required this.sellerName, required this.money, required this.terms, required this.payment, required this.evidenceCount, required this.payout, required this.buyerLocation, required this.sellerLocation, required this.handoverVerified, required this.buyerResponseDueAt, required this.financialHold, required this.createdAt, required this.allowedActions});
+  const ProtectedDeal({required this.id, required this.ref, required this.role, required this.status, required this.wizardStep, required this.title, required this.description, required this.condition, required this.quantity, required this.sourceUrl, required this.deliveryMethod, required this.deliveryDeadline, required this.inspectionDays, required this.customTerms, required this.buyerName, required this.sellerName, required this.money, required this.terms, required this.payment, required this.evidenceCount, required this.payout, required this.buyerLocation, required this.sellerLocation, required this.handoverVerified, required this.dealType, required this.initiatedBy, required this.deliveryBasis, required this.deliveredAt, required this.handoverAt, required this.handoverPlace, required this.buyerResponseDueAt, required this.financialHold, required this.createdAt, required this.allowedActions});
 
-  factory ProtectedDeal.fromJson(Map<String, dynamic> json) => ProtectedDeal(id: json['id'] as String, ref: json['ref'] as String, role: json['role'] as String, status: json['status'] as String, wizardStep: (json['wizardStep'] as num).toInt(), title: json['title'] as String, description: json['description'] as String?, condition: json['condition'] as String?, quantity: (json['quantity'] as num).toInt(), sourceUrl: json['sourceUrl'] as String?, deliveryMethod: json['deliveryMethod'] as String?, deliveryDeadline: json['deliveryDeadline'] as String?, inspectionDays: (json['inspectionDays'] as num?)?.toInt(), customTerms: json['customTerms'] as String?, buyerName: json['buyerName'] as String, sellerName: json['sellerName'] as String?, money: ProtectedDealMoney.fromJson(json['money'] as Map<String, dynamic>), terms: ProtectedDealTerms.fromJson(json['terms'] as Map<String, dynamic>), payment: json['payment'] == null ? null : ProtectedDealPayment.fromJson(json['payment'] as Map<String, dynamic>), evidenceCount: (json['evidenceCount'] as num).toInt(), payout: json['payout'] == null ? null : ProtectedDealPayout.fromJson(json['payout'] as Map<String, dynamic>), buyerLocation: json['buyerLocation'] == null ? null : ProtectedDealBuyerLocation.fromJson(json['buyerLocation'] as Map<String, dynamic>), sellerLocation: json['sellerLocation'] == null ? null : ProtectedDealSellerLocation.fromJson(json['sellerLocation'] as Map<String, dynamic>), handoverVerified: json['handoverVerified'] as bool, buyerResponseDueAt: json['buyerResponseDueAt'] as String?, financialHold: json['financialHold'] as bool, createdAt: json['createdAt'] as String, allowedActions: (json['allowedActions'] as List).map((e) => e as String).toList());
+  factory ProtectedDeal.fromJson(Map<String, dynamic> json) => ProtectedDeal(id: json['id'] as String, ref: json['ref'] as String, role: json['role'] as String, status: json['status'] as String, wizardStep: (json['wizardStep'] as num).toInt(), title: json['title'] as String, description: json['description'] as String?, condition: json['condition'] as String?, quantity: (json['quantity'] as num).toInt(), sourceUrl: json['sourceUrl'] as String?, deliveryMethod: json['deliveryMethod'] as String?, deliveryDeadline: json['deliveryDeadline'] as String?, inspectionDays: (json['inspectionDays'] as num?)?.toInt(), customTerms: json['customTerms'] as String?, buyerName: json['buyerName'] as String, sellerName: json['sellerName'] as String?, money: ProtectedDealMoney.fromJson(json['money'] as Map<String, dynamic>), terms: ProtectedDealTerms.fromJson(json['terms'] as Map<String, dynamic>), payment: json['payment'] == null ? null : ProtectedDealPayment.fromJson(json['payment'] as Map<String, dynamic>), evidenceCount: (json['evidenceCount'] as num).toInt(), payout: json['payout'] == null ? null : ProtectedDealPayout.fromJson(json['payout'] as Map<String, dynamic>), buyerLocation: json['buyerLocation'] == null ? null : ProtectedDealBuyerLocation.fromJson(json['buyerLocation'] as Map<String, dynamic>), sellerLocation: json['sellerLocation'] == null ? null : ProtectedDealSellerLocation.fromJson(json['sellerLocation'] as Map<String, dynamic>), handoverVerified: json['handoverVerified'] as bool, dealType: json['dealType'] as String, initiatedBy: json['initiatedBy'] as String, deliveryBasis: json['deliveryBasis'] as String?, deliveredAt: json['deliveredAt'] as String?, handoverAt: json['handoverAt'] as String?, handoverPlace: json['handoverPlace'] as String?, buyerResponseDueAt: json['buyerResponseDueAt'] as String?, financialHold: json['financialHold'] as bool, createdAt: json['createdAt'] as String, allowedActions: (json['allowedActions'] as List).map((e) => e as String).toList());
 
   final String id;
 
@@ -5175,6 +5232,20 @@ class ProtectedDeal {
 
   final bool handoverVerified;
 
+  /// One of: PRODUCT, SERVICE, ADVANCE (kept as String for forward compatibility).
+  final String dealType;
+
+  /// One of: BUYER, SELLER (kept as String for forward compatibility).
+  final String initiatedBy;
+
+  final String? deliveryBasis;
+
+  final String? deliveredAt;
+
+  final String? handoverAt;
+
+  final String? handoverPlace;
+
   final String? buyerResponseDueAt;
 
   final bool financialHold;
@@ -5183,7 +5254,7 @@ class ProtectedDeal {
 
   final List<String> allowedActions;
 
-  Map<String, dynamic> toJson() => {'id': id, 'ref': ref, 'role': role, 'status': status, 'wizardStep': wizardStep, 'title': title, 'description': description, 'condition': condition, 'quantity': quantity, 'sourceUrl': sourceUrl, 'deliveryMethod': deliveryMethod, 'deliveryDeadline': deliveryDeadline, 'inspectionDays': inspectionDays, 'customTerms': customTerms, 'buyerName': buyerName, 'sellerName': sellerName, 'money': money.toJson(), 'terms': terms.toJson(), 'payment': payment?.toJson(), 'evidenceCount': evidenceCount, 'payout': payout?.toJson(), 'buyerLocation': buyerLocation?.toJson(), 'sellerLocation': sellerLocation?.toJson(), 'handoverVerified': handoverVerified, 'buyerResponseDueAt': buyerResponseDueAt, 'financialHold': financialHold, 'createdAt': createdAt, 'allowedActions': allowedActions.map((e) => e).toList()};
+  Map<String, dynamic> toJson() => {'id': id, 'ref': ref, 'role': role, 'status': status, 'wizardStep': wizardStep, 'title': title, 'description': description, 'condition': condition, 'quantity': quantity, 'sourceUrl': sourceUrl, 'deliveryMethod': deliveryMethod, 'deliveryDeadline': deliveryDeadline, 'inspectionDays': inspectionDays, 'customTerms': customTerms, 'buyerName': buyerName, 'sellerName': sellerName, 'money': money.toJson(), 'terms': terms.toJson(), 'payment': payment?.toJson(), 'evidenceCount': evidenceCount, 'payout': payout?.toJson(), 'buyerLocation': buyerLocation?.toJson(), 'sellerLocation': sellerLocation?.toJson(), 'handoverVerified': handoverVerified, 'dealType': dealType, 'initiatedBy': initiatedBy, 'deliveryBasis': deliveryBasis, 'deliveredAt': deliveredAt, 'handoverAt': handoverAt, 'handoverPlace': handoverPlace, 'buyerResponseDueAt': buyerResponseDueAt, 'financialHold': financialHold, 'createdAt': createdAt, 'allowedActions': allowedActions.map((e) => e).toList()};
 }
 
 class ProtectedDealBuyerLocation {
@@ -5670,6 +5741,19 @@ class ReportDealNotReceivedRequest {
   final String description;
 
   Map<String, dynamic> toJson() => {'description': description};
+}
+
+class ReportDealRequest {
+  const ReportDealRequest({required this.reason, this.note});
+
+  factory ReportDealRequest.fromJson(Map<String, dynamic> json) => ReportDealRequest(reason: json['reason'] as String, note: json['note'] == null ? null : json['note'] as String);
+
+  /// One of: NOT_AS_DESCRIBED, NO_DELIVERY, ABUSE, FRAUD, OTHER (kept as String for forward compatibility).
+  final String reason;
+
+  final String? note;
+
+  Map<String, dynamic> toJson() => {'reason': reason, if (note != null) 'note': note};
 }
 
 class ReportMessageRequest {

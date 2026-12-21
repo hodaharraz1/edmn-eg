@@ -24,6 +24,8 @@ export const externalDeals = pgTable(
     dealType: text({ enum: DEAL_TYPES }).notNull().default('PRODUCT'),
     /** Who created the deal: the payer (original flow) or the provider, whose link the payer claims. */
     initiatedBy: text({ enum: DEAL_INITIATORS }).notNull().default('BUYER'),
+    /** The account that created the deal — the provider for a SERVICE/ADVANCE link the payer claims. */
+    initiatorUserId: uuid().references(() => users.id),
     wizardStep: integer().notNull().default(1),
     // Step 1 — product
     title: text().notNull(),

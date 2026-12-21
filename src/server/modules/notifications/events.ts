@@ -57,6 +57,11 @@ export const EVENT_TEMPLATES = {
   EXTERNAL_DEAL_OFFER_REJECTED: { title: 'المشتري رفض عرضك', body: 'المشتري رفض عرضك في الصفقة #{{deal}} واتلغت.', sms: false },
   EXTERNAL_DEAL_ACTIVE: { title: 'الصفقة بقت نشطة', body: 'الدفع للصفقة #{{deal}} اتأكد. البائع يقدر يسلّم المنتج دلوقتي.', sms: true },
   EXTERNAL_DEAL_CANCELLED: { title: 'الصفقة اتلغت', body: 'الصفقة #{{deal}} اتلغت.{{#reason}} السبب: {{reason}}{{/reason}}', sms: false },
+  /** Provider-started SERVICE/ADVANCE link claimed: the claimer is now the buyer and must accept the price. */
+  EXTERNAL_DEAL_PROVIDER_CLAIMED: { title: 'حد قبل عرضك', body: 'حد قبل اللينك بتاع الصفقة #{{deal}} وبقى هو المشتري. مستنيين موافقته على السعر قبل الدفع.', sms: false },
+  EXTERNAL_DEAL_PRICE_PENDING_BUYER: { title: 'راجع السعر ووافق', body: 'انت دخلت صفقة #{{deal}}. راجع السعر والتفاصيل وبعدها وافق عشان تقدر تدفع.', sms: false },
+  /** SERVICE/ADVANCE: the delivering side declared delivery (no handover code exists for these types). */
+  EXTERNAL_DEAL_DELIVERY_DECLARED: { title: 'التسليم اتسجّل', body: 'الطرف اللي سلّم سجّل تسليم الصفقة #{{deal}} ورفع إثبات. راجع التسليم وبعدها اختار: تمام، أو فيه مشكلة. معادك لحد {{due}}.', sms: false },
   EXTERNAL_DEAL_DELIVERED: { title: 'البائع شحن الصفقة', body: 'البائع سجّل شحن الصفقة #{{deal}}. ما تدّيش رمز الاستلام للبائع أو المندوب غير بعد ما تستلم المنتج فعليًا.', sms: false },
   /** Carries the one-time code: sent by SMS to the buyer only, redacted at rest after delivery / expiry, never logged. */
   DEAL_DELIVERY_OTP: { title: 'رمز استلام الصفقة', body: 'رمز استلام صفقة اضمن #{{deal}}: {{code}} — لا تعطه لأحد إلا عند استلام المنتج فعليًا. صالح حتى {{expires}}.', sms: true },

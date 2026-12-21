@@ -2,7 +2,7 @@ import { absoluteUrl } from '@/server/core/urls';
 import { smsAvailable } from '@/server/core/runtime-env';
 import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { dealMachine, DEAL_TYPES, paymentMachine, type DealStatus, type DisputeDecision, type PaymentMethodCode } from '@/domain/machines';
+import { dealMachine, DEAL_TYPES, paymentMachine, type DealStatus, type DealType, type DisputeDecision, type PaymentMethodCode } from '@/domain/machines';
 import {
   canEscalateNotReceived,
   dealResponseDueAt,
@@ -10,8 +10,10 @@ import {
   deliveryEscalationAt,
   kycReleaseRequired,
   releaseBasisMatches,
+  splitCommission,
   usesHandoverOtp,
   PRODUCT_RESPONSE_HOURS,
+  type CommissionPayer,
 } from '@/domain/safe-deals';
 import { audit, recordTransition } from '@/server/audit/audit';
 import { requireStepUp, requireUser, SYSTEM_ACTOR, type Actor, hasPermission } from '@/server/core/actor';
@@ -52,6 +54,13 @@ async function lockBuyerDeal(tx: DbOrTx, actor: Actor, dealId: string) {
   if (!deal) throw notFound('الصفقة');
   if (deal.buyerId !== userId) throw forbidden();
   return deal;
+}
+
+/** SAFE-DEALS: the commission rate that applies to a SERVICE/ADVANCE deal (PRODUCT uses the pricing engine). */
+async function commissionFor(tx: DbOrTx, dealType: DealType): Promise<{ bps: number; payer: CommissionPayer }> {
+  const bps = await getSetting(dealType === 'ADVANCE' ? 'safeDeals.advanceCommissionBps' : 'safeDeals.serviceCommissionBps', tx);
+  const payer = await getSetting('safeDeals.commissionPayer', tx);
+  return { bps, payer };
 }
 
 /**
@@ -163,16 +172,22 @@ export async function saveDealStep(actor: Actor, dealId: string, step: number, i
       const total = unit * deal.quantity;
       if (total > 50_000_000_00) throw validation('قيمة الصفقة أكبر من الحد المسموح');
       // Indicative quote only (the binding fee is frozen when both parties agree on the final terms).
-      const pv = await requireActiveVersion(tx, 'PROTECTED_DEAL');
-      const q = quoteDeal(pv, total);
+      let quoted: { bps: number; payer: CommissionPayer; total: number; buyer: number; seller: number };
+      if (usesHandoverOtp(deal.dealType)) {
+        const q = quoteDeal(await requireActiveVersion(tx, 'PROTECTED_DEAL'), total);
+        quoted = { bps: 0, payer: 'SPLIT', total: q.result.total, buyer: q.result.buyer, seller: q.result.seller };
+      } else {
+        const { bps, payer } = await commissionFor(tx, deal.dealType);
+        quoted = splitCommission(total, bps, payer);
+      }
       sets = {
         unitPrice: unit,
         totalAmount: total,
-        feeBps: 0,
-        feeAmount: q.result.total,
-        feePayer: 'SPLIT',
-        buyerPays: total + q.result.buyer,
-        sellerReceives: total - q.result.seller,
+        feeBps: quoted.bps,
+        feeAmount: quoted.total,
+        feePayer: quoted.payer,
+        buyerPays: total + quoted.buyer,
+        sellerReceives: total - quoted.seller,
       };
     } else if (step === 3) {
       const d = parse(step3Schema, input);
@@ -378,8 +393,25 @@ export async function claimInvitation(actor: Actor, token: string) {
       return deal.id; // replay by the same seller: no-op
     }
     if (inv.status !== 'PENDING' || inv.expiresAt < new Date() || deal.status !== 'INVITED') throw invalidState('الدعوة مش صالحة أو منتهية الصلاحية');
-    if (deal.buyerId === userId) throw forbidden('مينفعش المشتري يقبل الدعوة بتاعته');
     const now = new Date();
+    // SAFE-DEALS: a provider-started link turns the claimer into the BUYER and the creator into the SELLER.
+    // The provider's price is already a terms version, so the deal opens on OFFER_PENDING_BUYER: nothing can
+    // be paid until the claimer accepts that price.
+    if (deal.initiatedBy === 'SELLER') {
+      const providerId = deal.initiatorUserId ?? deal.buyerId;
+      if (providerId === userId) throw forbidden('مينفعش تقبل دعوة الصفقة بتاعتك');
+      await tx.update(dealInvitations).set({ boundUserId: userId, boundAt: now }).where(eq(dealInvitations.id, inv.id));
+      const swapped: Deal = { ...deal, buyerId: userId, sellerUserId: providerId, sellerJoinedAt: now };
+      await tx.update(externalDeals).set({ buyerId: userId, sellerUserId: providerId, sellerJoinedAt: now }).where(eq(externalDeals.id, deal.id));
+      await moveDeal(tx, actor, swapped, 'SELLER_JOINED', {});
+      await moveDeal(tx, actor, { ...swapped, status: 'SELLER_JOINED' }, 'OFFER_PENDING_BUYER', {});
+      await audit(tx, actor, { action: 'deal.provider_link_claimed', entityType: 'external_deal', entityId: deal.id, newValues: { buyerId: userId, providerId } });
+      await trackUsed(tx, 'DEAL_INVITE_CLAIMED', deal.id, { condition: deal.condition });
+      await notify(tx, { event: 'EXTERNAL_DEAL_PROVIDER_CLAIMED', userIds: [providerId], vars: { deal: dealRef(deal.number) }, link: `/account/deals/${deal.id}` });
+      await notify(tx, { event: 'EXTERNAL_DEAL_PRICE_PENDING_BUYER', userIds: [userId], vars: { deal: dealRef(deal.number) }, link: `/account/deals/${deal.id}` });
+      return deal.id;
+    }
+    if (deal.buyerId === userId) throw forbidden('مينفعش المشتري يقبل الدعوة بتاعته');
     await tx.update(dealInvitations).set({ boundUserId: userId, boundAt: now }).where(eq(dealInvitations.id, inv.id));
     await moveDeal(tx, actor, deal, 'SELLER_JOINED', { sellerUserId: userId, sellerJoinedAt: now });
     await audit(tx, actor, { action: 'deal.invitation_bound', entityType: 'external_deal', entityId: deal.id });
@@ -457,8 +489,13 @@ async function buildTerms(tx: DbOrTx, deal: Deal, offer: z.output<typeof sellerO
   const goods = unit * deal.quantity;
   if (goods > 50_000_000_00) throw validation('قيمة الصفقة أكبر من الحد المسموح');
   const total = goods + shipping;
-  const pv = await requireActiveVersion(tx, 'PROTECTED_DEAL');
-  const q = quoteDeal(pv, goods);
+  // PRODUCT keeps the pricing engine untouched. SERVICE/ADVANCE use the per-type percentage + payer
+  // setting, frozen into this version so a later settings change never rewrites an open offer.
+  const q = usesHandoverOtp(deal.dealType) ? quoteDeal(await requireActiveVersion(tx, 'PROTECTED_DEAL'), goods) : null;
+  const fee = q ? { total: q.result.total, buyer: q.result.buyer, seller: q.result.seller, bps: 0, payer: 'SPLIT' as CommissionPayer } : await (async () => {
+    const { bps, payer } = await commissionFor(tx, deal.dealType);
+    return splitCommission(goods, bps, payer);
+  })();
   return {
     product: { title: deal.title, description: deal.description, condition: deal.condition, quantity: deal.quantity, category: deal.productCategory },
     disclosure: { defects: offer.defects, accessories: offer.accessories, warranty: offer.warranty },
@@ -467,15 +504,15 @@ async function buildTerms(tx: DbOrTx, deal: Deal, offer: z.output<typeof sellerO
       goodsTotal: goods,
       shippingFee: shipping,
       totalAmount: total,
-      feeBps: 0,
-      feeAmount: q.result.total,
-      feePayer: 'SPLIT',
-      buyerFee: q.result.buyer,
-      sellerFee: q.result.seller,
-      buyerPays: total + q.result.buyer,
-      sellerReceives: total - q.result.seller,
+      feeBps: fee.bps,
+      feeAmount: fee.total,
+      feePayer: fee.payer,
+      buyerFee: fee.buyer,
+      sellerFee: fee.seller,
+      buyerPays: total + fee.buyer,
+      sellerReceives: total - fee.seller,
     },
-    pricing: q.snapshot,
+    pricing: q?.snapshot,
     delivery: {
       method: offer.deliveryMethod,
       processingDays: offer.processingDays,
@@ -501,6 +538,119 @@ async function nextVersion(tx: DbOrTx, dealId: string) {
 async function closeOpenVersions(tx: DbOrTx, dealId: string, as: 'SUPERSEDED' | 'REJECTED') {
   await tx.update(dealTermsVersions).set({ status: as, respondedAt: new Date() }).where(and(eq(dealTermsVersions.dealId, dealId), eq(dealTermsVersions.status, 'PROPOSED')));
   await closeProposedSnapshots(tx, dealId, as);
+}
+
+/**
+ * SAFE-DEALS: a SERVICE/ADVANCE deal started by the PROVIDER.
+ *
+ * The provider is the one who has work to sell, so they create the deal, set the price and the delivery
+ * promise, and share the link. The link is not a contract: whoever opens it becomes the BUYER, and they
+ * must accept the provider's price explicitly (the offer opens OFFER_PENDING_BUYER, never PAYMENT_PENDING)
+ * before a single piastre can move. The creator can never claim their own link.
+ */
+export const providerDealSchema = z.object({
+  dealType: z.enum(['SERVICE', 'ADVANCE']),
+  title: z.string().trim().min(3, 'اكتب اسم الخدمة').max(200),
+  description: z.string().trim().min(10, 'اكتب وصف للخدمة (10 حروف على الأقل)').max(4000),
+  unitPrice: z.string().trim().min(1, 'اكتب السعر'),
+  deliveryMethod: z.string().trim().min(3, 'وضّح طريقة التسليم').max(300),
+  processingDays: z.coerce.number().int().min(0).max(30).default(0),
+  deliveryMinDays: z.coerce.number().int().min(0).max(60).default(1),
+  deliveryMaxDays: z.coerce.number().int().min(0).max(90).default(3),
+  /** SERVICE: the last moment for delivery. ADVANCE: the agreed handover moment (it becomes the deadline). */
+  deliverBy: z.coerce.date({ message: 'حدد ميعاد التسليم' }),
+  handoverPlace: z.string().trim().max(300).optional().default(''),
+  inspectionDays: z.coerce.number().int().min(1).max(14).default(2),
+  details: sellerDetailsSchema,
+  location: locationSchema,
+  payout: payoutSchema,
+  returnPolicy: returnPolicySchema,
+  message: z.string().trim().max(1000).optional().default(''),
+  acceptTerms: z.boolean(),
+});
+
+export async function createProviderDeal(actor: Actor, input: z.input<typeof providerDealSchema>) {
+  assertDealsAvailable();
+  const userId = requireUser(actor);
+  const d = parse(providerDealSchema, input);
+  if (!d.acceptTerms) throw validation('لازم توافق على شروط الصفقات المحمية');
+  await enforce(`deal-create:${userId}`, 20, 24 * 3600);
+  const { requireApprovedIdentity } = await import('@/server/modules/identity/service');
+  await requireApprovedIdentity(db, actor, 'DEAL_INVITATION');
+  const { assertTransactionsOpen } = await import('@/server/ops/commerce-gate');
+  await assertTransactionsOpen(db);
+  const { assertPilotAllowed } = await import('@/server/ops/pilot');
+  await assertPilotAllowed(db, userId, 'DEAL');
+  if (d.deliverBy.getTime() < Date.now() + 3600_000) throw validation('ميعاد التسليم لازم يكون في المستقبل');
+  if (d.deliveryMaxDays < d.deliveryMinDays) throw validation('أقصى مدة توصيل لازم متقلش عن أقل مدة');
+  const loc = toStoredLocation(parse(locationSchema, d.location));
+  const payout = parse(payoutSchema, d.payout);
+  const policy = parse(returnPolicySchema, d.returnPolicy);
+  let unit: number;
+  try {
+    unit = parseEgp(d.unitPrice);
+  } catch {
+    throw validation('السعر مش صحيح');
+  }
+  if (unit <= 0) throw validation('السعر لازم يكون أكبر من صفر');
+  return db.transaction(async (tx) => {
+    const [me] = await tx.select({ phone: users.phone, phoneVerifiedAt: users.phoneVerifiedAt }).from(users).where(eq(users.id, userId));
+    if (!me?.phone || !me.phoneVerifiedAt) throw validation('أكّد رقم موبايلك الأول قبل ما تبدأ');
+    const termsVersion = await currentLegalVersion(tx, 'EXTERNAL_DEAL_TERMS');
+    // The creator holds the draft as `buyerId` only until somebody claims the link; on claim the two
+    // roles swap and the creator becomes the seller. `initiatedBy` is what makes the swap possible.
+    const [deal] = await tx
+      .insert(externalDeals)
+      .values({
+        buyerId: userId,
+        sellerUserId: null,
+        initiatorUserId: userId,
+        initiatedBy: 'SELLER',
+        dealType: d.dealType,
+        title: d.title,
+        description: d.description,
+        condition: null,
+        quantity: 1,
+        wizardStep: 6,
+        unitPrice: unit,
+        totalAmount: unit,
+        deliveryMethod: d.deliveryMethod,
+        deliveryDeadline: d.deliverBy,
+        handoverAt: d.dealType === 'ADVANCE' ? d.deliverBy : null,
+        handoverPlace: d.handoverPlace || null,
+        inspectionDays: d.inspectionDays,
+        termsVersion,
+        sellerFullName: d.details.fullName,
+        sellerVerifiedPhone: me.phone,
+        sellerContactEmail: d.details.contactEmail || null,
+        sellerLocationEnc: encryptLocation(loc),
+        originGovernorateId: loc.governorateId,
+        sellerPayoutType: payout.type,
+        sellerPayoutEnc: encryptJson(payout),
+        sellerPayoutMasked: payoutMask(payout),
+      })
+      .returning();
+    await recordTransition(tx, actor, 'external_deal', deal.id, null, 'DRAFT');
+    const offer = parse(sellerOfferSchema, {
+      unitPrice: d.unitPrice,
+      shippingFee: '0',
+      deliveryMethod: d.deliveryMethod,
+      processingDays: d.processingDays,
+      deliveryMinDays: d.deliveryMinDays,
+      deliveryMaxDays: d.deliveryMaxDays,
+      defects: '',
+      accessories: '',
+      warranty: '',
+    });
+    const terms = await buildTerms(tx, deal, offer, policy);
+    await tx.insert(dealTermsVersions).values({ dealId: deal.id, version: 1, proposedBy: 'SELLER', proposedByUserId: userId, terms, message: d.message || null });
+    await tx.insert(legalAcceptances).values({ userId, documentCode: 'EXTERNAL_DEAL_TERMS', version: termsVersion, context: `deal:${deal.id}:provider`, ip: actor.ip ?? null });
+    const token = await issueInvitation(tx, deal.id);
+    await moveDeal(tx, actor, deal, 'INVITED', { invitedAt: new Date() });
+    await audit(tx, actor, { action: 'deal.provider_created', entityType: 'external_deal', entityId: deal.id, newValues: { dealType: d.dealType, unitPrice: unit } });
+    await trackUsed(tx, 'EXTERNAL_DEAL_CREATED', deal.id, { condition: null });
+    return { dealId: deal.id, link: absoluteUrl(invitationPath(token)), token };
+  });
 }
 
 /**
@@ -568,13 +718,16 @@ async function finalizeTerms(tx: DbOrTx, actor: Actor, deal: Deal, v: typeof dea
   const t = v.terms as unknown as Terms;
   const now = new Date();
   // Stale-quote protection: the guarantee fee shown in this version must still be the one in force.
-  await lockPricingShared(tx, 'PROTECTED_DEAL');
-  const current = await activeVersionId(tx, 'PROTECTED_DEAL');
-  if (!current) throw new DomainError('INVALID_STATE', 'الصفقات المحمية متوقفة مؤقتًا: لا يوجد إصدار رسوم ساري.');
-  if (!t.pricing || t.pricing.pricingVersionId !== current) {
-    const fresh = quoteDeal(await loadVersion(tx, current), t.price.goodsTotal);
-    if (!t.pricing || fresh.result.total !== t.pricing.totalFee || fresh.result.buyer !== t.pricing.buyerFee) {
-      throw new DomainError('CONFLICT', 'رسوم خدمة الضمان اتحدثت بعد إرسال العرض. البائع لازم يرسل العرض تاني بالرسوم الحالية قبل الموافقة');
+  // SERVICE/ADVANCE are priced from the SAFE-DEALS settings, so there is no engine version to re-check.
+  if (usesHandoverOtp(deal.dealType)) {
+    await lockPricingShared(tx, 'PROTECTED_DEAL');
+    const current = await activeVersionId(tx, 'PROTECTED_DEAL');
+    if (!current) throw new DomainError('INVALID_STATE', 'الصفقات المحمية متوقفة مؤقتًا: لا يوجد إصدار رسوم ساري.');
+    if (!t.pricing || t.pricing.pricingVersionId !== current) {
+      const fresh = quoteDeal(await loadVersion(tx, current), t.price.goodsTotal);
+      if (!t.pricing || fresh.result.total !== t.pricing.totalFee || fresh.result.buyer !== t.pricing.buyerFee) {
+        throw new DomainError('CONFLICT', 'رسوم خدمة الضمان اتحدثت بعد إرسال العرض. البائع لازم يرسل العرض تاني بالرسوم الحالية قبل الموافقة');
+      }
     }
   }
   const [buyer] = await tx.select({ fullName: users.fullName }).from(users).where(eq(users.id, deal.buyerId));
@@ -610,14 +763,14 @@ async function finalizeTerms(tx: DbOrTx, actor: Actor, deal: Deal, v: typeof dea
     processingDays: t.delivery.processingDays,
     totalAmount: t.price.totalAmount,
     feeAmount: t.price.feeAmount,
-    feeBps: 0,
-    feePayer: 'SPLIT',
+    feeBps: t.price.feeBps,
+    feePayer: t.price.feePayer,
     buyerFeeAmount: t.price.buyerFee ?? 0,
     sellerFeeAmount: t.price.sellerFee ?? 0,
     buyerPays: t.price.buyerPays,
     sellerReceives: t.price.sellerReceives,
-    pricingSource: 'ENGINE',
-    pricingVersionId: t.pricing!.pricingVersionId,
+    pricingSource: usesHandoverOtp(deal.dealType) ? 'ENGINE' : 'SAFE_DEALS_SETTINGS',
+    pricingVersionId: t.pricing?.pricingVersionId ?? null,
     pricingSnapshot: { ...t.pricing!, agreedTermsVersion: v.version, dealValue: t.price.goodsTotal, shipping: t.price.shippingFee, frozenAt: now.toISOString() },
   });
   await moveDeal(tx, actor, { ...deal, status: 'ACCEPTED' }, 'PAYMENT_PENDING');
@@ -863,7 +1016,8 @@ export async function markDealDelivered(actor: Actor, dealId: string, note: stri
       });
       await moveDeal(tx, actor, { ...deal, status: 'DELIVERED' }, 'BUYER_CONFIRMATION_PENDING', { buyerResponseDueAt: due });
       await audit(tx, actor, { action: 'deal.delivery_declared', entityType: 'external_deal', entityId: deal.id, newValues: { dealType: deal.dealType, deliveryAttempt: deal.deliveryAttempt + 1, proofFiles: proof.length, buyerResponseDueAt: due?.toISOString() ?? null } });
-      await notify(tx, { event: 'EXTERNAL_DEAL_DELIVERED', userIds: [deal.buyerId], vars: { deal: dealRef(deal.number) }, link: `/account/deals/${deal.id}` });
+      // Its own template: EXTERNAL_DEAL_DELIVERED talks about shipping and a handover code, which do not exist here.
+      await notify(tx, { event: 'EXTERNAL_DEAL_DELIVERY_DECLARED', userIds: [deal.buyerId], vars: { deal: dealRef(deal.number), due: due ? formatDate(due) : '—' }, link: `/account/deals/${deal.id}` });
       return;
     }
     // "Delivered" here means shipped / out for handover. It moves NO money; the buyer's handover code

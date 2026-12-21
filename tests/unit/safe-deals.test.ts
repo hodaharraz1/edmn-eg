@@ -9,6 +9,7 @@ import {
   kycReleaseRequired,
   releaseBasisMatches,
   requiredDeliveryBasis,
+  splitCommission,
   usesHandoverOtp,
 } from '@/domain/safe-deals';
 
@@ -127,5 +128,28 @@ describe('SAFE-DEALS · money rules', () => {
     expect(kycReleaseRequired(2_000_001, 2_000_000, false)).toBe(true);
     expect(kycReleaseRequired(2_000_000, 2_000_000, false)).toBe(false);
     expect(kycReleaseRequired(5_000_000, 2_000_000, true)).toBe(false);
+  });
+});
+
+describe('SAFE-DEALS · SERVICE/ADVANCE commission', () => {
+  it('applies the percentage per payer and keeps the split exact', () => {
+    expect(splitCommission(400_000, 500, 'SELLER')).toEqual({ bps: 500, payer: 'SELLER', total: 20_000, buyer: 0, seller: 20_000 });
+    expect(splitCommission(400_000, 500, 'BUYER')).toEqual({ bps: 500, payer: 'BUYER', total: 20_000, buyer: 20_000, seller: 0 });
+    expect(splitCommission(400_000, 500, 'SPLIT')).toEqual({ bps: 500, payer: 'SPLIT', total: 20_000, buyer: 10_000, seller: 10_000 });
+  });
+
+  it('puts the odd piastre on the seller so the two shares always add up', () => {
+    const odd = splitCommission(99_999, 333, 'SPLIT');
+    expect(odd.total).toBe(3_330); // 9,999.99 × 3.33% = 332.99967 EGP → 3,330 piastres
+    expect(odd.buyer + odd.seller).toBe(odd.total);
+    expect(odd.seller).toBeLessThanOrEqual(odd.buyer);
+    const single = splitCommission(1, 5000, 'SPLIT'); // 1 piastre at 50% → 1 total, buyer 1, seller 0
+    expect(single.buyer + single.seller).toBe(single.total);
+  });
+
+  it('treats a zero rate as no fee and clamps out-of-range input', () => {
+    expect(splitCommission(500_000, 0, 'SELLER').total).toBe(0);
+    expect(splitCommission(500_000, 9000, 'SELLER').bps).toBe(5000);
+    expect(splitCommission(500_000, -5, 'SELLER').bps).toBe(0);
   });
 });

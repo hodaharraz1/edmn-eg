@@ -11,6 +11,7 @@ import {
   claimInvitation,
   confirmDealReceipt,
   createDeal,
+  createProviderDeal,
   dealGraph,
   dealRef,
   dealsForUser,
@@ -19,6 +20,7 @@ import {
   refreshInvitation,
   regenerateDeliveryOtp,
   rejectInvitation,
+  reportDeal,
   reportNotReceived,
   respondToChangeRequest,
   respondToOffer,
@@ -98,6 +100,12 @@ export async function dealView(actor: Actor, dealId: string) {
     buyerLocation: loc(g.buyerLocation),
     sellerLocation: loc(g.sellerLocation),
     handoverVerified: !!d.handoverVerifiedAt,
+    dealType: d.dealType,
+    initiatedBy: d.initiatedBy,
+    deliveryBasis: d.deliveryBasis,
+    deliveredAt: d.deliveredAt?.toISOString() ?? null,
+    handoverAt: d.handoverAt?.toISOString() ?? null,
+    handoverPlace: d.handoverPlace,
     buyerResponseDueAt: d.buyerResponseDueAt?.toISOString() ?? null,
     financialHold: !!d.financialHold,
     createdAt: d.createdAt.toISOString(),
@@ -137,6 +145,18 @@ function dealMoney(d: Awaited<ReturnType<typeof dealGraph>>['deal'], latest: typ
 export async function newDeal(actor: Actor, input: Parameters<typeof createDeal>[1]) {
   const d = await createDeal(actor, input);
   return dealView(actor, d.id);
+}
+
+/** SAFE-DEALS: start a SERVICE/ADVANCE deal as the provider and get the shareable link. */
+export async function providerDeal(actor: Actor, input: Parameters<typeof createProviderDeal>[1]) {
+  const r = await createProviderDeal(actor, input);
+  return { ...(await dealView(actor, r.dealId)), inviteLink: r.link, inviteToken: r.token };
+}
+
+/** A participant reports a problem on the deal (a record only — no money moves). */
+export async function reportDealView(actor: Actor, dealId: string, input: Parameters<typeof reportDeal>[2]) {
+  await reportDeal(actor, dealId, input);
+  return dealView(actor, dealId);
 }
 
 export async function saveStep(actor: Actor, dealId: string, step: number, input: Record<string, unknown>) {

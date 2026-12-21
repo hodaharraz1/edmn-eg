@@ -148,3 +148,29 @@ export function feeSplitBalances(buyerFee: number, sellerFee: number, feeAmount:
 export function kycReleaseRequired(receives: number, threshold: number, identityApproved: boolean): boolean {
   return receives > threshold && !identityApproved;
 }
+
+/* ─────────────── SERVICE/ADVANCE commission ─────────────── */
+
+export const COMMISSION_PAYERS = ['SELLER', 'BUYER', 'SPLIT'] as const;
+export type CommissionPayer = (typeof COMMISSION_PAYERS)[number];
+
+export interface CommissionSplit {
+  bps: number;
+  payer: CommissionPayer;
+  /** Whole fee in piastres. */
+  total: number;
+  buyer: number;
+  seller: number;
+}
+
+/**
+ * The SERVICE/ADVANCE fee is a percentage set per type, and the side that pays it is a setting too.
+ * Rounding follows the same rule the pricing engine already uses: the total rounds half-up, the buyer's
+ * share rounds half-up, and the seller always carries the odd piastre — so buyer + seller === total.
+ */
+export function splitCommission(amount: number, bps: number, payer: CommissionPayer): CommissionSplit {
+  const safeBps = Math.max(0, Math.min(5000, Math.trunc(bps)));
+  const total = Math.max(0, Math.round((amount * safeBps) / 10000));
+  const buyer = payer === 'BUYER' ? total : payer === 'SPLIT' ? Math.round(total / 2) : 0;
+  return { bps: safeBps, payer, total, buyer, seller: total - buyer };
+}

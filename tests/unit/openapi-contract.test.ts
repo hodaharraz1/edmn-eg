@@ -29,6 +29,9 @@ const DEAL_WRITES = new Set([
   'createDeal', 'saveDealStep', 'addDealPhotos', 'inviteDealSeller', 'refreshDealInvitation', 'revokeDealInvitation', 'claimDealInvitation', 'declineDealInvitation',
   'submitDealOffer', 'respondDealOffer', 'respondDealChangeRequest', 'cancelDeal', 'startDealPayment', 'markDealShipped', 'regenerateDealDeliveryCode',
   'verifyDealDeliveryCode', 'confirmDealReceipt', 'reportDealNotReceived',
+  // SAFE-DEALS: a provider starts a SERVICE/ADVANCE deal (the claimer must accept the price before paying),
+  // and either party can file a report (a record for Operations — it moves no money).
+  'createProviderDeal', 'reportDeal',
 ]);
 
 /**

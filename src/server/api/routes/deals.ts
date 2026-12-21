@@ -17,7 +17,9 @@ import {
   notReceived,
   offer,
   pay,
+  providerDeal,
   refreshInvite,
+  reportDealView,
   revokeInvite,
   saveStep,
   shipped,
@@ -79,6 +81,12 @@ const deal = z
     buyerLocation: z.object({ governorateId: z.number().int(), city: z.string(), street: z.string(), building: z.string().nullable(), landmark: z.string().nullable() }).nullable(),
     sellerLocation: z.object({ governorateId: z.number().int(), city: z.string(), street: z.string(), building: z.string().nullable(), landmark: z.string().nullable() }).nullable(),
     handoverVerified: z.boolean(),
+    dealType: z.enum(['PRODUCT', 'SERVICE', 'ADVANCE']),
+    initiatedBy: z.enum(['BUYER', 'SELLER']),
+    deliveryBasis: z.string().nullable(),
+    deliveredAt: isoDateTime.nullable(),
+    handoverAt: isoDateTime.nullable(),
+    handoverPlace: z.string().nullable(),
     buyerResponseDueAt: isoDateTime.nullable(),
     financialHold: z.boolean(),
     createdAt: isoDateTime,
@@ -110,6 +118,55 @@ export const createDealRoute = defineRoute({
   body: step1Schema,
   response: deal,
   handler: ({ actor, body }) => newDeal(actor!, body),
+});
+
+export const createProviderDealRoute = defineRoute({
+  ...base,
+  id: 'createProviderDeal',
+  method: 'POST',
+  path: '/api/v1/deals/provider',
+  summary: 'Provider: start a SERVICE/ADVANCE deal, set the price and get the shareable link',
+  description: 'The claimer becomes the buyer and must accept the price before paying. Requires an approved identity and a verified phone.',
+  rate: 'write',
+  idempotency: 'required',
+  status: 201,
+  errors: [...errors, 'identity_required'],
+  body: z.object({
+    dealType: z.enum(['SERVICE', 'ADVANCE']),
+    title: z.string(),
+    description: z.string(),
+    unitPrice: z.string(),
+    deliveryMethod: z.string(),
+    processingDays: z.number().int().optional(),
+    deliveryMinDays: z.number().int().optional(),
+    deliveryMaxDays: z.number().int().optional(),
+    deliverBy: isoDateTime,
+    handoverPlace: z.string().optional(),
+    inspectionDays: z.number().int().optional(),
+    details: z.object({ fullName: z.string(), contactEmail: z.string().optional() }),
+    location: z.record(z.string(), z.union([z.string(), z.number()])),
+    payout: z.record(z.string(), z.string()),
+    returnPolicy: z.record(z.string(), z.unknown()),
+    message: z.string().max(1000).optional(),
+    acceptTerms: z.literal(true),
+  }),
+  response: deal,
+  handler: ({ actor, body }) => providerDeal(actor!, body as never),
+});
+
+export const reportDealRoute = defineRoute({
+  ...base,
+  id: 'reportDeal',
+  method: 'POST',
+  path: '/api/v1/deals/{dealId}/report',
+  summary: 'Buyer or seller: report a problem on the deal (a record for Operations; no money moves)',
+  rate: 'write',
+  idempotency: 'required',
+  errors,
+  params: id,
+  body: z.object({ reason: z.enum(['NOT_AS_DESCRIBED', 'NO_DELIVERY', 'ABUSE', 'FRAUD', 'OTHER']), note: z.string().max(2000).optional() }),
+  response: deal,
+  handler: ({ actor, params, body }) => reportDealView(actor!, params.dealId, { reason: body.reason, note: body.note ?? '' }),
 });
 
 export const getDeal = defineRoute({ ...base, id: 'getDeal', method: 'GET', path: '/api/v1/deals/{dealId}', summary: 'One deal (timeline, terms, money, allowed actions)', rate: 'read', errors, params: id, response: deal, handler: ({ actor, params }) => dealView(actor!, params.dealId) });
@@ -308,7 +365,7 @@ export const confirmDealReceiptRoute = defineRoute({ ...base, id: 'confirmDealRe
 export const reportDealNotReceived = defineRoute({ ...base, id: 'reportDealNotReceived', method: 'POST', path: '/api/v1/deals/{dealId}/not-received', summary: 'Buyer: report the item was not received (opens a case; funds stay held)', rate: 'write', idempotency: 'required', errors, params: id, body: z.object({ description: z.string().trim().min(10).max(2000) }), response: deal, handler: ({ actor, params, body }) => notReceived(actor!, params.dealId, body.description) });
 
 export const dealRoutes = [
-  listDeals, createDealRoute, getDeal, saveDealStepRoute, addDealPhotosRoute, inviteDealSeller, refreshDealInvitation, revokeDealInvitation, claimDealInvitation, declineDealInvitation,
+  listDeals, createDealRoute, createProviderDealRoute, getDeal, saveDealStepRoute, addDealPhotosRoute, inviteDealSeller, refreshDealInvitation, revokeDealInvitation, claimDealInvitation, declineDealInvitation,
   submitDealOffer, respondDealOffer, respondDealChange, cancelDealRoute, startDealPaymentRoute, markDealShipped, getDealDeliveryCode, regenerateDealDeliveryCode, verifyDealDeliveryCode,
-  confirmDealReceiptRoute, reportDealNotReceived,
+  confirmDealReceiptRoute, reportDealNotReceived, reportDealRoute,
 ];
