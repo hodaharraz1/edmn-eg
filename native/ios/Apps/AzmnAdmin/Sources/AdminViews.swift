@@ -87,6 +87,10 @@ private struct StepUpSheet: View {
                     .environment(\.layoutDirection, .leftToRight)
                     .focused($focused)
                     .modifier(AdminFieldChrome(focused: focused))
+                // ADMIN-CODES-01: the button stays off for a code that is not six digits, and this says why.
+                if !code.isEmpty, !AdminLimits.isMfaCode(code) {
+                    AdminText(key: "adminCodeNotSix").font(AzmnType.secondary.font).foregroundStyle(AzmnColors.error)
+                }
                 if failed {
                     AdminText(key: adminErrorKey(model.failure?.code)).foregroundStyle(AzmnColors.error)
                 }
@@ -372,6 +376,10 @@ private struct MfaView: View {
                     .focused($codeFocused)
                     .modifier(AdminFieldChrome(focused: codeFocused))
                     .padding(.top, AzmnSpacing.xs)
+                // ADMIN-CODES-01: same sentence as the step-up sheet, and only for a code that really is short.
+                if !code.isEmpty, !AdminLimits.isMfaCode(code) {
+                    AdminText(key: "adminCodeNotSix").font(AzmnType.secondary.font).foregroundStyle(AzmnColors.error)
+                }
                 if let failure = model.failure {
                     AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
                 }
@@ -1336,6 +1344,11 @@ private struct RevokeSessionsView: View {
         Form {
             TextField("", text: $userId, prompt: AdminText(key: "adminFieldCustomer").text)
                 .environment(\.layoutDirection, .leftToRight)
+            // ADMIN-CODES-01: the spec declares this path parameter as a UUID. A typo is a sentence here rather than a
+            // server refusal that says nothing about which field is wrong.
+            if !userId.isEmpty, !AdminLimits.isUserId(userId) {
+                AdminText(key: "adminUserNotUuid").font(AzmnType.secondary.font).foregroundStyle(AzmnColors.error)
+            }
             TextField("", text: $reason, prompt: AdminText(key: "adminFieldReason").text, axis: .vertical)
                 .onChange(of: reason) { _, value in
                     if value.count > AdminLimits.revokeReasonMax { reason = String(value.prefix(AdminLimits.revokeReasonMax)) }
@@ -1354,7 +1367,7 @@ private struct RevokeSessionsView: View {
                     }
                 }
             } label: { AdminText(key: "signOutOtherDevices") }
-            .disabled(userId.isEmpty || !AdminLimits.longEnough(reason, AdminLimits.revokeReasonMin) || sending)
+            .disabled(!AdminLimits.isUserId(userId) || !AdminLimits.longEnough(reason, AdminLimits.revokeReasonMin) || sending)
             if let revoked {
                 HStack { AdminText(key: "signedOutOthers"); Spacer(); Text("\(revoked)") }
             }

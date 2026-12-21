@@ -28,6 +28,22 @@ class AdminLimitsTest {
     }
 
     @Test
+    fun userIdIsTheUuidTheSpecDeclares() {
+        assertTrue(AdminLimits.isUserId("3f2504e0-4f89-41d3-9a0c-0305e82c3301"))
+        assertTrue(AdminLimits.isUserId("  3F2504E0-4F89-41D3-9A0C-0305E82C3301  "))
+        assertTrue(AdminLimits.isUserId("00000000-0000-0000-0000-000000000000"))
+        assertTrue(AdminLimits.isUserId("ffffffff-ffff-ffff-ffff-ffffffffffff"))
+        // A typed id that lost or gained a character: the server refuses it without naming the field.
+        assertFalse(AdminLimits.isUserId("3f2504e0-4f89-41d3-9a0c-0305e82c330"))
+        assertFalse(AdminLimits.isUserId("3f2504e0-4f89-41d3-9a0c-0305e82c33011"))
+        assertFalse(AdminLimits.isUserId(""))
+        assertFalse(AdminLimits.isUserId("   "))
+        assertFalse(AdminLimits.isUserId("not-a-uuid"))
+        // Arabic-Indic digits are not hex digits, so an id typed with them is refused here, not on the server.
+        assertFalse(AdminLimits.isUserId("\u0663f2504e0-4f89-41d3-9a0c-0305e82c3301"))
+    }
+
+    @Test
     fun theServerMinimumsAreTheOnesTheDocumentDeclares() {
         // adminDecideSafetyReport.note minLength 3, adminDecideClassified reason checked at 3 by the service,
         // adminRevokeUserSessions.reason minLength 5, adminAddDisputeNote.body and adminReplySupportTicket.body 2.

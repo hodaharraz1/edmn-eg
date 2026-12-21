@@ -50,6 +50,7 @@ import kotlinx.coroutines.launch
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnIconGlyph
 import eg.edmn.azmn.core.design.AzmnIcons
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
@@ -349,6 +350,8 @@ fun AdminField(field: DetailField) {
         field.money != null -> formatEgp(field.money)
         field.ok != null -> stringResource(if (field.ok) R.string.admin_yes else R.string.admin_no)
         field.valueRes != 0 && field.text == null -> stringResource(field.valueRes)
+        // ADMIN-CODES-01: a code this build has no sentence for is shown as itself, so it can be reported.
+        field.unknownCode != null -> stringResource(R.string.admin_code_unknown_with, field.unknownCode)
         else -> buildString {
             if (field.prefixRes != 0) {
                 append(stringResource(field.prefixRes))
@@ -611,7 +614,20 @@ fun StepUpGate(model: AdminModel, pending: (() -> Unit)?, onDone: () -> Unit) {
                 color = AzmnColors.warning,
             )
             Spacer(Modifier.height(AzmnSpacing.xs))
-            AdminTextField(value = code.value, onValueChange = { code.value = it }, labelRes = R.string.code_hint, numeric = true)
+            AdminTextField(
+                value = code.value,
+                // ADMIN-CODES-01: same rule as the sign-in code field - the Arabic number pad's ٠١٢٣ becomes 0123.
+                onValueChange = { code.value = azmnLatinDigits(it).filter { c -> c in '0'..'9' }.take(AdminLimits.MFA_CODE_LENGTH) },
+                labelRes = R.string.code_hint,
+                numeric = true,
+            )
+            if (code.value.isNotEmpty() && !AdminLimits.isMfaCode(code.value)) {
+                Text(
+                    text = stringResource(R.string.admin_code_not_six),
+                    style = AzmnType.secondary.textStyle(),
+                    color = AzmnColors.error,
+                )
+            }
             Spacer(Modifier.height(AzmnSpacing.xs))
             AdminButton(
                 textRes = R.string.verify,

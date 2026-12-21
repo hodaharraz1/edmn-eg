@@ -27,4 +27,17 @@ public enum AdminLimits {
     public static func longEnough(_ text: String, _ minimum: Int) -> Bool {
         text.trimmingCharacters(in: .whitespacesAndNewlines).count >= minimum
     }
+
+    /// `POST /api/v1/admin/users/{userId}/sessions/revoke` takes the account's id in the path, and
+    /// `openapi/admin.v1.json` declares it as a UUID with this exact pattern. Checked here so a typo is a sentence under
+    /// the field instead of a server refusal the reviewer cannot act on.
+    public static func isUserId(_ value: String) -> Bool {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.range(of: userIdPattern, options: .regularExpression) != nil
+    }
+
+    private static let userIdPattern =
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}"
+        + "|00000000-0000-0000-0000-000000000000"
+        + "|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
 }

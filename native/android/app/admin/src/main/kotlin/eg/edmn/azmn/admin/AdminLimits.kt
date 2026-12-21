@@ -31,4 +31,17 @@ object AdminLimits {
 
     /** The server trims before it measures, so the guard does too. */
     fun longEnough(text: String, min: Int): Boolean = text.trim().length >= min
+
+    /**
+     * `POST /api/v1/admin/users/{userId}/sessions/revoke` takes the account's id in the path, and
+     * `openapi/admin.v1.json` declares it as a UUID with this exact pattern. Checked here so a typo is a sentence under
+     * the field instead of a server refusal the reviewer cannot act on.
+     */
+    fun isUserId(value: String): Boolean = USER_ID.matches(value.trim())
+
+    private val USER_ID = Regex(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" +
+            "|00000000-0000-0000-0000-000000000000" +
+            "|ffffffff-ffff-ffff-ffff-ffffffffffff)\$",
+    )
 }

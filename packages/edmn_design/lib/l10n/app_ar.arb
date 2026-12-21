@@ -1404,6 +1404,14 @@
   "adminTabDisputed": "متنازع عليها",
   "adminTabDone": "منتهية",
   "adminConfirmTitle": "متأكد؟",
+  "adminCodeUnknownWith": "كود غير معروف ({code})",
+  "@adminCodeUnknownWith": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "adminCodeNotSix": "الكود ٦ أرقام.",
+  "adminUserNotUuid": "ده مش مُعرِّف مستخدم صحيح.",
   "adminConfirmAssign": "هيتسند النزاع إلى {name}.",
   "@adminConfirmAssign": {
     "placeholders": {

@@ -66,6 +66,11 @@ data class MonitorRow(
      * a sentence for, and the gateway has no Context to resolve it.
      */
     val titleRes: Int = 0,
+    /**
+     * A server code this build has no sentence for. ADMIN-CODES-01: the reviewer sees the code itself, so a code the
+     * server added after this build can be reported instead of showing a dead end.
+     */
+    val unknownCode: String? = null,
     val subtitle: String? = null,
     val status: String,
     val amount: Int? = null,
@@ -97,6 +102,11 @@ data class DetailField(
     val prefixRes: Int = 0,
     /** A resource sentence in brackets after [text]: the assignee's name, then "(me)". */
     val suffixRes: Int = 0,
+    /**
+     * A server code this build has no sentence for. ADMIN-CODES-01: the reviewer sees the code itself instead of a dead
+     * end, so a new server code can be reported. Rendered as "unknown code (code)" and takes the place of [valueRes].
+     */
+    val unknownCode: String? = null,
 )
 
 data class TimelineEntry(val status: String, val at: OffsetDateTime?, val detail: String?)

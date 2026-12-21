@@ -524,8 +524,8 @@ struct AdminCalls: Sendable {
                    badge: $0.sellerConfirmed ? nil : "seller-unconfirmed", at: $0.updatedAt) }, nil) }
     private func page(_ wire: DisputePageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number)",
-                   subtitle: [$0.kind.map { adminSentence(disputeKindLabel($0)) }, $0.claimant,
-                              $0.reasonCode.map { adminSentence(disputeReasonLabel($0)) }]
+                   subtitle: [$0.kind.map { adminSentence(disputeKindLabel($0), $0) }, $0.claimant,
+                              $0.reasonCode.map { adminSentence(disputeReasonLabel($0), $0) }]
                        .compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.status, amount: $0.claimedAmount, badge: $0.assignedToMe ? "mine" : nil,
                    at: $0.createdAt) }, nil) }
@@ -534,10 +534,10 @@ struct AdminCalls: Sendable {
     private func page(_ wire: AuditPageWire) throws -> MonitorPage { page(wire.items.map {
         // MONITOR-CODES-01: the row printed the raw action ("deal.created") and the raw actor ("ADMIN"); both are codes
         // the app ships a sentence for, and a code it does not know is the neutral label rather than the token.
-        MonitorRow(id: $0.id, title: adminSentence(adminActionLabel($0.action)),
-                   subtitle: [$0.actor ?? auditActorLabel($0.actorType).map { adminSentence($0) },
-                              adminSentence(adminEntityLabel($0.entityType)),
-                              $0.channel.map { adminSentence(auditChannelLabel($0)) }]
+        MonitorRow(id: $0.id, title: adminSentence(adminActionLabel($0.action), $0.action),
+                   subtitle: [$0.actor ?? auditActorLabel($0.actorType).map { adminSentence($0, $0.actorType) },
+                              adminSentence(adminEntityLabel($0.entityType), $0.entityType),
+                              $0.channel.map { adminSentence(auditChannelLabel($0), $0) }]
                        .compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.actorType, at: $0.at) }, wire.nextBefore) }
     private func page(_ wire: ReturnPageWire) throws -> MonitorPage { page(wire.items.map {
@@ -555,8 +555,8 @@ struct AdminCalls: Sendable {
                    status: $0.status ?? "", at: $0.createdAt) }, wire.hasMore == true ? Self.moreMark : nil) }
     private func page(_ wire: SupportPageWire) throws -> MonitorPage { page(wire.items.map {
         MonitorRow(id: $0.id, title: "#\($0.number) \(Self.sep) \($0.subject)",
-                   subtitle: [$0.requester, $0.type.map { adminSentence(ticketTypeLabel($0)) },
-                              $0.priority.map { adminSentence(ticketPriorityLabel($0)) }]
+                   subtitle: [$0.requester, $0.type.map { adminSentence(ticketTypeLabel($0), $0) },
+                              $0.priority.map { adminSentence(ticketPriorityLabel($0), $0) }]
                        .compactMap { $0 }.joined(separator: " \(Self.sep) "),
                    status: $0.status, at: $0.updatedAt) }, wire.hasMore == true ? Self.moreMark : nil) }
     private func page(_ wire: AlertPageWire) throws -> MonitorPage { page(wire.items.map {
@@ -596,7 +596,14 @@ struct AdminCalls: Sendable {
 
     /// The sentence the ARB ships behind a code label: a row carries text, never a key. A key with no sentence stays as
     /// it is, which is what a name or a number does.
-    private func adminSentence(_ label: AdminLabel) -> String { NSLocalizedString(label.key, comment: "") }
+    /// ADMIN-CODES-01: a code this build has no sentence for is shown as itself, so a code the server added after
+    /// this build can be reported instead of leaving the reviewer with "unknown code" and nothing to quote.
+    private func adminSentence(_ label: AdminLabel, _ code: String? = nil) -> String {
+        if label.key == adminUnknownCode.key, let code {
+            return String(format: NSLocalizedString("adminCodeUnknownWith", comment: ""), code)
+        }
+        return NSLocalizedString(label.key, comment: "")
+    }
 
     private static let sep = String(UnicodeScalar(0xB7)!)
     private static let swap = String(UnicodeScalar(0x21C4)!)

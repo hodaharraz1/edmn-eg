@@ -79,13 +79,22 @@ fun RevokeSessionsScreen(model: AdminModel, onBack: () -> Unit) {
                 .padding(AzmnSpacing.md),
         ) {
             AdminTextField(value = userId.value, onValueChange = { userId.value = it }, labelRes = R.string.admin_field_customer, ltr = true)
+            // ADMIN-CODES-01: the spec declares this path parameter as a UUID. A typo is a sentence here rather than a
+            // server refusal that says nothing about which field is wrong.
+            if (userId.value.isNotBlank() && !AdminLimits.isUserId(userId.value)) {
+                Text(
+                    text = stringResource(R.string.admin_user_not_uuid),
+                    style = AzmnType.secondary.textStyle(),
+                    color = AzmnColors.error,
+                )
+            }
             Spacer(Modifier.height(AzmnSpacing.sm))
             AdminTextField(value = reason.value, onValueChange = { reason.value = it.take(AdminLimits.REVOKE_REASON_MAX) }, labelRes = R.string.admin_field_reason, singleLine = false)
             Spacer(Modifier.height(AzmnSpacing.md))
             AdminButton(
                 textRes = R.string.sign_out_other_devices,
                 danger = true,
-                enabled = userId.value.isNotBlank() && AdminLimits.longEnough(reason.value, AdminLimits.REVOKE_REASON_MIN) && !model.busy,
+                enabled = AdminLimits.isUserId(userId.value) && AdminLimits.longEnough(reason.value, AdminLimits.REVOKE_REASON_MIN) && !model.busy,
                 onClick = { confirm(AdminConfirmations.revokeUser) { submit() } },
             )
             val count = revoked.value

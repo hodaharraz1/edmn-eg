@@ -323,8 +323,9 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                         id = a.id?.toString() ?: "",
                         title = a.action,
                         // MONITOR-CODES-01: the action is a code ("deal.created"); the card draws the sentence the app
-                        // ships for it, and the neutral label when this build has never heard of it.
-                        titleRes = adminActionLabel(a.action),
+                        // ships for it, and the code itself when this build has never heard of it.
+                        titleRes = adminActionLabel(a.action).takeIf { it != R.string.admin_code_unknown } ?: 0,
+                        unknownCode = a.action.takeIf { adminActionLabel(it) == R.string.admin_code_unknown },
                         subtitle = listOfNotNull(a.actor ?: a.actorType, a.entityType, a.channel).joinToString(" $SEP "),
                         status = a.actorType,
                         at = a.at,
@@ -634,7 +635,14 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                             },
                             text = d.subject.number?.let { "#$it" },
                         ),
-                        DetailField(labelRes = R.string.admin_field_reason_code, valueRes = disputeReasonLabel(d.reasonCode.orEmpty())),
+                        DetailField(
+                            labelRes = R.string.admin_field_reason_code,
+                            valueRes = disputeReasonLabel(d.reasonCode.orEmpty())
+                                .takeIf { it != R.string.admin_code_unknown } ?: 0,
+                            unknownCode = d.reasonCode?.takeIf {
+                                disputeReasonLabel(it) == R.string.admin_code_unknown
+                            },
+                        ),
                         text(R.string.admin_field_claimant, d.claimant),
                         text(R.string.admin_field_respondent, d.respondent),
                         money(R.string.admin_field_claimed, d.claimedAmount),

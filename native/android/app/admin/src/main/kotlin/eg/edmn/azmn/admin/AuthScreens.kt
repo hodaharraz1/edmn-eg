@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import kotlinx.coroutines.launch
 
 /**
@@ -201,11 +202,21 @@ fun MfaScreen(model: AdminModel) {
             Spacer(Modifier.height(AzmnSpacing.xs))
             AdminTextField(
                 value = code.value,
-                onValueChange = { code.value = it },
+                // ADMIN-CODES-01: the number pad types ٠١٢٣ on an Arabic keyboard and the server takes ^\d{6}$.
+                onValueChange = { code.value = azmnLatinDigits(it).filter { c -> c in '0'..'9' }.take(AdminLimits.MFA_CODE_LENGTH) },
                 labelRes = R.string.code_hint,
                 enabled = !model.busy,
                 numeric = true,
             )
+            // ADMIN-CODES-01: the button stays off for a code that is not six digits, and this says why instead of
+            // leaving a dead button with no explanation.
+            if (code.value.isNotEmpty() && !AdminLimits.isMfaCode(code.value)) {
+                Text(
+                    text = stringResource(R.string.admin_code_not_six),
+                    style = AzmnType.secondary.textStyle(),
+                    color = AzmnColors.error,
+                )
+            }
             model.failure?.let {
                 Text(
                     text = stringResource(errorMessageRes(it.code)),

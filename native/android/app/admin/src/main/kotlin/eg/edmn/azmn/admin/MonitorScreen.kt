@@ -207,7 +207,12 @@ private fun MonitorRowCard(row: MonitorRow, opensDetail: Boolean, onClick: () ->
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (row.titleRes != 0) stringResource(row.titleRes) else row.title,
+                    text = when {
+                        row.titleRes != 0 -> stringResource(row.titleRes)
+                        // ADMIN-CODES-01: a code this build has no sentence for is shown as itself.
+                        row.unknownCode != null -> stringResource(R.string.admin_code_unknown_with, row.unknownCode)
+                        else -> row.title
+                    },
                     style = AzmnType.bodyStrong.textStyle(),
                     color = AzmnColors.textPrimary,
                     modifier = Modifier.weight(1f),

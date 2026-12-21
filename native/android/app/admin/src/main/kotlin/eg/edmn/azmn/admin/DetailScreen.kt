@@ -64,7 +64,8 @@ fun DetailScreen(model: AdminModel, kind: String, id: String, onBack: () -> Unit
     }
 
     AdminScreen(
-        title = stringResource(titleFor(kind)),
+        // ADMIN-CODES-01: a kind this build does not know shows the kind itself rather than another screen's title.
+        title = titleFor(kind).let { if (it != 0) stringResource(it) else kind },
         onBack = onBack,
         // `detail_screens.dart:82,85` - both `ListView`s use `EdgeInsetsDirectional.all(EdmnSpacing.sm)`, inside the
         // scroll, so the frame adds nothing and the list carries the 12.
@@ -120,7 +121,7 @@ private fun titleFor(kind: String): Int = when (kind) {
     "customers" -> R.string.admin_customers
     "support" -> R.string.admin_support_inbox
     "coupons" -> R.string.admin_usage_report
-    else -> R.string.admin_dashboard
+    else -> 0
 }
 
 /** Assign a dispute to a colleague, or leave a note on it: the two actions the console allows on a dispute. */
