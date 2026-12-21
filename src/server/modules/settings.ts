@@ -91,6 +91,20 @@ export const SETTINGS_SCHEMA = {
   'orders.completionDays': z.number().int().min(0).max(60).default(14),
   'deals.feeBps': z.number().int().min(0).max(5000).default(0),
   'deals.feePayer': z.enum(['SELLER', 'BUYER']).default('SELLER'),
+  /**
+   * SAFE-DEALS (SERVICE/ADVANCE only — PRODUCT keeps its own numbers). Commission per type and who pays
+   * it; the winning values are frozen on the deal at terms acceptance, so changing a setting never
+   * changes a deal already under way. SENSITIVE (money).
+   */
+  'safeDeals.serviceCommissionBps': z.number().int().min(0).max(5000).default(0),
+  'safeDeals.advanceCommissionBps': z.number().int().min(0).max(5000).default(0),
+  'safeDeals.commissionPayer': z.enum(['SELLER', 'BUYER', 'SPLIT']).default('SELLER'),
+  /** Buyer response window after a declared delivery (SERVICE/ADVANCE). PRODUCT stays at max(24h, inspectionDays). */
+  'safeDeals.responseWindowHours': z.number().int().min(1).max(336).default(48),
+  /** Grace after the agreed delivery moment before the buyer may report non-delivery from an ACTIVE deal. */
+  'safeDeals.deliveryGraceHours': z.number().int().min(0).max(720).default(24),
+  /** Payouts above this amount require the payee's identity to be APPROVED before the admin release (piasters; 20,000 EGP). */
+  'safeDeals.kycReleaseThreshold': z.number().int().min(0).default(2_000_000),
   /** Explainable Deal Safety Score (used commerce): factor weights and level thresholds. Information only — never a release rule. */
   'used.safetyScore': safetyRulesSchema.default(DEFAULT_SAFETY_RULES),
   'deals.invitationTtlHours': z.number().int().min(1).max(720).default(168),
@@ -239,6 +253,12 @@ export const SENSITIVE_SETTINGS: readonly SettingKey[] = [
   'payout.changeHoldHours',
   'deals.feeBps',
   'deals.feePayer',
+  'safeDeals.serviceCommissionBps',
+  'safeDeals.advanceCommissionBps',
+  'safeDeals.commissionPayer',
+  'safeDeals.responseWindowHours',
+  'safeDeals.deliveryGraceHours',
+  'safeDeals.kycReleaseThreshold',
   'notifications.devicePushDriver',
   'settlement.mode',
   'settlement.daysOfMonth',

@@ -2,7 +2,17 @@ import { absoluteUrl } from '@/server/core/urls';
 import { smsAvailable } from '@/server/core/runtime-env';
 import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { dealMachine, paymentMachine, type DealStatus, type DisputeDecision, type PaymentMethodCode } from '@/domain/machines';
+import { dealMachine, DEAL_TYPES, paymentMachine, type DealStatus, type DisputeDecision, type PaymentMethodCode } from '@/domain/machines';
+import {
+  canEscalateNotReceived,
+  dealResponseDueAt,
+  deliveryDeclarationProblem,
+  deliveryEscalationAt,
+  kycReleaseRequired,
+  releaseBasisMatches,
+  usesHandoverOtp,
+  PRODUCT_RESPONSE_HOURS,
+} from '@/domain/safe-deals';
 import { audit, recordTransition } from '@/server/audit/audit';
 import { requireStepUp, requireUser, SYSTEM_ACTOR, type Actor, hasPermission } from '@/server/core/actor';
 import { decryptJson, encryptJson, randomToken, sha256 } from '@/server/core/crypto';
@@ -14,7 +24,7 @@ import { DomainError, forbidden, invalidState, notFound, validation } from '@/se
 import { parseEgp } from '@/server/core/money';
 import { normalizeEgyptMobile } from '@/server/core/text';
 import { db, type DbOrTx } from '@/server/db/client';
-import { dealDeliveryOtps, dealEvidence, dealInvitations, dealPayouts, dealTermsVersions, externalDeals, governorates, legalAcceptances, paymentDestinations, paymentMethods, payments, refunds, riskFlags, users } from '@/server/db/schema';
+import { DEAL_REPORT_REASONS, dealDeliveryOtps, dealEvidence, dealInvitations, dealPayouts, dealReports, dealTermsVersions, externalDeals, governorates, legalAcceptances, paymentDestinations, paymentMethods, payments, refunds, riskFlags, users } from '@/server/db/schema';
 import { postEntry } from '@/server/modules/finance/ledger';
 import { notify } from '@/server/modules/notifications/notify';
 import { enqueueJob } from '@/server/jobs/queue';
@@ -44,6 +54,15 @@ async function lockBuyerDeal(tx: DbOrTx, actor: Actor, dealId: string) {
   return deal;
 }
 
+/**
+ * SAFE-DEALS: SERVICE/ADVANCE parties must have a verified mobile number before they pay or claim a
+ * link. PRODUCT deals keep their existing requirements.
+ */
+export async function requireVerifiedMobile(tx: DbOrTx, userId: string) {
+  const [u] = await tx.select({ phone: users.phone, phoneVerifiedAt: users.phoneVerifiedAt }).from(users).where(eq(users.id, userId));
+  if (!u || !u.phone || !u.phoneVerifiedAt) throw invalidState('لازم تأكد رقم موبايلك الأول من صفحة حسابك');
+}
+
 async function moveDeal(tx: DbOrTx, actor: Actor, deal: Deal, to: DealStatus, extra: Partial<Deal> = {}, reason?: string | null) {
   await transition(tx, actor, dealMachine, deal.id, deal.status, to, reason);
   await tx.update(externalDeals).set({ status: to, ...extra }).where(eq(externalDeals.id, deal.id));
@@ -60,6 +79,11 @@ export const step1Schema = z.object({
   /** Marketplace category (optional): selects the used-condition policy for USED items. */
   categoryId: z.string().uuid().optional().or(z.literal('')).default(''),
   quantity: z.coerce.number().int().min(1).max(10000),
+  /**
+   * SAFE-DEALS: what is being protected. PRODUCT is the default and keeps every existing rule; SERVICE
+   * (online work) and ADVANCE (down payment on a custom job) have no physical handover.
+   */
+  dealType: z.enum(DEAL_TYPES).default('PRODUCT'),
 });
 /** Wizard order: 1 product → 2 price → 3 delivery expectations → 4 terms → 5 buyer location (+ optional seller hints). */
 export const step2Schema = z.object({ unitPrice: z.string().trim().min(1, 'اكتب السعر') });
@@ -67,6 +91,9 @@ export const step3Schema = z.object({
   deliveryMethod: z.string().trim().min(3, 'وضّح طريقة التسليم').max(300),
   deliveryDeadline: z.coerce.date({ message: 'حدد موعد التسليم' }),
   inspectionDays: z.coerce.number().int().min(1).max(14),
+  /** ADVANCE only: the agreed handover moment (it becomes the delivery deadline) and where it happens. */
+  handoverAt: z.coerce.date().optional(),
+  handoverPlace: z.string().trim().max(300).optional().default(''),
 });
 export const step4Schema = z.object({ customTerms: z.string().trim().max(4000).optional().default('') });
 /** Seller contact hints are OPTIONAL and unverified — they only help the buyer remember who to send the link to. */
@@ -93,7 +120,7 @@ export async function createDeal(actor: Actor, input: z.input<typeof step1Schema
     const used = await usedStep1(tx, d);
     const [deal] = await tx
       .insert(externalDeals)
-      .values({ buyerId: userId, title: d.title, description: d.description, productCategory: d.productCategory || null, condition: d.condition, sourceUrl: d.sourceUrl || null, quantity: d.quantity, wizardStep: 2, ...used })
+      .values({ buyerId: userId, title: d.title, description: d.description, productCategory: d.productCategory || null, condition: d.dealType === 'PRODUCT' ? d.condition : null, sourceUrl: d.sourceUrl || null, quantity: d.dealType === 'PRODUCT' ? d.quantity : 1, dealType: d.dealType, wizardStep: 2, ...used })
       .returning();
     await trackUsed(tx, 'EXTERNAL_DEAL_CREATED', deal.id, { condition: d.condition });
     await recordTransition(tx, actor, 'external_deal', deal.id, null, 'DRAFT');
@@ -155,7 +182,14 @@ export async function saveDealStep(actor: Actor, dealId: string, step: number, i
       if (used && (d.inspectionDays < used.policy.inspection.minDays || d.inspectionDays > used.policy.inspection.maxDays)) {
         throw validation(`مدة الفحص للفئة دي من ${used.policy.inspection.minDays} لـ ${used.policy.inspection.maxDays} أيام`);
       }
-      sets = { deliveryMethod: d.deliveryMethod, deliveryDeadline: d.deliveryDeadline, inspectionDays: d.inspectionDays };
+      if (deal.dealType === 'ADVANCE') {
+        // The agreed handover moment is the delivery deadline and the anchor of the buyer's window.
+        if (!d.handoverAt) throw validation('حدد ميعاد التسليم المتفق عليه');
+        if (d.handoverAt.getTime() < Date.now() + 3600_000) throw validation('ميعاد التسليم لازم يكون في المستقبل');
+        sets = { deliveryMethod: d.deliveryMethod, deliveryDeadline: d.handoverAt, handoverAt: d.handoverAt, handoverPlace: d.handoverPlace || null, inspectionDays: d.inspectionDays };
+      } else {
+        sets = { deliveryMethod: d.deliveryMethod, deliveryDeadline: d.deliveryDeadline, inspectionDays: d.inspectionDays };
+      }
     } else if (step === 4) {
       const d = parse(step4Schema, input);
       sets = { customTerms: d.customTerms || null };
@@ -336,6 +370,8 @@ export async function claimInvitation(actor: Actor, token: string) {
     const [found] = await tx.select({ dealId: dealInvitations.dealId }).from(dealInvitations).where(eq(dealInvitations.tokenHash, sha256(token)));
     if (!found) throw invalidState('الدعوة مش صالحة');
     const [deal] = await tx.select().from(externalDeals).where(eq(externalDeals.id, found.dealId)).for('update');
+    // SAFE-DEALS (SERVICE/ADVANCE only): whoever claims the link must have a verified mobile number.
+    if (!usesHandoverOtp(deal.dealType)) await requireVerifiedMobile(tx, userId);
     const [inv] = await tx.select().from(dealInvitations).where(eq(dealInvitations.tokenHash, sha256(token))).for('update');
     if (inv.boundUserId) {
       if (inv.boundUserId !== userId) throw forbidden('الدعوة دي مرتبطة بحساب تاني');
@@ -726,6 +762,9 @@ export async function startDealPayment(actor: Actor, dealId: string, method: Pay
   return db.transaction(async (tx) => {
     const deal = await lockBuyerDeal(tx, actor, dealId);
     if (deal.status !== 'PAYMENT_PENDING') throw invalidState('الصفقة مش مستنية دفع');
+    // SAFE-DEALS (SERVICE/ADVANCE only): the paying side must have a verified mobile number. PRODUCT keeps
+    // its existing requirements untouched.
+    if (!usesHandoverOtp(deal.dealType)) await requireVerifiedMobile(tx, actor.userId!);
     const { assertTransactionsOpen } = await import('@/server/ops/commerce-gate');
     await assertTransactionsOpen(tx);
     const { assertPilotAllowed } = await import('@/server/ops/pilot');
@@ -782,14 +821,50 @@ export async function startDealPayment(actor: Actor, dealId: string, method: Pay
 /** Seller reports delivery/hand-over with optional proof. */
 export async function markDealDelivered(actor: Actor, dealId: string, note: string, proof: { data: Buffer; name: string }[] = []) {
   const userId = requireUser(actor);
+  const responseWindowHours = await getSetting('safeDeals.responseWindowHours');
   await db.transaction(async (tx) => {
     const [deal] = await tx.select().from(externalDeals).where(eq(externalDeals.id, dealId)).for('update');
     if (!deal) throw notFound('الصفقة');
     if (deal.sellerUserId !== userId) throw forbidden();
     if (deal.status !== 'ACTIVE') throw invalidState('تقدر تسجّل الشحن بس بعد تأكيد الدفع');
+    // SERVICE/ADVANCE have no physical handover: the seller's documented declaration is the evidence.
+    const declared = !usesHandoverOtp(deal.dealType);
+    if (declared) {
+      const problem = deliveryDeclarationProblem(deal.dealType, note ?? '', proof.length);
+      if (problem) throw validation(problem);
+      if (deal.dealType === 'ADVANCE' && deal.handoverAt && Date.now() < deal.handoverAt.getTime()) {
+        throw invalidState('ميعاد التسليم المتفق عليه لسه مجاش');
+      }
+    }
     for (const f of proof.slice(0, 6)) {
       const s = await storeUpload(tx, actor, { purpose: 'DEAL_EVIDENCE', data: f.data, originalName: f.name });
       await tx.insert(dealEvidence).values({ dealId: deal.id, fileId: s.id, kind: 'DELIVERY_PROOF', uploadedBy: userId, note: note.slice(0, 300) });
+    }
+    if (declared) {
+      const now = new Date();
+      await moveDeal(tx, actor, deal, 'DELIVERED', {
+        deliveredAt: now,
+        deliveryNote: note.trim(),
+        deliveryBasis: 'SELLER_DECLARED',
+        deliveryAttempt: deal.deliveryAttempt + 1,
+        handoverVerifiedAt: null,
+        handoverOtpId: null,
+        deliveryConflictAt: null,
+      });
+      // No code exists to verify: the declaration opens the buyer's response window immediately, so the
+      // deal can never sit in ACTIVE with the money held waiting for an OTP nobody can produce.
+      const due = dealResponseDueAt({
+        dealType: deal.dealType,
+        handoverVerifiedAt: null,
+        deliveredAt: now,
+        handoverAt: deal.handoverAt,
+        inspectionDays: deal.inspectionDays,
+        responseWindowHours,
+      });
+      await moveDeal(tx, actor, { ...deal, status: 'DELIVERED' }, 'BUYER_CONFIRMATION_PENDING', { buyerResponseDueAt: due });
+      await audit(tx, actor, { action: 'deal.delivery_declared', entityType: 'external_deal', entityId: deal.id, newValues: { dealType: deal.dealType, deliveryAttempt: deal.deliveryAttempt + 1, proofFiles: proof.length, buyerResponseDueAt: due?.toISOString() ?? null } });
+      await notify(tx, { event: 'EXTERNAL_DEAL_DELIVERED', userIds: [deal.buyerId], vars: { deal: dealRef(deal.number) }, link: `/account/deals/${deal.id}` });
+      return;
     }
     // "Delivered" here means shipped / out for handover. It moves NO money; the buyer's handover code
     // is issued now and must be verified at the physical handover.
@@ -952,7 +1027,7 @@ export async function verifyDeliveryOtp(actor: Actor, dealId: string, code: stri
     // The buyer's response window starts at the verified handover (server time) and is never restarted:
     // 24 hours, or the inspection period agreed in the deal terms when that is longer (terms are authoritative).
     const windowMs = Math.max(BUYER_RESPONSE_HOURS * 3600_000, (deal.inspectionDays ?? 0) * 86400_000);
-    await moveDeal(tx, actor, deal, 'DELIVERY_HANDOVER_VERIFIED', { handoverVerifiedAt: now, handoverOtpId: otp.id, buyerResponseDueAt: new Date(now.getTime() + windowMs) });
+    await moveDeal(tx, actor, deal, 'DELIVERY_HANDOVER_VERIFIED', { handoverVerifiedAt: now, handoverOtpId: otp.id, deliveryBasis: 'OTP_VERIFIED', buyerResponseDueAt: new Date(now.getTime() + windowMs) });
     await audit(tx, actor, { action: 'deal.delivery_otp_verified', entityType: 'external_deal', entityId: deal.id, newValues: { otpId: otp.id, attempt: attempts, deliveryAttempt: otp.deliveryAttempt } });
     await notify(tx, { event: 'DEAL_HANDOVER_VERIFIED', userIds: [deal.buyerId, deal.sellerUserId], vars: { deal: dealRef(deal.number) }, link: `/account/deals/${deal.id}` });
     return { ok: true };
@@ -1066,9 +1141,14 @@ async function openDeliveryReview(tx: DbOrTx, actor: Actor, deal: Deal, kind: 'D
  */
 export async function reportNotReceived(actor: Actor, dealId: string, description: string) {
   const why = requireReason(description);
+  const graceHours = await getSetting('safeDeals.deliveryGraceHours');
   return db.transaction(async (tx) => {
     const deal = await lockBuyerDeal(tx, actor, dealId);
-    if (!['DELIVERED', 'DELIVERY_HANDOVER_VERIFIED', 'BUYER_CONFIRMATION_PENDING'].includes(deal.status)) throw invalidState('مينفعش تبلّغ عن عدم الاستلام في حالة الصفقة دي');
+    // SERVICE/ADVANCE: a seller who never declares delivery would leave the money held forever, so after
+    // `deliverBy + grace` the buyer may report non-delivery straight from ACTIVE. PRODUCT is unchanged.
+    const escalationAt = deliveryEscalationAt({ dealType: deal.dealType, deliveryDeadline: deal.deliveryDeadline, handoverAt: deal.handoverAt, graceHours });
+    const escalated = canEscalateNotReceived({ dealType: deal.dealType, status: deal.status, deliveredAt: deal.deliveredAt, escalationAt, now: new Date() });
+    if (!escalated && !['DELIVERED', 'DELIVERY_HANDOVER_VERIFIED', 'BUYER_CONFIRMATION_PENDING'].includes(deal.status)) throw invalidState('مينفعش تبلّغ عن عدم الاستلام في حالة الصفقة دي');
     await tx.update(dealDeliveryOtps).set({ invalidatedAt: new Date(), invalidReason: 'CLOSED' }).where(ACTIVE_OTP(deal.id));
     if (deal.handoverVerifiedAt) {
       await tx.update(externalDeals).set({ deliveryConflictAt: new Date() }).where(eq(externalDeals.id, deal.id));
@@ -1180,9 +1260,14 @@ export async function confirmDealReceipt(actor: Actor, dealId: string) {
     const deal = await lockBuyerDeal(tx, actor, dealId);
     if (deal.status === 'COMPLETED' || deal.status === 'BUYER_CONFIRMED_RECEIPT' || deal.status === 'ENTITLED_AWAITING_RELEASE') return { alreadyCompleted: deal.status === 'COMPLETED', alreadyConfirmed: true };
     if (deal.status !== 'DELIVERY_HANDOVER_VERIFIED' && deal.status !== 'BUYER_CONFIRMATION_PENDING') {
-      throw invalidState(deal.status === 'DELIVERED' ? 'لازم التسليم يتأكد برمز الاستلام الأول' : 'مينفعش تأكد الاستلام في حالة الصفقة دي');
+      throw invalidState(usesHandoverOtp(deal.dealType) && deal.status === 'DELIVERED' ? 'لازم التسليم يتأكد برمز الاستلام الأول' : 'مينفعش تأكد الاستلام في حالة الصفقة دي');
     }
-    if (!deal.handoverVerifiedAt || !deal.handoverOtpId) throw invalidState('لازم التسليم يتأكد برمز الاستلام الأول');
+    // PRODUCT: the verified handover OTP is the evidence. SERVICE/ADVANCE: the seller's declaration is.
+    if (usesHandoverOtp(deal.dealType)) {
+      if (!deal.handoverVerifiedAt || !deal.handoverOtpId) throw invalidState('لازم التسليم يتأكد برمز الاستلام الأول');
+    } else if (!deal.deliveredAt || !releaseBasisMatches(deal.dealType, deal.deliveryBasis)) {
+      throw invalidState('لازم الطرف اللي سلّم يسجّل التسليم الأول');
+    }
     const [pay] = await tx.select({ status: payments.status }).from(payments).where(eq(payments.dealId, deal.id));
     if (pay?.status !== 'CONFIRMED') throw invalidState('الدفع للصفقة دي لسه متأكدش');
     const now = new Date();
@@ -1225,11 +1310,28 @@ export async function releaseDeal(actor: Actor, dealId: string, input: { expecte
     if (deal.buyerId === actor.userId || deal.sellerUserId === actor.userId) throw forbidden('لا يمكنك اعتماد صفقة أنت طرف فيها');
     if (deal.status !== 'BUYER_CONFIRMED_RECEIPT' && deal.status !== 'ENTITLED_AWAITING_RELEASE') throw invalidState('الإتاحة ممكنة بعد تأكيد المشتري أو انتهاء مهلته بدون اعتراض أو قرار نزاع فقط');
     if (!deal.receiptBasis) throw invalidState('لا يوجد أساس استحقاق مسجل');
+    // The evidence must match the deal type: never release a declaration-backed deal on an OTP basis or
+    // the other way round. A legacy PRODUCT row without a recorded basis keeps working as before.
+    if (!usesHandoverOtp(deal.dealType) && !releaseBasisMatches(deal.dealType, deal.deliveryBasis)) {
+      throw invalidState('التسليم لازم يكون مسجّل بإقرار الطرف اللي سلّم قبل الإتاحة');
+    }
+    if (usesHandoverOtp(deal.dealType) && deal.deliveryBasis && !releaseBasisMatches(deal.dealType, deal.deliveryBasis)) {
+      throw invalidState('الصفقة دي أساس استحقاقها إقرار تسليم، مش رمز استلام');
+    }
     const blockers = await dealReleaseBlockers(tx, deal);
     if (blockers.length) throw invalidState(`لا يمكن الإتاحة الآن: ${blockers.join('، ')}`);
     const remaining = deal.buyerPays! - deal.pendingBuyerRefund;
     const payout = remaining - Math.min(deal.feeAmount, remaining);
     if (payout !== input.expectedPayout) throw invalidState('المبلغ تغيّر بعد فتح الصفحة. راجع المبلغ واعتمد تاني');
+    // Large payouts need an APPROVED identity on the receiving side (same verification the deal flow uses).
+    if (deal.sellerUserId) {
+      const threshold = await getSetting('safeDeals.kycReleaseThreshold');
+      const { identityStatus } = await import('@/server/modules/identity/service');
+      const payeeIdentity = await identityStatus(tx, deal.sellerUserId);
+      if (kycReleaseRequired(payout, threshold, payeeIdentity === 'APPROVED')) {
+        throw invalidState('المستلم لازم يوثّق هويته قبل استلام مبلغ بالحجم ده');
+      }
+    }
     const { grantApproval } = await import('@/server/modules/finance/approvals');
     const { takeMovementRequest, completeMovementRequest } = await import('@/server/modules/finance/movements');
     const mreq = await takeMovementRequest(tx, actor, 'DEAL_RELEASE', deal.id, payout);
@@ -1337,22 +1439,36 @@ export async function onDealRefundPaid(_tx: DbOrTx, _actor: Actor, _dealId: stri
   // Refund status is tracked on the refund record itself; deal is already REFUNDED/COMPLETED.
 }
 
-export const BUYER_RESPONSE_HOURS = 24;
+/** Kept for existing callers; the PRODUCT window now lives in the SAFE-DEALS rules module. */
+export const BUYER_RESPONSE_HOURS = PRODUCT_RESPONSE_HOURS;
 
 /**
- * Job: buyer response window over after a VERIFIED OTP handover, with no objection, dispute, hold or
- * open review → TIMEOUT_ENTITLEMENT (recorded once, never backdated). Never releases money and never
- * bypasses a missing/failed OTP handover.
+ * Job: buyer response window over after the delivery evidence that this deal type requires, with no
+ * objection, dispute, hold or open review → TIMEOUT_ENTITLEMENT (recorded once, never backdated).
+ * Never releases money. PRODUCT keeps its rule exactly: no verified OTP handover, no window at all.
  */
 export async function flagDealsAwaitingConfirmation() {
   const rows = await db.select().from(externalDeals).where(inArray(externalDeals.status, ['DELIVERY_HANDOVER_VERIFIED', 'BUYER_CONFIRMATION_PENDING']));
+  const responseWindowHours = await getSetting('safeDeals.responseWindowHours');
   let n = 0;
   for (const deal of rows) {
     await db.transaction(async (tx) => {
       const [d] = await tx.select().from(externalDeals).where(eq(externalDeals.id, deal.id)).for('update');
       if (d.status !== 'DELIVERY_HANDOVER_VERIFIED' && d.status !== 'BUYER_CONFIRMATION_PENDING') return;
-      if (!d.handoverVerifiedAt || !d.handoverOtpId) return;
-      const due = d.buyerResponseDueAt ?? new Date(d.handoverVerifiedAt.getTime() + Math.max(BUYER_RESPONSE_HOURS * 3600_000, d.inspectionDays * 86400_000));
+      if (usesHandoverOtp(d.dealType)) {
+        if (!d.handoverVerifiedAt || !d.handoverOtpId) return;
+      } else if (!d.deliveredAt) {
+        return;
+      }
+      const due = d.buyerResponseDueAt ?? dealResponseDueAt({
+        dealType: d.dealType,
+        handoverVerifiedAt: d.handoverVerifiedAt,
+        deliveredAt: d.deliveredAt,
+        handoverAt: d.handoverAt,
+        inspectionDays: d.inspectionDays,
+        responseWindowHours,
+      });
+      if (!due) return;
       const [{ expired }] = (await tx.execute<{ expired: boolean }>(sql`select now() >= ${due.toISOString()}::timestamptz as expired`)).rows;
       if (!expired) return;
       const blockers = await dealReleaseBlockers(tx, d);
@@ -1368,6 +1484,70 @@ export async function flagDealsAwaitingConfirmation() {
     });
   }
   return n;
+}
+
+/**
+ * Job: a SERVICE/ADVANCE deal whose buyer never paid expires instead of sitting in PAYMENT_PENDING for
+ * ever. PRODUCT is never touched here. A submitted / reviewed / confirmed payment proof always wins: the
+ * deal is left alone and Operations keeps reviewing it. Idempotent by state (row lock + re-check).
+ */
+export async function expireUnpaidDeals(now = new Date()) {
+  const windowHours = await getSetting('payments.paymentWindowHours');
+  const candidates = await db
+    .select({ id: externalDeals.id })
+    .from(externalDeals)
+    .where(and(eq(externalDeals.status, 'PAYMENT_PENDING'), inArray(externalDeals.dealType, ['SERVICE', 'ADVANCE'])));
+  let n = 0;
+  for (const c of candidates) {
+    const expired = await db.transaction(async (tx) => {
+      const [d] = await tx.select().from(externalDeals).where(eq(externalDeals.id, c.id)).for('update');
+      if (!d || d.status !== 'PAYMENT_PENDING') return false;
+      if (d.dealType === 'PRODUCT') return false;
+      const [pay] = await tx.select({ id: payments.id, status: payments.status, dueAt: payments.dueAt }).from(payments).where(eq(payments.dealId, d.id)).for('update');
+      if (pay) {
+        // The buyer says they paid: never cancel under a proof that is still being reviewed.
+        if (pay.status !== 'AWAITING_PAYMENT' && pay.status !== 'REJECTED') return false;
+        if (!pay.dueAt || pay.dueAt.getTime() > now.getTime()) return false;
+        await transition(tx, SYSTEM_ACTOR, paymentMachine, pay.id, pay.status, 'CANCELLED', 'انتهت مهلة الدفع');
+        await tx.update(payments).set({ status: 'CANCELLED' }).where(eq(payments.id, pay.id));
+      } else {
+        // No payment row yet (the buyer accepted the terms and stopped): measure from PAYMENT_PENDING.
+        const since = d.acceptedAt ?? d.updatedAt;
+        if (!since || since.getTime() + windowHours * 3_600_000 > now.getTime()) return false;
+      }
+      await moveDeal(tx, SYSTEM_ACTOR, d, 'CANCELLED', { cancelledAt: now, cancelReason: 'انتهت مهلة الدفع بدون دفع' }, 'انتهت مهلة الدفع');
+      await tx.update(dealInvitations).set({ status: 'REVOKED' }).where(and(eq(dealInvitations.dealId, d.id), eq(dealInvitations.status, 'PENDING')));
+      await audit(tx, SYSTEM_ACTOR, { action: 'deal.payment_expired', entityType: 'external_deal', entityId: d.id, newValues: { windowHours } });
+      await notify(tx, { event: 'EXTERNAL_DEAL_CANCELLED', userIds: [d.buyerId, d.sellerUserId], vars: { deal: dealRef(d.number), reason: 'انتهت مهلة الدفع' }, link: `/account/deals/${d.id}` });
+      return true;
+    });
+    if (expired) n++;
+  }
+  return n;
+}
+
+export const dealReportSchema = z.object({
+  reason: z.enum(DEAL_REPORT_REASONS),
+  note: z.string().trim().max(2000).optional().default(''),
+});
+
+/**
+ * A participant reports a problem on the deal. It is a complaint record only: no money moves, and the
+ * dispute path stays the only way funds are released or refunded. Operations can add a financial hold
+ * (setDealFinancialHold) straight from the report.
+ */
+export async function reportDeal(actor: Actor, dealId: string, input: z.input<typeof dealReportSchema>) {
+  const userId = requireUser(actor);
+  const d = parse(dealReportSchema, input);
+  return db.transaction(async (tx) => {
+    const [deal] = await tx.select().from(externalDeals).where(eq(externalDeals.id, dealId)).for('update');
+    if (!deal) throw notFound('الصفقة');
+    if (deal.buyerId !== userId && deal.sellerUserId !== userId) throw forbidden();
+    if (deal.status === 'DRAFT' || deal.status === 'CANCELLED') throw invalidState('مينفعش تبلّغ عن صفقة في الحالة دي');
+    const [row] = await tx.insert(dealReports).values({ dealId: deal.id, reporterUserId: userId, reason: d.reason, note: d.note || null }).returning();
+    await audit(tx, actor, { action: 'deal.reported', entityType: 'external_deal', entityId: deal.id, newValues: { reportId: row.id, reason: d.reason } });
+    return { reportId: row.id };
+  });
 }
 
 /* ───────── Reads ───────── */

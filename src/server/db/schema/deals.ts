@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { bigint, boolean, check, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { DEAL_STATUSES, INVITATION_STATUSES, PAYOUT_TYPES } from '@/domain/machines';
+import { DEAL_INITIATORS, DEAL_STATUSES, DEAL_TYPES, INVITATION_STATUSES, PAYOUT_TYPES } from '@/domain/machines';
 import { createdAt, enumCheck, money, ts, updatedAt } from './_helpers';
 import { files } from './files';
 import { users } from './identity';
@@ -20,6 +20,10 @@ export const externalDeals = pgTable(
       .notNull()
       .references(() => users.id),
     status: text({ enum: DEAL_STATUSES }).notNull().default('DRAFT'),
+    /** SAFE-DEALS: PRODUCT (physical, handover OTP) · SERVICE (online work) · ADVANCE (down payment). */
+    dealType: text({ enum: DEAL_TYPES }).notNull().default('PRODUCT'),
+    /** Who created the deal: the payer (original flow) or the provider, whose link the payer claims. */
+    initiatedBy: text({ enum: DEAL_INITIATORS }).notNull().default('BUYER'),
     wizardStep: integer().notNull().default(1),
     // Step 1 — product
     title: text().notNull(),
@@ -58,6 +62,11 @@ export const externalDeals = pgTable(
     deliveryAttempt: integer().notNull().default(0),
     handoverVerifiedAt: ts(),
     handoverOtpId: uuid(),
+    /** How delivery was evidenced: OTP_VERIFIED (PRODUCT) | SELLER_DECLARED (SERVICE/ADVANCE). */
+    deliveryBasis: text(),
+    /** ADVANCE only: the agreed handover moment; the buyer response window never starts before it. */
+    handoverAt: ts(),
+    handoverPlace: text(),
     buyerConfirmedAt: ts(),
     deliveryConflictAt: ts(),
     /** Buyer response window after the verified OTP handover (server time; never restarted). */
@@ -113,6 +122,8 @@ export const externalDeals = pgTable(
     index('external_deals_seller_idx').on(t.sellerUserId),
     index('external_deals_status_idx').on(t.status),
     enumCheck('external_deals_status_chk', t.status, DEAL_STATUSES),
+    enumCheck('external_deals_type_chk', t.dealType, DEAL_TYPES),
+    enumCheck('external_deals_initiator_chk', t.initiatedBy, DEAL_INITIATORS),
     check('external_deals_qty_chk', sql`${t.quantity} between 1 and 10000`),
     check('external_deals_amount_chk', sql`${t.totalAmount} is null or ${t.totalAmount} > 0`),
   ],
@@ -164,6 +175,40 @@ export const dealEvidence = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('deal_evidence_deal_idx').on(t.dealId)],
+);
+
+/**
+ * SAFE-DEALS: a participant's report on a deal (abuse / not as described / no delivery). It is a
+ * complaint record only — it never moves money. Operations may turn it into a financial hold, and the
+ * dispute path stays the only way funds are released or refunded.
+ */
+export const DEAL_REPORT_REASONS = ['NOT_AS_DESCRIBED', 'NO_DELIVERY', 'ABUSE', 'FRAUD', 'OTHER'] as const;
+export type DealReportReason = (typeof DEAL_REPORT_REASONS)[number];
+export const DEAL_REPORT_STATUSES = ['OPEN', 'REVIEWED', 'CLOSED'] as const;
+export const dealReports = pgTable(
+  'deal_reports',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    dealId: uuid()
+      .notNull()
+      .references(() => externalDeals.id),
+    reporterUserId: uuid()
+      .notNull()
+      .references(() => users.id),
+    reason: text({ enum: DEAL_REPORT_REASONS }).notNull(),
+    note: text(),
+    status: text({ enum: DEAL_REPORT_STATUSES }).notNull().default('OPEN'),
+    reviewedBy: uuid().references(() => users.id),
+    reviewedAt: ts(),
+    reviewNote: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('deal_reports_deal_idx').on(t.dealId),
+    index('deal_reports_status_idx').on(t.status),
+    enumCheck('deal_reports_reason_chk', t.reason, DEAL_REPORT_REASONS),
+    enumCheck('deal_reports_status_chk', t.status, DEAL_REPORT_STATUSES),
+  ],
 );
 
 export const DEAL_PAYOUT_STATUSES = ['PENDING', 'PAID'] as const;

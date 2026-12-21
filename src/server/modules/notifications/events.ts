@@ -56,6 +56,7 @@ export const EVENT_TEMPLATES = {
   /** Sent to the seller when the BUYER rejects the seller's offer. */
   EXTERNAL_DEAL_OFFER_REJECTED: { title: 'المشتري رفض عرضك', body: 'المشتري رفض عرضك في الصفقة #{{deal}} واتلغت.', sms: false },
   EXTERNAL_DEAL_ACTIVE: { title: 'الصفقة بقت نشطة', body: 'الدفع للصفقة #{{deal}} اتأكد. البائع يقدر يسلّم المنتج دلوقتي.', sms: true },
+  EXTERNAL_DEAL_CANCELLED: { title: 'الصفقة اتلغت', body: 'الصفقة #{{deal}} اتلغت.{{#reason}} السبب: {{reason}}{{/reason}}', sms: false },
   EXTERNAL_DEAL_DELIVERED: { title: 'البائع شحن الصفقة', body: 'البائع سجّل شحن الصفقة #{{deal}}. ما تدّيش رمز الاستلام للبائع أو المندوب غير بعد ما تستلم المنتج فعليًا.', sms: false },
   /** Carries the one-time code: sent by SMS to the buyer only, redacted at rest after delivery / expiry, never logged. */
   DEAL_DELIVERY_OTP: { title: 'رمز استلام الصفقة', body: 'رمز استلام صفقة اضمن #{{deal}}: {{code}} — لا تعطه لأحد إلا عند استلام المنتج فعليًا. صالح حتى {{expires}}.', sms: true },
