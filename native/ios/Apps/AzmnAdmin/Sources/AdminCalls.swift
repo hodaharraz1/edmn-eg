@@ -535,7 +535,7 @@ struct AdminCalls: Sendable {
         // MONITOR-CODES-01: the row printed the raw action ("deal.created") and the raw actor ("ADMIN"); both are codes
         // the app ships a sentence for, and a code it does not know is the neutral label rather than the token.
         MonitorRow(id: $0.id, title: adminSentence(adminActionLabel($0.action), $0.action),
-                   subtitle: [$0.actor ?? auditActorLabel($0.actorType).map { adminSentence($0, $0.actorType) },
+                   subtitle: [$0.actor ?? auditActorLabel($0.actorType).map { adminSentence($0) },
                               adminSentence(adminEntityLabel($0.entityType), $0.entityType),
                               $0.channel.map { adminSentence(auditChannelLabel($0), $0) }]
                        .compactMap { $0 }.joined(separator: " \(Self.sep) "),
