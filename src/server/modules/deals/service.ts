@@ -1312,7 +1312,9 @@ export async function releaseDeal(actor: Actor, dealId: string, input: { expecte
     if (!deal.receiptBasis) throw invalidState('لا يوجد أساس استحقاق مسجل');
     // The evidence must match the deal type: never release a declaration-backed deal on an OTP basis or
     // the other way round. A legacy PRODUCT row without a recorded basis keeps working as before.
-    if (!usesHandoverOtp(deal.dealType) && !releaseBasisMatches(deal.dealType, deal.deliveryBasis)) {
+    // A dispute decision is its own basis: a NOT_RECEIVED dispute opened from ACTIVE (no declaration yet)
+    // may still be decided for the seller, and that decision must stay payable.
+    if (!usesHandoverOtp(deal.dealType) && deal.receiptBasis !== 'DISPUTE_DECISION' && !releaseBasisMatches(deal.dealType, deal.deliveryBasis)) {
       throw invalidState('التسليم لازم يكون مسجّل بإقرار الطرف اللي سلّم قبل الإتاحة');
     }
     if (usesHandoverOtp(deal.dealType) && deal.deliveryBasis && !releaseBasisMatches(deal.dealType, deal.deliveryBasis)) {
@@ -1323,8 +1325,9 @@ export async function releaseDeal(actor: Actor, dealId: string, input: { expecte
     const remaining = deal.buyerPays! - deal.pendingBuyerRefund;
     const payout = remaining - Math.min(deal.feeAmount, remaining);
     if (payout !== input.expectedPayout) throw invalidState('المبلغ تغيّر بعد فتح الصفحة. راجع المبلغ واعتمد تاني');
-    // Large payouts need an APPROVED identity on the receiving side (same verification the deal flow uses).
-    if (deal.sellerUserId) {
+    // SAFE-DEALS (SERVICE/ADVANCE only): large payouts need an APPROVED identity on the receiving side.
+    // PRODUCT release rules are unchanged.
+    if (!usesHandoverOtp(deal.dealType) && deal.sellerUserId) {
       const threshold = await getSetting('safeDeals.kycReleaseThreshold');
       const { identityStatus } = await import('@/server/modules/identity/service');
       const payeeIdentity = await identityStatus(tx, deal.sellerUserId);

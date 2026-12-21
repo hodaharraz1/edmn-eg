@@ -6,7 +6,8 @@ import { db } from '@/server/db/client';
 import { externalDeals } from '@/server/db/schema';
 import { confirmDealReceipt, createDeal, expireUnpaidDeals, inviteSeller, markDealDelivered, releaseDeal, reportNotReceived, respondToOffer, saveDealStep, startDealPayment, submitSellerOffer, claimInvitation } from '@/server/modules/deals/service';
 import { confirmPayment, startReview, submitProof } from '@/server/modules/payments/service';
-import { ensurePaymentSetup, makeAdmin, makeUser, png } from '../helpers/factory';
+import { ensurePaymentSetup, makeAdmin, makeUser, makerRequest, png } from '../helpers/factory';
+import { resolveDispute } from '@/server/modules/postpurchase/disputes';
 import type { Actor } from '@/server/core/actor';
 
 let admin: Actor;
@@ -73,6 +74,8 @@ describe('SAFE-DEALS — SERVICE without a handover code', () => {
 
     const d = await statusOf(deal.id);
     const payout = d.buyerPays! - d.pendingBuyerRefund - Math.min(d.feeAmount, d.buyerPays! - d.pendingBuyerRefund);
+    // Release is dual control: a maker request first, then the checker (same as the PRODUCT full path).
+    await makerRequest('DEAL_RELEASE', deal.id, payout);
     await releaseDeal(admin, deal.id, { expectedPayout: payout, reason: 'المشتري أكد استلام الخدمة' });
     expect((await statusOf(deal.id)).status).toBe('COMPLETED');
   });
@@ -122,6 +125,21 @@ describe('SAFE-DEALS — a seller who never delivers cannot freeze the money', (
     const result = await reportNotReceived(buyer, deal.id, 'مفيش أي تسليم لحد دلوقتي');
     expect(result.conflict).toBe(false);
     expect((await statusOf(deal.id)).status).toBe('DISPUTED');
+  });
+
+  it('a non-delivery dispute decided for the seller stays payable without a declaration', async () => {
+    const { buyer, deal } = await activeDeal('SERVICE');
+    await db.update(externalDeals).set({ deliveryDeadline: new Date(Date.now() - 48 * 3600_000) }).where(eq(externalDeals.id, deal.id));
+    const { dispute } = await reportNotReceived(buyer, deal.id, 'مفيش أي تسليم لحد دلوقتي');
+    await resolveDispute(await makeAdmin(['DISPUTE_OFFICER']), dispute.id, { decision: 'RELEASE_TO_SELLER', reasonCode: 'DELIVERED_OFF_PLATFORM', note: 'الأدلة تثبت إن الخدمة اتسلمت خارج المنصة' });
+    const d = await statusOf(deal.id);
+    expect(d.status).toBe('ENTITLED_AWAITING_RELEASE');
+    expect(d.receiptBasis).toBe('DISPUTE_DECISION');
+    expect(d.deliveryBasis).toBeNull();
+    const payout = d.buyerPays! - d.pendingBuyerRefund - Math.min(d.feeAmount, d.buyerPays! - d.pendingBuyerRefund);
+    await makerRequest('DEAL_RELEASE', deal.id, payout);
+    await releaseDeal(admin, deal.id, { expectedPayout: payout, reason: 'تنفيذ قرار النزاع لصالح مقدم الخدمة' });
+    expect((await statusOf(deal.id)).status).toBe('COMPLETED');
   });
 
   it('PRODUCT still refuses that report from ACTIVE', async () => {
