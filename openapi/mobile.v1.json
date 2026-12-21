@@ -9198,6 +9198,15 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 10000
+                  },
+                  "dealType": {
+                    "default": "PRODUCT",
+                    "type": "string",
+                    "enum": [
+                      "PRODUCT",
+                      "SERVICE",
+                      "ADVANCE"
+                    ]
                   }
                 },
                 "required": [

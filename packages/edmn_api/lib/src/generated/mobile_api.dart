@@ -1142,9 +1142,9 @@ class CreateClassifiedListingResponse {
 }
 
 class CreateDealRequest {
-  const CreateDealRequest({required this.title, required this.description, this.productCategory, required this.condition, this.sourceUrl, required this.categoryId, required this.quantity});
+  const CreateDealRequest({required this.title, required this.description, this.productCategory, required this.condition, this.sourceUrl, required this.categoryId, required this.quantity, this.dealType});
 
-  factory CreateDealRequest.fromJson(Map<String, dynamic> json) => CreateDealRequest(title: json['title'] as String, description: json['description'] as String, productCategory: json['productCategory'] == null ? null : json['productCategory'] as String, condition: json['condition'] as String, sourceUrl: json['sourceUrl'] == null ? null : json['sourceUrl'] as String, categoryId: json['categoryId'], quantity: (json['quantity'] as num).toInt());
+  factory CreateDealRequest.fromJson(Map<String, dynamic> json) => CreateDealRequest(title: json['title'] as String, description: json['description'] as String, productCategory: json['productCategory'] == null ? null : json['productCategory'] as String, condition: json['condition'] as String, sourceUrl: json['sourceUrl'] == null ? null : json['sourceUrl'] as String, categoryId: json['categoryId'], quantity: (json['quantity'] as num).toInt(), dealType: json['dealType'] == null ? null : json['dealType'] as String);
 
   final String title;
 
@@ -1161,7 +1161,10 @@ class CreateDealRequest {
 
   final int quantity;
 
-  Map<String, dynamic> toJson() => {'title': title, 'description': description, if (productCategory != null) 'productCategory': productCategory, 'condition': condition, if (sourceUrl != null) 'sourceUrl': sourceUrl, 'categoryId': categoryId, 'quantity': quantity};
+  /// One of: PRODUCT, SERVICE, ADVANCE (kept as String for forward compatibility).
+  final String? dealType;
+
+  Map<String, dynamic> toJson() => {'title': title, 'description': description, if (productCategory != null) 'productCategory': productCategory, 'condition': condition, if (sourceUrl != null) 'sourceUrl': sourceUrl, 'categoryId': categoryId, 'quantity': quantity, if (dealType != null) 'dealType': dealType};
 }
 
 class CreateReportRequest {
