@@ -7,6 +7,7 @@ import eg.edmn.azmn.admin.api.apis.AdminAuthApi
 import eg.edmn.azmn.admin.api.apis.AdminCODApi
 import eg.edmn.azmn.admin.api.apis.AdminClassifiedsApi
 import eg.edmn.azmn.admin.api.apis.AdminCustomersApi
+import eg.edmn.azmn.admin.api.apis.AdminDealsApi
 import eg.edmn.azmn.admin.api.apis.AdminMonitoringApi
 import eg.edmn.azmn.admin.api.apis.AdminOperationsApi
 import eg.edmn.azmn.admin.api.apis.AdminReturnsApi
@@ -58,6 +59,7 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
     private val customers = AdminCustomersApi(baseUrl, http)
     private val support = AdminSupportApi(baseUrl, http)
     private val safety = AdminSafetyApi(baseUrl, http)
+    private val deals = AdminDealsApi(baseUrl, http)
     private val security = AdminSecurityApi(baseUrl, http)
     private val classifieds = AdminClassifiedsApi(baseUrl, http)
     private val actions = AdminActionsApi(baseUrl, http)
@@ -1102,6 +1104,89 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
         "CUSTOMER" -> AdminMonitoringApi.ActorTypeAdminListAuditLog.CUSTOMER
         "SYSTEM" -> AdminMonitoringApi.ActorTypeAdminListAuditLog.SYSTEM
         "ANONYMOUS" -> AdminMonitoringApi.ActorTypeAdminListAuditLog.ANONYMOUS
+        else -> null
+    }
+
+    // MARK: - SAFE-DEALS
+
+    override suspend fun dealReleaseQueue(): DealReleaseQueue {
+        val r = call { deals.adminDealReleaseQueueWithHttpInfo() }
+        return DealReleaseQueue(
+            kycThreshold = r.kycThreshold,
+            items = r.items.map { x ->
+                DealReleaseItem(
+                    dealId = x.dealId.toString(),
+                    number = x.number,
+                    dealType = x.dealType,
+                    title = x.title,
+                    buyerPays = x.buyerPays,
+                    feeAmount = x.feeAmount,
+                    feeBps = x.feeBps,
+                    feePayer = x.feePayer,
+                    buyerFeeAmount = x.buyerFeeAmount,
+                    sellerFeeAmount = x.sellerFeeAmount,
+                    payout = x.payout,
+                    receiptBasis = x.receiptBasis,
+                    entitledAt = x.entitledAt,
+                    payeeName = x.payeeName,
+                    payeeIdentity = x.payeeIdentity,
+                    releaseLocked = x.releaseLocked,
+                    lockReason = x.lockReason,
+                )
+            },
+        )
+    }
+
+    override suspend fun dealReports(status: String?, type: String?): List<DealReportRow> {
+        val r = call {
+            deals.adminDealReportsWithHttpInfo(
+                status = dealReportStatusOf(status),
+                type = dealTypeOf(type),
+            )
+        }
+        return r.items.map { x ->
+            DealReportRow(
+                id = x.id.toString(),
+                dealId = x.dealId.toString(),
+                number = x.number,
+                dealType = x.dealType,
+                reporterName = x.reporterName,
+                reason = x.reason,
+                note = x.note,
+                status = x.status,
+                createdAt = x.createdAt,
+            )
+        }
+    }
+
+    override suspend fun reviewDealReport(reportId: String, action: String, note: String, idempotencyKey: String) {
+        call {
+            deals.adminReviewDealReportWithHttpInfo(
+                uuid(reportId),
+                idempotencyKey,
+                AdminReviewDealReportRequest(
+                    action = if (action == "CLOSED") {
+                        AdminReviewDealReportRequest.Action.CLOSED
+                    } else {
+                        AdminReviewDealReportRequest.Action.REVIEWED
+                    },
+                    note = note,
+                ),
+            )
+        }
+    }
+
+    private fun dealReportStatusOf(status: String?): AdminDealsApi.StatusAdminDealReports? = when (status) {
+        "OPEN" -> AdminDealsApi.StatusAdminDealReports.OPEN
+        "REVIEWED" -> AdminDealsApi.StatusAdminDealReports.REVIEWED
+        "CLOSED" -> AdminDealsApi.StatusAdminDealReports.CLOSED
+        else -> null
+    }
+
+    private fun dealTypeOf(type: String?): AdminDealsApi.TypeAdminDealReports? = when (type) {
+        "PRODUCT" -> AdminDealsApi.TypeAdminDealReports.PRODUCT
+        "SERVICE" -> AdminDealsApi.TypeAdminDealReports.SERVICE
+        "ADVANCE" -> AdminDealsApi.TypeAdminDealReports.ADVANCE
         else -> null
     }
 

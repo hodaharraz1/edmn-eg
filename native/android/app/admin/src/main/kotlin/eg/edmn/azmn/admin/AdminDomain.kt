@@ -222,6 +222,41 @@ class AdminFailure(
  * Everything the admin app can do, one method per operation it uses (47 in the spec; the write half is here).
  * [AdminLiveGateway] implements it over the generated client; the tests implement it with a script of answers.
  */
+/** One deal waiting for its payout: the commission exactly as it was frozen on the deal, never a pricing snapshot. */
+data class DealReleaseItem(
+    val dealId: String,
+    val number: Int,
+    val dealType: String,
+    val title: String,
+    val buyerPays: Int,
+    val feeAmount: Int,
+    val feeBps: Int,
+    val feePayer: String,
+    val buyerFeeAmount: Int,
+    val sellerFeeAmount: Int,
+    val payout: Int,
+    val receiptBasis: String?,
+    val entitledAt: OffsetDateTime?,
+    val payeeName: String?,
+    val payeeIdentity: String,
+    val releaseLocked: Boolean,
+    val lockReason: String?,
+)
+
+data class DealReleaseQueue(val kycThreshold: Int, val items: List<DealReleaseItem>)
+
+data class DealReportRow(
+    val id: String,
+    val dealId: String,
+    val number: Int,
+    val dealType: String,
+    val reporterName: String?,
+    val reason: String,
+    val note: String?,
+    val status: String,
+    val createdAt: OffsetDateTime?,
+)
+
 interface AdminGateway {
     suspend fun me(): AdminProfile
 
@@ -249,6 +284,11 @@ interface AdminGateway {
     suspend fun decideClassified(listingId: String, decision: String, reason: String?, idempotencyKey: String)
 
     suspend fun stepUp(code: String)
+
+    /// SAFE-DEALS: the release queue, the deal reports, and the one write a report has (review or close, with a reason).
+    suspend fun dealReleaseQueue(): DealReleaseQueue
+    suspend fun dealReports(status: String?, type: String?): List<DealReportRow>
+    suspend fun reviewDealReport(reportId: String, action: String, note: String, idempotencyKey: String)
 }
 
 /** One key per intent: a retry after a dropped response replays instead of acting twice. */

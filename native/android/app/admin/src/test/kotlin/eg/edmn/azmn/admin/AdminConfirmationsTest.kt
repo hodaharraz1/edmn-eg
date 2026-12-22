@@ -16,7 +16,7 @@ class AdminConfirmationsTest {
     @Test
     fun everyConfirmationHasItsOwnSentenceAndTheOneTitle() {
         val all = AdminConfirmations.all
-        assertEquals(10, all.size)
+        assertEquals(12, all.size)
         // One title for all of them: the sentence is what names the action, so the title never repeats it.
         assertEquals(1, all.map { it.titleRes }.distinct().size)
         assertEquals(all.size, all.map { it.messageRes }.distinct().size)
@@ -32,6 +32,8 @@ class AdminConfirmationsTest {
                 AdminConfirmations.revokeSession,
                 AdminConfirmations.revokeOthers,
                 AdminConfirmations.revokeUser,
+                // SAFE-DEALS: closing a deal report cannot be undone from the app.
+                AdminConfirmations.dealReportClose,
             ),
             AdminConfirmations.all.filter { it.danger },
         )

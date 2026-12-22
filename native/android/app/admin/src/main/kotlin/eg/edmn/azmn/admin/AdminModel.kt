@@ -33,6 +33,10 @@ sealed interface AdminRoute {
     data object RevokeSessions : AdminRoute
     data object Sessions : AdminRoute
     data object Classifieds : AdminRoute
+
+    /// SAFE-DEALS: the deals waiting for release, and the reports filed on deals.
+    data object DealReleaseQueue : AdminRoute
+    data object DealReports : AdminRoute
 }
 
 /**

@@ -94,6 +94,13 @@ fun HomeScreen(model: AdminModel) {
             items(specs, key = { it.id }) { spec ->
                 HomeRow(spec.titleRes, monitorGlyph(spec.id)) { model.push(AdminRoute.Monitor(spec.id)) }
             }
+            // SAFE-DEALS: the same permissions the server routes ask for (finance.release or deals.view; deals.manage).
+            if (permissions.contains("finance.release") || permissions.contains("deals.view")) {
+                item { HomeRow(R.string.admin_deal_release_queue_title, 0xF06A4) { model.push(AdminRoute.DealReleaseQueue) } }
+            }
+            if (permissions.contains("deals.manage")) {
+                item { HomeRow(R.string.admin_deal_reports_title, 0xF07B) { model.push(AdminRoute.DealReports) } }
+            }
             item { HomeRow(R.string.admin_safety_reports, 0xF07B) { model.push(AdminRoute.Safety) } }
             // Flutter's last row, and the only one it draws without a chevron.
             item { HomeRow(R.string.sign_out_other_devices, 0xE4AF, chevron = false) { model.push(AdminRoute.RevokeSessions) } }

@@ -58,6 +58,19 @@ object AdminConfirmations {
     val revokeUser = AdminConfirmation(R.string.admin_confirm_title, R.string.admin_confirm_revoke_user, danger = true)
 
     /** Every confirmation the screens can show, except [assign] which needs the name it is given. */
+    /** SAFE-DEALS: closing a deal report is final from the app, so it carries the danger colour; reviewing it is not. */
+    val dealReportReview = AdminConfirmation(
+        titleRes = R.string.admin_confirm_title,
+        messageRes = R.string.admin_confirm_deal_report_review,
+        danger = false,
+    )
+
+    val dealReportClose = AdminConfirmation(
+        titleRes = R.string.admin_confirm_title,
+        messageRes = R.string.admin_confirm_deal_report_close,
+        danger = true,
+    )
+
     val all: List<AdminConfirmation> = listOf(
         note,
         reply,
@@ -69,6 +82,8 @@ object AdminConfirmations {
         revokeSession,
         revokeOthers,
         revokeUser,
+        dealReportReview,
+        dealReportClose,
     )
 }
 
