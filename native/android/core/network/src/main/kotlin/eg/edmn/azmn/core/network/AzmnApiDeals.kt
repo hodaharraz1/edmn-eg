@@ -10,6 +10,7 @@ import eg.edmn.azmn.core.network.api.models.InviteDealSellerRequest
 import eg.edmn.azmn.core.network.api.models.ListDeals200Response
 import eg.edmn.azmn.core.network.api.models.ProtectedDeal
 import eg.edmn.azmn.core.network.api.models.ReportDealNotReceivedRequest
+import eg.edmn.azmn.core.network.api.models.ReportDealRequest
 import eg.edmn.azmn.core.network.api.models.RespondDealChangeRequestRequest
 import eg.edmn.azmn.core.network.api.models.RespondDealOfferRequest
 import eg.edmn.azmn.core.network.api.models.SaveDealStepRequestValue
@@ -133,6 +134,25 @@ suspend fun AzmnApi.reportDealNotReceived(
             dealId,
             idempotencyKey,
             ReportDealNotReceivedRequest(description = description),
+        ),
+    )
+}
+
+/**
+ * SAFE-DEALS: either party files a report about the deal. A report is a record for Operations — it moves no money and
+ * does not hold the deal by itself, which is why it takes no amount and no release decision.
+ */
+suspend fun AzmnApi.reportDeal(
+    dealId: UUID,
+    reason: String,
+    note: String?,
+    idempotencyKey: String,
+): ProtectedDeal = withContext(Dispatchers.IO) {
+    unwrapCatalog(
+        deal.reportDealWithHttpInfo(
+            dealId,
+            idempotencyKey,
+            ReportDealRequest(reason = reason, note = note),
         ),
     )
 }

@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -63,6 +64,7 @@ import eg.edmn.azmn.core.network.inviteDealSeller
 import eg.edmn.azmn.core.network.markDealShipped
 import eg.edmn.azmn.core.network.refreshDealInvitation
 import eg.edmn.azmn.core.network.regenerateDealDeliveryCode
+import eg.edmn.azmn.core.network.reportDeal
 import eg.edmn.azmn.core.network.respondDealChangeRequest
 import eg.edmn.azmn.core.network.respondDealOffer
 import eg.edmn.azmn.core.network.reportDealNotReceived
@@ -70,6 +72,9 @@ import eg.edmn.azmn.core.network.revokeDealInvitation
 import eg.edmn.azmn.core.network.startDealPayment
 import eg.edmn.azmn.core.network.verifyDealDeliveryCode
 import eg.edmn.azmn.core.session.AuthFailure
+import java.io.File
+import java.time.Duration
+import java.time.OffsetDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -105,6 +110,23 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
     var prompt by remember { mutableStateOf<Prompt?>(null) }
     var confirm by remember { mutableStateOf<Prompt?>(null) }
     var codeSheet by remember { mutableStateOf<GetDealDeliveryCode200Response?>(null) }
+    // SAFE-DEALS: the declaration sheet, the report sheet and their own intents.
+    var declaring by remember { mutableStateOf(false) }
+    var deliverNote by remember { mutableStateOf("") }
+    var proofs by remember { mutableStateOf<List<File>>(emptyList()) }
+    var reporting by remember { mutableStateOf(false) }
+    var reportReason by remember { mutableStateOf<String?>(null) }
+    var reportNote by remember { mutableStateOf("") }
+    val reportIntent = remember { MoneyIntent() }
+    val context = LocalContext.current
+    // The declaration's evidence: a photo from the gallery (already bounded to 1600px JPEG by the shared pipeline) or a
+    // file, copied into the cache as the multipart call needs a File.
+    fun addProof(name: String, bytes: ByteArray) {
+        val file = File(context.cacheDir, "proof-" + UUID.randomUUID().toString() + "-" + name).apply { writeBytes(bytes) }
+        proofs = proofs + file
+    }
+    val pickProof = rememberPhotoPicker { picked -> addProof(picked.name, picked.bytes) }
+    val pickProofFile = rememberFilePicker(allowPdf = false) { picked -> addProof(picked.name, picked.bytes) }
 
     suspend fun load() {
         failure = null
@@ -170,6 +192,8 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
             else -> {
                 val actions = current.allowedActions.toSet()
                 val role = current.role.value
+                // SAFE-DEALS: SERVICE/ADVANCE deliver by declaration, PRODUCT by the verified hand-over code.
+                val isService = current.dealType.value != "PRODUCT"
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(AzmnSpacing.screen),
@@ -190,6 +214,16 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                     }
                     if (current.financialHold) {
                         item { AzmnNotice(message = stringResource(R.string.deal_on_hold), tone = AzmnTone.Warning) }
+                    }
+                    // SAFE-DEALS: the buyer's response window — a countdown while it runs, the closed message once it has.
+                    current.buyerResponseDueAt?.let { due ->
+                        item {
+                            if (responseWindowClosed(current.status, due)) {
+                                AzmnNotice(message = stringResource(R.string.deal_window_expired), tone = AzmnTone.Warning)
+                            } else {
+                                AzmnNotice(message = responseCountdown(due), tone = AzmnTone.Info)
+                            }
+                        }
                     }
                     inviteLink?.let { link ->
                         item {
@@ -412,31 +446,80 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                     }
                     if (actions.contains("MARK_SHIPPED")) {
                         item {
-                            AzmnPrimaryButton(label = stringResource(R.string.mark_shipped_deal), loading = busy) {
-                                prompt = Prompt.Text(
-                                    title = R.string.mark_shipped_deal,
-                                    hint = R.string.ship_note_hint,
-                                    run = { value ->
-                                        act(shipIntent) {
-                                            state.api.markDealShipped(current.id, value, null, shipIntent.key)
-                                        }
-                                    },
-                                )
+                            if (isService) {
+                                // «سلّمت»: a written, evidenced declaration. An ADVANCE deal cannot be declared before the
+                                // agreed hand-over moment, which the server refuses too, so the button says why and waits.
+                                val lockedUntil = current.handoverAt?.takeIf {
+                                    current.dealType.value == "ADVANCE" && it.isAfter(OffsetDateTime.now())
+                                }
+                                if (lockedUntil != null) {
+                                    AzmnNotice(
+                                        message = stringResource(
+                                            R.string.deal_advance_locked_at,
+                                            AzmnDate.date(lockedUntil.toString()),
+                                        ),
+                                        tone = AzmnTone.Warning,
+                                    )
+                                }
+                                AzmnPrimaryButton(
+                                    label = stringResource(R.string.deal_declare_delivery),
+                                    loading = busy,
+                                    enabled = lockedUntil == null,
+                                ) { declaring = true }
+                            } else {
+                                AzmnPrimaryButton(label = stringResource(R.string.mark_shipped_deal), loading = busy) {
+                                    prompt = Prompt.Text(
+                                        title = R.string.mark_shipped_deal,
+                                        hint = R.string.ship_note_hint,
+                                        run = { value ->
+                                            act(shipIntent) {
+                                                state.api.markDealShipped(current.id, value, null, shipIntent.key)
+                                            }
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
                     if (actions.contains("REPORT_NOT_RECEIVED")) {
                         item {
-                            AzmnSecondaryButton(label = stringResource(R.string.problem_not_received), modifier = Modifier.fillMaxWidth()) {
-                                prompt = Prompt.Text(
-                                    title = R.string.problem_not_received,
-                                    hint = R.string.problem_description_hint,
-                                    run = { value ->
-                                        act(notReceivedIntent) {
-                                            state.api.reportDealNotReceived(current.id, value, notReceivedIntent.key)
-                                        }
-                                    },
-                                )
+                            // «ما استلمتش»: the escalation the server allows straight from ACTIVE once the agreed moment
+                            // plus the grace has passed and the provider never declared anything.
+                            val escalating = isService && current.status == "ACTIVE"
+                            if (escalating) {
+                                AzmnPrimaryButton(label = stringResource(R.string.deal_not_received), loading = busy) {
+                                    prompt = Prompt.Text(
+                                        title = R.string.deal_not_received,
+                                        hint = R.string.problem_description_hint,
+                                        run = { value ->
+                                            act(notReceivedIntent) {
+                                                state.api.reportDealNotReceived(current.id, value, notReceivedIntent.key)
+                                            }
+                                        },
+                                    )
+                                }
+                            } else {
+                                AzmnSecondaryButton(label = stringResource(R.string.problem_not_received), modifier = Modifier.fillMaxWidth()) {
+                                    prompt = Prompt.Text(
+                                        title = R.string.problem_not_received,
+                                        hint = R.string.problem_description_hint,
+                                        run = { value ->
+                                            act(notReceivedIntent) {
+                                                state.api.reportDealNotReceived(current.id, value, notReceivedIntent.key)
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    // SAFE-DEALS: the report with its five reasons, open to either side until the deal closes.
+                    if (current.status != "DRAFT" && current.status != "CANCELLED") {
+                        item {
+                            AzmnSecondaryButton(label = stringResource(R.string.deal_report), modifier = Modifier.fillMaxWidth()) {
+                                reportReason = null
+                                reportNote = ""
+                                reporting = true
                             }
                         }
                     }
@@ -508,6 +591,51 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
             )
         }
     }
+    val live = deal
+    if (declaring && live != null) {
+        DeclareDeliveryDialog(
+            deal = live,
+            note = deliverNote,
+            onNoteChange = { deliverNote = it },
+            proofs = proofs,
+            onPickPhoto = { pickProof.gallery() },
+            onPickFile = { pickProofFile() },
+            onClear = { proofs = emptyList() },
+            sending = busy,
+            onDismiss = { declaring = false },
+            onConfirm = {
+                val note = deliverNote
+                val files = proofs
+                act(shipIntent) {
+                    state.api.markDealShipped(live.id, note.trim(), files, shipIntent.key)
+                    declaring = false
+                    deliverNote = ""
+                    proofs = emptyList()
+                }
+            },
+        )
+    }
+    if (reporting) {
+        val live = deal
+        ReportDealDialog(
+            reason = reportReason,
+            onReason = { reportReason = it },
+            note = reportNote,
+            onNoteChange = { reportNote = it },
+            sending = busy,
+            onDismiss = { reporting = false },
+            onConfirm = {
+                val reason = reportReason
+                val note = reportNote.trim()
+                if (live != null && reason != null) {
+                    act(reportIntent) {
+                        state.api.reportDeal(live.id, reason, note.ifEmpty { null }, reportIntent.key)
+                        reporting = false
+                    }
+                }
+            },
+        )
+    }
     codeSheet?.let { code ->
         AlertDialog(
             onDismissRequest = { codeSheet = null },
@@ -564,6 +692,143 @@ private fun TextPrompt(prompt: Prompt.Text, onDismiss: () -> Unit, onConfirm: (S
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
+}
+
+/**
+ * The provider's declaration: a note and at least one proof, which is what the server demands for SERVICE/ADVANCE. The
+ * submit button stays dead until both are there, and the call carries one intent so a retry is the same declaration.
+ */
+@Composable
+private fun DeclareDeliveryDialog(
+    deal: ProtectedDeal,
+    note: String,
+    onNoteChange: (String) -> Unit,
+    proofs: List<File>,
+    onPickPhoto: () -> Unit,
+    onPickFile: () -> Unit,
+    onClear: () -> Unit,
+    sending: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.deal_declare_delivery_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+                Text(
+                    stringResource(R.string.deal_declare_delivery_body),
+                    style = AzmnType.secondary.toTextStyle(),
+                    color = AzmnColors.textSecondary,
+                )
+                AzmnField(
+                    value = note,
+                    onValueChange = onNoteChange,
+                    label = stringResource(R.string.deal_deliver_note_hint),
+                    enabled = !sending,
+                    maxLength = 1000,
+                )
+                Text(
+                    text = proofs.size.toString() + " · " + stringResource(R.string.deal_proofs_added),
+                    style = AzmnType.secondary.toTextStyle(),
+                    color = if (proofs.isEmpty()) AzmnColors.textSecondary else AzmnColors.textPrimary,
+                )
+                // Five is the server's cap on one declaration.
+                if (proofs.size < 5) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                        TextButton(onClick = onPickPhoto, enabled = !sending) { Text(stringResource(R.string.deal_add_proof)) }
+                        TextButton(onClick = onPickFile, enabled = !sending) { Text(stringResource(R.string.add_evidence_file)) }
+                    }
+                }
+                if (proofs.isNotEmpty()) {
+                    TextButton(onClick = onClear, enabled = !sending) { Text(stringResource(R.string.deal_clear_proofs)) }
+                }
+                Text(
+                    text = deal.ref,
+                    style = AzmnType.caption.toTextStyle(),
+                    color = AzmnColors.textSecondary,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                enabled = !sending && note.trim().length >= 3 && proofs.isNotEmpty(),
+            ) { Text(stringResource(R.string.deal_declare_delivery)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** The report: one of the five reasons the server accepts, with an optional note. */
+@Composable
+private fun ReportDealDialog(
+    reason: String?,
+    onReason: (String) -> Unit,
+    note: String,
+    onNoteChange: (String) -> Unit,
+    sending: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val reasons = listOf(
+        "NOT_AS_DESCRIBED" to R.string.deal_report_reason_not_as_described,
+        "NO_DELIVERY" to R.string.deal_report_reason_no_delivery,
+        "ABUSE" to R.string.deal_report_reason_abuse,
+        "FRAUD" to R.string.deal_report_reason_fraud,
+        "OTHER" to R.string.deal_report_reason_other,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.deal_report_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+                Text(
+                    stringResource(R.string.deal_report_body),
+                    style = AzmnType.secondary.toTextStyle(),
+                    color = AzmnColors.textSecondary,
+                )
+                reasons.forEach { (code, label) ->
+                    TextButton(onClick = { onReason(code) }, enabled = !sending) {
+                        Text(
+                            text = stringResource(label),
+                            color = if (reason == code) AzmnColors.primary else AzmnColors.textPrimary,
+                        )
+                    }
+                }
+                AzmnField(
+                    value = note,
+                    onValueChange = onNoteChange,
+                    label = stringResource(R.string.report_note_hint),
+                    enabled = !sending,
+                    maxLength = 2000,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, enabled = !sending && reason != null) {
+                Text(stringResource(R.string.send_report))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** The window has closed: the money moves on its own from here. */
+private fun responseWindowClosed(status: String, due: OffsetDateTime): Boolean =
+    due.isBefore(OffsetDateTime.now()) &&
+        status.uppercase() in setOf("DELIVERED", "DELIVERY_HANDOVER_VERIFIED", "BUYER_CONFIRMATION_PENDING")
+
+/** «فاضل …»: hours while there is more than one left, minutes under that, never zero. */
+@Composable
+private fun responseCountdown(due: OffsetDateTime): String {
+    val minutes = Duration.between(OffsetDateTime.now(), due).toMinutes()
+    val hours = minutes / 60
+    return if (hours >= 1) {
+        stringResource(R.string.deal_response_hours_left, hours.toInt())
+    } else {
+        stringResource(R.string.deal_response_minutes_left, maxOf(1, minutes).toInt())
+    }
 }
 
 @Composable
