@@ -189,7 +189,7 @@ private fun HubStep(label: String, modifier: Modifier) {
 }
 
 @Composable
-private fun FilterPill(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun FilterPill(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(AzmnRadii.chip))

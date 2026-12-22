@@ -20,6 +20,11 @@ object DealsFeature : AzmnFeature {
                 initialToken = route.args["token"] ?: route.args["dealId"],
             )
             "new" -> NewDealScreen(env.state, env.navigator)
+            // SAFE-DEALS: the provider's SERVICE/ADVANCE deal, then the link the server returns.
+            "new-service" -> NewServiceDealScreen(
+                env.state, env.navigator,
+                initialType = route.args["type"] ?: "SERVICE",
+            )
             // SAFE-DEALS: the price a provider set, shown before any payment exists.
             "price" -> DealPriceScreen(env.state, env.navigator, route.args["dealId"].orEmpty())
             "offer" -> DealOfferScreen(env.state, env.navigator, route.args["dealId"].orEmpty())

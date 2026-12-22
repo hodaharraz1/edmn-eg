@@ -1,6 +1,7 @@
 package eg.edmn.azmn.customer
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -11,6 +12,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -124,6 +128,9 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
         }
     }
 
+    // SAFE-DEALS: «+» opens the three ways to start a protected deal. It is not a tab: it never becomes the selected pill.
+    var createOpen by remember { mutableStateOf(false) }
+
     // A tab change always brings the bar back, as `didUpdateWidget` does in Flutter.
     LaunchedEffect(nav.tab) {
         barScroll.tabChanged()
@@ -144,15 +151,28 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
                             label = stringResource(spec.label),
                             badge = if (spec.tab == Tab.Cart) state.cart.cart?.itemCount ?: 0 else 0,
                         )
-                    },
+                    } + listOf(
+                        // SAFE-DEALS: the «+» entry, drawn after the five tabs and handled below before any tab switch.
+                        AzmnFloatingTabItem(
+                            glyph = AzmnIcons.AddRounded,
+                            activeGlyph = AzmnIcons.AddRounded,
+                            label = stringResource(R.string.create_entry),
+                            badge = 0,
+                        ),
+                    ),
                     selectedIndex = tabs.indexOfFirst { it.tab == nav.tab },
                     hidden = barHidden,
                     onSelect = { index ->
-                        tabs.getOrNull(index)?.let { spec ->
-                            if (spec.tab.needsAccount() && state.session == null) {
-                                nav.push(Route.Login)
-                            } else {
-                                nav.select(spec.tab)
+                        if (index == tabs.size) {
+                            // The «+» entry: a chooser, not a tab.
+                            createOpen = true
+                        } else {
+                            tabs.getOrNull(index)?.let { spec ->
+                                if (spec.tab.needsAccount() && state.session == null) {
+                                    nav.push(Route.Login)
+                                } else {
+                                    nav.select(spec.tab)
+                                }
                             }
                         }
                     },
@@ -166,6 +186,40 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
                 if (route != null) Screen(route, state, nav) else TabRoot(nav.tab, state, nav)
             }
         }
+    }
+
+    if (createOpen) {
+        // SAFE-DEALS: the three ways to start a protected deal. Each closes the chooser, then opens its own screen.
+        AlertDialog(
+            onDismissRequest = { createOpen = false },
+            title = { Text(stringResource(R.string.add_deal_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                    TextButton(
+                        onClick = {
+                            createOpen = false
+                            nav.push(Route.Feature("deals", "new"))
+                        },
+                    ) { Text(stringResource(R.string.add_deal_new_product)) }
+                    TextButton(
+                        onClick = {
+                            createOpen = false
+                            nav.push(Route.Feature("deals", "new-service", mapOf("type" to "SERVICE")))
+                        },
+                    ) { Text(stringResource(R.string.add_deal_service)) }
+                    TextButton(
+                        onClick = {
+                            createOpen = false
+                            nav.push(Route.Feature("deals", "join"))
+                        },
+                    ) { Text(stringResource(R.string.add_deal_join)) }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { createOpen = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
 }
 

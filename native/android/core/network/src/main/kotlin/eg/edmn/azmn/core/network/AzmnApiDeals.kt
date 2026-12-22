@@ -3,6 +3,8 @@ package eg.edmn.azmn.core.network
 import eg.edmn.azmn.core.network.api.models.CancelDealRequest
 import eg.edmn.azmn.core.network.api.models.ClaimDealInvitationRequest
 import eg.edmn.azmn.core.network.api.models.CreateDealRequest
+import eg.edmn.azmn.core.network.api.models.CreateProviderDealRequest
+import eg.edmn.azmn.core.network.api.models.CreateProviderDealResponse
 import eg.edmn.azmn.core.network.api.models.DeclineDealInvitation200Response
 import eg.edmn.azmn.core.network.api.models.GetDealDeliveryCode200Response
 import eg.edmn.azmn.core.network.api.models.InviteDealSeller200Response
@@ -52,6 +54,17 @@ suspend fun AzmnApi.createDeal(request: CreateDealRequest, idempotencyKey: Strin
     withContext(Dispatchers.IO) {
         unwrapCatalog(deal.createDealWithHttpInfo(idempotencyKey, request))
     }
+
+/**
+ * SAFE-DEALS: the provider starts a SERVICE/ADVANCE deal and gets the share link back once, in the same answer. The price
+ * sent here becomes the offer the other side must accept — nothing is charged, and the money rules stay on the server.
+ */
+suspend fun AzmnApi.createProviderDeal(
+    request: CreateProviderDealRequest,
+    idempotencyKey: String,
+): CreateProviderDealResponse = withContext(Dispatchers.IO) {
+    unwrapCatalog(deal.createProviderDealWithHttpInfo(idempotencyKey, request))
+}
 
 suspend fun AzmnApi.inviteDealSeller(dealId: UUID, request: InviteDealSellerRequest): InviteDealSeller200Response =
     withContext(Dispatchers.IO) {
