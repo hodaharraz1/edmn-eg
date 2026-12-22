@@ -49,7 +49,6 @@ import eg.edmn.azmn.core.session.AuthFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
 
 /**
  * SAFE-DEALS: the provider starts a SERVICE or ADVANCE deal and gets the link to send the other side.
@@ -114,12 +113,11 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
         busy = true
         failure = null
         val deliverBy = OffsetDateTime.now().plusDays((days ?: 5).toLong())
-            .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
         scope.launch {
             try {
                 val created = state.api.createProviderDeal(
                     CreateProviderDealRequest(
-                        dealType = type,
+                        dealType = if (type == "ADVANCE") CreateProviderDealRequest.DealType.ADVANCE else CreateProviderDealRequest.DealType.SERVICE,
                         title = title.trim(),
                         description = description.trim(),
                         unitPrice = price.trim(),
@@ -131,10 +129,10 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
                         city = city.trim(),
                         street = street.trim(),
                         building = building.trim().ifEmpty { null },
-                        payoutType = "INSTAPAY",
+                        payoutType = CreateProviderDealRequest.PayoutType.INSTAPAY,
                         holderName = holderName.trim(),
                         instapayAddress = instapay.trim().ifEmpty { null },
-                        acceptTerms = true,
+                        acceptTerms = CreateProviderDealRequest.AcceptTerms.`true`,
                     ),
                     intent.key,
                 )

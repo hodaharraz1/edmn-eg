@@ -4,7 +4,7 @@ import eg.edmn.azmn.core.network.api.models.CancelDealRequest
 import eg.edmn.azmn.core.network.api.models.ClaimDealInvitationRequest
 import eg.edmn.azmn.core.network.api.models.CreateDealRequest
 import eg.edmn.azmn.core.network.api.models.CreateProviderDealRequest
-import eg.edmn.azmn.core.network.api.models.CreateProviderDealResponse
+import eg.edmn.azmn.core.network.api.models.CreateProviderDeal201Response
 import eg.edmn.azmn.core.network.api.models.DeclineDealInvitation200Response
 import eg.edmn.azmn.core.network.api.models.GetDealDeliveryCode200Response
 import eg.edmn.azmn.core.network.api.models.InviteDealSeller200Response
@@ -62,7 +62,7 @@ suspend fun AzmnApi.createDeal(request: CreateDealRequest, idempotencyKey: Strin
 suspend fun AzmnApi.createProviderDeal(
     request: CreateProviderDealRequest,
     idempotencyKey: String,
-): CreateProviderDealResponse = withContext(Dispatchers.IO) {
+): CreateProviderDeal201Response = withContext(Dispatchers.IO) {
     unwrapCatalog(deal.createProviderDealWithHttpInfo(idempotencyKey, request))
 }
 
@@ -165,7 +165,11 @@ suspend fun AzmnApi.reportDeal(
         deal.reportDealWithHttpInfo(
             dealId,
             idempotencyKey,
-            ReportDealRequest(reason = reason, note = note),
+            ReportDealRequest(
+                // The five server reasons; an unknown code is a programming error, so it is reported as OTHER.
+                reason = ReportDealRequest.Reason.entries.firstOrNull { it.value == reason } ?: ReportDealRequest.Reason.OTHER,
+                note = note,
+            ),
         ),
     )
 }

@@ -8,10 +8,8 @@ import eg.edmn.azmn.core.network.api.infrastructure.ServerError
 import eg.edmn.azmn.core.network.api.infrastructure.Success
 import eg.edmn.azmn.core.network.api.models.GetConversation200Response
 import eg.edmn.azmn.core.network.api.models.GetStoreConversation200Response
-import eg.edmn.azmn.core.network.api.models.GetStoreUnreadMessages200Response
-import eg.edmn.azmn.core.network.api.models.ListStoreConversations200Response
+import eg.edmn.azmn.core.network.api.models.ReportMessage200Response
 import eg.edmn.azmn.core.network.api.models.ReportMessageRequest
-import eg.edmn.azmn.core.network.api.models.ReportStoreMessage200Response
 import eg.edmn.azmn.core.network.api.models.SendStoreMessage200Response
 import eg.edmn.azmn.core.network.api.models.ListConversations200Response
 import eg.edmn.azmn.core.network.api.models.MarkConversationSeen200Response
@@ -170,7 +168,7 @@ suspend fun AzmnApi.openStoreOrderConversation(sellerOrderId: UUID): String = wi
 suspend fun AzmnApi.listStoreConversations(
     filter: ConversationFilter = ConversationFilter.All,
     query: String? = null,
-): ListStoreConversations200Response = withContext(Dispatchers.IO) {
+): ListConversations200Response = withContext(Dispatchers.IO) {
     unwrapMessaging(
         messagingApi().listStoreConversationsWithHttpInfo(
             filter = storeFilterOf(filter),
@@ -205,7 +203,7 @@ suspend fun AzmnApi.sendStoreMessage(
 suspend fun AzmnApi.markStoreConversationSeen(
     conversationId: UUID,
     upToMessageId: UUID? = null,
-): MarkStoreConversationSeen200Response = withContext(Dispatchers.IO) {
+): MarkConversationSeen200Response = withContext(Dispatchers.IO) {
     unwrapMessaging(
         messagingApi().markStoreConversationSeenWithHttpInfo(
             conversationId = conversationId,
@@ -215,7 +213,7 @@ suspend fun AzmnApi.markStoreConversationSeen(
 }
 
 /** The store's unread count, for the row's badge. */
-suspend fun AzmnApi.storeUnreadMessages(): GetStoreUnreadMessages200Response = withContext(Dispatchers.IO) {
+suspend fun AzmnApi.storeUnreadMessages(): MarkConversationSeen200Response = withContext(Dispatchers.IO) {
     unwrapMessaging(messagingApi().getStoreUnreadMessagesWithHttpInfo())
 }
 
@@ -224,11 +222,14 @@ suspend fun AzmnApi.reportStoreMessage(
     messageId: UUID,
     reason: String,
     note: String?,
-): ReportStoreMessage200Response = withContext(Dispatchers.IO) {
+): ReportMessage200Response = withContext(Dispatchers.IO) {
     unwrapMessaging(
         messagingApi().reportStoreMessageWithHttpInfo(
             messageId = messageId,
-            reportMessageRequest = ReportMessageRequest(reason = reason, note = note?.trim()?.takeIf { it.isNotEmpty() }),
+            reportMessageRequest = ReportMessageRequest(
+                reason = ReportMessageRequest.Reason.entries.firstOrNull { it.value == reason } ?: ReportMessageRequest.Reason.OTHER,
+                note = note?.trim()?.takeIf { it.isNotEmpty() },
+            ),
         ),
     )
 }
