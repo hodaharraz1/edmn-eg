@@ -6,9 +6,9 @@
     "operations": 230
   },
   "admin": {
-    "sha256": "b599510156d4fded6dd40e4c58d82afb31376cafa65357dfdb424bf06fc98711",
-    "bytes": 313685,
-    "paths": 45,
-    "operations": 47
+    "sha256": "5e1a8e2eb252df6a8bbe5977ea301c3c2696b9cb42e409b8878572d9d7ce16da",
+    "bytes": 334004,
+    "paths": 48,
+    "operations": 50
   }
 }

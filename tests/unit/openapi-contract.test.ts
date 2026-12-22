@@ -62,7 +62,7 @@ const NOTIFICATION_WRITES = new Set(['markNotificationsRead', 'saveNotificationP
 // session user; the body carries only the product id in the path, no identity, no money.
 const RECENTLY_VIEWED_WRITES = new Set(['recordRecentlyViewed', 'clearRecentlyViewed']);
 /** Admin App (Batch 3): the only staff actions on mobile. Workflow-only, audited, no financial or KYC decision. */
-const ADMIN_SAFE_WRITES = new Set(['adminAssignDispute', 'adminAddDisputeNote', 'adminReplySupportTicket']); // PKG-I02-06: owner-approved support reply added after review — body carries only `body`, no amount/decision/status
+const ADMIN_SAFE_WRITES = new Set(['adminAssignDispute', 'adminAddDisputeNote', 'adminReplySupportTicket', 'adminReviewDealReport']); // SAFE-DEALS: closing a deal report is a record decision (action + note), never an amount or a release
 const WALLET_WRITES = new Set(['previewAccountPayoutRequest', 'createAccountPayoutRequest', 'cancelAccountPayoutRequest', 'addReceivingAccount', 'archiveReceivingAccount']);
 /**
  * PKG-CLASSIFIEDS-01: classified ads. Every write is scoped to the session user (the advertiser of their own ad, or
