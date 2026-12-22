@@ -7,6 +7,12 @@ import eg.edmn.azmn.core.network.api.infrastructure.ClientError
 import eg.edmn.azmn.core.network.api.infrastructure.ServerError
 import eg.edmn.azmn.core.network.api.infrastructure.Success
 import eg.edmn.azmn.core.network.api.models.GetConversation200Response
+import eg.edmn.azmn.core.network.api.models.GetStoreConversation200Response
+import eg.edmn.azmn.core.network.api.models.GetStoreUnreadMessages200Response
+import eg.edmn.azmn.core.network.api.models.ListStoreConversations200Response
+import eg.edmn.azmn.core.network.api.models.ReportMessageRequest
+import eg.edmn.azmn.core.network.api.models.ReportStoreMessage200Response
+import eg.edmn.azmn.core.network.api.models.SendStoreMessage200Response
 import eg.edmn.azmn.core.network.api.models.ListConversations200Response
 import eg.edmn.azmn.core.network.api.models.MarkConversationSeen200Response
 import eg.edmn.azmn.core.network.api.models.MarkConversationSeenRequest
@@ -150,4 +156,88 @@ suspend fun AzmnApi.openStoreOrderConversation(sellerOrderId: UUID): String = wi
         messagingApi().openStoreOrderConversationWithHttpInfo(sellerOrderId),
     )
     body.conversationId.toString()
+}
+
+/* ───────── The store side (PKG-STOREMSG-01) ───────── */
+
+/**
+ * The same inbox seen from the store: the seller answers the buyers who wrote to them.
+ *
+ * The six calls are the buyer ones under the server's store paths, and they share the same generated `MessagingApi`
+ * (the operations carry the `Messaging` tag), so nothing new is built here. The filter is the server's own five values;
+ * the store screen shows three of them, which is a screen decision, not a client restriction.
+ */
+suspend fun AzmnApi.listStoreConversations(
+    filter: ConversationFilter = ConversationFilter.All,
+    query: String? = null,
+): ListStoreConversations200Response = withContext(Dispatchers.IO) {
+    unwrapMessaging(
+        messagingApi().listStoreConversationsWithHttpInfo(
+            filter = storeFilterOf(filter),
+            q = query?.trim()?.takeIf { it.isNotEmpty() },
+        ),
+    )
+}
+
+/** One store conversation with its messages. Reading marks nothing seen: the screen moves the cursor explicitly. */
+suspend fun AzmnApi.storeConversation(conversationId: UUID): GetStoreConversation200Response = withContext(Dispatchers.IO) {
+    unwrapMessaging(messagingApi().getStoreConversationWithHttpInfo(conversationId))
+}
+
+/** Send one message as the store. [clientKey] is the retry key, exactly as on the buyer side. */
+suspend fun AzmnApi.sendStoreMessage(
+    conversationId: UUID,
+    clientKey: String,
+    body: String,
+    attachments: List<File> = emptyList(),
+): SendStoreMessage200Response = withContext(Dispatchers.IO) {
+    unwrapMessaging(
+        messagingApi().sendStoreMessageWithHttpInfo(
+            conversationId = conversationId,
+            clientKey = clientKey,
+            body = body,
+            attachments = attachments.takeIf { it.isNotEmpty() },
+        ),
+    )
+}
+
+/** Move the store's seen cursor to [upToMessageId], or to the newest message when it is null. */
+suspend fun AzmnApi.markStoreConversationSeen(
+    conversationId: UUID,
+    upToMessageId: UUID? = null,
+): MarkStoreConversationSeen200Response = withContext(Dispatchers.IO) {
+    unwrapMessaging(
+        messagingApi().markStoreConversationSeenWithHttpInfo(
+            conversationId = conversationId,
+            markConversationSeenRequest = MarkConversationSeenRequest(upToMessageId = upToMessageId),
+        ),
+    )
+}
+
+/** The store's unread count, for the row's badge. */
+suspend fun AzmnApi.storeUnreadMessages(): GetStoreUnreadMessages200Response = withContext(Dispatchers.IO) {
+    unwrapMessaging(messagingApi().getStoreUnreadMessagesWithHttpInfo())
+}
+
+/** Report one message in a store conversation: a record for Operations, with one of the server's four reasons. */
+suspend fun AzmnApi.reportStoreMessage(
+    messageId: UUID,
+    reason: String,
+    note: String?,
+): ReportStoreMessage200Response = withContext(Dispatchers.IO) {
+    unwrapMessaging(
+        messagingApi().reportStoreMessageWithHttpInfo(
+            messageId = messageId,
+            reportMessageRequest = ReportMessageRequest(reason = reason, note = note?.trim()?.takeIf { it.isNotEmpty() }),
+        ),
+    )
+}
+
+/** The buyer's filter values, as the store listing names them. */
+internal fun storeFilterOf(filter: ConversationFilter): MessagingApi.FilterListStoreConversations = when (filter) {
+    ConversationFilter.All -> MessagingApi.FilterListStoreConversations.all
+    ConversationFilter.Unread -> MessagingApi.FilterListStoreConversations.unread
+    ConversationFilter.Orders -> MessagingApi.FilterListStoreConversations.orders
+    ConversationFilter.Deals -> MessagingApi.FilterListStoreConversations.deals
+    ConversationFilter.Listings -> MessagingApi.FilterListStoreConversations.listings
 }
