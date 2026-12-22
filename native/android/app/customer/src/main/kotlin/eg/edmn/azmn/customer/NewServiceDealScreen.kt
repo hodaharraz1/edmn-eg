@@ -13,11 +13,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TimeInput
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +43,7 @@ import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
+import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnTone
@@ -47,6 +53,12 @@ import eg.edmn.azmn.core.network.api.models.CreateProviderDealRequest
 import eg.edmn.azmn.core.network.createProviderDeal
 import eg.edmn.azmn.core.network.governorates
 import eg.edmn.azmn.core.session.AuthFailure
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.OffsetDateTime
@@ -66,7 +78,12 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
     var description by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var deliveryMethod by remember { mutableStateOf("") }
-    var deliverInDays by remember { mutableStateOf("5") }
+    // The agreed moment is a date and an hour on the Egyptian clock, not "N days from now": for ADVANCE it is the
+    // handover appointment itself, and the buyer's window is counted from it.
+    var deliverDate by remember { mutableStateOf(LocalDate.now(CAIRO).plusDays(5)) }
+    var deliverTime by remember { mutableStateOf(LocalTime.of(18, 0)) }
+    var pickDate by remember { mutableStateOf(false) }
+    var pickTime by remember { mutableStateOf(false) }
     var handoverPlace by remember { mutableStateOf("") }
     var fullName by remember { mutableStateOf("") }
     var city by remember { mutableStateOf("") }
@@ -74,6 +91,13 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
     var building by remember { mutableStateOf("") }
     var holderName by remember { mutableStateOf("") }
     var instapay by remember { mutableStateOf("") }
+    // The three shapes the server's payout schema takes; only the chosen one's fields are drawn and sent.
+    var payoutType by remember { mutableStateOf("INSTAPAY") }
+    var walletProvider by remember { mutableStateOf("") }
+    var walletNumber by remember { mutableStateOf("") }
+    var bankName by remember { mutableStateOf("") }
+    var accountNumber by remember { mutableStateOf("") }
+    var iban by remember { mutableStateOf("") }
     var accepted by remember { mutableStateOf(false) }
     // SAFE-DEALS: the governorate is a picker fed by the same endpoint every other address screen uses
     // (`GET /api/v1/governorates`), and the deal cannot be created without one: shipping and the market's own reporting
@@ -95,12 +119,20 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
     var link by remember { mutableStateOf<String?>(null) }
     val intent = remember { MoneyIntent() }
 
-    val days = deliverInDays.trim().toIntOrNull()
+    val deliverBy = ZonedDateTime.of(deliverDate, deliverTime, CAIRO).toOffsetDateTime()
+    // The server refuses a moment less than an hour away; the button says so before the request does.
+    val deliverByOk = deliverBy.isAfter(OffsetDateTime.now().plusHours(1))
+    val payoutOk = when (payoutType) {
+        "MOBILE_WALLET" -> walletProvider.trim().length >= 2 && walletNumber.trim().length >= 8
+        "BANK_ACCOUNT" -> bankName.trim().length >= 2 && accountNumber.trim().matches(Regex("\\d{6,30}"))
+        else -> instapay.trim().length >= 3
+    }
     val valid = title.trim().length >= 3 &&
         description.trim().length >= 10 &&
         (price.trim().toDoubleOrNull() ?: 0.0) > 0 &&
         deliveryMethod.trim().isNotEmpty() &&
-        days != null && days in 1..60 &&
+        deliverByOk &&
+        payoutOk &&
         fullName.trim().length >= 3 &&
         city.trim().length >= 2 &&
         street.trim().length >= 2 &&
@@ -113,7 +145,6 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
         if (!valid) return
         busy = true
         failure = null
-        val deliverBy = OffsetDateTime.now().plusDays((days ?: 5).toLong())
         scope.launch {
             try {
                 val created = state.api.createProviderDeal(
@@ -130,9 +161,18 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
                         city = city.trim(),
                         street = street.trim(),
                         building = building.trim().ifEmpty { null },
-                        payoutType = CreateProviderDealRequest.PayoutType.INSTAPAY,
+                        payoutType = when (payoutType) {
+                            "MOBILE_WALLET" -> CreateProviderDealRequest.PayoutType.MOBILE_WALLET
+                            "BANK_ACCOUNT" -> CreateProviderDealRequest.PayoutType.BANK_ACCOUNT
+                            else -> CreateProviderDealRequest.PayoutType.INSTAPAY
+                        },
                         holderName = holderName.trim(),
-                        instapayAddress = instapay.trim().ifEmpty { null },
+                        instapayAddress = instapay.trim().takeIf { payoutType == "INSTAPAY" },
+                        walletProvider = walletProvider.trim().takeIf { payoutType == "MOBILE_WALLET" },
+                        walletNumber = walletNumber.trim().takeIf { payoutType == "MOBILE_WALLET" },
+                        bankName = bankName.trim().takeIf { payoutType == "BANK_ACCOUNT" },
+                        accountNumber = accountNumber.trim().takeIf { payoutType == "BANK_ACCOUNT" },
+                        iban = iban.trim().uppercase().ifEmpty { null }?.takeIf { payoutType == "BANK_ACCOUNT" },
                         acceptTerms = CreateProviderDealRequest.AcceptTerms.`true`,
                     ),
                     intent.key,
@@ -151,6 +191,42 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
                 busy = false
             }
         }
+    }
+
+    if (pickDate) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = deliverDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { pickDate = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let { millis ->
+                            deliverDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                        }
+                        pickDate = false
+                    },
+                ) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = { TextButton(onClick = { pickDate = false }) { Text(stringResource(R.string.cancel)) } },
+        ) { DatePicker(state = pickerState) }
+    }
+    if (pickTime) {
+        val timeState = rememberTimePickerState(initialHour = deliverTime.hour, initialMinute = deliverTime.minute, is24Hour = false)
+        AlertDialog(
+            onDismissRequest = { pickTime = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        deliverTime = LocalTime.of(timeState.hour, timeState.minute)
+                        pickTime = false
+                    },
+                ) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = { TextButton(onClick = { pickTime = false }) { Text(stringResource(R.string.cancel)) } },
+            text = { TimeInput(state = timeState) },
+        )
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -216,19 +292,33 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
             item {
                 AzmnCard {
                     Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
-                        AzmnField(
-                            value = deliverInDays,
-                            onValueChange = { value -> deliverInDays = value.filter { it.isDigit() } },
-                            label = stringResource(R.string.safe_deals_field_deliver_by),
-                            enabled = !busy,
-                            keyboardType = KeyboardType.Number,
-                            maxLength = 2,
+                        Text(
+                            stringResource(R.string.safe_deals_field_deliver_by),
+                            style = AzmnType.secondary.toTextStyle(),
+                            color = AzmnColors.textPrimary,
                         )
+                        Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                            AzmnSecondaryButton(
+                                label = deliverDate.toString(),
+                                modifier = Modifier.weight(1f),
+                                enabled = !busy,
+                                onClick = { pickDate = true },
+                            )
+                            AzmnSecondaryButton(
+                                label = "%02d:%02d".format(deliverTime.hour, deliverTime.minute),
+                                modifier = Modifier.weight(1f),
+                                enabled = !busy,
+                                onClick = { pickTime = true },
+                            )
+                        }
+                        if (tried && !deliverByOk) {
+                            Text(stringResource(R.string.field_required), style = AzmnType.caption.toTextStyle(), color = AzmnColors.error)
+                        }
                         if (type == "ADVANCE") {
                             AzmnField(
                                 value = handoverPlace,
                                 onValueChange = { handoverPlace = it },
-                                label = stringResource(R.string.deal_delivery_hint),
+                                label = stringResource(R.string.safe_deals_field_handover_place),
                                 enabled = !busy,
                                 maxLength = 200,
                             )
@@ -277,7 +367,37 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
                 AzmnCard {
                     Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
                         AzmnField(value = holderName, onValueChange = { holderName = it }, label = stringResource(R.string.safe_deals_field_payout_holder), enabled = !busy, maxLength = 120)
-                        AzmnField(value = instapay, onValueChange = { instapay = it }, label = stringResource(R.string.safe_deals_field_instapay), enabled = !busy, maxLength = 120)
+                        Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                            FilterPill(stringResource(R.string.method_instapay), payoutType == "INSTAPAY", Modifier.weight(1f)) { payoutType = "INSTAPAY" }
+                            FilterPill(stringResource(R.string.method_wallet), payoutType == "MOBILE_WALLET", Modifier.weight(1f)) { payoutType = "MOBILE_WALLET" }
+                            FilterPill(stringResource(R.string.method_bank), payoutType == "BANK_ACCOUNT", Modifier.weight(1f)) { payoutType = "BANK_ACCOUNT" }
+                        }
+                        when (payoutType) {
+                            "MOBILE_WALLET" -> {
+                                AzmnField(value = walletProvider, onValueChange = { walletProvider = it }, label = stringResource(R.string.wallet_provider_hint), enabled = !busy, maxLength = 40)
+                                AzmnField(
+                                    value = walletNumber,
+                                    onValueChange = { v -> walletNumber = v.filter { it.isDigit() || it == '+' } },
+                                    label = stringResource(R.string.wallet_number_hint),
+                                    enabled = !busy,
+                                    keyboardType = KeyboardType.Phone,
+                                    maxLength = 20,
+                                )
+                            }
+                            "BANK_ACCOUNT" -> {
+                                AzmnField(value = bankName, onValueChange = { bankName = it }, label = stringResource(R.string.bank_name_hint), enabled = !busy, maxLength = 80)
+                                AzmnField(
+                                    value = accountNumber,
+                                    onValueChange = { v -> accountNumber = v.filter { it.isDigit() } },
+                                    label = stringResource(R.string.bank_account_number),
+                                    enabled = !busy,
+                                    keyboardType = KeyboardType.Number,
+                                    maxLength = 30,
+                                )
+                                AzmnField(value = iban, onValueChange = { iban = it.trim().uppercase() }, label = stringResource(R.string.bank_iban), enabled = !busy, maxLength = 29)
+                            }
+                            else -> AzmnField(value = instapay, onValueChange = { instapay = it }, label = stringResource(R.string.safe_deals_field_instapay), enabled = !busy, maxLength = 120)
+                        }
                     }
                 }
             }
@@ -321,3 +441,6 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
         )
     }
 }
+
+/** The deal's agreed moment is on the Egyptian clock, whatever zone the phone is set to. */
+private val CAIRO: ZoneId = ZoneId.of("Africa/Cairo")

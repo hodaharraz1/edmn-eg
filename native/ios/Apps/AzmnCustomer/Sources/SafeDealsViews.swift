@@ -11,10 +11,11 @@ import SwiftUI
 /// The one-word phase shown on a deal row. Mirrors `dealPhase` in the web console so both clients say
 /// the same thing for the same server status.
 enum DealPhase {
-    case waitingOther, price, priceOther, payment, review, held, delivered, entitled, settled, dispute, cancelled
+    case draft, waitingOther, price, priceOther, payment, review, held, delivered, entitled, settled, dispute, cancelled
 
     var key: LocalizedStringKey {
         switch self {
+        case .draft: return "dealDraft"
         case .waitingOther: return "dealPhaseWaitingOther"
         case .price: return "dealPhasePrice"
         case .priceOther: return "dealPhasePriceOther"
@@ -32,7 +33,7 @@ enum DealPhase {
     /// Same mapping as the web (`deal-status.tsx`): the server status decides, the role only re-words it.
     static func of(status: String, role: String) -> DealPhase? {
         switch status {
-        case "DRAFT": return .cancelled
+        case "DRAFT": return .draft
         case "INVITED", "SELLER_JOINED", "CHANGE_REQUESTED": return .waitingOther
         case "OFFER_PENDING_BUYER": return role == "BUYER" ? .price : .priceOther
         case "ACCEPTED", "PAYMENT_PENDING": return .payment
@@ -114,6 +115,13 @@ struct NewServiceDealView: View {
     @State private var building = ""
     @State private var holderName = ""
     @State private var instapay = ""
+    /// The three shapes the server's payout schema takes; only the chosen one's fields are drawn and sent.
+    @State private var payoutType = "INSTAPAY"
+    @State private var walletProvider = ""
+    @State private var walletNumber = ""
+    @State private var bankName = ""
+    @State private var accountNumber = ""
+    @State private var iban = ""
     @State private var acceptsTerms = false
     @State private var saving = false
     @State private var failure: String?
@@ -134,12 +142,16 @@ struct NewServiceDealView: View {
                 } else if step == 2 {
                     Section("safeDealsStepAmount") {
                         TextField("safeDealsFieldPrice", text: $price).keyboardType(.decimalPad)
+                        // The commission is the server's: it is computed on the deal and shown to both sides before payment.
+                        AzmnNotice(key: "dealFeesNote", tone: .info)
                     }
                 } else {
                     Section("safeDealsStepTiming") {
                         TextField("safeDealsFieldDeliveryMethod", text: $deliveryMethod)
-                        DatePicker("safeDealsFieldDeliverBy", selection: $deliverBy, displayedComponents: [.date, .hourAndMinute])
-                        if type == "ADVANCE" { TextField("safeDealsFieldGovernorate", text: $handoverPlace) }
+                        // The agreed moment is on the Egyptian clock, whatever zone the phone is set to.
+                        DatePicker("safeDealsFieldDeliverBy", selection: $deliverBy, in: Date().addingTimeInterval(3600)..., displayedComponents: [.date, .hourAndMinute])
+                            .environment(\.timeZone, TimeZone(identifier: "Africa/Cairo") ?? .current)
+                        if type == "ADVANCE" { TextField("safeDealsFieldHandoverPlace", text: $handoverPlace) }
                     }
                     Section {
                         TextField("safeDealsFieldFullName", text: $fullName)
@@ -156,9 +168,27 @@ struct NewServiceDealView: View {
                         TextField("safeDealsFieldCity", text: $city)
                         TextField("safeDealsFieldStreet", text: $street)
                         TextField("safeDealsFieldBuilding", text: $building)
+                    }
+                    Section("payoutAccount") {
+                        Picker("payoutAccount", selection: $payoutType) {
+                            Text("methodInstapay").tag("INSTAPAY")
+                            Text("methodWallet").tag("MOBILE_WALLET")
+                            Text("methodBank").tag("BANK_ACCOUNT")
+                        }
+                        .pickerStyle(.segmented)
                         TextField("safeDealsFieldPayoutHolder", text: $holderName)
-                        TextField("safeDealsFieldInstapay", text: $instapay)
-                            .textInputAutocapitalization(.never)
+                        switch payoutType {
+                        case "MOBILE_WALLET":
+                            TextField("walletProviderHint", text: $walletProvider)
+                            TextField("walletNumberHint", text: $walletNumber).keyboardType(.phonePad)
+                        case "BANK_ACCOUNT":
+                            TextField("bankNameHint", text: $bankName)
+                            TextField("bankAccountNumber", text: $accountNumber).keyboardType(.numberPad)
+                            TextField("bankIban", text: $iban).textInputAutocapitalization(.characters)
+                        default:
+                            TextField("safeDealsFieldInstapay", text: $instapay)
+                                .textInputAutocapitalization(.never)
+                        }
                     }
                     Section {
                         Toggle("safeDealsTermsAccept", isOn: $acceptsTerms)
@@ -178,7 +208,7 @@ struct NewServiceDealView: View {
                         Button("next") { step += 1 }.disabled(title.isEmpty || summary.isEmpty || price.isEmpty)
                     } else {
                         Button("safeDealsSubmit") { Task { await submit() } }
-                            .disabled(saving || !acceptsTerms || deliveryMethod.isEmpty || fullName.isEmpty || provinceId == nil)
+                            .disabled(saving || !acceptsTerms || deliveryMethod.isEmpty || fullName.isEmpty || provinceId == nil || !payoutReady)
                     }
                 }
             }
@@ -186,6 +216,19 @@ struct NewServiceDealView: View {
             .task {
                 provinces = (try? await model.gateway.governorates(installationId: await model.installationId())) ?? []
             }
+        }
+    }
+
+    /// The same minimums the server's payout schema applies, so the button never sends a shape it will refuse.
+    private var payoutReady: Bool {
+        let trim = { (s: String) in s.trimmingCharacters(in: .whitespaces) }
+        guard trim(holderName).count >= 3 else { return false }
+        switch payoutType {
+        case "MOBILE_WALLET": return trim(walletProvider).count >= 2 && trim(walletNumber).count >= 8
+        case "BANK_ACCOUNT":
+            let number = trim(accountNumber)
+            return trim(bankName).count >= 2 && (6...30).contains(number.count) && number.allSatisfy { $0.isASCII && $0.isNumber }
+        default: return trim(instapay).count >= 3
         }
     }
 
@@ -216,9 +259,14 @@ struct NewServiceDealView: View {
                 city: city.trimmingCharacters(in: .whitespaces),
                 street: street.trimmingCharacters(in: .whitespaces),
                 building: building.trimmingCharacters(in: .whitespaces),
-                payoutType: "INSTAPAY",
+                payoutType: payoutType,
                 holderName: holderName.trimmingCharacters(in: .whitespaces),
-                instapayAddress: instapay.trimmingCharacters(in: .whitespaces),
+                instapayAddress: payoutType == "INSTAPAY" ? instapay.trimmingCharacters(in: .whitespaces) : nil,
+                walletProvider: payoutType == "MOBILE_WALLET" ? walletProvider.trimmingCharacters(in: .whitespaces) : nil,
+                walletNumber: payoutType == "MOBILE_WALLET" ? walletNumber.trimmingCharacters(in: .whitespaces) : nil,
+                bankName: payoutType == "BANK_ACCOUNT" ? bankName.trimmingCharacters(in: .whitespaces) : nil,
+                accountNumber: payoutType == "BANK_ACCOUNT" ? accountNumber.trimmingCharacters(in: .whitespaces) : nil,
+                iban: payoutType == "BANK_ACCOUNT" && !iban.isEmpty ? iban.trimmingCharacters(in: .whitespaces).uppercased() : nil,
                 idempotencyKey: key
             )
             created(result.inviteLink)

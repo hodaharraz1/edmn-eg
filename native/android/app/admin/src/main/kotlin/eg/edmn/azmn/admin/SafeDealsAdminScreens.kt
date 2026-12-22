@@ -65,15 +65,15 @@ fun DealReleaseQueueScreen(model: AdminModel, onBack: () -> Unit) {
                                 // The four frozen columns the payout was computed from.
                                 Fact(
                                     R.string.admin_deal_frozen_fee,
-                                    formatEgp(item.feeAmount) + " · " + feePercent(item.feeBps) + " · " + item.feePayer,
+                                    formatEgp(item.feeAmount) + " · " + feePercent(item.feeBps) + " · " + codeText(feePayerLabel(item.feePayer), item.feePayer),
                                 )
                                 Fact(R.string.admin_deal_buyer_fee, formatEgp(item.buyerFeeAmount))
                                 Fact(R.string.admin_deal_seller_fee, formatEgp(item.sellerFeeAmount))
                                 Fact(R.string.admin_deal_net_payout, formatEgp(item.payout), strong = true)
-                                item.receiptBasis?.let { Fact(R.string.admin_deal_receipt_basis, it) }
+                                item.receiptBasis?.let { Fact(R.string.admin_deal_receipt_basis, codeText(receiptBasisLabel(it), it)) }
                                 item.entitledAt?.let { Fact(R.string.admin_deal_entitled_at, formatDate(it)) }
                                 Fact(R.string.admin_deal_payee, item.payeeName ?: "—")
-                                Fact(R.string.admin_deal_payee_identity, item.payeeIdentity)
+                                Fact(R.string.admin_deal_payee_identity, codeText(identityLabel(item.payeeIdentity), item.payeeIdentity))
                                 if (item.releaseLocked) {
                                     Text(
                                         stringResource(R.string.admin_deal_release_locked),
@@ -438,3 +438,26 @@ private fun safeDealsSettingLabel(key: String): Int = when (key) {
     "safeDeals.deliveryGraceHours" -> R.string.admin_safe_deals_grace_hours
     else -> R.string.admin_safe_deals_kyc_threshold
 }
+
+/** The server's code in the app's words; a code the app has no sentence for is shown as it came. */
+@Composable
+private fun codeText(label: Int, code: String): String = if (label == UNKNOWN_LABEL) code else stringResource(label)
+
+private fun feePayerLabel(code: String): Int = when (code) {
+    "SELLER" -> R.string.admin_deal_fee_payer_seller
+    "BUYER" -> R.string.admin_deal_fee_payer_buyer
+    else -> UNKNOWN_LABEL
+}
+
+private fun receiptBasisLabel(code: String): Int = when (code) {
+    "BUYER_CONFIRMED" -> R.string.admin_deal_receipt_basis_buyer_confirmed
+    "TIMEOUT_ENTITLEMENT" -> R.string.admin_deal_receipt_basis_timeout_entitlement
+    "DISPUTE_DECISION" -> R.string.admin_deal_receipt_basis_dispute_decision
+    "LEGACY_ADMIN_ON_BEHALF" -> R.string.admin_deal_receipt_basis_legacy_admin_on_behalf
+    "LEGACY_PRE_HARDENING" -> R.string.admin_deal_receipt_basis_legacy_pre_hardening
+    else -> UNKNOWN_LABEL
+}
+
+/** Identity statuses share the console's status sentences; only INCOMPLETE has none there. */
+private fun identityLabel(code: String): Int =
+    if (code == "INCOMPLETE") R.string.admin_deal_identity_incomplete else adminStatus(code).first

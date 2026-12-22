@@ -390,7 +390,7 @@ fun DealPriceScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
  * re-words it. Null for a status this build does not know, so the row simply shows no phase rather than a wrong one.
  */
 internal fun dealPhaseText(status: String, role: String): Int? = when (status.uppercase()) {
-    "DRAFT" -> R.string.deal_phase_cancelled
+    "DRAFT" -> R.string.deal_draft
     "INVITED", "SELLER_JOINED", "CHANGE_REQUESTED" -> R.string.deal_phase_waiting_other
     "OFFER_PENDING_BUYER" -> if (role == "BUYER") R.string.deal_phase_price else R.string.deal_phase_price_other
     "ACCEPTED", "PAYMENT_PENDING" -> R.string.deal_phase_payment

@@ -434,7 +434,12 @@ extension GeneratedGateway {
         building: String,
         payoutType: String,
         holderName: String,
-        instapayAddress: String,
+        instapayAddress: String?,
+        walletProvider: String? = nil,
+        walletNumber: String? = nil,
+        bankName: String? = nil,
+        accountNumber: String? = nil,
+        iban: String? = nil,
         idempotencyKey: String
     ) async throws -> (deal: DealData, inviteLink: String) {
         try await Problem.guarded {
@@ -461,6 +466,11 @@ extension GeneratedGateway {
                     payoutType: .init(rawValue: payoutType) ?? .init(rawValue: "INSTAPAY")!,
                     holderName: holderName,
                     instapayAddress: instapayAddress,
+                    walletProvider: walletProvider,
+                    walletNumber: walletNumber,
+                    bankName: bankName,
+                    accountNumber: accountNumber,
+                    iban: iban,
                     acceptTerms: true
                 ))
             ))

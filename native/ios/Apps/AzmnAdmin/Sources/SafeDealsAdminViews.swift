@@ -64,7 +64,7 @@ struct DealReleaseQueueView: View {
             }
             line("adminDealBuyerPays", AdminFormat.egp(item.buyerPays))
             // The four frozen columns, exactly as the payout was computed from them.
-            line("adminDealFrozenFee", "\(AdminFormat.egp(item.feeAmount)) · \(feePercent(item.feeBps)) · \(item.feePayer)")
+            line("adminDealFrozenFee", "\(AdminFormat.egp(item.feeAmount)) · \(feePercent(item.feeBps)) · \(codeText("adminDealFeePayer", item.feePayer, known: ["SELLER", "BUYER"]))")
             line("adminDealBuyerFee", AdminFormat.egp(item.buyerFeeAmount))
             line("adminDealSellerFee", AdminFormat.egp(item.sellerFeeAmount))
             HStack {
@@ -72,10 +72,12 @@ struct DealReleaseQueueView: View {
                 Spacer()
                 Text(AdminFormat.egp(item.payout)).font(AzmnType.bodyStrong.font)
             }
-            if let basis = item.receiptBasis { line("adminDealReceiptBasis", basis) }
+            if let basis = item.receiptBasis {
+                line("adminDealReceiptBasis", codeText("adminDealReceiptBasis", basis, known: ["BUYER_CONFIRMED", "TIMEOUT_ENTITLEMENT", "DISPUTE_DECISION", "LEGACY_ADMIN_ON_BEHALF", "LEGACY_PRE_HARDENING"]))
+            }
             if let entitled = item.entitledAt { line("adminDealEntitledAt", AdminFormat.date(entitled)) }
             line("adminDealPayee", item.payeeName ?? "—")
-            line("adminDealPayeeIdentity", item.payeeIdentity)
+            line("adminDealPayeeIdentity", identityText(item.payeeIdentity))
             if item.releaseLocked {
                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                     AdminText(key: "adminDealReleaseLocked").font(AzmnType.secondary.font).foregroundStyle(AzmnColors.warning)
@@ -85,6 +87,18 @@ struct DealReleaseQueueView: View {
                 }
             }
         }
+    }
+
+    /// The server's code in the app's words (`prefix` + code, the catalog's key); an unknown code is shown as it came.
+    private func codeText(_ prefix: String, _ code: String, known: Set<String>) -> String {
+        known.contains(code) ? String(localized: String.LocalizationValue(prefix + code)) : code
+    }
+
+    /// Identity statuses share the console's status sentences; only INCOMPLETE has none there.
+    private func identityText(_ code: String) -> String {
+        if code == "INCOMPLETE" { return String(localized: "adminDealIdentityINCOMPLETE") }
+        if let label = adminStatus(code).label { return String(localized: String.LocalizationValue(label.key)) }
+        return code
     }
 
     /// A label and its value on one row, the shape every fact in the queue uses.
