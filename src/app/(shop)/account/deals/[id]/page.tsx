@@ -26,7 +26,7 @@ import {
 import { dealGraph, deliveryOtpEvents, deliveryOtpForBuyer, termsHistory, type Terms } from '@/server/modules/deals/service';
 import { enabledPaymentMethods, submissionsFor } from '@/server/modules/payments/service';
 import { getSetting } from '@/server/modules/settings';
-import { canEscalateNotReceived, deliveryEscalationAt } from '@/domain/safe-deals';
+import { buyerDisputeWindowOpen, canEscalateNotReceived, deliveryEscalationAt } from '@/domain/safe-deals';
 import type { StoredLocation } from '@/server/modules/locations';
 import { isDomainError } from '@/server/core/errors';
 import { db } from '@/server/db/client';
@@ -87,7 +87,8 @@ export default async function DealDetail(props: { params: Promise<{ id: string }
   const [{ now: dbNow }] = (await db.execute<{ now: Date }>(sql`select now() as now`)).rows;
   const declared = deal.dealType !== 'PRODUCT';
   const declarationLocked = deal.dealType === 'ADVANCE' && !!deal.handoverAt && deal.handoverAt.getTime() > dbNow.getTime();
-  const windowExpired = !!deal.buyerResponseDueAt && deal.buyerResponseDueAt.getTime() < dbNow.getTime();
+  // The same rule the server enforces: only SERVICE/ADVANCE close the buyer's dispute window; PRODUCT keeps its path.
+  const windowExpired = !buyerDisputeWindowOpen({ dealType: deal.dealType, buyerResponseDueAt: deal.buyerResponseDueAt, now: dbNow });
   // A seller who never declares delivery cannot freeze the money: the buyer may escalate after deliverBy + grace.
   const graceHours = await getSetting('safeDeals.deliveryGraceHours');
   const escalationAt = deliveryEscalationAt({ dealType: deal.dealType, deliveryDeadline: deal.deliveryDeadline, handoverAt: deal.handoverAt, graceHours });
@@ -152,7 +153,7 @@ export default async function DealDetail(props: { params: Promise<{ id: string }
       {isBuyer && deal.status === 'DRAFT' && <Alert tone="info">طلب الصفقة لسه مكملش. <Link href={`/account/deals/new?deal=${deal.id}&step=${Math.min(deal.wizardStep, 6)}`} className="underline">كمّل الطلب</Link></Alert>}
       {starter && deal.status === 'INVITED' && (
         <div className="card space-y-3 p-4 text-sm">
-          <p>{deal.initiatedBy === 'SELLER' ? 'مستنيين الطرف التاني يفتح اللينك ويوافق على السعر. لو اللينك ضاع، اعمل لينك جديد (القديم هيبطل يشتغل فورًا).' : 'مستنيين البائع يدخل من الرابط. لو الرابط ضاع، اعمل رابط جديد (القديم هيبطل يشتغل فورًا).'} لو الرابط ضاع، اعمل رابط جديد (القديم هيبطل يشتغل فورًا).</p>
+          <p>{deal.initiatedBy === 'SELLER' ? 'مستنيين الطرف التاني يفتح اللينك ويوافق على السعر. لو اللينك ضاع، اعمل لينك جديد (القديم هيبطل يشتغل فورًا).' : 'مستنيين البائع يدخل من الرابط. لو الرابط ضاع، اعمل رابط جديد (القديم هيبطل يشتغل فورًا).'}</p>
           <div className="flex flex-wrap gap-2">
             <form action={refreshInviteAction}><input type="hidden" name="dealId" value={deal.id} /><button className={buttonClass('outline', 'sm')}>اعمل رابط جديد</button></form>
             <form action={revokeInviteAction}><input type="hidden" name="dealId" value={deal.id} /><button className={buttonClass('ghost', 'sm')}>ألغِ الرابط وعدّل الطلب</button></form>

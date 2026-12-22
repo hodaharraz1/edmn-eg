@@ -8,12 +8,15 @@ import { returnPolicyFromValues } from '@/domain/return-policy';
 import { submitProof } from '@/server/modules/payments/service';
 import { bool, fileOf, filesOf, int, runAction, str, type ActionState } from '@/server/web/action';
 import { requireCustomer } from '@/server/web/session';
+import { cairoLocalToDate } from '@/lib/cairo-time';
 
 export async function dealStepAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const actor = await requireCustomer('/account/deals/new');
   const step = int(fd, 'step') ?? 1;
   let dealId = str(fd, 'dealId');
   const values = Object.fromEntries([...fd.entries()].filter(([, v]) => typeof v === 'string')) as Record<string, string>;
+  // The handover moment is typed in Cairo time; the server would otherwise read it in its own zone (UTC).
+  if (values.handoverAt) values.handoverAt = cairoLocalToDate(values.handoverAt).toISOString();
   const res = await runAction(async () => {
     if (!dealId) {
       const d = await createDeal(actor, values as never);
@@ -270,7 +273,7 @@ export async function providerDealAction(_p: ActionState, fd: FormData): Promise
       processingDays: str(fd, 'processingDays') as unknown as number,
       deliveryMinDays: str(fd, 'deliveryMinDays') as unknown as number,
       deliveryMaxDays: str(fd, 'deliveryMaxDays') as unknown as number,
-      deliverBy: new Date(str(fd, 'deliverBy')),
+      deliverBy: cairoLocalToDate(str(fd, 'deliverBy')),
       handoverPlace: str(fd, 'handoverPlace'),
       inspectionDays: str(fd, 'inspectionDays') as unknown as number,
       details: { fullName: str(fd, 'fullName'), contactEmail: str(fd, 'contactEmail') },
