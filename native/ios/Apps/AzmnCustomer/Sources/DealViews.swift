@@ -12,9 +12,13 @@ struct DealsView: View {
     @State private var loading = true
     @State private var failure: String?
     @State private var closed = false
+    /// SAFE-DEALS: nil is every type. The row carries the type the server stored, so nothing is guessed from the title.
+    @State private var typeFilter: String?
 
     private var shown: [DealSummaryData] {
-        deals.filter { closed ? dealIsClosed($0.status) : !dealIsClosed($0.status) }
+        deals
+            .filter { closed ? dealIsClosed($0.status) : !dealIsClosed($0.status) }
+            .filter { typeFilter == nil || $0.dealType == typeFilter }
     }
 
     var body: some View {
@@ -23,6 +27,15 @@ struct DealsView: View {
                 HStack(spacing: AzmnSpacing.xs) {
                     FilterButton(key: "dealsActive", selected: !closed) { closed = false }
                     FilterButton(key: "dealsClosed", selected: closed) { closed = true }
+                }
+                // SAFE-DEALS: four chips do not fit one row on a narrow phone, so they scroll instead of squeezing.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: AzmnSpacing.xs) {
+                        FilterButton(key: "dealsFilterAll", selected: typeFilter == nil) { typeFilter = nil }
+                        FilterButton(key: "dealsFilterProduct", selected: typeFilter == "PRODUCT") { typeFilter = "PRODUCT" }
+                        FilterButton(key: "dealsFilterService", selected: typeFilter == "SERVICE") { typeFilter = "SERVICE" }
+                        FilterButton(key: "dealsFilterAdvance", selected: typeFilter == "ADVANCE") { typeFilter = "ADVANCE" }
+                    }
                 }
                 HStack(spacing: AzmnSpacing.xs) {
                     AzmnSecondaryButton(key: "haveInvitation") {
@@ -61,6 +74,12 @@ struct DealsView: View {
                                     Text("\(deal.ref)  \(deal.role == "BUYER" ? String(localized: "dealRoleBuyer") : String(localized: "dealRoleSeller"))")
                                         .font(AzmnCairo.caption)
                                         .foregroundStyle(AzmnColors.textSecondary)
+                                    // One word for the phase, the same map the web console uses for the same status.
+                                    if let phase = DealPhase.of(status: deal.status, role: deal.role) {
+                                        Text(phase.key)
+                                            .font(AzmnCairo.caption)
+                                            .foregroundStyle(AzmnColors.textSecondary)
+                                    }
                                     if let total = deal.totalPiastres {
                                         Text(AzmnMoney.egp(total)).font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary)
                                     }
@@ -153,6 +172,10 @@ struct DealDetailView: View {
     @State private var declineReason = ""
     @State private var showVerifyPrompt = false
     @State private var verifyCode = ""
+    // SAFE-DEALS: the declaration sheet, the escalation prompt and the report sheet.
+    @State private var showDelivery = false
+    @State private var showNotReceived = false
+    @State private var showReport = false
     /// "ACCEPT" or "REJECT" while the buyer confirms an answer to the seller's offer.
     @State private var offerDecision: String?
 
@@ -171,6 +194,7 @@ struct DealDetailView: View {
                             if let description = deal.description {
                                 Text(description).font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                             }
+                            AzmnKeyValue(name: String(localized: "dealTypeLabel"), value: dealTypeWord(deal.dealType))
                             AzmnKeyValue(name: String(localized: "dealQuantity"), value: String(deal.quantity))
                             if let deadline = deal.deliveryDeadline {
                                 AzmnKeyValue(name: String(localized: "dealDeadlineHint"), value: AzmnDate.date(deadline))
@@ -181,6 +205,15 @@ struct DealDetailView: View {
                         AzmnNotice(key: "dealOnHold", tone: .warning)
                     }
                     moneyCard(deal)
+                    // The buyer's response window: a countdown while it runs, the closed message once it has. The money
+                    // moves on its own when it closes, which is what the message says instead of a dead button.
+                    if let due = deal.buyerResponseDueAt {
+                        if responseWindowClosed(deal) {
+                            AzmnNotice(key: "dealWindowExpired", tone: .warning)
+                        } else {
+                            AzmnNoticeBox(tone: .info, content: Text(responseCountdown(due)))
+                        }
+                    }
                     if !deal.terms.history.isEmpty {
                         AzmnSectionHeader(key: "dealTermsHistory")
                         ForEach(deal.terms.history) { version in
@@ -244,6 +277,7 @@ struct DealDetailView: View {
     @ViewBuilder
     private func actions(_ deal: DealData) -> some View {
         let allowed = Set(deal.allowedActions)
+        let isService = deal.dealType != "PRODUCT"
         VStack(spacing: AzmnSpacing.xs) {
             if allowed.contains("START_PAYMENT") {
                 AzmnPrimaryButton(key: "payNow", loading: busy) {
@@ -304,8 +338,22 @@ struct DealDetailView: View {
                     }
                 }
             }
+            // SAFE-DEALS: a SERVICE/ADVANCE delivery is a written, evidenced declaration rather than a shipment, and an
+            // ADVANCE deal cannot be declared before the agreed hand-over moment. PRODUCT keeps its shipping prompt.
             if allowed.contains("MARK_SHIPPED") {
-                AzmnSecondaryButton(key: "markShippedDeal") { showShipPrompt = true }
+                if isService {
+                    if let lockedUntil = deal.handoverAt, advanceLocked(deal) {
+                        AzmnNoticeBox(
+                            tone: .warning,
+                            content: Text(String(format: String(localized: "dealAdvanceLockedAt"), AzmnDate.date(lockedUntil)))
+                        )
+                    }
+                    AzmnPrimaryButton(key: "dealDeclareDelivery", loading: busy, enabled: !advanceLocked(deal)) {
+                        showDelivery = true
+                    }
+                } else {
+                    AzmnSecondaryButton(key: "markShippedDeal") { showShipPrompt = true }
+                }
             }
             if allowed.contains("VIEW_DELIVERY_CODE") {
                 AzmnSecondaryButton(key: "showDeliveryCode") {
@@ -334,7 +382,17 @@ struct DealDetailView: View {
                 }
             }
             if allowed.contains("REPORT_NOT_RECEIVED") {
-                AzmnSecondaryButton(key: "problemNotReceived") { promptText = ""; showPrompt = true }
+                // «ما استلمتش»: the service escalation, which the server allows straight from ACTIVE once the agreed
+                // moment plus the grace has passed and the provider never declared anything.
+                if isService && deal.status == "ACTIVE" {
+                    AzmnPrimaryButton(key: "dealNotReceived", loading: busy) { promptText = ""; showNotReceived = true }
+                } else {
+                    AzmnSecondaryButton(key: "problemNotReceived") { promptText = ""; showPrompt = true }
+                }
+            }
+            // SAFE-DEALS: the report with its five reasons, open to either side until the deal closes.
+            if !["DRAFT", "CANCELLED"].contains(deal.status) {
+                AzmnSecondaryButton(key: "dealReport") { showReport = true }
             }
             if allowed.contains("REJECT_INVITATION") {
                 AzmnSecondaryButton(key: "declineDeal") { declineReason = ""; showDeclinePrompt = true }
@@ -457,6 +515,53 @@ struct DealDetailView: View {
                 }
             }
         }
+        .sheet(isPresented: $showDelivery) {
+            DealDeliverySheet(model: model, deal: deal) {
+                Task { await load() }
+            }
+        }
+        .sheet(isPresented: $showNotReceived) {
+            PromptSheet(key: "dealNotReceived", bodyKey: "dealNotReceivedBody", text: $promptText) { text in
+                showNotReceived = false
+                let detail = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !detail.isEmpty else { return }
+                run(notReceivedIntent) {
+                    _ = try await self.model.gateway.reportDealNotReceived(
+                        dealId: deal.id,
+                        description: detail,
+                        idempotencyKey: notReceivedIntent.key
+                    )
+                }
+            }
+        }
+        .sheet(isPresented: $showReport) {
+            DealReportSheet(model: model, dealId: deal.id) {
+                Task { await load() }
+            }
+        }
+    }
+
+    /// An ADVANCE deal whose agreed hand-over moment has not come: the server refuses the declaration, so the button
+    /// is greyed rather than left to fail.
+    private func advanceLocked(_ deal: DealData) -> Bool {
+        guard deal.dealType == "ADVANCE", let at = deal.handoverAt else { return false }
+        return at > Date()
+    }
+
+    /// The buyer's response window has closed: the money moves on its own from here.
+    private func responseWindowClosed(_ deal: DealData) -> Bool {
+        guard let due = deal.buyerResponseDueAt, due < Date() else { return false }
+        return ["DELIVERED", "DELIVERY_HANDOVER_VERIFIED", "BUYER_CONFIRMATION_PENDING"].contains(deal.status)
+    }
+
+    /// «فاضل …»: hours while there is more than one left, minutes under that, never zero.
+    private func responseCountdown(_ due: Date) -> String {
+        let seconds = max(0, Int(due.timeIntervalSinceNow))
+        let hours = seconds / 3600
+        if hours >= 1 {
+            return String(format: String(localized: "dealResponseHoursLeft"), hours)
+        }
+        return String(format: String(localized: "dealResponseMinutesLeft"), max(1, seconds / 60))
     }
 
     /// Runs one action, then re-reads the deal: the server decides the next state, never the app.
@@ -499,12 +604,17 @@ struct DealDetailView: View {
 /// A one-line prompt the server wants a sentence for: a cancellation reason or a not-received report.
 struct PromptSheet: View {
     let key: LocalizedStringKey
+    /// A line of explanation under the title, for the prompts whose consequence needs saying (the escalation does).
+    var bodyKey: LocalizedStringKey? = nil
     @Binding var text: String
     let submit: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: AzmnSpacing.md) {
             AzmnSectionHeader(key: key)
+            if let bodyKey {
+                Text(bodyKey).font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
+            }
             AzmnField(key: "fieldRequired", text: $text)
             AzmnPrimaryButton(key: "confirm", enabled: !text.trimmingCharacters(in: .whitespaces).isEmpty) {
                 submit(text)
@@ -529,6 +639,9 @@ struct JoinDealView: View {
     @State private var failure: String?
     /// The token already claimed, so a redraw does not claim it twice.
     @State private var claimed: String?
+    /// A provider's link lands on a deal whose price the provider set: the price is shown for a decision before any
+    /// payment exists, and the claim does not bind the buyer to paying it.
+    @State private var priceDeal: DealData?
 
     var body: some View {
         ScrollView {
@@ -546,6 +659,12 @@ struct JoinDealView: View {
         }
         .background(AzmnColors.background)
         .navigationTitle("joinDeal")
+        .sheet(item: $priceDeal) { deal in
+            DealPriceView(model: model, deal: deal) {
+                priceDeal = nil
+                router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.uuidString]))
+            }
+        }
         .task {
             guard let initial = initialToken?.trimmingCharacters(in: .whitespacesAndNewlines), !initial.isEmpty,
                   claimed == nil, token.isEmpty
@@ -563,7 +682,11 @@ struct JoinDealView: View {
         let parsed = raw.split(separator: "/").last.map(String.init) ?? raw
         do {
             let deal = try await model.gateway.claimDealInvitation(token: parsed)
-            router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.uuidString]))
+            if deal.role == "BUYER", deal.status == "OFFER_PENDING_BUYER", deal.terms.currentVersion != nil {
+                priceDeal = deal
+            } else {
+                router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.uuidString]))
+            }
         } catch let failureCode as AuthFailure {
             failure = AppModel.problemCode(failureCode)
         } catch {
@@ -688,6 +811,15 @@ func dealStatusKey(_ status: String, role: String) -> LocalizedStringKey {
     case "REFUNDED": return "refundCompleted"
     case "CANCELLED": return "statusCancelled"
     default: return "errorUnknown"
+    }
+}
+
+/// The deal's type as the row chips word it, so the detail and the filter never disagree.
+func dealTypeWord(_ type: String) -> String {
+    switch type.uppercased() {
+    case "SERVICE": return String(localized: "dealsFilterService")
+    case "ADVANCE": return String(localized: "dealsFilterAdvance")
+    default: return String(localized: "dealsFilterProduct")
     }
 }
 

@@ -393,11 +393,16 @@ extension GeneratedGateway {
         }
     }
 
-    func markDealShipped(dealId: UUID, note: String, idempotencyKey: String) async throws -> DealData {
+    /// `proofs` is what a SERVICE/ADVANCE declaration must carry: those two types have no hand-over code, so the
+    /// documented delivery is the evidence. The server takes up to five, one part each, under the same `proof` name.
+    func markDealShipped(dealId: UUID, note: String, proofs: [PickedFile] = [], idempotencyKey: String) async throws -> DealData {
         try await Problem.guarded {
-            let parts: [Operations.markDealShipped.Input.Body.multipartFormPayload] = [
+            var parts: [Operations.markDealShipped.Input.Body.multipartFormPayload] = [
                 .note(.init(payload: .init(body: HTTPBody(note)))),
             ]
+            for proof in proofs.prefix(5) {
+                parts.append(.proof(.init(payload: .init(body: HTTPBody(proof.bytes)), filename: proof.name)))
+            }
             let response = try await client.markDealShipped(.init(
                 path: .init(dealId: dealId.uuidString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),

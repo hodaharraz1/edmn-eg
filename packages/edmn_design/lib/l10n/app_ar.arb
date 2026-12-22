@@ -2587,5 +2587,61 @@
   "safeDealsLinkTitle": "لينك الصفقة",
   "safeDealsCopyHint": "انسخ اللينك وابعته للطرف التاني.",
   "safeDealsCopyLink": "انسخ اللينك",
-  "done": "تم"
+  "done": "تم",
+  "createEntry": "إضافة",
+  "addDealTitle": "ابدأ صفقة محمية",
+  "addDealNewProduct": "صفقة منتج جديدة",
+  "addDealService": "خدمة أو دفعة مقدمة",
+  "addDealJoin": "الانضمام بلينك",
+  "dealDeclareDelivery": "سلّمت",
+  "dealDeclareDeliveryTitle": "تسليم الخدمة",
+  "dealDeclareDeliveryBody": "اكتب اللي سلّمته وحط دليل واحد على الأقل. ده اللي المشتري هيشوفه، ومنه بتبدأ مدة الرد.",
+  "dealDeliverNoteHint": "وصف التسليم",
+  "dealAddProof": "إضافة دليل",
+  "dealProofsAdded": "أدلة مرفقة",
+  "dealClearProofs": "مسح الأدلة",
+  "dealAdvanceLockedAt": "ميعاد التسليم المتفق عليه {date}. تقدر تسجّل التسليم بعده.",
+  "@dealAdvanceLockedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dealNotReceived": "ما استلمتش",
+  "dealNotReceivedBody": "هيتم فتح مراجعة والصفقة تتوقف لحد ما فريق أضمن يقرر. اكتب اللي حصل بالتفصيل.",
+  "dealResponseHoursLeft": "فاضل {hours} ساعة ويبدأ تحرير المبلغ للبائع تلقائيًا.",
+  "@dealResponseHoursLeft": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "dealResponseMinutesLeft": "فاضل {minutes} دقيقة ويبدأ تحرير المبلغ للبائع تلقائيًا.",
+  "@dealResponseMinutesLeft": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "dealWindowExpired": "انتهت مدة الرد، والصفقة بقت في التحويل التلقائي. لو فيه مشكلة افتح بلاغ.",
+  "dealResponseDueLabel": "آخر ميعاد للرد",
+  "dealTypeLabel": "نوع الصفقة",
+  "dealReport": "بلّغ",
+  "dealReportTitle": "بلاغ عن الصفقة",
+  "dealReportBody": "البلاغ بيتسجل للفريق للمراجعة. ما بيوقفش الصفقة لوحده.",
+  "dealReportReasonNOT_AS_DESCRIBED": "مخالف للوصف",
+  "dealReportReasonNO_DELIVERY": "ما اتسلّمش",
+  "dealReportReasonABUSE": "إساءة أو إزعاج",
+  "dealReportReasonFRAUD": "احتيال",
+  "dealReportReasonOTHER": "سبب تاني",
+  "dealsFilterAll": "الكل",
+  "dealsFilterProduct": "منتج",
+  "dealsFilterService": "خدمة",
+  "dealsFilterAdvance": "دفعة مقدمة",
+  "dealPriceTitle": "السعر اللي الطرف التاني حدده",
+  "dealPriceBody": "راجع السعر والتفاصيل. الموافقة معناها إنك موافق على المبلغ ده، وبعدها تدفع.",
+  "dealPriceMissing": "مفيش عرض ساري على الصفقة دي دلوقتي."
 }

@@ -49,6 +49,12 @@ export interface DealActionView {
   handoverVerified: boolean;
   /** The deal used up its lifetime delivery-code guesses (regeneration is refused). */
   otpGuessesExhausted?: boolean;
+  /** SAFE-DEALS: SERVICE/ADVANCE have no handover code; their delivery evidence is the seller's declaration. */
+  dealType?: 'PRODUCT' | 'SERVICE' | 'ADVANCE';
+  /** externalDeals.deliveredAt is set (the delivering side declared delivery). */
+  delivered?: boolean;
+  /** The buyer may report non-delivery from ACTIVE: past deliverBy + grace with no declaration. */
+  canEscalateNotReceived?: boolean;
 }
 
 const BUYER_CANCELLABLE: readonly DealStatus[] = ['DRAFT', 'INVITED', 'SELLER_JOINED', 'OFFER_PENDING_BUYER', 'CHANGE_REQUESTED', 'ACCEPTED', 'PAYMENT_PENDING'];
@@ -71,9 +77,15 @@ export function dealAllowedActions(v: DealActionView): DealAction[] {
       out.push('VIEW_DELIVERY_CODE');
       if (!v.otpGuessesExhausted) out.push('REGENERATE_DELIVERY_CODE');
     }
-    if (NOT_RECEIVED.includes(s)) out.push('REPORT_NOT_RECEIVED');
+    // SERVICE/ADVANCE: a seller who never declares delivery cannot freeze the money — the buyer may report it
+    // straight from ACTIVE once the agreed moment plus the grace period has passed.
+    if (NOT_RECEIVED.includes(s) || v.canEscalateNotReceived) out.push('REPORT_NOT_RECEIVED');
     if (exceptionOpen) out.push('REPORT_DELIVERY_EXCEPTION');
-    if ((s === 'DELIVERY_HANDOVER_VERIFIED' || s === 'BUYER_CONFIRMATION_PENDING') && v.handoverVerified) out.push('CONFIRM_RECEIPT');
+    if (s === 'DELIVERY_HANDOVER_VERIFIED' || s === 'BUYER_CONFIRMATION_PENDING') {
+      // PRODUCT needs the verified handover code; SERVICE/ADVANCE need the seller's declaration instead.
+      const evidence = v.dealType && v.dealType !== 'PRODUCT' ? !!v.delivered : v.handoverVerified;
+      if (evidence) out.push('CONFIRM_RECEIPT');
+    }
     if (DISPUTABLE.includes(s)) out.push('OPEN_DISPUTE');
   } else {
     if (s === 'SELLER_JOINED') out.push('REJECT_INVITATION');

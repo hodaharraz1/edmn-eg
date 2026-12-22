@@ -15,6 +15,14 @@ struct AppShell: View {
     /// Flutter's ScaffoldMessenger: one snackbar for the whole shell, drawn above the floating bar.
     @StateObject private var snackbar = AzmnSnackbarPresenter()
     @State private var keyboardShown = false
+    // SAFE-DEALS: the «+» entry and what it opens. The provider's creation sheet is its own presentation; the two other
+    // options are routes, pushed on the tab in hand.
+    @State private var createOpen = false
+    @State private var createService = false
+    @State private var createLink: String?
+
+    /// The «+» is not a tab: it never becomes the selected pill and it is handled before the tab switch below.
+    private static let createEntryId = 99
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -33,6 +41,10 @@ struct AppShell: View {
                     .tag(AzmnTab.orders)
             }
             AzmnFloatingTabBar(items: barItems, selected: router.tab.rawValue, scroll: navBar) { index in
+                if barItems[index].id == Self.createEntryId {
+                    createOpen = true
+                    return
+                }
                 guard let tab = AzmnTab(rawValue: index) else { return }
                 // Re-tapping the tab in hand pops it to its root, the way Flutter's `goBranch` does; tapping another
                 // tab switches, keeping that tab where the user left it.
@@ -59,6 +71,24 @@ struct AppShell: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardShown = false
+        }
+        .sheet(isPresented: $createOpen) {
+            DealCreateSheet { pick in openCreate(pick) }
+        }
+        .sheet(isPresented: $createService) {
+            NewServiceDealView(model: model, initialType: "SERVICE") { link in
+                createService = false
+                createLink = link
+            }
+        }
+        .alert("safeDealsLinkTitle", isPresented: Binding(get: { createLink != nil }, set: { if !$0 { createLink = nil } })) {
+            Button("safeDealsCopyLink") {
+                UIPasteboard.general.string = createLink
+                createLink = nil
+            }
+            Button("done", role: .cancel) { createLink = nil }
+        } message: {
+            Text("safeDealsCopyHint")
         }
         .azmnSnackbar(snackbar, bottomInset: AzmnFloatingTabBar.clearance)
         .environmentObject(snackbar)
@@ -140,7 +170,33 @@ struct AppShell: View {
                 activeGlyph: AzmnIcons.bagRounded,
                 titleKey: "myOrders"
             ),
+            // SAFE-DEALS: «+» opens the three ways to start a protected deal.
+            .init(
+                id: Self.createEntryId,
+                glyph: AzmnIcons.addRounded,
+                activeGlyph: AzmnIcons.addRounded,
+                titleKey: "createEntry"
+            ),
         ]
+    }
+
+    /// The «+» options: the product deal and joining by link are pushed on the tab in hand; the provider's creation
+    /// sheet is a sheet of its own, exactly as the home page opens it. The sheet closes first, then the next thing opens,
+    /// so two presentations never fight over the screen.
+    private func openCreate(_ pick: String) {
+        createOpen = false
+        switch pick {
+        case "product":
+            router.push(.feature(feature: "deals", screen: "new", args: [:]))
+        case "service":
+            // The chooser's dismissal has to land before the next sheet goes up, or the two presentations collide.
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                createService = true
+            }
+        default:
+            router.push(.feature(feature: "deals", screen: "join", args: [:]))
+        }
     }
 
     private func tabStack<Content: View>(_ tab: AzmnTab, @ViewBuilder content: () -> Content) -> some View {

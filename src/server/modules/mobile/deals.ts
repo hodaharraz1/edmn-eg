@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { requireUser, type Actor } from '@/server/core/actor';
 import { forbidden } from '@/server/core/errors';
 import { db } from '@/server/db/client';
@@ -32,6 +32,8 @@ import {
   verifyDeliveryOtp,
 } from '@/server/modules/deals/service';
 import { type PaymentMethodCode } from '@/domain/machines';
+import { canEscalateNotReceived, deliveryEscalationAt } from '@/domain/safe-deals';
+import { getSetting } from '@/server/modules/settings';
 
 type Upload = { data: Buffer; name: string };
 
@@ -75,6 +77,9 @@ export async function dealView(actor: Actor, dealId: string) {
   const role = g.role as 'BUYER' | 'SELLER';
   const versions = await db.select().from(dealTermsVersions).where(eq(dealTermsVersions.dealId, d.id)).orderBy(asc(dealTermsVersions.version));
   const latest = versions.at(-1) ?? null;
+  // SAFE-DEALS: the escalation rule needs server time and the configured grace period, never a client clock.
+  const [{ now: dbNow }] = (await db.execute<{ now: Date }>(sql`select now() as now`)).rows;
+  const graceHours = await getSetting('safeDeals.deliveryGraceHours');
   const loc = (l: typeof g.buyerLocation) => (l ? { governorateId: l.governorateId, city: l.city, street: l.street, building: l.building ?? null, landmark: l.landmark ?? null } : null);
   return {
     id: d.id,
@@ -117,7 +122,23 @@ export async function dealView(actor: Actor, dealId: string) {
     buyerResponseDueAt: d.buyerResponseDueAt?.toISOString() ?? null,
     financialHold: !!d.financialHold,
     createdAt: d.createdAt.toISOString(),
-    allowedActions: [...dealAllowedActions({ status: d.status, role, handoverVerified: !!d.handoverVerifiedAt }), ...(dealMessagingAvailable(d) ? ['MESSAGE'] : [])],
+    allowedActions: [
+      ...dealAllowedActions({
+        status: d.status,
+        role,
+        handoverVerified: !!d.handoverVerifiedAt,
+        dealType: d.dealType,
+        delivered: !!d.deliveredAt,
+        canEscalateNotReceived: canEscalateNotReceived({
+          dealType: d.dealType,
+          status: d.status,
+          deliveredAt: d.deliveredAt,
+          escalationAt: deliveryEscalationAt({ dealType: d.dealType, deliveryDeadline: d.deliveryDeadline, handoverAt: d.handoverAt, graceHours }),
+          now: dbNow,
+        }),
+      }),
+      ...(dealMessagingAvailable(d) ? ['MESSAGE'] : []),
+    ],
   };
 }
 
