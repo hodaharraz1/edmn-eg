@@ -1762,3 +1762,24 @@ export async function dealGraph(actor: Actor, dealId: string) {
   const buyerName = role === 'SELLER' && !paidStage ? (buyer.fullName.split(/\s+/)[0] ?? 'المشتري') : buyer.fullName;
   return { deal: safeDeal, role, ref: dealRef(deal.number), payment: payment ?? null, evidence, payout: payout ?? null, buyerName, buyerLocation, sellerLocation };
 }
+
+/**
+ * Operations closes a deal report (SAFE-DEALS). A report is a complaint record: closing it never moves
+ * money. Freezing the deal stays a separate, audited call (setDealFinancialHold) so the two decisions
+ * are never confused with each other.
+ */
+export const DEAL_REPORT_ACTIONS = ['REVIEWED', 'CLOSED'] as const;
+export type DealReportAction = (typeof DEAL_REPORT_ACTIONS)[number];
+
+export async function reviewDealReport(actor: Actor, reportId: string, action: DealReportAction, note: string) {
+  if (!hasPermission(actor, 'deals.manage')) throw forbidden();
+  const why = requireReason(note);
+  return db.transaction(async (tx) => {
+    const [r] = await tx.select().from(dealReports).where(eq(dealReports.id, reportId)).for('update');
+    if (!r) throw notFound('البلاغ');
+    if (r.status === 'CLOSED') throw invalidState('البلاغ ده مقفول خلاص');
+    await tx.update(dealReports).set({ status: action, reviewedBy: actor.userId ?? null, reviewedAt: new Date(), reviewNote: why }).where(eq(dealReports.id, reportId));
+    await audit(tx, actor, { action: 'deal.report_reviewed', entityType: 'external_deal', entityId: r.dealId, newValues: { reportId, status: action }, reason: why });
+    return { status: action };
+  });
+}
