@@ -128,6 +128,24 @@ class DeepLinksTest {
         assertEquals(Route.Feature("seller", "store"), DeepLinks.routeForLink("/seller/settings"))
         // No reviews screen exists yet: the centre is the documented temporary landing.
         assertEquals(Route.Feature("seller", "root"), DeepLinks.routeForLink("/seller/reviews"))
+
+    /**
+     * STOREMSG-01: the notice the server sends a seller when a buyer writes carries `/seller/messages/{id}`
+     * (`messaging/service.ts` prints it, `notifications.ts` maps the same path to STORE_CONVERSATION). Before this the
+     * path fell through to the store centre and the seller landed on a dashboard instead of the message.
+     */
+    @Test
+    fun aStoreConversationNoticeOpensTheThread() {
+        assertEquals(
+            Route.Feature("seller", "message", mapOf("threadId" to "c-1")),
+            DeepLinks.routeForLink("/seller/messages/c-1"),
+        )
+        assertEquals(Route.Feature("seller", "messages"), DeepLinks.routeForLink("/seller/messages"))
+        assertEquals(
+            Route.Feature("seller", "message", mapOf("threadId" to "c-1")),
+            DeepLinks.routeForLink("https://edmneg.com/seller/messages/c-1"),
+        )
+    }
     }
 
     @Test

@@ -39,6 +39,7 @@ import eg.edmn.azmn.core.network.api.models.GetMySellerMembership200ResponseMemb
 import eg.edmn.azmn.core.network.api.models.GetSellerHome200Response
 import eg.edmn.azmn.core.network.sellerHome
 import eg.edmn.azmn.core.network.sellerMembership
+import eg.edmn.azmn.core.network.storeUnreadMessages
 import eg.edmn.azmn.core.session.AuthFailure
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -113,6 +114,7 @@ private fun SellerHome(
     val scope = rememberCoroutineScope()
     var home by remember { mutableStateOf<GetSellerHome200Response?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
+    var storeUnread by remember { mutableStateOf<Int?>(null) }
     val permissions = membership.permissions.toSet()
 
     suspend fun load() {
@@ -123,6 +125,10 @@ private fun SellerHome(
             failure = refused.code ?: "network"
         } catch (_: Exception) {
             failure = "network"
+        }
+        // The inbox badge is a second call, and a failure there must not hide the store itself: no count, no badge.
+        if (permissions.contains("orders.communicate")) {
+            storeUnread = runCatching { state.api.storeUnreadMessages().unread }.getOrNull()
         }
     }
 
@@ -193,6 +199,16 @@ private fun SellerHome(
         }
         if (permissions.contains("orders.manage")) {
             AzmnChevronRow(stringResource(R.string.seller_orders), { nav.push(Route.Feature("seller", "orders")) })
+        }
+        // STOREMSG-01: the inbox where the seller answers buyers. The server gates the store's messaging on
+        // `orders.communicate` (messaging/service.ts), so the row appears exactly for the members who may use it.
+        if (permissions.contains("orders.communicate")) {
+            val unread = storeUnread ?: 0
+            AzmnChevronRow(
+                label = stringResource(R.string.store_messages),
+                onClick = { nav.push(Route.Feature("seller", "messages")) },
+                supporting = if (unread > 0) stringResource(R.string.store_messages_unread, unread) else null,
+            )
         }
         if (permissions.contains("finance.view")) {
             AzmnChevronRow(stringResource(R.string.earnings_balance), { nav.push(Route.Feature("seller", "funds")) })

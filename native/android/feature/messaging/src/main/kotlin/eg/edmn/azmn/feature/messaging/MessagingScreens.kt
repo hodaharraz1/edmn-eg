@@ -15,9 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.*
-import eg.edmn.azmn.core.network.*
-import eg.edmn.azmn.core.network.api.models.GetConversation200Response
-import eg.edmn.azmn.core.network.api.models.ListConversations200ResponseItemsInner
 import eg.edmn.azmn.core.strings.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -32,20 +29,24 @@ interface MessagingNav {
     fun openListing(listingId: String)
 }
 
-/** What the screens need from the app: the client, the file saver, the foreground flag, and copy by id. */
+/**
+ * What the screens need from the app: the side's calls, which side it is, the navigator, the file saver, the foreground
+ * flag, and copy by id. [side] only decides the tabs; the behaviour is the same on both sides.
+ */
 class MessagingEnv(
-    val api: AzmnApi,
+    val calls: MessagingCalls,
+    val side: MessagingSide,
     val nav: MessagingNav,
     val foreground: Boolean,
     val save: (name: String, bytes: ByteArray) -> Unit,
     val text: (Int) -> String,
 )
 
-/** The inbox: the five tabs, the rows, the unread badge per row, and an honest empty state. */
+/** The inbox: the side's tabs, the rows, the unread badge per row, and an honest empty state. */
 @Composable
 fun MessagingInbox(env: MessagingEnv) {
     var tab by remember { mutableStateOf(InboxTab.All) }
-    var items by remember { mutableStateOf<List<ListConversations200ResponseItemsInner>>(emptyList()) }
+    var items by remember { mutableStateOf<List<ConversationRow>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var failure by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
@@ -54,7 +55,7 @@ fun MessagingInbox(env: MessagingEnv) {
         loading = true
         failure = null
         try {
-            items = env.api.listConversations(tab.filter).items
+            items = env.calls.list(tab.filter)
         } catch (refused: eg.edmn.azmn.core.session.AuthFailure) {
             failure = refused.code
         } catch (_: Exception) {
@@ -69,7 +70,7 @@ fun MessagingInbox(env: MessagingEnv) {
             contentPadding = PaddingValues(horizontal = AzmnSpacing.screen),
             horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
         ) {
-            items(InboxTab.entries) { entry ->
+            items(env.side.tabs) { entry ->
                 Text(
                     text = stringResource(entry.labelRes),
                     modifier = Modifier
@@ -123,7 +124,7 @@ fun MessagingThread(env: MessagingEnv, conversationId: String) {
         AzmnMessageState(title = stringResource(R.string.no_messages_yet))
         return
     }
-    var conversation by remember(id) { mutableStateOf<GetConversation200Response?>(null) }
+    var conversation by remember(id) { mutableStateOf<ThreadView?>(null) }
     var failure by remember(id) { mutableStateOf<String?>(null) }
     var text by remember(id) { mutableStateOf("") }
     var outbox = remember(id) { Outbox() }
@@ -136,7 +137,7 @@ fun MessagingThread(env: MessagingEnv, conversationId: String) {
 
     suspend fun refresh() {
         try {
-            conversation = env.api.conversation(id)
+            conversation = env.calls.conversation(id)
             failure = null
         } catch (refused: eg.edmn.azmn.core.session.AuthFailure) {
             failure = refused.code
@@ -167,7 +168,7 @@ fun MessagingThread(env: MessagingEnv, conversationId: String) {
         )
         if (target != null) {
             marked = target
-            runCatching { env.api.markConversationSeen(id, target) }
+            runCatching { env.calls.markSeen(id, target) }
         }
     }
 
@@ -180,7 +181,7 @@ fun MessagingThread(env: MessagingEnv, conversationId: String) {
         text = ""
         scope.launch {
             try {
-                env.api.sendMessage(id, key, body)
+                env.calls.send(id, key, body)
                 outbox.succeeded()
                 pending = null
                 sendState = null
@@ -227,7 +228,7 @@ fun MessagingThread(env: MessagingEnv, conversationId: String) {
                                 .clickable {
                                     scope.launch {
                                         try {
-                                            val file = env.api.messageAttachment(attachment.fileId)
+                                            val file = env.calls.attachment(attachment.fileId)
                                             env.save(name, file.readBytes())
                                             file.delete()
                                         } catch (refused: eg.edmn.azmn.core.session.AuthFailure) {

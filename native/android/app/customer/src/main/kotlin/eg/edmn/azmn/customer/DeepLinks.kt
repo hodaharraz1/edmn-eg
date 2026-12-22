@@ -71,8 +71,8 @@ object DeepLinks {
 
     /**
      * `/product/{slug}`, `/account/orders/{id}`, `/account/deals`, `/account/returns`, `/account/disputes`,
-     * `/account/support`, `/deal/invite/{token}`, `/deals/{id}`, `/store/{slug}`. `/category/{slug}` is resolved by the
-     * shell (see [categorySlugForLink]).
+     * `/account/support`, `/deal/invite/{token}`, `/deals/{id}`, `/store/{slug}`, `/seller/messages/{id}`.
+     * `/category/{slug}` is resolved by the shell (see [categorySlugForLink]).
      */
     fun routeForPath(path: String?, fragment: String? = null): Route? {
         val parts = path.orEmpty().trim('/').split('/').filter { it.isNotEmpty() }
@@ -147,6 +147,10 @@ object DeepLinks {
                     second == "withdrawals" -> Route.Feature("seller", "payouts")
                     second == "finance" -> Route.Feature("seller", "funds")
                     second == "promotions" -> Route.Feature("seller", "promotions")
+                    // STOREMSG-01: the notice the server sends a seller when a buyer writes (`/seller/messages/{id}`,
+                    // messaging/service.ts and messaging/live.ts), and the inbox behind it.
+                    second == "messages" && id != null -> Route.Feature("seller", "message", mapOf("threadId" to id))
+                    second == "messages" -> Route.Feature("seller", "messages")
                     second == "settings" -> Route.Feature("seller", "store")
                     // `reviews` and anything else the store side prints without a screen of its own lands on the centre.
                     else -> Route.Feature("seller", "root")

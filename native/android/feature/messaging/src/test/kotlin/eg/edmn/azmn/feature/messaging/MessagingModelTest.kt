@@ -50,6 +50,13 @@ class MessagingModelTest {
         assertNull(SeenCursor.next(routeActive = true, foreground = true, newestVisible = newest, alreadyMarked = newest))
     }
 
+    /** The store inbox shows three tabs, the buyer five; the server accepts all five on both routes. */
+    @Test
+    fun eachSideShowsItsOwnTabs() {
+        assertEquals(5, MessagingSide.Buyer.tabs.size)
+        assertEquals(listOf(InboxTab.All, InboxTab.Unread, InboxTab.Orders), MessagingSide.Store.tabs)
+    }
+
     @Test
     fun inboxTabsMapToTheServerFilters() {
         assertEquals(ConversationFilter.All, InboxTab.All.filter)

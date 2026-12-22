@@ -5,9 +5,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
 import eg.edmn.azmn.core.design.AzmnMessageState
+import eg.edmn.azmn.feature.messaging.BuyerMessagingCalls
 import eg.edmn.azmn.feature.messaging.MessagingEnv
 import eg.edmn.azmn.feature.messaging.MessagingInbox
 import eg.edmn.azmn.feature.messaging.MessagingNav
+import eg.edmn.azmn.feature.messaging.MessagingSide
 import eg.edmn.azmn.feature.messaging.MessagingThread
 
 /**
@@ -51,7 +53,8 @@ object MessagesFeature : AzmnFeature {
 
         val moduleEnv = remember(env.state, nav, resources) {
             MessagingEnv(
-                api = env.state.api,
+                calls = BuyerMessagingCalls(env.state.api),
+                side = MessagingSide.Buyer,
                 nav = nav,
                 // The shell composes only the route the user is on, so a composed chat is a chat on screen. Pausing the
                 // poll when the whole app goes to the background needs a lifecycle source the shell does not expose yet;

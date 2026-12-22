@@ -4,10 +4,13 @@ import eg.edmn.azmn.core.network.ConversationFilter
 import eg.edmn.azmn.core.strings.R
 import java.util.UUID
 
-/** The inbox tabs, in the order the Flutter inbox shows them. The label is a string resource id: no copy in this file. */
+/**
+ * The inbox tabs, in the order the Flutter inbox shows them. The label is a string resource id: no copy in this file.
+ * The buyer shows all five; the store shows three, and [MessagingSide.tabs] is the one place that decides which.
+ */
 enum class InboxTab(val filter: ConversationFilter, val labelRes: Int) {
     All(ConversationFilter.All, R.string.messages),
-    Unread(ConversationFilter.Unread, R.string.unread_count),
+    Unread(ConversationFilter.Unread, R.string.unread),
     Orders(ConversationFilter.Orders, R.string.orders_to_handle),
     Deals(ConversationFilter.Deals, R.string.deals_active),
     Listings(ConversationFilter.Listings, R.string.classifieds),
