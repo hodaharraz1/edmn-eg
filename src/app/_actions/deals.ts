@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
-import { regenerateDeliveryOtp, reportDeliveryException, reportNotReceived, verifyDeliveryOtp, refreshInvitation, addDealPhotos, cancelDeal, claimInvitation, confirmDealReceipt, createDeal, inviteSeller, markDealDelivered, rejectInvitation, respondToChangeRequest, respondToOffer, revokeInvitation, saveDealStep, startDealPayment, submitSellerOffer } from '@/server/modules/deals/service';
+import { regenerateDeliveryOtp, reportDeal, reportDeliveryException, reportNotReceived, verifyDeliveryOtp, refreshInvitation, addDealPhotos, cancelDeal, claimInvitation, confirmDealReceipt, createDeal, createProviderDeal, inviteSeller, markDealDelivered, rejectInvitation, respondToChangeRequest, respondToOffer, revokeInvitation, saveDealStep, startDealPayment, submitSellerOffer } from '@/server/modules/deals/service';
 import { returnPolicyFromValues } from '@/domain/return-policy';
 import { submitProof } from '@/server/modules/payments/service';
 import { bool, fileOf, filesOf, int, runAction, str, type ActionState } from '@/server/web/action';
@@ -244,6 +244,75 @@ export async function reportDeliveryExceptionAction(_p: ActionState, fd: FormDat
   const res = await runAction(async () => {
     await reportDeliveryException(actor, dealId, str(fd, 'description'));
     return { message: 'التسليم اتحوّل لمراجعة فريق العمليات. مفيش أي مبلغ هيتصرف قبل القرار.' };
+  });
+  revalidatePath(`/account/deals/${dealId}`);
+  return res;
+}
+
+/**
+ * SAFE-DEALS: a provider starts a SERVICE/ADVANCE deal in one screen. The price they set becomes the
+ * offer the claimer must accept; the raw link is flashed into a short-lived httpOnly cookie and never
+ * put in the URL.
+ */
+export async function providerDealAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireCustomer('/account/deals/new-service');
+  const values = fdValues(fd);
+  let dealId = '';
+  let link = '';
+  const res = await runAction(async () => {
+    if (!bool(fd, 'lawful')) throw new Error('لازم تقرّ إن الصفقة مش مخالفة للقانون المصري');
+    const r = await createProviderDeal(actor, {
+      dealType: str(fd, 'dealType') as 'SERVICE' | 'ADVANCE',
+      title: str(fd, 'title'),
+      description: str(fd, 'description'),
+      unitPrice: str(fd, 'unitPrice'),
+      deliveryMethod: str(fd, 'deliveryMethod'),
+      processingDays: str(fd, 'processingDays') as unknown as number,
+      deliveryMinDays: str(fd, 'deliveryMinDays') as unknown as number,
+      deliveryMaxDays: str(fd, 'deliveryMaxDays') as unknown as number,
+      deliverBy: new Date(str(fd, 'deliverBy')),
+      handoverPlace: str(fd, 'handoverPlace'),
+      inspectionDays: str(fd, 'inspectionDays') as unknown as number,
+      details: { fullName: str(fd, 'fullName'), contactEmail: str(fd, 'contactEmail') },
+      location: Object.fromEntries(Object.entries(values).filter(([k]) => k.startsWith('loc_')).map(([k, v]) => [k.slice(4), v])) as never,
+      payout: payoutFrom(fd),
+      returnPolicy: { type: 'NONE', conditions: [], shippingPayer: 'BY_REASON', notes: '' },
+      message: str(fd, 'message'),
+      acceptTerms: bool(fd, 'acceptTerms'),
+    });
+    dealId = r.dealId;
+    link = r.link;
+    return { message: 'الصفقة اتعملت. ابعت اللينك للطرف التاني يفتحه ويوافق على السعر.' };
+  });
+  if (res.ok) {
+    await flashInvite(dealId, link);
+    redirect(`/account/deals/${dealId}`);
+  }
+  return res;
+}
+
+/** The claimer accepts the provider's price from the link page (after the link is bound to them). */
+export async function acceptProviderPriceAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const token = str(fd, 'token');
+  const actor = await requireCustomer(`/deal/invite/${token}`);
+  let dealId = '';
+  const res = await runAction(async () => {
+    if (!bool(fd, 'lawful')) throw new Error('لازم تقرّ إن الصفقة مش مخالفة للقانون المصري');
+    dealId = await claimInvitation(actor, token);
+    await respondToOffer(actor, dealId, int(fd, 'version') ?? 0, 'ACCEPT');
+    return { message: 'وافقت على السعر. تقدر تدفع دلوقتي من صفحة الصفقة.' };
+  });
+  if (res.ok) redirect(`/account/deals/${dealId}`);
+  return res;
+}
+
+/** Either party: report a problem on the deal (a record for Operations; no money moves). */
+export async function reportDealAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireCustomer('/account/deals');
+  const dealId = str(fd, 'dealId');
+  const res = await runAction(async () => {
+    await reportDeal(actor, dealId, { reason: str(fd, 'reason') as never, note: str(fd, 'note') });
+    return { message: 'البلاغ اتسجل، وفريق العمليات هيراجعه.' };
   });
   revalidatePath(`/account/deals/${dealId}`);
   return res;

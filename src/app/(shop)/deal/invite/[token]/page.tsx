@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from '@/ui/link';
 import { ShieldCheck } from 'lucide-react';
-import { claimInviteAction, rejectInviteAction } from '@/app/_actions/deals';
+import { acceptProviderPriceAction, claimInviteAction, rejectInviteAction } from '@/app/_actions/deals';
 import { invitationByToken } from '@/server/modules/deals/service';
 import { currentUser } from '@/server/web/session';
 import { formatDate, formatEGP } from '@/lib/format';
@@ -9,7 +9,7 @@ import { ActionForm, SubmitButton } from '@/ui/action-form';
 import { LinkButton } from '@/ui/button';
 import { DefinitionList } from '@/ui/data';
 import { Alert } from '@/ui/feedback';
-import { Field, Textarea } from '@/ui/form';
+import { Checkbox, Field, Textarea } from '@/ui/form';
 
 export const metadata: Metadata = { title: 'دعوة لصفقة محمية', robots: { index: false, follow: false }, referrer: 'no-referrer' };
 
@@ -27,6 +27,8 @@ export default async function DealInvitePage(props: { params: Promise<{ token: s
   }
   const s = inv.summary;
   const here = `/deal/invite/${token}`;
+  // SAFE-DEALS: a provider-started link is buyer-facing — the claimer sees the price and accepts it.
+  const providerOffer = s.initiatedBy === 'SELLER' ? s.offer : null;
   return (
     <div className="container-page max-w-2xl space-y-4 py-6">
       <div className="relative isolate overflow-hidden rounded-2xl bg-brand-950 p-5 text-white shadow-[var(--shadow-pop)] sm:p-6">
@@ -36,14 +38,49 @@ export default async function DealInvitePage(props: { params: Promise<{ token: s
         <p className="mt-2 text-sm leading-7 text-white/85">رقم الصفقة: <span className="ltr">{s.ref}</span>. المشتري بيدفع لاضمن الأول، وبعد التسليم وتأكيد المشتري (أو انتهاء مهلته بدون اعتراض) وموافقة الإدارة مستحقك بيتاح لك، وتقدر تطلب سحبه على «بيانات استلام الأموال» المتحقق منها.</p>
       </div>
 
-      {inv.isBuyer && <Alert tone="info">ده رابط الدعوة بتاع صفقتك (انت المشتري). ابعته للبائع.</Alert>}
+      {inv.isBuyer && !inv.isProvider && <Alert tone="info">ده رابط الدعوة بتاع صفقتك (انت المشتري). ابعته للبائع.</Alert>}
+      {inv.isProvider && <Alert tone="info">ده لينك صفقتك (انت اللي قدّمت الخدمة). ابعته للطرف التاني يفتحه ويوافق على السعر، ومتقدرش توافق عليه انت.</Alert>}
+
+      {providerOffer && (
+        <section className="card space-y-3 p-5">
+          <h2 className="text-base font-bold">السعر والتفاصيل</h2>
+          <DefinitionList items={[
+            { label: 'الخدمة', value: s.title },
+            { label: 'السعر', value: formatEGP(providerOffer.unitPrice) },
+            { label: 'عمولة اضمن', value: `${formatEGP(providerOffer.buyerFee + providerOffer.sellerFee)} (${providerOffer.feePayer === 'BUYER' ? 'عليك' : providerOffer.feePayer === 'SELLER' ? 'على مقدّم الخدمة' : 'بالمناصفة'})` },
+            { label: 'اللي هتدفعه', value: formatEGP(providerOffer.buyerPays) },
+            { label: 'طريقة التسليم', value: s.deliveryMethod ?? '—' },
+            { label: 'آخر ميعاد للتسليم', value: formatDate(s.deliveryDeadline) },
+            { label: 'مدة الفحص', value: `${s.inspectionDays} يوم` },
+            { label: s.dealType === 'ADVANCE' ? 'نوع الصفقة' : 'نوع الصفقة', value: s.dealType === 'ADVANCE' ? 'دفعة مقدمة على شغل مخصص' : 'خدمة أونلاين' },
+          ]} />
+          <p className="whitespace-pre-line text-sm text-muted">{s.description}</p>
+          <p className="text-xs text-muted">فلوسك بتتحجز عند اضمن، ومش بتوصل لمقدّم الخدمة غير بعد ما يسجّل التسليم (بملاحظة وإثبات) وانت تأكد الاستلام أو تنتهي مهلتك بدون اعتراض، وبعد موافقة الإدارة. لو ما استلمتش، تقدر تفتح بلاغ بعد ميعاد التسليم.</p>
+          {inv.usable && !inv.isProvider && (
+            user ? (
+              <ActionForm action={acceptProviderPriceAction} className="space-y-2">
+                <input type="hidden" name="token" value={token} />
+                <input type="hidden" name="version" value={providerOffer.version} />
+                <Checkbox name="lawful" value="1" required label="أقرّ إن الصفقة مش مخالفة للقانون المصري." />
+                <SubmitButton variant="success" size="lg" className="w-full">موافق على السعر والتفاصيل</SubmitButton>
+              </ActionForm>
+            ) : (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <LinkButton href={`/register?next=${encodeURIComponent(here)}`} variant="success" size="lg">موافق — حساب جديد</LinkButton>
+                <LinkButton href={`/login?next=${encodeURIComponent(here)}`} variant="outline" size="lg">عندي حساب — سجّل دخول</LinkButton>
+              </div>
+            )
+          )}
+          {inv.boundToViewer && <Alert tone="success">انت وافقت على الصفقة دي. <LinkButton href={`/account/deals/${inv.dealId}`} size="sm">افتح الصفقة</LinkButton></Alert>}
+        </section>
+      )}
       {inv.boundToViewer && <Alert tone="success" title="انت مرتبط بالصفقة دي"><LinkButton href={`/account/deals/${inv.dealId}`} size="sm">افتح الصفقة</LinkButton></Alert>}
       {!inv.isBuyer && inv.boundToOther && <Alert tone="danger">الدعوة دي مرتبطة بحساب تاني، ومينفعش تستخدمها.</Alert>}
       {!inv.usable && !inv.boundToViewer && !inv.boundToOther && !inv.isBuyer && (
         <Alert tone="warning">{inv.expired ? 'الدعوة دي انتهت صلاحيتها. اطلب من المشتري رابط جديد.' : 'الدعوة دي مبقتش متاحة.'}</Alert>
       )}
 
-      <section className="card p-5">
+      <section className={providerOffer ? 'hidden' : 'card p-5'}>
         <DefinitionList items={[
           { label: 'المنتج', value: `${s.title} × ${s.quantity}` },
           { label: 'الحالة', value: s.condition === 'NEW' ? 'جديد' : 'مستعمل' },
@@ -60,7 +97,7 @@ export default async function DealInvitePage(props: { params: Promise<{ token: s
         <p className="mt-3 text-xs text-muted">بعد القبول هتضيف بياناتك (الاسم، موبايل مؤكد، عنوان استلام الشحنة منك، بيانات استلام الأموال)، وتحدد السعر النهائي ومصاريف وطريقة ومدة الشحن وسياسة الإرجاع. والمشتري هيراجع عرضك قبل أي دفع.</p>
       </section>
 
-      {inv.usable && !inv.isBuyer && !inv.boundToViewer && (
+      {inv.usable && !inv.isBuyer && !inv.boundToViewer && !providerOffer && (
         user ? (
           <div className="space-y-3">
             <ActionForm action={claimInviteAction}>

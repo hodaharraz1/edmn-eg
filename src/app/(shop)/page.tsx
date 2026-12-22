@@ -10,6 +10,7 @@ import { HomeBanners } from './_home/banners';
 import { LatestProducts } from './_home/latest';
 import { CategoryBrowser, type HomeCategory } from './_home/categories';
 import { EscrowHowItWorks } from './_home/escrow';
+import { SafeDealsSection } from './_home/safe-deals';
 import { FeaturedProducts } from './_home/featured';
 import { HomeHero, TrustStrip } from './_home/hero';
 import { MetricsStrip } from './_home/metrics';
@@ -61,6 +62,7 @@ export default async function HomePage() {
         <FeaturedProducts products={featured} />
         <LatestProducts products={latest} />
         <UsedTrustedSection />
+        <SafeDealsSection />
         <EscrowHowItWorks />
         <MetricsStrip />
       </div>

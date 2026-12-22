@@ -343,6 +343,24 @@ export async function invitationByToken(token: string, viewerUserId?: string | n
   const photos = await db.select().from(dealEvidence).where(and(eq(dealEvidence.dealId, deal.id), eq(dealEvidence.kind, 'PRODUCT_PHOTO')));
   // Only the buyer's governorate (never the address or coordinates) is shown before the seller joins.
   const [gov] = deal.destinationGovernorateId ? await db.select({ nameAr: governorates.nameAr }).from(governorates).where(eq(governorates.id, deal.destinationGovernorateId)) : [];
+  // Provider-started: the pending offer is the price the claimer has to accept, with its frozen fee split.
+  let offerPrice: { version: number; unitPrice: number; buyerFee: number; sellerFee: number; buyerPays: number; sellerReceives: number; feeBps: number; feePayer: string } | null = null;
+  if (deal.initiatedBy === 'SELLER') {
+    const [v] = await db.select().from(dealTermsVersions).where(and(eq(dealTermsVersions.dealId, deal.id), eq(dealTermsVersions.status, 'PROPOSED'))).orderBy(desc(dealTermsVersions.version)).limit(1);
+    const price = v ? ((v.terms ?? {}) as { price?: { unitPrice: number; buyerFee?: number; sellerFee?: number; buyerPays: number; sellerReceives: number; feeBps?: number; feePayer?: string } }).price : undefined;
+    if (v && price) {
+      offerPrice = {
+        version: v.version,
+        unitPrice: price.unitPrice,
+        buyerFee: price.buyerFee ?? price.buyerPays - price.unitPrice,
+        sellerFee: price.sellerFee ?? price.unitPrice - price.sellerReceives,
+        buyerPays: price.buyerPays,
+        sellerReceives: price.sellerReceives,
+        feeBps: price.feeBps ?? 0,
+        feePayer: price.feePayer ?? 'SELLER',
+      };
+    }
+  }
   return {
     status: inv.status,
     expired: inv.status === 'EXPIRED',
@@ -350,6 +368,8 @@ export async function invitationByToken(token: string, viewerUserId?: string | n
     boundToViewer,
     boundToOther,
     isBuyer: !!viewerUserId && viewerUserId === deal.buyerId,
+    /** SAFE-DEALS: a provider-started link. The claimer becomes the buyer and must accept the price. */
+    isProvider: !!viewerUserId && !!deal.initiatorUserId && viewerUserId === deal.initiatorUserId,
     dealId: deal.id,
     // Safe summary only.
     summary: {
@@ -367,6 +387,10 @@ export async function invitationByToken(token: string, viewerUserId?: string | n
       inspectionDays: deal.inspectionDays,
       customTerms: deal.customTerms,
       destinationGovernorate: gov?.nameAr ?? null,
+      dealType: deal.dealType,
+      initiatedBy: deal.initiatedBy,
+      /** The provider's price, as the offer the claimer must accept (null for a buyer-started deal). */
+      offer: offerPrice,
     },
     photoCount: photos.length,
   };
@@ -1717,7 +1741,11 @@ export async function dealGraph(actor: Actor, dealId: string) {
   const userId = requireUser(actor);
   const [deal] = await db.select().from(externalDeals).where(eq(externalDeals.id, dealId));
   if (!deal) throw notFound('الصفقة');
-  const role = deal.buyerId === userId ? 'BUYER' : deal.sellerUserId === userId ? 'SELLER' : hasPermission(actor, 'deals.view') ? 'ADMIN' : null;
+  // SAFE-DEALS: before the link is claimed a provider-started deal stores the creator as `buyerId`
+  // (the two roles swap on claim), so the creator must be shown as the SELLER — never as the buyer.
+  const preClaim = deal.status === 'DRAFT' || deal.status === 'INVITED';
+  const providerHolding = preClaim && deal.initiatedBy === 'SELLER' && (deal.initiatorUserId === userId || deal.buyerId === userId);
+  const role = providerHolding ? 'SELLER' : deal.buyerId === userId ? 'BUYER' : deal.sellerUserId === userId ? 'SELLER' : hasPermission(actor, 'deals.view') ? 'ADMIN' : null;
   if (!role) throw forbidden();
   const [payment] = await db.select().from(payments).where(eq(payments.dealId, deal.id));
   const evidence = await db.select().from(dealEvidence).where(eq(dealEvidence.dealId, deal.id));
