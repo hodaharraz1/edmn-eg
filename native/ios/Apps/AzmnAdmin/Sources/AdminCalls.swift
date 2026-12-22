@@ -478,8 +478,8 @@ struct AdminCalls: Sendable {
             let response = try await client.adminDealReports(query: .init(
                 status: Self.optionalQueryValue(status,
                                                 as: Operations.adminDealReports.Input.Query.statusPayload.self),
-                type: Self.optionalQueryValue(type,
-                                              as: Operations.adminDealReports.Input.Query.typePayload.self)
+                _type: Self.optionalQueryValue(type,
+                                               as: Operations.adminDealReports.Input.Query._typePayload.self)
             ))
             switch response {
             case .ok(let ok):

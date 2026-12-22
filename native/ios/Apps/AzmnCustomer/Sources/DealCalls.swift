@@ -111,13 +111,13 @@ extension GeneratedGateway {
                         id: try parsedId($0.id),
                         ref: $0.ref,
                         title: $0.title,
+                        dealType: $0.dealType.rawValue,
+                        initiatedBy: $0.initiatedBy.rawValue,
                         status: $0.status,
                         role: dealWord($0.role),
                         counterparty: $0.counterparty,
                         totalPiastres: $0.totalPiastres,
-                        createdAt: $0.createdAt,
-                        dealType: $0.dealType.rawValue,
-                        initiatedBy: $0.initiatedBy.rawValue
+                        createdAt: $0.createdAt
                     )
                 }
             }
@@ -465,7 +465,10 @@ extension GeneratedGateway {
                 ))
             ))
             if case .created(let created) = response {
-                return (try Self.deal(try created.body.json), try created.body.json.inviteLink)
+                // The 201 body is the deal view plus the one-time link (an inline schema, not ProtectedDeal),
+                // so the deal itself is read back through the regular detail call.
+                let body = try created.body.json
+                return (try await self.deal(id: try parsedId(body.id)), body.inviteLink)
             }
             throw Problem.failure(response)
         }
