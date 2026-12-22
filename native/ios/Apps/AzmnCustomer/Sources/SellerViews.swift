@@ -50,6 +50,9 @@ private struct SellerHome: View {
     let membership: SellerMembershipData
 
     private var permissions: Set<String> { Set(membership.permissions) }
+    /// The store inbox's unread count for the row's badge. Nil draws no badge: a failed read must not turn a menu row
+    /// into an error screen.
+    @State private var storeUnread: Int?
 
     var body: some View {
         ScrollView {
@@ -101,6 +104,17 @@ private struct SellerHome: View {
                         router.push(.feature(feature: "seller", screen: "orders", args: [:]))
                     }
                 }
+                // STOREMSG-01: the inbox where the seller answers buyers. The server gates the store's messaging on
+                // `orders.communicate` (messaging/service.ts), so the row appears exactly for the members who may use it.
+                // The badge is a second call; a failure there leaves it off and the row still opens.
+                if permissions.contains("orders.communicate") {
+                    SellerMenuRow(
+                        key: "storeMessages",
+                        badge: (storeUnread ?? 0) > 0 ? storeUnread : nil
+                    ) {
+                        router.push(.feature(feature: "seller", screen: "messages", args: [:]))
+                    }
+                }
                 if permissions.contains("finance.view") {
                     SellerMenuRow(key: "earningsBalance") {
                         router.push(.feature(feature: "seller", screen: "funds", args: [:]))
@@ -148,12 +162,19 @@ private struct SellerHome: View {
             }
             .padding(.bottom, AzmnSpacing.screen)
         }
+        .task {
+            guard permissions.contains("orders.communicate") else { return }
+            storeUnread = try? await model.gateway.storeUnreadCount()
+        }
     }
 }
 
 /// One menu row: the label the permission gate allowed, and a chevron that says it opens something.
 private struct SellerMenuRow: View {
     let key: LocalizedStringKey
+    /// A count to show before the chevron: the store inbox's unread messages. Nil draws no badge, so every other row
+    /// reads exactly as it did.
+    var badge: Int? = nil
     let action: () -> Void
 
     var body: some View {
@@ -162,6 +183,14 @@ private struct SellerMenuRow: View {
                 Text(key)
                     .font(AzmnCairo.body)
                     .foregroundStyle(AzmnColors.textPrimary)
+                if let badge {
+                    Text("\(badge)")
+                        .font(AzmnCairo.caption)
+                        .foregroundStyle(AzmnColors.onPrimary)
+                        .padding(.horizontal, AzmnSpacing.xs)
+                        .padding(.vertical, 2)
+                        .background(AzmnColors.primary, in: Capsule())
+                }
                 Spacer()
                 Image(systemName: "chevron.forward")
                     .font(AzmnCairo.caption)

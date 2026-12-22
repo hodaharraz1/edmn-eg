@@ -8,6 +8,9 @@ import SwiftUI
 /// implements MessagingCalling), keeps the send retry key, and pushes routes for the contexts a conversation points at.
 ///
 /// The feature id is "messaging", not "messages": DeepLinks maps /messages/{id} and /chat/{id} to this id.
+///
+/// The two screens are not private to this file: the store draws the same inbox and the same thread over the store's
+/// routes (see FeatureSeller), and one implementation is what keeps the two sides behaving alike.
 struct MessagesFeature: AzmnFeature {
     let id = "messaging"
 
@@ -15,18 +18,37 @@ struct MessagesFeature: AzmnFeature {
         switch screen {
         case "thread":
             if let id = args["threadId"] {
-                return AnyView(MessagingThreadScreen(env: env, conversationId: id))
+                return AnyView(MessagingThreadScreen(
+                    env: env,
+                    calls: env.model.gateway,
+                    feature: "messaging",
+                    threadScreen: "thread",
+                    conversationId: id
+                ))
             }
             return AnyView(AzmnMessageState(titleKey: "noMessagesYet"))
         default:
-            return AnyView(MessagingInboxScreen(env: env))
+            return AnyView(MessagingInboxScreen(
+                env: env,
+                calls: env.model.gateway,
+                side: .buyer,
+                feature: "messaging",
+                threadScreen: "thread"
+            ))
         }
     }
 }
 
-/// The inbox: the five tabs and the rows.
-private struct MessagingInboxScreen: View {
+/// The inbox: the side's tabs and the rows.
+struct MessagingInboxScreen: View {
     let env: FeatureEnv
+    /// The side's calls: the buyer's gateway, or `StoreMessaging` over the same gateway.
+    let calls: MessagingCalling
+    /// Which side this is; only the tabs differ.
+    let side: MessagingSide
+    /// The feature and screen the rows push, so the store stays under "seller".
+    let feature: String
+    let threadScreen: String
     @State private var tab: MessagingTab = .all
     @State private var conversations: [MessagingConversation] = []
     @State private var loading = true
@@ -42,12 +64,13 @@ private struct MessagingInboxScreen: View {
                 MessagingInboxView(
                     tab: tab,
                     conversations: conversations,
+                    tabs: side.tabs,
                     onTab: { entry in
                         tab = entry
                         Task { await load() }
                     },
                     onOpen: { id in
-                        env.router.push(.feature(feature: "messaging", screen: "thread", args: ["threadId": id]))
+                        env.router.push(.feature(feature: feature, screen: threadScreen, args: ["threadId": id]))
                     }
                 )
             }
@@ -60,7 +83,7 @@ private struct MessagingInboxScreen: View {
         loading = true
         failure = nil
         do {
-            conversations = try await env.model.gateway.conversations(tab)
+            conversations = try await calls.conversations(tab)
         } catch {
             failure = Problem.code(error)
         }
@@ -70,8 +93,11 @@ private struct MessagingInboxScreen: View {
 
 /// One conversation. It refreshes every ten seconds while it is on screen, matching Flutter, and it moves the seen cursor
 /// only when the newest message is actually visible and the app is in the foreground.
-private struct MessagingThreadScreen: View {
+struct MessagingThreadScreen: View {
     let env: FeatureEnv
+    let calls: MessagingCalling
+    let feature: String
+    let threadScreen: String
     let conversationId: String
 
     @Environment(\.scenePhase) private var scenePhase
@@ -123,7 +149,7 @@ private struct MessagingThreadScreen: View {
 
     private func refresh() async {
         do {
-            let loaded = try await env.model.gateway.thread(id: conversationId)
+            let loaded = try await calls.thread(id: conversationId)
             thread = loaded
             failure = nil
             let newest = loaded.messages.last?.id
@@ -134,7 +160,7 @@ private struct MessagingThreadScreen: View {
                 alreadyMarked: marked
             ) {
                 marked = target
-                try? await env.model.gateway.markSeen(conversationId: conversationId, upToMessageId: target)
+                try? await calls.markSeen(conversationId: conversationId, upToMessageId: target)
             }
         } catch {
             failure = Problem.code(error)
@@ -150,7 +176,7 @@ private struct MessagingThreadScreen: View {
         draft = ""
         Task {
             do {
-                try await env.model.gateway.send(conversationId: conversationId, clientKey: key, body: body)
+                try await calls.send(conversationId: conversationId, clientKey: key, body: body)
                 outbox.succeeded()
                 await refresh()
             } catch {

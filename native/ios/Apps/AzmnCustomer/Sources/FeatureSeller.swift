@@ -1,3 +1,4 @@
+import AzmnMessagingKit
 import SwiftUI
 
 /// The store side of the account. The screens live in SellerViews.swift; this file only routes to them.
@@ -51,6 +52,24 @@ struct SellerFeature: AzmnFeature {
                 model: env.model,
                 router: env.router,
                 sellerOrderId: args["sellerOrderId"] ?? ""
+            ))
+        case "messages":
+            // STOREMSG-01: the inbox where the seller answers buyers. Same kit screens as the buyer's chat, over the
+            // store's own calls (`StoreMessaging`), which is what keeps the two sides behaving alike.
+            return AnyView(MessagingInboxScreen(
+                env: env,
+                calls: StoreMessaging(gateway: env.model.gateway),
+                side: .store,
+                feature: "seller",
+                threadScreen: "message"
+            ))
+        case "message":
+            return AnyView(MessagingThreadScreen(
+                env: env,
+                calls: StoreMessaging(gateway: env.model.gateway),
+                feature: "seller",
+                threadScreen: "message",
+                conversationId: args["threadId"] ?? ""
             ))
         default:
             return AnyView(AzmnMessageState(titleKey: "unavailable"))
