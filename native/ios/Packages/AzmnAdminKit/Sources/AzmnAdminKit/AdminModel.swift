@@ -14,6 +14,8 @@ public enum AdminRoute: Equatable, Sendable, Hashable {
     /// SAFE-DEALS: the release queue and the deal reports.
     case dealReleaseQueue
     case dealReports
+    /// SAFE-DEALS: the six settings, read and changed with a written reason.
+    case safeDealsSettings
     case revokeSessions
     case sessions
     case classifieds

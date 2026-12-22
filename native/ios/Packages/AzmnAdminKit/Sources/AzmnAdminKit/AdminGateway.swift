@@ -23,6 +23,11 @@ public protocol AdminGateway: Sendable {
     func dealReleaseQueue() async throws -> DealReleaseQueue
     func dealReports(status: String?, type: String?) async throws -> [DealReportRow]
     func reviewDealReport(reportId: String, action: String, note: String, idempotencyKey: String) async throws
+
+    /// SAFE-DEALS settings: the six keys with the bounds the server enforces, and one change with its written reason.
+    func safeDealsSettings() async throws -> [SafeDealsSetting]
+    func updateSafeDealsSetting(key: String, intValue: Int?, enumValue: String?, reason: String,
+                                idempotencyKey: String) async throws -> SafeDealsSetting
     func startSafetyReview(reportId: String, idempotencyKey: String) async throws
     func decideSafetyReport(reportId: String, decision: String, note: String, idempotencyKey: String) async throws
 

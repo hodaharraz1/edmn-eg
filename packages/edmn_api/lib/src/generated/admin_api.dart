@@ -49,10 +49,12 @@ abstract final class AdminApiPaths {
   static const adminRevokeMyOtherSessions = (method: 'POST', path: '/api/v1/admin/me/sessions/revoke-others');
   static const adminRevokeMySession = (method: 'DELETE', path: '/api/v1/admin/me/sessions/{sessionId}');
   static const adminRevokeUserSessions = (method: 'POST', path: '/api/v1/admin/users/{userId}/sessions/revoke');
+  static const adminSafeDealsSettings = (method: 'GET', path: '/api/v1/admin/settings/safe-deals');
   static const adminSaveMyPushToken = (method: 'POST', path: '/api/v1/admin/me/devices/push-token');
   static const adminStartSafetyReview = (method: 'POST', path: '/api/v1/admin/safety/reports/{reportId}/review');
   static const adminStepUp = (method: 'POST', path: '/api/v1/admin/auth/step-up');
   static const adminSupportTicketDetail = (method: 'GET', path: '/api/v1/admin/support/tickets/{ticketId}');
+  static const adminUpdateSafeDealsSetting = (method: 'POST', path: '/api/v1/admin/settings/safe-deals');
 }
 
 class AdminAddDisputeNoteRequest {
@@ -1841,6 +1843,39 @@ class AdminRevokeUserSessionsResponse {
   Map<String, dynamic> toJson() => {'revoked': revoked};
 }
 
+class AdminSafeDealsSettingsResponse {
+  const AdminSafeDealsSettingsResponse({required this.items});
+
+  factory AdminSafeDealsSettingsResponse.fromJson(Map<String, dynamic> json) => AdminSafeDealsSettingsResponse(items: (json['items'] as List).map((e) => AdminSafeDealsSettingsResponseItemsItem.fromJson(e as Map<String, dynamic>)).toList());
+
+  final List<AdminSafeDealsSettingsResponseItemsItem> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
+}
+
+class AdminSafeDealsSettingsResponseItemsItem {
+  const AdminSafeDealsSettingsResponseItemsItem({required this.key, required this.kind, required this.intValue, required this.enumValue, required this.min, required this.max, required this.options});
+
+  factory AdminSafeDealsSettingsResponseItemsItem.fromJson(Map<String, dynamic> json) => AdminSafeDealsSettingsResponseItemsItem(key: json['key'] as String, kind: json['kind'] as String, intValue: (json['intValue'] as num?)?.toInt(), enumValue: json['enumValue'] as String?, min: (json['min'] as num?)?.toInt(), max: (json['max'] as num?)?.toInt(), options: (json['options'] as List).map((e) => e as String).toList());
+
+  final String key;
+
+  /// One of: int, enum (kept as String for forward compatibility).
+  final String kind;
+
+  final int? intValue;
+
+  final String? enumValue;
+
+  final int? min;
+
+  final int? max;
+
+  final List<String> options;
+
+  Map<String, dynamic> toJson() => {'key': key, 'kind': kind, 'intValue': intValue, 'enumValue': enumValue, 'min': min, 'max': max, 'options': options.map((e) => e).toList()};
+}
+
 class AdminSaveMyPushTokenRequest {
   const AdminSaveMyPushTokenRequest({required this.token});
 
@@ -1933,6 +1968,45 @@ class AdminSupportTicketDetailResponseMessagesItem {
   final String? createdAt;
 
   Map<String, dynamic> toJson() => {'id': id, 'isStaff': isStaff, 'isInternal': isInternal, 'author': author, 'body': body, 'hasAttachment': hasAttachment, 'createdAt': createdAt};
+}
+
+class AdminUpdateSafeDealsSettingRequest {
+  const AdminUpdateSafeDealsSettingRequest({required this.key, required this.intValue, required this.enumValue, required this.reason});
+
+  factory AdminUpdateSafeDealsSettingRequest.fromJson(Map<String, dynamic> json) => AdminUpdateSafeDealsSettingRequest(key: json['key'] as String, intValue: (json['intValue'] as num?)?.toInt(), enumValue: json['enumValue'] as String?, reason: json['reason'] as String);
+
+  final String key;
+
+  final int? intValue;
+
+  final String? enumValue;
+
+  final String reason;
+
+  Map<String, dynamic> toJson() => {'key': key, 'intValue': intValue, 'enumValue': enumValue, 'reason': reason};
+}
+
+class AdminUpdateSafeDealsSettingResponse {
+  const AdminUpdateSafeDealsSettingResponse({required this.key, required this.kind, required this.intValue, required this.enumValue, required this.min, required this.max, required this.options});
+
+  factory AdminUpdateSafeDealsSettingResponse.fromJson(Map<String, dynamic> json) => AdminUpdateSafeDealsSettingResponse(key: json['key'] as String, kind: json['kind'] as String, intValue: (json['intValue'] as num?)?.toInt(), enumValue: json['enumValue'] as String?, min: (json['min'] as num?)?.toInt(), max: (json['max'] as num?)?.toInt(), options: (json['options'] as List).map((e) => e as String).toList());
+
+  final String key;
+
+  /// One of: int, enum (kept as String for forward compatibility).
+  final String kind;
+
+  final int? intValue;
+
+  final String? enumValue;
+
+  final int? min;
+
+  final int? max;
+
+  final List<String> options;
+
+  Map<String, dynamic> toJson() => {'key': key, 'kind': kind, 'intValue': intValue, 'enumValue': enumValue, 'min': min, 'max': max, 'options': options.map((e) => e).toList()};
 }
 
 class DeviceInfo {

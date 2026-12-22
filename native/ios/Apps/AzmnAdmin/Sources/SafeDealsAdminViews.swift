@@ -292,3 +292,164 @@ func dealReportReasonKey(_ code: String) -> String {
     default: return "dealReportReasonOTHER"
     }
 }
+
+// MARK: - The SAFE-DEALS settings
+
+/// The six settings the mandate puts in both admin apps, read from the server with the bounds it enforces and changed
+/// one at a time with a written reason. The screen validates nothing itself: it sends what the operator typed, the
+/// server's schema accepts or refuses it, and the step-up sheet is the server's answer to a sensitive change.
+struct SafeDealsSettingsView: View {
+    let model: AdminModel
+    @State private var items: [SafeDealsSetting] = []
+    @State private var failure: AdminFailure?
+    @State private var loading = true
+    @State private var done: String?
+    @State private var editing: SafeDealsSetting?
+    @State private var typed = ""
+    @State private var chosen = ""
+    @State private var reason = ""
+    @State private var sending = false
+    @State private var sheetConfirm: AdminConfirmRequest?
+
+    var body: some View {
+        Group {
+            if loading {
+                AzmnSpinner().frame(maxHeight: .infinity)
+            } else if let failure {
+                AdminText(key: adminErrorKey(failure.code))
+                    .padding(.horizontal, AzmnSpacing.sm)
+                    .foregroundStyle(AzmnColors.error)
+            } else {
+                List {
+                    if let done {
+                        Section { AdminText(key: done).foregroundStyle(AzmnColors.success) }
+                    }
+                    Section {
+                        ForEach(items) { item in
+                            Button { open(item) } label: {
+                                HStack {
+                                    AdminText(key: labelKey(item.key)).font(AzmnType.body.font)
+                                    Spacer()
+                                    Text(item.displayValue).font(AzmnType.bodyStrong.font)
+                                    AzmnIcons.glyph(0xE15F, size: 18).foregroundStyle(AzmnColors.textSecondary)
+                                }
+                            }
+                        }
+                    } footer: {
+                        AdminText(key: "adminSafeDealsSettingsFooter").font(AzmnType.secondary.font)
+                    }
+                }
+                .listStyle(.plain)
+                .contentMargins(.horizontal, AzmnSpacing.sm, for: .scrollContent)
+            }
+        }
+        .navigationTitle(Text(LocalizedStringKey("adminSafeDealsSettings")))
+        .task { await load() }
+        .sheet(item: $editing) { item in
+            NavigationStack {
+                Form {
+                    Section {
+                        if item.kind == "enum" {
+                            Picker("", selection: $chosen) {
+                                ForEach(item.options, id: \.self) { option in
+                                    Text(option).tag(option)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                        } else {
+                            TextField("", text: $typed, prompt: AdminText(key: "adminSafeDealsValueHint").text)
+                                .keyboardType(.numberPad)
+                        }
+                    } footer: {
+                        if item.kind == "enum" {
+                            AdminText(key: "adminSafeDealsPayerHint").font(AzmnType.secondary.font)
+                        } else if let min = item.min, let max = item.max {
+                            Text(String(format: String(localized: "adminSafeDealsRange"), min, max))
+                                .font(AzmnType.secondary.font)
+                        } else if let min = item.min {
+                            Text(String(format: String(localized: "adminSafeDealsNoUpperBound"), min))
+                                .font(AzmnType.secondary.font)
+                        }
+                    }
+                    Section {
+                        TextField("", text: $reason, prompt: AdminText(key: "adminSafeDealsReasonHint").text, axis: .vertical)
+                            .onChange(of: reason) { _, value in
+                                if value.count > AdminLimits.safetyNoteMax { reason = String(value.prefix(AdminLimits.safetyNoteMax)) }
+                            }
+                    }
+                    Section {
+                        Button {
+                            let newValue = item.kind == "enum" ? chosen : typed
+                            let why = reason
+                            sheetConfirm = AdminConfirmRequest(
+                                confirmation: AdminConfirmations.safeDealSetting(from: item.displayValue, to: newValue)
+                            ) {
+                                editing = nil
+                                Task { await save(item, newValue, why) }
+                            }
+                        } label: {
+                            AdminText(key: "adminSafeDealsSave")
+                        }
+                        .disabled(!AdminLimits.longEnough(reason, AdminLimits.safetyNoteMin) || sending)
+                        Button { editing = nil } label: { AdminText(key: "cancel") }
+                    }
+                }
+                .navigationTitle(Text(LocalizedStringKey(labelKey(item.key))))
+                .adminConfirm($sheetConfirm)
+            }
+        }
+    }
+
+    private func open(_ item: SafeDealsSetting) {
+        typed = item.intValue.map(String.init) ?? ""
+        chosen = item.enumValue ?? item.options.first ?? ""
+        reason = ""
+        editing = item
+    }
+
+    private func save(_ item: SafeDealsSetting, _ newValue: String, _ why: String) async {
+        sending = true
+        defer { sending = false }
+        let number = item.kind == "enum" ? nil : Int(newValue.trimmingCharacters(in: .whitespaces))
+        do {
+            let updated = try await model.write("safeDeal.setting:\(item.key):\(newValue):\(why)") { key in
+                try await model.gateway.updateSafeDealsSetting(
+                    key: item.key,
+                    intValue: number,
+                    enumValue: item.kind == "enum" ? newValue : nil,
+                    reason: why,
+                    idempotencyKey: key
+                )
+            }
+            // The answer is the stored row: the list takes it as it came back, never the value the screen typed.
+            if let index = items.firstIndex(where: { $0.key == updated.key }) { items[index] = updated }
+            done = "adminSafeDealsSaved"
+        } catch let refusal as AdminFailure {
+            failure = refusal
+            model.onRefusal(refusal)
+        } catch {
+            failure = AdminFailure(nil)
+        }
+    }
+
+    private func load() async {
+        loading = true
+        failure = nil
+        do { items = try await model.gateway.safeDealsSettings() }
+        catch let refusal as AdminFailure { failure = refusal; model.onRefusal(refusal) }
+        catch { failure = AdminFailure(nil) }
+        loading = false
+    }
+
+    /// One ARB key per setting, so the screen says what the key means rather than showing `safeDeals.serviceCommissionBps`.
+    private func labelKey(_ key: String) -> String {
+        switch key {
+        case "safeDeals.serviceCommissionBps": return "adminSafeDealsServiceCommission"
+        case "safeDeals.advanceCommissionBps": return "adminSafeDealsAdvanceCommission"
+        case "safeDeals.commissionPayer": return "adminSafeDealsCommissionPayer"
+        case "safeDeals.responseWindowHours": return "adminSafeDealsResponseWindow"
+        case "safeDeals.deliveryGraceHours": return "adminSafeDealsGraceHours"
+        default: return "adminSafeDealsKycThreshold"
+        }
+    }
+}

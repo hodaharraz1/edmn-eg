@@ -154,6 +154,7 @@ private struct AdminShellView: View {
                 case .safety: SafetyView(model: model)
                 case .dealReleaseQueue: DealReleaseQueueView(model: model)
                 case .dealReports: DealReportsView(model: model)
+                case .safeDealsSettings: SafeDealsSettingsView(model: model)
                 case .revokeSessions: RevokeSessionsView(model: model)
                 case .sessions: SessionsView(model: model)
                 case .classifieds: ClassifiedsView(model: model)
@@ -443,6 +444,9 @@ private struct HomeView: View {
                 }
                 if (model.profile?.permissions ?? []).contains("deals.manage") {
                     entry("adminDealReportsTitle", glyph: 0xF07B) { model.push(.dealReports) }
+                }
+                if (model.profile?.permissions ?? []).contains("settings.manage") {
+                    entry("adminSafeDealsSettings", glyph: 0xE8B8) { model.push(.safeDealsSettings) }
                 }
                 entry("adminSafetyReports", glyph: 0xF07B) { model.push(.safety) }
                 // Flutter's last row, and the only one it draws without a chevron.

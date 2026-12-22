@@ -2668,5 +2668,45 @@
   "adminDealReportReviewed": "اتسجل البلاغ كمتراجع",
   "adminDealReportClosed": "اتقفل البلاغ",
   "adminConfirmDealReportReview": "هيتسجل البلاغ كمتراجع، والصفقة مش هتتغير.",
-  "adminConfirmDealReportClose": "هيتقفل البلاغ نهائيًا، ومش هينفع ترجع تفتحه من التطبيق."
+  "adminConfirmDealReportClose": "هيتقفل البلاغ نهائيًا، ومش هينفع ترجع تفتحه من التطبيق.",
+  "adminSafeDealsSettings": "إعدادات الصفقات المحمية",
+  "adminSafeDealsSettingsFooter": "أي تعديل بيتسجل باسمك مع السبب، وبيحتاج تأكيد خطوة إضافية. القيم بتطبّق على الصفقات الجديدة.",
+  "adminSafeDealsServiceCommission": "عمولة صفقات الخدمة (نقطة أساس)",
+  "adminSafeDealsAdvanceCommission": "عمولة الدفعة المقدمة (نقطة أساس)",
+  "adminSafeDealsCommissionPayer": "مين يدفع العمولة",
+  "adminSafeDealsResponseWindow": "مدة رد المشتري بعد التسليم (ساعة)",
+  "adminSafeDealsGraceHours": "مهلة السماح بعد ميعاد التسليم (ساعة)",
+  "adminSafeDealsKycThreshold": "حد توثيق المستفيد (جنيه)",
+  "adminSafeDealsValueHint": "القيمة الجديدة",
+  "adminSafeDealsReasonHint": "سبب التعديل",
+  "adminSafeDealsSave": "حفظ التعديل",
+  "adminSafeDealsSaved": "اتحفظ الإعداد",
+  "adminSafeDealsRange": "من {min} إلى {max}",
+  "@adminSafeDealsRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "adminSafeDealsNoUpperBound": "من {min} وبدون حد أعلى",
+  "@adminSafeDealsNoUpperBound": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "adminSafeDealsPayerHint": "البائع أو المشتري أو مناصفة؛ الكسر في المناصفة على البائع.",
+  "adminConfirmSafeDealSetting": "هيتغير الإعداد من {value}، وده بيأثر على الصفقات الجديدة بعد كده.",
+  "@adminConfirmSafeDealSetting": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  }
 }

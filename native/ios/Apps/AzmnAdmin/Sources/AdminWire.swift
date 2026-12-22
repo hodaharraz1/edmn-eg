@@ -427,3 +427,17 @@ struct DealReportWire: Decodable {
     let status: String
     let createdAt: Date
 }
+
+struct SafeDealsSettingsPageWire: Decodable {
+    let items: [SafeDealsSettingWire]
+}
+
+struct SafeDealsSettingWire: Decodable {
+    let key: String
+    let kind: String
+    let intValue: Int?
+    let enumValue: String?
+    let min: Int?
+    let max: Int?
+    let options: [String]
+}

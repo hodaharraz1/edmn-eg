@@ -61,6 +61,16 @@ enum AdminConfirmations {
         messageKey: "adminConfirmDealReportReview",
         danger: false
     )
+    /// A SAFE-DEALS setting moves money on every deal after it, so the sentence says the old and the new value.
+    static func safeDealSetting(from: String, to: String) -> AdminConfirmation {
+        AdminConfirmation(
+            titleKey: "adminConfirmTitle",
+            messageKey: "adminConfirmSafeDealSetting",
+            danger: true,
+            argument: "\(from) → \(to)"
+        )
+    }
+
     static let dealReportClose = AdminConfirmation(
         titleKey: "adminConfirmTitle",
         messageKey: "adminConfirmDealReportClose",

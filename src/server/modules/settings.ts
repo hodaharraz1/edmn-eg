@@ -230,6 +230,38 @@ export const SETTINGS_SCHEMA = {
   'uploads.maxDocumentMb': z.number().min(1).max(25).default(10),
 } as const;
 
+/**
+ * SAFE-DEALS settings the Admin App reads and changes, with the bounds the schema enforces. The bounds are published
+ * here so the screen shows exactly what `updateSetting` accepts: a value outside them is refused by the schema, not by
+ * the client. Every key here is SENSITIVE (money), so a change also needs step-up and a written reason.
+ */
+export const SAFE_DEALS_SETTING_KEYS = [
+  'safeDeals.serviceCommissionBps',
+  'safeDeals.advanceCommissionBps',
+  'safeDeals.commissionPayer',
+  'safeDeals.responseWindowHours',
+  'safeDeals.deliveryGraceHours',
+  'safeDeals.kycReleaseThreshold',
+] as const;
+export type SafeDealsSettingKey = (typeof SAFE_DEALS_SETTING_KEYS)[number];
+
+export interface SafeDealsSettingMeta {
+  kind: 'int' | 'enum';
+  min: number | null;
+  max: number | null;
+  /** The accepted values of an enum setting; empty for an integer. */
+  options: readonly string[];
+}
+
+export const SAFE_DEALS_SETTING_META: Record<SafeDealsSettingKey, SafeDealsSettingMeta> = {
+  'safeDeals.serviceCommissionBps': { kind: 'int', min: 0, max: 5000, options: [] },
+  'safeDeals.advanceCommissionBps': { kind: 'int', min: 0, max: 5000, options: [] },
+  'safeDeals.commissionPayer': { kind: 'enum', min: null, max: null, options: ['SELLER', 'BUYER', 'SPLIT'] },
+  'safeDeals.responseWindowHours': { kind: 'int', min: 1, max: 336, options: [] },
+  'safeDeals.deliveryGraceHours': { kind: 'int', min: 0, max: 720, options: [] },
+  'safeDeals.kycReleaseThreshold': { kind: 'int', min: 0, max: null, options: [] },
+};
+
 export type SettingKey = keyof typeof SETTINGS_SCHEMA;
 export type SettingValue<K extends SettingKey> = z.infer<(typeof SETTINGS_SCHEMA)[K]>;
 

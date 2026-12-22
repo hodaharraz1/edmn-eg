@@ -130,6 +130,11 @@ private final class FakeGateway: AdminGateway, @unchecked Sendable {
     func dealReleaseQueue() async throws -> DealReleaseQueue { DealReleaseQueue(kycThreshold: 0, items: []) }
     func dealReports(status: String?, type: String?) async throws -> [DealReportRow] { [] }
     func reviewDealReport(reportId: String, action: String, note: String, idempotencyKey: String) async throws {}
+    func safeDealsSettings() async throws -> [SafeDealsSetting] { [] }
+    func updateSafeDealsSetting(key: String, intValue: Int?, enumValue: String?, reason: String,
+                                idempotencyKey: String) async throws -> SafeDealsSetting {
+        SafeDealsSetting(key: key, kind: "int", intValue: intValue, enumValue: enumValue, min: nil, max: nil, options: [])
+    }
     func classifiedQueue(status: String?) async throws -> ClassifiedPage { ClassifiedPage(rows: [], pending: nil) }
     func decideClassified(listingId: String, decision: String, reason: String?, idempotencyKey: String) async throws {}
     func stepUp(code: String) async throws {}

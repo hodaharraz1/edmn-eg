@@ -509,6 +509,41 @@ struct AdminCalls: Sendable {
         }
     }
 
+    func safeDealsSettings() async throws -> [SafeDealsSetting] {
+        try await AdminProblem.guardCall {
+            let response = try await client.adminSafeDealsSettings()
+            switch response {
+            case .ok(let ok):
+                let wire = try decode(SafeDealsSettingsPageWire.self, from: try ok.body.json)
+                return wire.items.map(Self.setting)
+            default: throw AdminProblem.failure(response)
+            }
+        }
+    }
+
+    /// One change, with the reason the server demands. The value goes in the field its kind uses; the other stays nil.
+    func updateSafeDealsSetting(key: String, intValue: Int?, enumValue: String?, reason: String,
+                                idempotencyKey: String) async throws -> SafeDealsSetting {
+        try await AdminProblem.guardCall {
+            let response = try await client.adminUpdateSafeDealsSetting(
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                // The key travels as the plain string it is: the six values carry dots, and the server refuses any key
+                // outside its list, so no client has to guess a generated enum case name.
+                body: .json(.init(key: key, intValue: intValue, enumValue: enumValue, reason: reason))
+            )
+            switch response {
+            case .ok(let ok):
+                return Self.setting(try decode(SafeDealsSettingWire.self, from: try ok.body.json))
+            default: throw AdminProblem.failure(response)
+            }
+        }
+    }
+
+    private static func setting(_ wire: SafeDealsSettingWire) -> SafeDealsSetting {
+        SafeDealsSetting(key: wire.key, kind: wire.kind, intValue: wire.intValue, enumValue: wire.enumValue,
+                         min: wire.min, max: wire.max, options: wire.options)
+    }
+
     func classifiedQueue(status: String?) async throws -> ClassifiedPage {
         try await AdminProblem.guardCall {
             let response = try await client.adminClassifiedQueue(query: .init(

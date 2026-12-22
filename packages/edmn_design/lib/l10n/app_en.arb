@@ -2411,5 +2411,21 @@
   "adminDealReportReviewed": "The report is marked reviewed",
   "adminDealReportClosed": "The report is closed",
   "adminConfirmDealReportReview": "The report will be marked reviewed. The deal itself does not change.",
-  "adminConfirmDealReportClose": "The report will be closed for good and cannot be reopened from the app."
+  "adminConfirmDealReportClose": "The report will be closed for good and cannot be reopened from the app.",
+  "adminSafeDealsSettings": "Protected deal settings",
+  "adminSafeDealsSettingsFooter": "Every change is recorded under your name with its reason and needs an extra confirmation step. Values apply to new deals.",
+  "adminSafeDealsServiceCommission": "Service deal commission (bps)",
+  "adminSafeDealsAdvanceCommission": "Advance deal commission (bps)",
+  "adminSafeDealsCommissionPayer": "Who pays the commission",
+  "adminSafeDealsResponseWindow": "Buyer response window after delivery (hours)",
+  "adminSafeDealsGraceHours": "Grace after the delivery deadline (hours)",
+  "adminSafeDealsKycThreshold": "Payee verification threshold (EGP)",
+  "adminSafeDealsValueHint": "New value",
+  "adminSafeDealsReasonHint": "Reason for the change",
+  "adminSafeDealsSave": "Save the change",
+  "adminSafeDealsSaved": "The setting is saved",
+  "adminSafeDealsRange": "From {min} to {max}",
+  "adminSafeDealsNoUpperBound": "From {min}, with no upper bound",
+  "adminSafeDealsPayerHint": "Seller, buyer or split; in a split the odd piastre falls on the seller.",
+  "adminConfirmSafeDealSetting": "The setting will change from {value}. This affects new deals from now on."
 }

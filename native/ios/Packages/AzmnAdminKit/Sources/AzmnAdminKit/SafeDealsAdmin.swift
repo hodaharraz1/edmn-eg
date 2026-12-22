@@ -105,3 +105,33 @@ public enum DealReportStatus {
     public static let closed = "CLOSED"
     public static let tabs = [open, reviewed, closed]
 }
+
+/// One SAFE-DEALS setting as the server publishes it: the value, the kind, and the bounds it enforces. The screen shows
+/// the bounds and refuses nothing on its own — the server's schema is the only judge.
+public struct SafeDealsSetting: Identifiable, Equatable, Sendable {
+    public let key: String
+    /// "int" or "enum".
+    public let kind: String
+    public let intValue: Int?
+    public let enumValue: String?
+    public let min: Int?
+    public let max: Int?
+    public let options: [String]
+
+    public var id: String { key }
+    /// What the row shows: the number, or the chosen word of the enum.
+    public var displayValue: String {
+        if let intValue { return String(intValue) }
+        return enumValue ?? "—"
+    }
+
+    public init(key: String, kind: String, intValue: Int?, enumValue: String?, min: Int?, max: Int?, options: [String]) {
+        self.key = key
+        self.kind = kind
+        self.intValue = intValue
+        self.enumValue = enumValue
+        self.min = min
+        self.max = max
+        self.options = options
+    }
+}

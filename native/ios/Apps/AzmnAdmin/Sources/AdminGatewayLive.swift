@@ -109,6 +109,16 @@ struct AdminGatewayLive: AdminGateway {
         try await calls.reviewDealReport(reportId: reportId, action: action, note: note, idempotencyKey: idempotencyKey)
     }
 
+    func safeDealsSettings() async throws -> [SafeDealsSetting] {
+        try await calls.safeDealsSettings()
+    }
+
+    func updateSafeDealsSetting(key: String, intValue: Int?, enumValue: String?, reason: String,
+                                idempotencyKey: String) async throws -> SafeDealsSetting {
+        try await calls.updateSafeDealsSetting(key: key, intValue: intValue, enumValue: enumValue, reason: reason,
+                                               idempotencyKey: idempotencyKey)
+    }
+
     func classifiedQueue(status: String?) async throws -> ClassifiedPage {
         try await calls.classifiedQueue(status: status)
     }
