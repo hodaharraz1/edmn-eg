@@ -257,6 +257,20 @@ data class DealReportRow(
     val createdAt: OffsetDateTime?,
 )
 
+/** One SAFE-DEALS setting as the server publishes it: value, kind, and the bounds it enforces. */
+data class SafeDealsSetting(
+    val key: String,
+    val kind: String,
+    val intValue: Int?,
+    val enumValue: String?,
+    val min: Int?,
+    val max: Int?,
+    val options: List<String>,
+) {
+    /** What the row shows: the number, or the chosen word of the enum. */
+    val displayValue: String get() = intValue?.toString() ?: enumValue ?: "—"
+}
+
 interface AdminGateway {
     suspend fun me(): AdminProfile
 
@@ -289,6 +303,16 @@ interface AdminGateway {
     suspend fun dealReleaseQueue(): DealReleaseQueue
     suspend fun dealReports(status: String?, type: String?): List<DealReportRow>
     suspend fun reviewDealReport(reportId: String, action: String, note: String, idempotencyKey: String)
+
+    /// SAFE-DEALS settings: the six keys with the bounds the server enforces, and one change with its written reason.
+    suspend fun safeDealsSettings(): List<SafeDealsSetting>
+    suspend fun updateSafeDealsSetting(
+        key: String,
+        intValue: Int?,
+        enumValue: String?,
+        reason: String,
+        idempotencyKey: String,
+    ): SafeDealsSetting
 }
 
 /** One key per intent: a retry after a dropped response replays instead of acting twice. */

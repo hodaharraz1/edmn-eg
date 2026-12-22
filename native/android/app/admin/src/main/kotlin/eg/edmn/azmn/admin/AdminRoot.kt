@@ -130,5 +130,6 @@ private fun AdminShell(model: AdminModel) {
         AdminRoute.Classifieds -> ClassifiedsScreen(model, onBack = { model.pop() })
         AdminRoute.DealReleaseQueue -> DealReleaseQueueScreen(model, onBack = { model.pop() })
         AdminRoute.DealReports -> DealReportsScreen(model, onBack = { model.pop() })
+        AdminRoute.SafeDealsSettings -> SafeDealsSettingsScreen(model, onBack = { model.pop() })
     }
 }

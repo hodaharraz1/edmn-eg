@@ -13,6 +13,7 @@ import eg.edmn.azmn.admin.api.apis.AdminOperationsApi
 import eg.edmn.azmn.admin.api.apis.AdminReturnsApi
 import eg.edmn.azmn.admin.api.apis.AdminSafetyApi
 import eg.edmn.azmn.admin.api.apis.AdminSecurityApi
+import eg.edmn.azmn.admin.api.apis.AdminSettingsApi
 import eg.edmn.azmn.admin.api.apis.AdminSupportApi
 import eg.edmn.azmn.admin.api.infrastructure.ApiResponse
 import eg.edmn.azmn.admin.api.infrastructure.ClientError
@@ -60,6 +61,7 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
     private val support = AdminSupportApi(baseUrl, http)
     private val safety = AdminSafetyApi(baseUrl, http)
     private val deals = AdminDealsApi(baseUrl, http)
+    private val settings = AdminSettingsApi(baseUrl, http)
     private val security = AdminSecurityApi(baseUrl, http)
     private val classifieds = AdminClassifiedsApi(baseUrl, http)
     private val actions = AdminActionsApi(baseUrl, http)
@@ -1174,6 +1176,50 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                 ),
             )
         }
+    }
+
+    override suspend fun safeDealsSettings(): List<SafeDealsSetting> {
+        val r = call { settings.adminSafeDealsSettingsWithHttpInfo() }
+        return r.items.map { x ->
+            SafeDealsSetting(
+                key = x.key,
+                kind = x.kind.value,
+                intValue = x.intValue,
+                enumValue = x.enumValue,
+                min = x.min,
+                max = x.max,
+                options = x.options,
+            )
+        }
+    }
+
+    override suspend fun updateSafeDealsSetting(
+        key: String,
+        intValue: Int?,
+        enumValue: String?,
+        reason: String,
+        idempotencyKey: String,
+    ): SafeDealsSetting {
+        val x = call {
+            settings.adminUpdateSafeDealsSettingWithHttpInfo(
+                idempotencyKey,
+                AdminUpdateSafeDealsSettingRequest(
+                    key = key,
+                    intValue = intValue,
+                    enumValue = enumValue,
+                    reason = reason,
+                ),
+            )
+        }
+        return SafeDealsSetting(
+            key = x.key,
+            kind = x.kind.value,
+            intValue = x.intValue,
+            enumValue = x.enumValue,
+            min = x.min,
+            max = x.max,
+            options = x.options,
+        )
     }
 
     private fun dealReportStatusOf(status: String?): AdminDealsApi.StatusAdminDealReports? = when (status) {

@@ -273,3 +273,169 @@ private fun dealReportReasonText(code: String): Int = when (code.uppercase()) {
     "FRAUD" -> R.string.deal_report_reason_fraud
     else -> R.string.deal_report_reason_other
 }
+
+/**
+ * SAFE-DEALS settings: the six keys with the bounds the server enforces, changed one at a time with a written reason.
+ * The screen validates nothing itself — the server's schema accepts or refuses, and a sensitive change asks for step-up
+ * through the model's own write path.
+ */
+@Composable
+fun SafeDealsSettingsScreen(model: AdminModel, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val reload = remember { mutableStateOf(0) }
+    val editing = remember { mutableStateOf<SafeDealsSetting?>(null) }
+    val typed = remember { mutableStateOf("") }
+    val chosen = remember { mutableStateOf("") }
+    val reason = remember { mutableStateOf("") }
+    val pendingConfirm = remember { mutableStateOf<ConfirmRequest?>(null) }
+    val doneRes = remember { mutableStateOf(0) }
+    val failure = remember { mutableStateOf<AdminFailure?>(null) }
+
+    fun save(item: SafeDealsSetting, newValue: String, why: String) {
+        failure.value = null
+        scope.launch {
+            try {
+                val updated = model.write("safeDeal.setting:" + item.key + ":" + newValue + ":" + why) { key ->
+                    model.gateway.updateSafeDealsSetting(
+                        key = item.key,
+                        intValue = if (item.kind == "enum") null else newValue.trim().toIntOrNull(),
+                        enumValue = if (item.kind == "enum") newValue else null,
+                        reason = why,
+                        idempotencyKey = key,
+                    )
+                }
+                // The answer is the stored row: the list takes what came back, never what the screen typed.
+                doneRes.value = R.string.admin_safe_deals_saved
+                editing.value = null
+                reason.value = ""
+                _ = updated
+                reload.value += 1
+            } catch (e: AdminFailure) {
+                failure.value = e
+                model.onRefusal(e)
+            }
+        }
+    }
+
+    AdminScreen(title = stringResource(R.string.admin_safe_deals_settings), onBack = onBack) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+            if (doneRes.value != 0) {
+                Text(stringResource(doneRes.value), style = AzmnType.secondary.textStyle(), color = AzmnColors.success)
+            }
+            failure.value?.let {
+                Text(stringResource(errorMessageRes(it.code)), style = AzmnType.secondary.textStyle(), color = AzmnColors.error)
+            }
+            LoadOnce(reload.value, { model.gateway.safeDealsSettings() }) { items ->
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(AzmnSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
+                ) {
+                    items(items, key = { it.key }) { item ->
+                        AdminCard {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    stringResource(safeDealsSettingLabel(item.key)),
+                                    style = AzmnType.body.textStyle(),
+                                    color = AzmnColors.textPrimary,
+                                )
+                                Spacer(Modifier.weight(1f))
+                                Text(item.displayValue, style = AzmnType.bodyStrong.textStyle(), color = AzmnColors.textPrimary)
+                            }
+                            AdminButton(R.string.admin_safe_deals_save, primary = false) {
+                                typed.value = item.intValue?.toString() ?: ""
+                                chosen.value = item.enumValue ?: item.options.firstOrNull() ?: ""
+                                reason.value = ""
+                                editing.value = item
+                            }
+                        }
+                    }
+                    item {
+                        Text(
+                            stringResource(R.string.admin_safe_deals_settings_footer),
+                            style = AzmnType.caption.textStyle(),
+                            color = AzmnColors.textSecondary,
+                        )
+                    }
+                    item { Spacer(Modifier.height(AzmnSpacing.xl)) }
+                }
+            }
+        }
+    }
+
+    editing.value?.let { item ->
+        val enum = item.kind == "enum"
+        AlertDialog(
+            onDismissRequest = { editing.value = null },
+            title = { Text(stringResource(safeDealsSettingLabel(item.key))) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+                    if (enum) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                            item.options.forEach { option ->
+                                AdminChip(R.string.admin_safe_deals_value_hint, literal = option, selected = chosen.value == option) {
+                                    chosen.value = option
+                                }
+                            }
+                        }
+                    } else {
+                        AdminTextField(
+                            value = typed.value,
+                            onValueChange = { typed.value = it.filter { c -> c.isDigit() } },
+                            labelRes = R.string.admin_safe_deals_value_hint,
+                            numeric = true,
+                        )
+                        val bounds = when {
+                            item.min != null && item.max != null -> stringResource(
+                                R.string.admin_safe_deals_range, item.min!!, item.max!!,
+                            )
+                            item.min != null -> stringResource(R.string.admin_safe_deals_no_upper_bound, item.min!!)
+                            else -> ""
+                        }
+                        if (bounds.isNotEmpty()) {
+                            Text(bounds, style = AzmnType.caption.textStyle(), color = AzmnColors.textSecondary)
+                        }
+                    }
+                    AdminTextField(
+                        value = reason.value,
+                        onValueChange = { reason.value = it.take(AdminLimits.safetyNoteMax) },
+                        labelRes = R.string.admin_safe_deals_reason_hint,
+                    )
+                    AdminButton(
+                        textRes = R.string.admin_safe_deals_save,
+                        onClick = {
+                            val newValue = if (enum) chosen.value else typed.value.trim()
+                            val why = reason.value.trim()
+                            pendingConfirm.value = ConfirmRequest(
+                                AdminConfirmation(
+                                    titleRes = R.string.admin_confirm_title,
+                                    messageRes = R.string.admin_confirm_safe_deal_setting,
+                                    danger = true,
+                                    messageArg = item.displayValue + " → " + newValue,
+                                ),
+                            ) { save(item, newValue, why) }
+                        },
+                        enabled = AdminLimits.longEnough(reason.value, AdminLimits.safetyNoteMin) &&
+                            (if (enum) chosen.value.isNotEmpty() else typed.value.trim().isNotEmpty()),
+                        danger = true,
+                    )
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { editing.value = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+    AdminConfirmHost(pendingConfirm.value) { pendingConfirm.value = null }
+}
+
+/** One string per setting, so the screen says what the key means rather than showing `safeDeals.serviceCommissionBps`. */
+private fun safeDealsSettingLabel(key: String): Int = when (key) {
+    "safeDeals.serviceCommissionBps" -> R.string.admin_safe_deals_service_commission
+    "safeDeals.advanceCommissionBps" -> R.string.admin_safe_deals_advance_commission
+    "safeDeals.commissionPayer" -> R.string.admin_safe_deals_commission_payer
+    "safeDeals.responseWindowHours" -> R.string.admin_safe_deals_response_window
+    "safeDeals.deliveryGraceHours" -> R.string.admin_safe_deals_grace_hours
+    else -> R.string.admin_safe_deals_kyc_threshold
+}

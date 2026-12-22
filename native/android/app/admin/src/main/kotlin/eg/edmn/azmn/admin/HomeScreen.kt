@@ -101,6 +101,9 @@ fun HomeScreen(model: AdminModel) {
             if (permissions.contains("deals.manage")) {
                 item { HomeRow(R.string.admin_deal_reports_title, 0xF07B) { model.push(AdminRoute.DealReports) } }
             }
+            if (permissions.contains("settings.manage")) {
+                item { HomeRow(R.string.admin_safe_deals_settings, 0xE8B8) { model.push(AdminRoute.SafeDealsSettings) } }
+            }
             item { HomeRow(R.string.admin_safety_reports, 0xF07B) { model.push(AdminRoute.Safety) } }
             // Flutter's last row, and the only one it draws without a chevron.
             item { HomeRow(R.string.sign_out_other_devices, 0xE4AF, chevron = false) { model.push(AdminRoute.RevokeSessions) } }

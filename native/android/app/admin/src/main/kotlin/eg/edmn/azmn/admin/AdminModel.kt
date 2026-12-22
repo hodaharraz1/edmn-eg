@@ -37,6 +37,9 @@ sealed interface AdminRoute {
     /// SAFE-DEALS: the deals waiting for release, and the reports filed on deals.
     data object DealReleaseQueue : AdminRoute
     data object DealReports : AdminRoute
+
+    /// SAFE-DEALS: the six settings, read and changed with a written reason.
+    data object SafeDealsSettings : AdminRoute
 }
 
 /**
