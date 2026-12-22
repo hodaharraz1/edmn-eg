@@ -218,6 +218,22 @@ struct HomeView: View {
             }
         }
         .background(AzmnColors.warmBackground)
+        // SAFE-DEALS: the provider's three-step creation sheet, then the link the server returned.
+        .sheet(isPresented: Binding(get: { safeDealType != nil }, set: { if !$0 { safeDealType = nil } })) {
+            NewServiceDealView(model: model, initialType: safeDealType ?? "SERVICE") { link in
+                safeDealType = nil
+                safeDealLink = link
+            }
+        }
+        .alert("safeDealsLinkTitle", isPresented: Binding(get: { safeDealLink != nil }, set: { if !$0 { safeDealLink = nil } })) {
+            Button("safeDealsCopyLink") {
+                UIPasteboard.general.string = safeDealLink
+                safeDealLink = nil
+            }
+            Button("done", role: .cancel) { safeDealLink = nil }
+        } message: {
+            Text("safeDealsCopyHint")
+        }
     }
 }
 
@@ -1043,22 +1059,6 @@ struct RecentlyViewedView: View {
                         .padding(AzmnSpacing.screen)
                     }
                 }
-            }
-            // SAFE-DEALS: the provider's three-step creation sheet, then the link the server returned.
-            .sheet(isPresented: Binding(get: { safeDealType != nil }, set: { if !$0 { safeDealType = nil } })) {
-                NewServiceDealView(model: model, initialType: safeDealType ?? "SERVICE") { link in
-                    safeDealType = nil
-                    safeDealLink = link
-                }
-            }
-            .alert("safeDealsLinkTitle", isPresented: Binding(get: { safeDealLink != nil }, set: { if !$0 { safeDealLink = nil } })) {
-                Button("safeDealsCopyLink") {
-                    UIPasteboard.general.string = safeDealLink
-                    safeDealLink = nil
-                }
-                Button("done", role: .cancel) { safeDealLink = nil }
-            } message: {
-                Text("safeDealsCopyHint")
             }
         }
         .background(AzmnColors.background)

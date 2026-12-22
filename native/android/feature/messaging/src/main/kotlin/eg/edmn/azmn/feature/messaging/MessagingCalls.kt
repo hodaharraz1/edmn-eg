@@ -4,6 +4,7 @@ import eg.edmn.azmn.core.network.AzmnApi
 import eg.edmn.azmn.core.network.ConversationFilter
 import eg.edmn.azmn.core.network.conversation
 import eg.edmn.azmn.core.network.listConversations
+import eg.edmn.azmn.core.network.listStoreConversations
 import eg.edmn.azmn.core.network.markConversationSeen
 import eg.edmn.azmn.core.network.markStoreConversationSeen
 import eg.edmn.azmn.core.network.messageAttachment

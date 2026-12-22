@@ -59,6 +59,7 @@ import eg.edmn.azmn.core.network.claimDealInvitation
 import eg.edmn.azmn.core.network.confirmDealReceipt
 import eg.edmn.azmn.core.network.dealDeliveryCode
 import eg.edmn.azmn.core.network.declineDealInvitation
+import eg.edmn.azmn.core.network.getDeal
 import eg.edmn.azmn.core.network.inviteDealSeller
 import eg.edmn.azmn.core.network.listDeals
 import eg.edmn.azmn.core.network.markDealShipped
