@@ -762,6 +762,14 @@
   "sent": "Sent",
   "startConversation": "Start the conversation",
   "storeMessages": "Store messages",
+  "storeMessagesUnread": "Unread: {n}",
+  "@storeMessagesUnread": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "supportIntro": "The EDMN team can help with orders, payments, deals and your account.",
   "thanksForRating": "Thanks for your rating",
   "ticketAboutThis": "The ticket will be linked to the order or deal you opened it from.",
@@ -1170,6 +1178,7 @@
   "resetPasswordTitle": "Reset password",
   "saveNewPassword": "Save new password",
   "securityNotificationsNote": "Security notices always reach you and cannot be turned off here.",
+  "unread": "Unread",
   "unreadCount": "Unread ({n})",
   "@unreadCount": {
     "placeholders": {

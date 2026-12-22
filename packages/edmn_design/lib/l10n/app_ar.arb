@@ -927,6 +927,14 @@
   "sent": "اتبعتت",
   "startConversation": "ابدأ المحادثة",
   "storeMessages": "رسائل المتجر",
+  "storeMessagesUnread": "غير مقروءة: {n}",
+  "@storeMessagesUnread": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "supportIntro": "فريق أضمن موجود يساعدك في الطلبات والدفع والصفقات والحساب.",
   "thanksForRating": "شكرًا على تقييمك",
   "ticketAboutThis": "التذكرة هتترتبط بالطلب أو الصفقة اللي فتحتها منها.",
@@ -1335,6 +1343,7 @@
   "resetPasswordTitle": "إعادة تعيين كلمة المرور",
   "saveNewPassword": "حفظ كلمة المرور الجديدة",
   "securityNotificationsNote": "إشعارات الأمان بتوصلك دايمًا ومش بتتقفل من هنا.",
+  "unread": "غير مقروءة",
   "unreadCount": "غير مقروءة ({n})",
   "@unreadCount": {
     "placeholders": {

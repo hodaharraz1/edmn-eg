@@ -3,7 +3,10 @@ package eg.edmn.azmn.customer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 
-/** The store: the centre, its orders, one order, and the catalogue. The rest of the seller surface follows in 07B. */
+/**
+ * The store: the centre, its orders, one order, the catalogue, and the inbox where the seller answers buyers. The inbox is
+ * the messaging module's own screens over the store's routes (`SellerMessagesScreen`).
+ */
 object SellerFeature : AzmnFeature {
     override val id: String = "seller"
 
@@ -34,6 +37,8 @@ object SellerFeature : AzmnFeature {
             "return" -> StoreReturnScreen(env.state, env.navigator, route.args["returnId"].orEmpty())
             "disputes" -> StoreDisputesScreen(env.state, env.navigator)
             "dispute" -> StoreDisputeScreen(env.state, env.navigator, route.args["disputeId"].orEmpty())
+            "messages" -> SellerMessagesScreen(route, env)
+            "message" -> SellerMessagesScreen(route, env)
             else -> eg.edmn.azmn.core.design.AzmnMessageState(title = stringResource(R.string.unavailable))
         }
     }
