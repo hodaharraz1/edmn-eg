@@ -177,14 +177,17 @@ struct DealOfferView: View {
         // Read once, and only when every field is usable; there is no fallback value behind any of them.
         guard let days = Int(minDays.trimmingCharacters(in: .whitespaces)),
               let maxDaysValue = Int(maxDays.trimmingCharacters(in: .whitespaces)),
-              !acceptsReturns || Int(returnDays.trimmingCharacters(in: .whitespaces)) != nil
+              !acceptsReturns || Int(returnDays.trimmingCharacters(in: .whitespaces)) != nil,
+              // SAFE-DEALS: the first offer carries the seller's address, so a governorate must be picked. There is no
+              // fallback id here either: a guessed governorate is wrong data on a real deal.
+              !first || provinceId != nil
         else { return }
         let window = acceptsReturns ? Int(returnDays.trimmingCharacters(in: .whitespaces)) : nil
         do {
             _ = try await model.gateway.submitDealOffer(
                 dealId: dealId,
                 fullName: first ? fullName.trimmingCharacters(in: .whitespaces) : nil,
-                governorateId: first ? (provinceId ?? 1) : nil,
+                governorateId: first ? provinceId : nil,
                 city: city.trimmingCharacters(in: .whitespaces),
                 street: street.trimmingCharacters(in: .whitespaces),
                 building: building.trimmingCharacters(in: .whitespaces),

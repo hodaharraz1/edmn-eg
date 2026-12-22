@@ -104,7 +104,11 @@ struct NewServiceDealView: View {
     @State private var deliverBy = Calendar.current.date(byAdding: .day, value: 5, to: Date()) ?? Date()
     @State private var handoverPlace = ""
     @State private var fullName = ""
-    @State private var governorateId = 1
+    /// SAFE-DEALS: the governorate is a picker fed by the same endpoint every address screen uses
+    /// (`GET /api/v1/governorates`), and the deal cannot be created without one. A guessed id would be wrong data in
+    /// every deal, so there is no default here at all.
+    @State private var provinces: [GovernorateData] = []
+    @State private var provinceId: Int?
     @State private var city = ""
     @State private var street = ""
     @State private var building = ""
@@ -139,7 +143,16 @@ struct NewServiceDealView: View {
                     }
                     Section {
                         TextField("safeDealsFieldFullName", text: $fullName)
-                        TextField("safeDealsFieldGovernorate", value: $governorateId, format: .number)
+                        if provinces.isEmpty {
+                            AzmnSpinner()
+                        } else {
+                            Picker("safeDealsFieldGovernorate", selection: $provinceId) {
+                                Text("fieldRequired").tag(Int?.none)
+                                ForEach(provinces) { province in
+                                    Text(province.nameAr).tag(Int?.some(province.id))
+                                }
+                            }
+                        }
                         TextField("safeDealsFieldCity", text: $city)
                         TextField("safeDealsFieldStreet", text: $street)
                         TextField("safeDealsFieldBuilding", text: $building)
@@ -165,15 +178,23 @@ struct NewServiceDealView: View {
                         Button("next") { step += 1 }.disabled(title.isEmpty || summary.isEmpty || price.isEmpty)
                     } else {
                         Button("safeDealsSubmit") { Task { await submit() } }
-                            .disabled(saving || !acceptsTerms || deliveryMethod.isEmpty || fullName.isEmpty)
+                            .disabled(saving || !acceptsTerms || deliveryMethod.isEmpty || fullName.isEmpty || provinceId == nil)
                     }
                 }
             }
             .onAppear { type = initialType }
+            .task {
+                provinces = (try? await model.gateway.governorates(installationId: await model.installationId())) ?? []
+            }
         }
     }
 
     private func submit() async {
+        // No fallback: the button is only live with a governorate picked, and the value sent is the one chosen.
+        guard let governorateId = provinceId else {
+            failure = "validation"
+            return
+        }
         saving = true
         failure = nil
         do {
