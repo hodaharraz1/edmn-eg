@@ -1,24 +1,29 @@
 import AzmnCore
 import SwiftUI
 
-/// The inbox: the five tabs, the rows with their unread badge, and an honest empty state.
+/// The inbox: the side's tabs, the rows with their unread badge, and an honest empty state.
 ///
 /// The view takes data and closures, never a client. Copy comes from the ARB keys the app ships, through
 /// `LocalizedStringKey`.
 public struct MessagingInboxView: View {
     private let tab: MessagingTab
     private let conversations: [MessagingConversation]
+    private let tabs: [MessagingTab]
     private let onTab: (MessagingTab) -> Void
     private let onOpen: (String) -> Void
 
+    /// [tabs] is the side's own list (`MessagingSide.tabs`): the buyer draws five, the store three. It defaults to all
+    /// five so the buyer's call site reads exactly as it did.
     public init(
         tab: MessagingTab,
         conversations: [MessagingConversation],
+        tabs: [MessagingTab] = MessagingTab.allCases,
         onTab: @escaping (MessagingTab) -> Void,
         onOpen: @escaping (String) -> Void
     ) {
         self.tab = tab
         self.conversations = conversations
+        self.tabs = tabs
         self.onTab = onTab
         self.onOpen = onOpen
     }
@@ -28,7 +33,7 @@ public struct MessagingInboxView: View {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: AzmnSpacing.xs) {
-                        ForEach(MessagingTab.allCases, id: \.self) { entry in
+                        ForEach(tabs, id: \.self) { entry in
                             Button {
                                 onTab(entry)
                             } label: {

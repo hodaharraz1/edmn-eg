@@ -130,6 +130,12 @@ enum DeepLinks {
                 return .feature(feature: "seller", screen: "promotions", args: [:])
             case "settings":
                 return .feature(feature: "seller", screen: "store", args: [:])
+            case "messages":
+                // STOREMSG-01: the notice the server sends a seller when a buyer writes carries
+                // `/seller/messages/{id}` (messaging/service.ts prints it, notifications.ts maps the same path to
+                // STORE_CONVERSATION). Before this it fell through to the store centre.
+                guard let id = arg(2) else { return .feature(feature: "seller", screen: "messages", args: [:]) }
+                return .feature(feature: "seller", screen: "message", args: ["threadId": id])
             default:
                 // `reviews` and anything else the store side prints without a screen of its own lands on the centre.
                 return .feature(feature: "seller", screen: "root", args: [:])

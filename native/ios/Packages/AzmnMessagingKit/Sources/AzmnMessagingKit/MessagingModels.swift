@@ -105,10 +105,27 @@ public enum MessagingTab: String, CaseIterable, Sendable {
     public var labelKey: String {
         switch self {
         case .all: return "messages"
-        case .unread: return "unreadCount"
+        case .unread: return "unread"
         case .orders: return "ordersToHandle"
         case .deals: return "dealsActive"
         case .listings: return "classifieds"
+        }
+    }
+}
+
+/// Which side of the same inbox a screen shows. A conversation is bound to a store order, a protected deal or a listing,
+/// and both people in it read the same thread: the buyer under `/conversations`, the store under `/seller/conversations`.
+/// The views do not care which side they are drawing, so the side only decides the tabs.
+public enum MessagingSide: Sendable {
+    case buyer
+    case store
+
+    /// The buyer shows all five tabs; the store shows three, the same three the Flutter store inbox shows. The server
+    /// accepts all five on both routes.
+    public var tabs: [MessagingTab] {
+        switch self {
+        case .buyer: return MessagingTab.allCases
+        case .store: return [.all, .unread, .orders]
         }
     }
 }
