@@ -128,6 +128,7 @@ class DeepLinksTest {
         assertEquals(Route.Feature("seller", "store"), DeepLinks.routeForLink("/seller/settings"))
         // No reviews screen exists yet: the centre is the documented temporary landing.
         assertEquals(Route.Feature("seller", "root"), DeepLinks.routeForLink("/seller/reviews"))
+    }
 
     /**
      * STOREMSG-01: the notice the server sends a seller when a buyer writes carries `/seller/messages/{id}`
@@ -145,7 +146,6 @@ class DeepLinksTest {
             Route.Feature("seller", "message", mapOf("threadId" to "c-1")),
             DeepLinks.routeForLink("https://edmneg.com/seller/messages/c-1"),
         )
-    }
     }
 
     @Test

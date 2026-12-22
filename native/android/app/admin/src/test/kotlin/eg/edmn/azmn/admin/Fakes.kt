@@ -190,4 +190,40 @@ class FakeGateway(
         calls += "stepUp"
         failure?.let { throw it }
     }
+
+    // SAFE-DEALS: empty answers and a record of each write, like the rest of this fake.
+    override suspend fun dealReleaseQueue(): DealReleaseQueue {
+        calls += "dealReleaseQueue"
+        failure?.let { throw it }
+        return DealReleaseQueue(kycThreshold = 0, items = emptyList())
+    }
+
+    override suspend fun dealReports(status: String?, type: String?): List<DealReportRow> {
+        calls += "dealReports:$status:$type"
+        failure?.let { throw it }
+        return emptyList()
+    }
+
+    override suspend fun reviewDealReport(reportId: String, action: String, note: String, idempotencyKey: String) {
+        calls += "reviewDealReport:$reportId:$action"
+        failure?.let { throw it }
+    }
+
+    override suspend fun safeDealsSettings(): List<SafeDealsSetting> {
+        calls += "safeDealsSettings"
+        failure?.let { throw it }
+        return emptyList()
+    }
+
+    override suspend fun updateSafeDealsSetting(
+        key: String,
+        intValue: Int?,
+        enumValue: String?,
+        reason: String,
+        idempotencyKey: String,
+    ): SafeDealsSetting {
+        calls += "updateSafeDealsSetting:$key"
+        failure?.let { throw it }
+        return SafeDealsSetting(key, if (enumValue != null) "enum" else "int", intValue, enumValue, null, null, emptyList())
+    }
 }

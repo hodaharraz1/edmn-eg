@@ -188,11 +188,11 @@ fun DealReportsScreen(model: AdminModel, onBack: () -> Unit) {
                                         Text(formatDate(it), style = AzmnType.caption.textStyle(), color = AzmnColors.textSecondary)
                                     }
                                     if (row.status != "CLOSED") {
-                                        AdminButton(R.string.admin_deal_report_review, primary = false) {
+                                        AdminButton(R.string.admin_deal_report_review, primary = false, onClick = {
                                             action.value = "REVIEWED"
                                             note.value = ""
                                             reviewing.value = row
-                                        }
+                                        })
                                     }
                                 }
                             }
@@ -213,7 +213,7 @@ fun DealReportsScreen(model: AdminModel, onBack: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
                     AdminTextField(
                         value = note.value,
-                        onValueChange = { note.value = it.take(AdminLimits.safetyNoteMax) },
+                        onValueChange = { note.value = it.take(AdminLimits.SAFETY_NOTE_MAX) },
                         labelRes = R.string.admin_deal_report_review_note,
                     )
                     AdminButton(
@@ -225,13 +225,13 @@ fun DealReportsScreen(model: AdminModel, onBack: () -> Unit) {
                                 if (chosen == "CLOSED") AdminConfirmations.dealReportClose else AdminConfirmations.dealReportReview,
                             ) { perform(row, chosen, reason) }
                         },
-                        enabled = AdminLimits.longEnough(note.value, AdminLimits.safetyNoteMin),
+                        enabled = AdminLimits.longEnough(note.value, AdminLimits.SAFETY_NOTE_MIN),
                         danger = closing,
                     )
                     if (!closing) {
-                        AdminButton(R.string.admin_deal_report_close, primary = false, danger = true) {
+                        AdminButton(R.string.admin_deal_report_close, primary = false, danger = true, onClick = {
                             action.value = "CLOSED"
-                        }
+                        })
                     }
                 }
             },
@@ -295,7 +295,7 @@ fun SafeDealsSettingsScreen(model: AdminModel, onBack: () -> Unit) {
         failure.value = null
         scope.launch {
             try {
-                val updated = model.write("safeDeal.setting:" + item.key + ":" + newValue + ":" + why) { key ->
+                model.write("safeDeal.setting:" + item.key + ":" + newValue + ":" + why) { key ->
                     model.gateway.updateSafeDealsSetting(
                         key = item.key,
                         intValue = if (item.kind == "enum") null else newValue.trim().toIntOrNull(),
@@ -308,7 +308,6 @@ fun SafeDealsSettingsScreen(model: AdminModel, onBack: () -> Unit) {
                 doneRes.value = R.string.admin_safe_deals_saved
                 editing.value = null
                 reason.value = ""
-                _ = updated
                 reload.value += 1
             } catch (e: AdminFailure) {
                 failure.value = e
@@ -342,12 +341,12 @@ fun SafeDealsSettingsScreen(model: AdminModel, onBack: () -> Unit) {
                                 Spacer(Modifier.weight(1f))
                                 Text(item.displayValue, style = AzmnType.bodyStrong.textStyle(), color = AzmnColors.textPrimary)
                             }
-                            AdminButton(R.string.admin_safe_deals_save, primary = false) {
+                            AdminButton(R.string.admin_safe_deals_save, primary = false, onClick = {
                                 typed.value = item.intValue?.toString() ?: ""
                                 chosen.value = item.enumValue ?: item.options.firstOrNull() ?: ""
                                 reason.value = ""
                                 editing.value = item
-                            }
+                            })
                         }
                     }
                     item {
@@ -398,7 +397,7 @@ fun SafeDealsSettingsScreen(model: AdminModel, onBack: () -> Unit) {
                     }
                     AdminTextField(
                         value = reason.value,
-                        onValueChange = { reason.value = it.take(AdminLimits.safetyNoteMax) },
+                        onValueChange = { reason.value = it.take(AdminLimits.SAFETY_NOTE_MAX) },
                         labelRes = R.string.admin_safe_deals_reason_hint,
                     )
                     AdminButton(
@@ -415,7 +414,7 @@ fun SafeDealsSettingsScreen(model: AdminModel, onBack: () -> Unit) {
                                 ),
                             ) { save(item, newValue, why) }
                         },
-                        enabled = AdminLimits.longEnough(reason.value, AdminLimits.safetyNoteMin) &&
+                        enabled = AdminLimits.longEnough(reason.value, AdminLimits.SAFETY_NOTE_MIN) &&
                             (if (enum) chosen.value.isNotEmpty() else typed.value.trim().isNotEmpty()),
                         danger = true,
                     )

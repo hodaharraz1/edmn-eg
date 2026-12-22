@@ -1111,23 +1111,30 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
 
     // MARK: - SAFE-DEALS
 
+    /**
+     * The generated client types every integer as nullable, but the server always sends these (they are `required`
+     * in admin.v1.json). A money figure that is absent is a broken answer, not a zero: refusing it keeps a payout
+     * screen from ever showing 0 ج.م for a deal that owes money.
+     */
+    private fun missing(field: String): Nothing = throw AdminFailure("invalid_response", "deal field missing: $field")
+
     override suspend fun dealReleaseQueue(): DealReleaseQueue {
         val r = call { deals.adminDealReleaseQueueWithHttpInfo() }
         return DealReleaseQueue(
-            kycThreshold = r.kycThreshold,
+            kycThreshold = r.kycThreshold ?: missing("kycThreshold"),
             items = r.items.map { x ->
                 DealReleaseItem(
                     dealId = x.dealId.toString(),
-                    number = x.number,
+                    number = x.number ?: missing("number"),
                     dealType = x.dealType,
                     title = x.title,
-                    buyerPays = x.buyerPays,
-                    feeAmount = x.feeAmount,
-                    feeBps = x.feeBps,
+                    buyerPays = x.buyerPays ?: missing("buyerPays"),
+                    feeAmount = x.feeAmount ?: missing("feeAmount"),
+                    feeBps = x.feeBps ?: missing("feeBps"),
                     feePayer = x.feePayer,
-                    buyerFeeAmount = x.buyerFeeAmount,
-                    sellerFeeAmount = x.sellerFeeAmount,
-                    payout = x.payout,
+                    buyerFeeAmount = x.buyerFeeAmount ?: missing("buyerFeeAmount"),
+                    sellerFeeAmount = x.sellerFeeAmount ?: missing("sellerFeeAmount"),
+                    payout = x.payout ?: missing("payout"),
                     receiptBasis = x.receiptBasis,
                     entitledAt = x.entitledAt,
                     payeeName = x.payeeName,
@@ -1150,7 +1157,7 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
             DealReportRow(
                 id = x.id.toString(),
                 dealId = x.dealId.toString(),
-                number = x.number,
+                number = x.number ?: missing("number"),
                 dealType = x.dealType,
                 reporterName = x.reporterName,
                 reason = x.reason,
