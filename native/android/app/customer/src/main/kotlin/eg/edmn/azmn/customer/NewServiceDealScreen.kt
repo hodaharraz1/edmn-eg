@@ -14,7 +14,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,12 +26,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnField
+import eg.edmn.azmn.core.design.AzmnLoading
+import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
@@ -37,6 +44,7 @@ import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.api.models.CreateProviderDealRequest
 import eg.edmn.azmn.core.network.createProviderDeal
+import eg.edmn.azmn.core.network.governorates
 import eg.edmn.azmn.core.session.AuthFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -67,6 +75,21 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
     var holderName by remember { mutableStateOf("") }
     var instapay by remember { mutableStateOf("") }
     var accepted by remember { mutableStateOf(false) }
+    // SAFE-DEALS: the governorate is a picker fed by the same endpoint every other address screen uses
+    // (`GET /api/v1/governorates`), and the deal cannot be created without one: shipping and the market's own reporting
+    // are keyed by its id, so a guessed id would be wrong data in every deal.
+    // The pair is (id, name) read straight off the endpoint's own items, so this screen names no generated model type.
+    var provinces by remember { mutableStateOf<List<Pair<Int, String>>>(emptyList()) }
+    var governorateId by remember { mutableStateOf<Int?>(null) }
+    var tried by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        provinces = try {
+            state.api.governorates(state.installationId()).items.map { it.id to it.nameAr }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     var link by remember { mutableStateOf<String?>(null) }
@@ -82,9 +105,11 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
         city.trim().length >= 2 &&
         street.trim().length >= 2 &&
         holderName.trim().length >= 3 &&
+        governorateId != null &&
         accepted
 
     fun submit() {
+        tried = true
         if (!valid) return
         busy = true
         failure = null
@@ -102,7 +127,7 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
                         deliverBy = deliverBy,
                         handoverPlace = handoverPlace.trim().ifEmpty { null },
                         fullName = fullName.trim(),
-                        governorateId = DEFAULT_GOVERNORATE_ID,
+                        governorateId = governorateId ?: return@launch,
                         city = city.trim(),
                         street = street.trim(),
                         building = building.trim().ifEmpty { null },
@@ -217,6 +242,30 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
                 AzmnCard {
                     Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
                         AzmnField(value = fullName, onValueChange = { fullName = it }, label = stringResource(R.string.safe_deals_field_full_name), enabled = !busy, maxLength = 120)
+                        if (provinces.isEmpty()) {
+                            AzmnLoading()
+                        } else {
+                            provinces.forEach { (id, name) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = AzmnSpacing.xxs)
+                                        .clip(RoundedCornerShape(AzmnRadii.small))
+                                        .background(if (id == governorateId) AzmnColors.primaryLight else AzmnColors.surface)
+                                        .clickable { governorateId = id }
+                                        .padding(AzmnSpacing.sm),
+                                ) {
+                                    Text(name, style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
+                                }
+                            }
+                            if (tried && governorateId == null) {
+                                Text(
+                                    stringResource(R.string.field_required),
+                                    style = AzmnType.caption.toTextStyle(),
+                                    color = AzmnColors.error,
+                                )
+                            }
+                        }
                         AzmnField(value = city, onValueChange = { city = it }, label = stringResource(R.string.safe_deals_field_city), enabled = !busy, maxLength = 80)
                         AzmnField(value = street, onValueChange = { street = it }, label = stringResource(R.string.safe_deals_field_street), enabled = !busy, maxLength = 120)
                         AzmnField(value = building, onValueChange = { building = it }, label = stringResource(R.string.safe_deals_field_building), enabled = !busy, maxLength = 30)
@@ -273,10 +322,3 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
         )
     }
 }
-
-/**
- * The governorate the address belongs to. The creation contract wants an id and this build has no picker yet, so it sends
- * the first governorate the seed carries and the address fields the user typed stay the ones that matter. Reported as a
- * decision in the package meta.
- */
-private const val DEFAULT_GOVERNORATE_ID = 1
