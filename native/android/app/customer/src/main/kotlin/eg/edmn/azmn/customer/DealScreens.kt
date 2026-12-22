@@ -52,6 +52,7 @@ import eg.edmn.azmn.core.network.api.models.ClaimDealInvitationRequest
 import eg.edmn.azmn.core.network.api.models.GetDealDeliveryCode200Response
 import eg.edmn.azmn.core.network.api.models.ListDeals200ResponseItemsInner
 import eg.edmn.azmn.core.network.api.models.ProtectedDeal
+import eg.edmn.azmn.core.network.api.models.RespondDealOfferRequest
 import eg.edmn.azmn.core.network.api.models.StartDealPaymentRequest
 import eg.edmn.azmn.core.network.cancelDeal
 import eg.edmn.azmn.core.network.claimDealInvitation
@@ -64,6 +65,7 @@ import eg.edmn.azmn.core.network.markDealShipped
 import eg.edmn.azmn.core.network.refreshDealInvitation
 import eg.edmn.azmn.core.network.regenerateDealDeliveryCode
 import eg.edmn.azmn.core.network.reportDealNotReceived
+import eg.edmn.azmn.core.network.respondDealOffer
 import eg.edmn.azmn.core.network.revokeDealInvitation
 import eg.edmn.azmn.core.network.startDealPayment
 import eg.edmn.azmn.core.network.verifyDealDeliveryCode
@@ -82,6 +84,8 @@ fun DealsHubScreen(state: AppState, nav: AzmnNavigator) {
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf<List<ListDeals200ResponseItemsInner>>(emptyList()) }
     var closed by remember { mutableStateOf(false) }
+    // SAFE-DEALS: nil is every type. The row carries the type the server stored, so nothing is guessed from the title.
+    var typeFilter by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var failure by remember { mutableStateOf<String?>(null) }
 
@@ -104,7 +108,9 @@ fun DealsHubScreen(state: AppState, nav: AzmnNavigator) {
     LaunchedEffect(Unit) { load() }
 
     val done = setOf("COMPLETED", "CANCELLED", "REFUNDED")
-    val shown = items.filter { done.contains(it.status) == closed }
+    val shown = items
+        .filter { done.contains(it.status) == closed }
+        .filter { typeFilter == null || it.dealType.value == typeFilter }
 
     Column(Modifier.fillMaxSize()) {
         ScreenTitle(stringResource(R.string.protected_deal))
@@ -150,6 +156,14 @@ fun DealsHubScreen(state: AppState, nav: AzmnNavigator) {
                     Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
                         FilterPill(stringResource(R.string.deals_active), !closed, Modifier.weight(1f)) { closed = false }
                         FilterPill(stringResource(R.string.deals_closed), closed, Modifier.weight(1f)) { closed = true }
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                        FilterPill(stringResource(R.string.deals_filter_all), typeFilter == null, Modifier.weight(1f)) { typeFilter = null }
+                        FilterPill(stringResource(R.string.deals_filter_product), typeFilter == "PRODUCT", Modifier.weight(1f)) { typeFilter = "PRODUCT" }
+                        FilterPill(stringResource(R.string.deals_filter_service), typeFilter == "SERVICE", Modifier.weight(1f)) { typeFilter = "SERVICE" }
+                        FilterPill(stringResource(R.string.deals_filter_advance), typeFilter == "ADVANCE", Modifier.weight(1f)) { typeFilter = "ADVANCE" }
                     }
                 }
                 if (shown.isEmpty()) {
@@ -214,10 +228,179 @@ private fun DealRow(summary: ListDeals200ResponseItemsInner, onClick: () -> Unit
             }
             AzmnStatusChip(label = stringResource(dealStatusText(summary.status, summary.role.value)), tone = dealStatusTone(summary.status))
         }
+        // One word for the phase, the same map the web console and the iOS app use for the same status.
+        dealPhaseText(summary.status, summary.role.value)?.let { phase ->
+            Text(stringResource(phase), style = AzmnType.caption.toTextStyle(), color = AzmnColors.textSecondary)
+        }
         if (summary.totalPiastres != null) {
             Text(AzmnMoney.egp(summary.totalPiastres), style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
         }
     }
+}
+
+/**
+ * Whether the deal a link just opened is the provider's price waiting for the buyer. The server owns the rule: it is the
+ * `OFFER_PENDING_BUYER` state with a terms version to answer, and the app only decides which screen to open.
+ */
+internal fun dealNeedsPriceAcceptance(deal: ProtectedDeal): Boolean =
+    deal.role.value == "BUYER" && deal.status == "OFFER_PENDING_BUYER" && deal.terms.currentVersion != null
+
+/**
+ * The price acceptance a provider's link lands on: what the provider asked for, then accept or turn it down. Accepting
+ * answers the terms version the deal carries, so a stale screen cannot answer a newer price.
+ */
+@Composable
+fun DealPriceScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
+    val scope = rememberCoroutineScope()
+    val id = remember(dealId) { runCatching { UUID.fromString(dealId) }.getOrNull() }
+    var deal by remember { mutableStateOf<ProtectedDeal?>(null) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val acceptIntent = remember { MoneyIntent() }
+    val rejectIntent = remember { MoneyIntent() }
+
+    suspend fun load() {
+        failure = null
+        if (id == null) {
+            failure = "not_found"
+            return
+        }
+        try {
+            deal = state.api.getDeal(id)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (refused: AuthFailure) {
+            failure = refused.code ?: "network"
+        } catch (_: Exception) {
+            failure = "network"
+        }
+    }
+
+    LaunchedEffect(dealId) { load() }
+
+    fun answer(intent: MoneyIntent, decision: RespondDealOfferRequest.Decision) {
+        val current = deal ?: return
+        val version = current.terms.currentVersion ?: return
+        scope.launch {
+            busy = true
+            failure = null
+            try {
+                state.api.respondDealOffer(current.id, version, decision, intent.key)
+                intent.onSuccess()
+                nav.pop()
+                nav.push(Route.Feature("deals", "detail", mapOf("dealId" to current.id.toString())))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (refused: AuthFailure) {
+                intent.onFailure(refused.code)
+                failure = refused.code ?: "network"
+            } catch (_: Exception) {
+                intent.onFailure("network")
+                failure = "network"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AzmnBackButton(onBack = { nav.pop() })
+            ScreenTitle(stringResource(R.string.protected_deal))
+        }
+        val current = deal
+        when {
+            current == null && failure == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }
+            current == null -> AzmnMessageState(
+                title = stringResource(R.string.state_error_title),
+                body = stringResource(errorText(failure)),
+                actionLabel = stringResource(R.string.retry),
+                onAction = { scope.launch { load() } },
+            )
+            else -> LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(AzmnSpacing.screen),
+                verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+            ) {
+                item {
+                    AzmnCard {
+                        Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                            Text(stringResource(R.string.deal_price_title), style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.primaryDark)
+                            Text(current.title, style = AzmnType.section.toTextStyle(), color = AzmnColors.textPrimary)
+                            current.description?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = AzmnType.body.toTextStyle(), color = AzmnColors.textSecondary)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    stringResource(R.string.deal_buyer_pays),
+                                    style = AzmnType.body.toTextStyle(),
+                                    color = AzmnColors.textPrimary,
+                                )
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    AzmnMoney.egp(current.money.buyerPaysPiastres),
+                                    style = AzmnType.bodyStrong.toTextStyle(),
+                                    color = AzmnColors.textPrimary,
+                                )
+                            }
+                            current.deliveryDeadline?.let {
+                                Text(
+                                    text = stringResource(R.string.deal_deadline_hint) + ": " + AzmnDate.date(it.toString()),
+                                    style = AzmnType.caption.toTextStyle(),
+                                    color = AzmnColors.textSecondary,
+                                )
+                            }
+                        }
+                    }
+                }
+                item {
+                    Text(
+                        stringResource(R.string.deal_price_body),
+                        style = AzmnType.body.toTextStyle(),
+                        color = AzmnColors.textSecondary,
+                    )
+                }
+                failure?.let { code ->
+                    item { AzmnNotice(message = stringResource(errorText(code)), tone = AzmnTone.Danger) }
+                }
+                if (current.terms.currentVersion == null) {
+                    item { AzmnNotice(message = stringResource(R.string.deal_price_missing), tone = AzmnTone.Warning) }
+                } else {
+                    item {
+                        AzmnPrimaryButton(label = stringResource(R.string.accept_offer), loading = busy) {
+                            answer(acceptIntent, RespondDealOfferRequest.Decision.ACCEPT)
+                        }
+                    }
+                    item {
+                        AzmnSecondaryButton(label = stringResource(R.string.reject_offer), modifier = Modifier.fillMaxWidth()) {
+                            answer(rejectIntent, RespondDealOfferRequest.Decision.REJECT)
+                        }
+                    }
+                }
+                item { AzmnNotice(message = stringResource(R.string.deal_no_release_note), tone = AzmnTone.Info) }
+                item { Spacer(Modifier.height(AzmnSpacing.xl)) }
+            }
+        }
+    }
+}
+
+/**
+ * The one-word phase of a deal, mirroring `dealPhase` in the web console: the server status decides, the role only
+ * re-words it. Null for a status this build does not know, so the row simply shows no phase rather than a wrong one.
+ */
+internal fun dealPhaseText(status: String, role: String): Int? = when (status.uppercase()) {
+    "DRAFT" -> R.string.deal_phase_cancelled
+    "INVITED", "SELLER_JOINED", "CHANGE_REQUESTED" -> R.string.deal_phase_waiting_other
+    "OFFER_PENDING_BUYER" -> if (role == "BUYER") R.string.deal_phase_price else R.string.deal_phase_price_other
+    "ACCEPTED", "PAYMENT_PENDING" -> R.string.deal_phase_payment
+    "PAYMENT_UNDER_REVIEW" -> R.string.deal_phase_payment
+    "ACTIVE" -> R.string.deal_phase_held
+    "DELIVERED", "DELIVERY_HANDOVER_VERIFIED", "BUYER_CONFIRMATION_PENDING" -> R.string.deal_phase_delivered
+    "BUYER_CONFIRMED_RECEIPT", "ENTITLED_AWAITING_RELEASE" -> R.string.deal_phase_entitled
+    "COMPLETED" -> R.string.deal_phase_settled
+    "DISPUTED", "REFUND_PENDING" -> R.string.deal_phase_dispute
+    "CANCELLED", "REFUNDED" -> R.string.deal_phase_cancelled
+    else -> null
 }
 
 /** The status wording, per side: the same state reads differently to the buyer and to the seller. */
@@ -270,7 +453,10 @@ fun JoinDealScreen(state: AppState, nav: AzmnNavigator, initialToken: String? = 
         try {
             val deal = state.api.claimDealInvitation(ClaimDealInvitationRequest(token = invite))
             nav.pop()
-            nav.push(Route.Feature("deals", "detail", mapOf("dealId" to deal.id.toString())))
+            // SAFE-DEALS: a provider's link lands on a deal whose price the provider set. The price is shown for a
+            // decision before any payment exists, so the claim does not quietly bind the buyer to paying it.
+            val screen = if (dealNeedsPriceAcceptance(deal)) "price" else "detail"
+            nav.push(Route.Feature("deals", screen, mapOf("dealId" to deal.id.toString())))
         } catch (refused: AuthFailure) {
             failure = refused.code ?: "network"
         } catch (_: Exception) {
@@ -297,7 +483,8 @@ fun JoinDealScreen(state: AppState, nav: AzmnNavigator, initialToken: String? = 
                     try {
                         val deal = state.api.claimDealInvitation(ClaimDealInvitationRequest(token = token.trim()))
                         nav.pop()
-                        nav.push(Route.Feature("deals", "detail", mapOf("dealId" to deal.id.toString())))
+                        val screen = if (dealNeedsPriceAcceptance(deal)) "price" else "detail"
+                        nav.push(Route.Feature("deals", screen, mapOf("dealId" to deal.id.toString())))
                     } catch (refused: AuthFailure) {
                         failure = refused.code ?: "network"
                     } catch (_: Exception) {

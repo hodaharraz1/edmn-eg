@@ -20,6 +20,8 @@ object DealsFeature : AzmnFeature {
                 initialToken = route.args["token"] ?: route.args["dealId"],
             )
             "new" -> NewDealScreen(env.state, env.navigator)
+            // SAFE-DEALS: the price a provider set, shown before any payment exists.
+            "price" -> DealPriceScreen(env.state, env.navigator, route.args["dealId"].orEmpty())
             "offer" -> DealOfferScreen(env.state, env.navigator, route.args["dealId"].orEmpty())
             else -> AzmnMessageState(title = stringResource(R.string.unavailable))
         }
