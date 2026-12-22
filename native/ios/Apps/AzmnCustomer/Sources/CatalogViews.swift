@@ -157,6 +157,9 @@ struct HomeView: View {
 
     /// The card whose add is in flight: Flutter spins the button on that card only.
     @State private var addingId: UUID?
+    /// SAFE-DEALS: which type the creation sheet opens on, and the link the server returned for it.
+    @State private var safeDealType: String?
+    @State private var safeDealLink: String?
 
     private func add(_ card: ProductCardData) {
         addOrOpenProduct(model: model, router: router, card: card, addingId: $addingId)
@@ -174,6 +177,8 @@ struct HomeView: View {
                     // Flutter draws the hero from the featured list right after the chips (`:60-70`).
                     FeaturedHero(model: model, router: router)
                     HomeDealBanner { router.push(.feature(feature: "deals", screen: "root", args: [:])) }
+                    // SAFE-DEALS: the two new protected-deal types, one tap each.
+                    SafeDealsCards { safeDealType = $0 }
                     // Flutter puts the coupon row right after the deal banner and hides it when the list is empty (`:64`).
                     CouponsRail(model: model)
                     // Then «عروض اليوم» (`:65`), also hidden when there is nothing to show.
@@ -1038,6 +1043,22 @@ struct RecentlyViewedView: View {
                         .padding(AzmnSpacing.screen)
                     }
                 }
+            }
+            // SAFE-DEALS: the provider's three-step creation sheet, then the link the server returned.
+            .sheet(isPresented: Binding(get: { safeDealType != nil }, set: { if !$0 { safeDealType = nil } })) {
+                NewServiceDealView(model: model, initialType: safeDealType ?? "SERVICE") { link in
+                    safeDealType = nil
+                    safeDealLink = link
+                }
+            }
+            .alert("safeDealsLinkTitle", isPresented: Binding(get: { safeDealLink != nil }, set: { if !$0 { safeDealLink = nil } })) {
+                Button("safeDealsCopyLink") {
+                    UIPasteboard.general.string = safeDealLink
+                    safeDealLink = nil
+                }
+                Button("done", role: .cancel) { safeDealLink = nil }
+            } message: {
+                Text("safeDealsCopyHint")
             }
         }
         .background(AzmnColors.background)

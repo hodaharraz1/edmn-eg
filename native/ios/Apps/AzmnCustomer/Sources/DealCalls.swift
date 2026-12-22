@@ -62,6 +62,13 @@ struct DealData: Identifiable, Sendable {
     let payment: DealPaymentData?
     let payoutStatus: String?
     let handoverVerified: Bool
+    /// SAFE-DEALS: PRODUCT · SERVICE · ADVANCE, who started the deal, and how delivery was evidenced.
+    let dealType: String
+    let initiatedBy: String
+    let deliveryBasis: String?
+    let deliveredAt: Date?
+    let handoverAt: Date?
+    let handoverPlace: String?
     let buyerResponseDueAt: Date?
     let financialHold: Bool
     let createdAt: Date?
@@ -72,6 +79,8 @@ struct DealSummaryData: Identifiable, Sendable {
     let id: UUID
     let ref: String
     let title: String
+    let dealType: String
+    let initiatedBy: String
     let status: String
     let role: String
     let counterparty: String?
@@ -106,7 +115,9 @@ extension GeneratedGateway {
                         role: dealWord($0.role),
                         counterparty: $0.counterparty,
                         totalPiastres: $0.totalPiastres,
-                        createdAt: $0.createdAt
+                        createdAt: $0.createdAt,
+                        dealType: $0.dealType.rawValue,
+                        initiatedBy: $0.initiatedBy.rawValue
                     )
                 }
             }
@@ -397,6 +408,77 @@ extension GeneratedGateway {
         }
     }
 
+    /// SAFE-DEALS: the provider starts a SERVICE/ADVANCE deal and gets the share link back once.
+    func createProviderDeal(
+        dealType: String,
+        title: String,
+        description: String,
+        unitPrice: String,
+        deliveryMethod: String,
+        processingDays: Int,
+        deliveryMinDays: Int,
+        deliveryMaxDays: Int,
+        deliverBy: Date,
+        handoverPlace: String,
+        inspectionDays: Int,
+        fullName: String,
+        contactEmail: String,
+        governorateId: Int,
+        city: String,
+        street: String,
+        building: String,
+        payoutType: String,
+        holderName: String,
+        instapayAddress: String,
+        idempotencyKey: String
+    ) async throws -> (deal: DealData, inviteLink: String) {
+        try await Problem.guarded {
+            let response = try await client.createProviderDeal(.init(
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                body: .json(.init(
+                    dealType: .init(rawValue: dealType) ?? .init(rawValue: "SERVICE")!,
+                    title: title,
+                    description: description,
+                    unitPrice: unitPrice,
+                    deliveryMethod: deliveryMethod,
+                    processingDays: processingDays,
+                    deliveryMinDays: deliveryMinDays,
+                    deliveryMaxDays: deliveryMaxDays,
+                    deliverBy: deliverBy,
+                    handoverPlace: handoverPlace,
+                    inspectionDays: inspectionDays,
+                    fullName: fullName,
+                    contactEmail: contactEmail,
+                    governorateId: governorateId,
+                    city: city,
+                    street: street,
+                    building: building,
+                    payoutType: .init(rawValue: payoutType) ?? .init(rawValue: "INSTAPAY")!,
+                    holderName: holderName,
+                    instapayAddress: instapayAddress,
+                    acceptTerms: true
+                ))
+            ))
+            if case .created(let created) = response {
+                return (try Self.deal(try created.body.json), try created.body.json.inviteLink)
+            }
+            throw Problem.failure(response)
+        }
+    }
+
+    /// Either party: report a problem on the deal (a record for Operations; it moves no money).
+    func reportDeal(dealId: UUID, reason: String, note: String, idempotencyKey: String) async throws -> DealData {
+        try await Problem.guarded {
+            let response = try await client.reportDeal(.init(
+                path: .init(dealId: dealId.uuidString),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                body: .json(.init(reason: .init(rawValue: reason) ?? .init(rawValue: "OTHER")!, note: note))
+            ))
+            if case .ok(let ok) = response { return try Self.deal(try ok.body.json) }
+            throw Problem.failure(response)
+        }
+    }
+
     func confirmDealReceipt(dealId: UUID, key: String) async throws -> DealData {
         try await Problem.guarded {
             let response = try await client.confirmDealReceipt(.init(
@@ -466,6 +548,12 @@ extension GeneratedGateway {
             },
             payoutStatus: body.payout.map { dealWord($0.status) },
             handoverVerified: body.handoverVerified,
+            dealType: body.dealType.rawValue,
+            initiatedBy: body.initiatedBy.rawValue,
+            deliveryBasis: body.deliveryBasis,
+            deliveredAt: body.deliveredAt,
+            handoverAt: body.handoverAt,
+            handoverPlace: body.handoverPlace,
             buyerResponseDueAt: body.buyerResponseDueAt,
             financialHold: body.financialHold,
             createdAt: body.createdAt,

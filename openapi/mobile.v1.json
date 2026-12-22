@@ -9023,6 +9023,21 @@
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "dealType": {
+                            "type": "string",
+                            "enum": [
+                              "PRODUCT",
+                              "SERVICE",
+                              "ADVANCE"
+                            ]
+                          },
+                          "initiatedBy": {
+                            "type": "string",
+                            "enum": [
+                              "BUYER",
+                              "SELLER"
+                            ]
                           }
                         },
                         "required": [
@@ -9033,7 +9048,9 @@
                           "role",
                           "counterparty",
                           "totalPiastres",
-                          "createdAt"
+                          "createdAt",
+                          "dealType",
+                          "initiatedBy"
                         ]
                       }
                     }
@@ -10371,6 +10388,21 @@
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "dealType": {
+                            "type": "string",
+                            "enum": [
+                              "PRODUCT",
+                              "SERVICE",
+                              "ADVANCE"
+                            ]
+                          },
+                          "initiatedBy": {
+                            "type": "string",
+                            "enum": [
+                              "BUYER",
+                              "SELLER"
+                            ]
                           }
                         },
                         "required": [
@@ -10381,7 +10413,9 @@
                           "role",
                           "counterparty",
                           "totalPiastres",
-                          "createdAt"
+                          "createdAt",
+                          "dealType",
+                          "initiatedBy"
                         ]
                       }
                     }
@@ -13376,47 +13410,60 @@
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
                   },
-                  "details": {
-                    "type": "object",
-                    "properties": {
-                      "fullName": {
-                        "type": "string"
-                      },
-                      "contactEmail": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "fullName"
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "contactEmail": {
+                    "type": "string"
+                  },
+                  "governorateId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "street": {
+                    "type": "string"
+                  },
+                  "building": {
+                    "type": "string"
+                  },
+                  "landmark": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "payoutType": {
+                    "type": "string",
+                    "enum": [
+                      "INSTAPAY",
+                      "MOBILE_WALLET",
+                      "BANK_ACCOUNT"
                     ]
                   },
-                  "location": {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {
-                      "type": [
-                        "string",
-                        "number"
-                      ]
-                    }
+                  "holderName": {
+                    "type": "string"
                   },
-                  "payout": {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {
-                      "type": "string"
-                    }
+                  "instapayAddress": {
+                    "type": "string"
                   },
-                  "returnPolicy": {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {}
+                  "walletProvider": {
+                    "type": "string"
+                  },
+                  "walletNumber": {
+                    "type": "string"
+                  },
+                  "bankName": {
+                    "type": "string"
+                  },
+                  "accountNumber": {
+                    "type": "string"
+                  },
+                  "iban": {
+                    "type": "string"
                   },
                   "message": {
                     "type": "string",
@@ -13434,10 +13481,12 @@
                   "unitPrice",
                   "deliveryMethod",
                   "deliverBy",
-                  "details",
-                  "location",
-                  "payout",
-                  "returnPolicy",
+                  "fullName",
+                  "governorateId",
+                  "city",
+                  "street",
+                  "payoutType",
+                  "holderName",
                   "acceptTerms"
                 ]
               }
@@ -13450,7 +13499,578 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProtectedDeal"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "BUYER",
+                        "SELLER"
+                      ]
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "wizardStep": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "condition": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "sourceUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "deliveryMethod": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "deliveryDeadline": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "inspectionDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "customTerms": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "buyerName": {
+                      "type": "string"
+                    },
+                    "sellerName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "money": {
+                      "type": "object",
+                      "properties": {
+                        "basis": {
+                          "type": "string",
+                          "enum": [
+                            "AGREED",
+                            "OFFER",
+                            "INDICATIVE"
+                          ]
+                        },
+                        "unitPricePiastres": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "goodsTotalPiastres": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "shippingFeePiastres": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "totalPiastres": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "buyerFeePiastres": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "sellerFeePiastres": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "buyerPaysPiastres": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "sellerReceivesPiastres": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "basis",
+                        "unitPricePiastres",
+                        "goodsTotalPiastres",
+                        "shippingFeePiastres",
+                        "totalPiastres",
+                        "buyerFeePiastres",
+                        "sellerFeePiastres",
+                        "buyerPaysPiastres",
+                        "sellerReceivesPiastres"
+                      ]
+                    },
+                    "terms": {
+                      "type": "object",
+                      "properties": {
+                        "currentVersion": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "latestStatus": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "latestProposedBy": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "latestMessage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "history": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "proposedBy": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "terms": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {}
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "proposedBy",
+                              "status",
+                              "message",
+                              "createdAt",
+                              "terms"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "currentVersion",
+                        "latestStatus",
+                        "latestProposedBy",
+                        "latestMessage",
+                        "history"
+                      ]
+                    },
+                    "payment": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "amountDuePiastres": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float."
+                            },
+                            "isTest": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "status",
+                            "amountDuePiastres",
+                            "isTest"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "evidenceCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "payout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "status"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "buyerLocation": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "governorateId": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "city": {
+                              "type": "string"
+                            },
+                            "street": {
+                              "type": "string"
+                            },
+                            "building": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "landmark": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "governorateId",
+                            "city",
+                            "street",
+                            "building",
+                            "landmark"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sellerLocation": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "governorateId": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "city": {
+                              "type": "string"
+                            },
+                            "street": {
+                              "type": "string"
+                            },
+                            "building": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "landmark": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "governorateId",
+                            "city",
+                            "street",
+                            "building",
+                            "landmark"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "handoverVerified": {
+                      "type": "boolean"
+                    },
+                    "dealType": {
+                      "type": "string",
+                      "enum": [
+                        "PRODUCT",
+                        "SERVICE",
+                        "ADVANCE"
+                      ]
+                    },
+                    "initiatedBy": {
+                      "type": "string",
+                      "enum": [
+                        "BUYER",
+                        "SELLER"
+                      ]
+                    },
+                    "deliveryBasis": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "deliveredAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "handoverAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "handoverPlace": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "buyerResponseDueAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "financialHold": {
+                      "type": "boolean"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "allowedActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "inviteLink": {
+                      "type": "string"
+                    },
+                    "inviteToken": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "ref",
+                    "role",
+                    "status",
+                    "wizardStep",
+                    "title",
+                    "description",
+                    "condition",
+                    "quantity",
+                    "sourceUrl",
+                    "deliveryMethod",
+                    "deliveryDeadline",
+                    "inspectionDays",
+                    "customTerms",
+                    "buyerName",
+                    "sellerName",
+                    "money",
+                    "terms",
+                    "payment",
+                    "evidenceCount",
+                    "payout",
+                    "buyerLocation",
+                    "sellerLocation",
+                    "handoverVerified",
+                    "dealType",
+                    "initiatedBy",
+                    "deliveryBasis",
+                    "deliveredAt",
+                    "handoverAt",
+                    "handoverPlace",
+                    "buyerResponseDueAt",
+                    "financialHold",
+                    "createdAt",
+                    "allowedActions",
+                    "inviteLink",
+                    "inviteToken"
+                  ]
                 }
               }
             }

@@ -96,7 +96,7 @@ const deal = z
 
 const dealsList = z.object({
   items: z.array(
-    z.object({ id: uuid, ref: z.string(), title: z.string(), status: z.string(), role: z.enum(['BUYER', 'SELLER', 'NONE']), counterparty: z.string().nullable(), totalPiastres: piastres.nullable(), createdAt: isoDateTime }),
+    z.object({ id: uuid, ref: z.string(), title: z.string(), status: z.string(), role: z.enum(['BUYER', 'SELLER', 'NONE']), counterparty: z.string().nullable(), totalPiastres: piastres.nullable(), createdAt: isoDateTime, dealType: z.enum(['PRODUCT', 'SERVICE', 'ADVANCE']), initiatedBy: z.enum(['BUYER', 'SELLER']) }),
   ),
 });
 const id = z.object({ dealId: uuid });
@@ -131,6 +131,8 @@ export const createProviderDealRoute = defineRoute({
   idempotency: 'required',
   status: 201,
   errors: [...errors, 'identity_required'],
+  // A FLAT body: every field typed, so the generated native clients get plain parameters instead of
+  // free-form objects. The route composes the seller details / location / payout the service expects.
   body: z.object({
     dealType: z.enum(['SERVICE', 'ADVANCE']),
     title: z.string(),
@@ -143,15 +145,52 @@ export const createProviderDealRoute = defineRoute({
     deliverBy: isoDateTime,
     handoverPlace: z.string().optional(),
     inspectionDays: z.number().int().optional(),
-    details: z.object({ fullName: z.string(), contactEmail: z.string().optional() }),
-    location: z.record(z.string(), z.union([z.string(), z.number()])),
-    payout: z.record(z.string(), z.string()),
-    returnPolicy: z.record(z.string(), z.unknown()),
+    fullName: z.string(),
+    contactEmail: z.string().optional(),
+    governorateId: z.number().int(),
+    city: z.string(),
+    street: z.string(),
+    building: z.string().optional(),
+    landmark: z.string().optional(),
+    notes: z.string().optional(),
+    payoutType: z.enum(['INSTAPAY', 'MOBILE_WALLET', 'BANK_ACCOUNT']),
+    holderName: z.string(),
+    instapayAddress: z.string().optional(),
+    walletProvider: z.string().optional(),
+    walletNumber: z.string().optional(),
+    bankName: z.string().optional(),
+    accountNumber: z.string().optional(),
+    iban: z.string().optional(),
     message: z.string().max(1000).optional(),
     acceptTerms: z.literal(true),
   }),
-  response: deal,
-  handler: ({ actor, body }) => providerDeal(actor!, body as never),
+  // The provider needs the share link immediately; it is returned once and never stored in clear.
+  response: deal.extend({ inviteLink: z.string(), inviteToken: z.string() }),
+  handler: ({ actor, body }) =>
+    providerDeal(actor!, {
+      dealType: body.dealType,
+      title: body.title,
+      description: body.description,
+      unitPrice: body.unitPrice,
+      deliveryMethod: body.deliveryMethod,
+      processingDays: body.processingDays,
+      deliveryMinDays: body.deliveryMinDays,
+      deliveryMaxDays: body.deliveryMaxDays,
+      deliverBy: body.deliverBy,
+      handoverPlace: body.handoverPlace,
+      inspectionDays: body.inspectionDays,
+      details: { fullName: body.fullName, contactEmail: body.contactEmail },
+      location: { governorateId: body.governorateId, city: body.city, street: body.street, building: body.building, landmark: body.landmark, notes: body.notes },
+      payout:
+        body.payoutType === 'BANK_ACCOUNT'
+          ? { type: 'BANK_ACCOUNT', holderName: body.holderName, bankName: body.bankName ?? '', accountNumber: body.accountNumber ?? '', iban: body.iban ?? '' }
+          : body.payoutType === 'MOBILE_WALLET'
+            ? { type: 'MOBILE_WALLET', holderName: body.holderName, walletProvider: body.walletProvider ?? '', walletNumber: body.walletNumber ?? '' }
+            : { type: 'INSTAPAY', holderName: body.holderName, instapayAddress: body.instapayAddress ?? '' },
+      returnPolicy: { type: 'NONE', conditions: [], shippingPayer: 'BY_REASON', notes: '' },
+      message: body.message,
+      acceptTerms: body.acceptTerms,
+    } as never),
 });
 
 export const reportDealRoute = defineRoute({

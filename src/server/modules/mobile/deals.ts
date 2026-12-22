@@ -46,16 +46,24 @@ export async function myDeals(actor: Actor) {
   const userId = requireUser(actor);
   const rows = await dealsForUser(userId);
   return {
-    items: rows.map((d) => ({
-      id: d.id,
-      ref: dealRef(d.number),
-      title: d.title,
-      status: d.status,
-      role: (d.buyerId === userId ? 'BUYER' : 'SELLER') as DealRole,
-      counterparty: d.buyerId === userId ? (d.sellerFullName ?? d.sellerName ?? null) : null,
-      totalPiastres: d.buyerPays ?? d.totalAmount ?? null,
-      createdAt: d.createdAt.toISOString(),
-    })),
+    items: rows.map((d) => {
+      // SAFE-DEALS: before a provider link is claimed the creator is stored as buyerId, so the role comes
+      // from `initiatedBy` + `initiatorUserId` until the two sides have actually swapped.
+      const preClaim = d.status === 'DRAFT' || d.status === 'INVITED';
+      const role: DealRole = preClaim && d.initiatedBy === 'SELLER' ? ((d.initiatorUserId ?? d.buyerId) === userId ? 'SELLER' : 'BUYER') : d.buyerId === userId ? 'BUYER' : 'SELLER';
+      return {
+        id: d.id,
+        ref: dealRef(d.number),
+        title: d.title,
+        status: d.status,
+        role,
+        counterparty: d.buyerId === userId ? (d.sellerFullName ?? d.sellerName ?? null) : null,
+        totalPiastres: d.buyerPays ?? d.totalAmount ?? null,
+        createdAt: d.createdAt.toISOString(),
+        dealType: d.dealType,
+        initiatedBy: d.initiatedBy,
+      };
+    }),
   };
 }
 
