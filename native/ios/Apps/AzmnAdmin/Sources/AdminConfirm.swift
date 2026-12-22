@@ -55,6 +55,17 @@ enum AdminConfirmations {
         messageKey: "adminConfirmSafetyReject",
         danger: false
     )
+    /// SAFE-DEALS: closing a deal report is final, so it takes the destructive role; marking one reviewed is not.
+    static let dealReportReview = AdminConfirmation(
+        titleKey: "adminConfirmTitle",
+        messageKey: "adminConfirmDealReportReview",
+        danger: false
+    )
+    static let dealReportClose = AdminConfirmation(
+        titleKey: "adminConfirmTitle",
+        messageKey: "adminConfirmDealReportClose",
+        danger: true
+    )
     static let classifiedPublish = AdminConfirmation(
         titleKey: "adminConfirmTitle",
         messageKey: "adminConfirmClassifiedPublish",

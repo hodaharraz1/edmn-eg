@@ -18,6 +18,11 @@ public protocol AdminGateway: Sendable {
     func replySupportTicket(ticketId: String, body: String, idempotencyKey: String) async throws
 
     func safetyReports(status: String?) async throws -> SafetyPage
+
+    /// SAFE-DEALS: the deals waiting for their payout, with the commission exactly as it was frozen on each deal.
+    func dealReleaseQueue() async throws -> DealReleaseQueue
+    func dealReports(status: String?, type: String?) async throws -> [DealReportRow]
+    func reviewDealReport(reportId: String, action: String, note: String, idempotencyKey: String) async throws
     func startSafetyReview(reportId: String, idempotencyKey: String) async throws
     func decideSafetyReport(reportId: String, decision: String, note: String, idempotencyKey: String) async throws
 

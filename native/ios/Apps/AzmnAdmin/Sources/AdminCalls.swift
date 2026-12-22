@@ -446,6 +446,69 @@ struct AdminCalls: Sendable {
 
     // MARK: - Classifieds
 
+    // MARK: - SAFE-DEALS
+
+    /// The deals waiting for their payout. The commission is read from the four frozen columns the server returns
+    /// (`feeBps`, `feePayer`, `buyerFeeAmount`, `sellerFeeAmount`), never from a pricing snapshot.
+    func dealReleaseQueue() async throws -> DealReleaseQueue {
+        try await AdminProblem.guardCall {
+            let response = try await client.adminDealReleaseQueue()
+            switch response {
+            case .ok(let ok):
+                let wire = try decode(DealQueuePageWire.self, from: try ok.body.json)
+                return DealReleaseQueue(
+                    kycThreshold: wire.kycThreshold,
+                    items: wire.items.map {
+                        DealReleaseItem(
+                            dealId: $0.dealId, number: $0.number, dealType: $0.dealType, title: $0.title,
+                            buyerPays: $0.buyerPays, feeAmount: $0.feeAmount, feeBps: $0.feeBps, feePayer: $0.feePayer,
+                            buyerFeeAmount: $0.buyerFeeAmount, sellerFeeAmount: $0.sellerFeeAmount, payout: $0.payout,
+                            receiptBasis: $0.receiptBasis, entitledAt: $0.entitledAt, payeeName: $0.payeeName,
+                            payeeIdentity: $0.payeeIdentity, releaseLocked: $0.releaseLocked, lockReason: $0.lockReason
+                        )
+                    }
+                )
+            default: throw AdminProblem.failure(response)
+            }
+        }
+    }
+
+    func dealReports(status: String?, type: String?) async throws -> [DealReportRow] {
+        try await AdminProblem.guardCall {
+            let response = try await client.adminDealReports(query: .init(
+                status: Self.optionalQueryValue(status,
+                                                as: Operations.adminDealReports.Input.Query.statusPayload.self),
+                type: Self.optionalQueryValue(type,
+                                              as: Operations.adminDealReports.Input.Query.typePayload.self)
+            ))
+            switch response {
+            case .ok(let ok):
+                let wire = try decode(DealReportsPageWire.self, from: try ok.body.json)
+                return wire.items.map {
+                    DealReportRow(id: $0.id, dealId: $0.dealId, number: $0.number, dealType: $0.dealType,
+                                  reporterName: $0.reporterName, reason: $0.reason, note: $0.note, status: $0.status,
+                                  createdAt: $0.createdAt)
+                }
+            default: throw AdminProblem.failure(response)
+            }
+        }
+    }
+
+    /// REVIEWED or CLOSED, with the written reason the server insists on. It never moves money.
+    func reviewDealReport(reportId: String, action: String, note: String, idempotencyKey: String) async throws {
+        try await AdminProblem.guardCall {
+            let response = try await client.adminReviewDealReport(
+                path: .init(reportId: reportId),
+                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                body: .json(.init(action: .init(rawValue: action) ?? .REVIEWED, note: note))
+            )
+            switch response {
+            case .ok: return
+            default: throw AdminProblem.failure(response)
+            }
+        }
+    }
+
     func classifiedQueue(status: String?) async throws -> ClassifiedPage {
         try await AdminProblem.guardCall {
             let response = try await client.adminClassifiedQueue(query: .init(

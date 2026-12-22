@@ -95,6 +95,20 @@ struct AdminGatewayLive: AdminGateway {
 
     // MARK: - Classifieds
 
+    // MARK: - SAFE-DEALS
+
+    func dealReleaseQueue() async throws -> DealReleaseQueue {
+        try await calls.dealReleaseQueue()
+    }
+
+    func dealReports(status: String?, type: String?) async throws -> [DealReportRow] {
+        try await calls.dealReports(status: status, type: type)
+    }
+
+    func reviewDealReport(reportId: String, action: String, note: String, idempotencyKey: String) async throws {
+        try await calls.reviewDealReport(reportId: reportId, action: action, note: note, idempotencyKey: idempotencyKey)
+    }
+
     func classifiedQueue(status: String?) async throws -> ClassifiedPage {
         try await calls.classifiedQueue(status: status)
     }

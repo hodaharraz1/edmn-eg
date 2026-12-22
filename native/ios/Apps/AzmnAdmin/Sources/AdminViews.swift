@@ -152,6 +152,8 @@ private struct AdminShellView: View {
                 case .monitor(let specId): MonitorListView(model: model, spec: monitorSpec(specId))
                 case .detail(let kind, let id): DetailView(model: model, kind: kind, id: id)
                 case .safety: SafetyView(model: model)
+                case .dealReleaseQueue: DealReleaseQueueView(model: model)
+                case .dealReports: DealReportsView(model: model)
                 case .revokeSessions: RevokeSessionsView(model: model)
                 case .sessions: SessionsView(model: model)
                 case .classifieds: ClassifiedsView(model: model)
@@ -433,6 +435,14 @@ private struct HomeView: View {
                 countEntry("permissions", count: (model.profile?.permissions ?? []).count, glyph: 0xE69A)
                 ForEach(monitorSpecs.filter { $0.allowedFor(model.profile?.permissions ?? []) }) { spec in
                     entry(spec.titleKey, glyph: monitorGlyph(spec.id)) { model.push(.monitor(spec.id)) }
+                }
+                // SAFE-DEALS: the two screens behind the same permissions the server routes ask for
+                // (`finance.release` or `deals.view` for the queue, `deals.manage` for the reports).
+                if (model.profile?.permissions ?? []).contains(where: { $0 == "finance.release" || $0 == "deals.view" }) {
+                    entry("adminDealReleaseQueueTitle", glyph: 0xF06A4) { model.push(.dealReleaseQueue) }
+                }
+                if (model.profile?.permissions ?? []).contains("deals.manage") {
+                    entry("adminDealReportsTitle", glyph: 0xF07B) { model.push(.dealReports) }
                 }
                 entry("adminSafetyReports", glyph: 0xF07B) { model.push(.safety) }
                 // Flutter's last row, and the only one it draws without a chevron.
@@ -1746,7 +1756,7 @@ private func badgeKey(_ badge: String) -> String {
 }
 
 /// Server problem code -> the sentence the app already ships, exactly like the Flutter `apiErrorMessage`.
-private func adminErrorKey(_ code: String?) -> String {
+func adminErrorKey(_ code: String?) -> String {
     switch code {
     case "unauthenticated": return "errorUnauthenticated"
     case "forbidden": return "errorForbidden"

@@ -384,3 +384,46 @@ struct DetailWire: Decodable {
         )
     }
 }
+
+// MARK: - SAFE-DEALS
+
+struct DealQueuePageWire: Decodable {
+    let kycThreshold: Int
+    let items: [DealQueueItemWire]
+}
+
+struct DealQueueItemWire: Decodable {
+    let dealId: String
+    let number: Int
+    let dealType: String
+    let title: String
+    let buyerPays: Int
+    let feeAmount: Int
+    let feeBps: Int
+    let feePayer: String
+    let buyerFeeAmount: Int
+    let sellerFeeAmount: Int
+    let payout: Int
+    let receiptBasis: String?
+    let entitledAt: Date?
+    let payeeName: String?
+    let payeeIdentity: String
+    let releaseLocked: Bool
+    let lockReason: String?
+}
+
+struct DealReportsPageWire: Decodable {
+    let items: [DealReportWire]
+}
+
+struct DealReportWire: Decodable {
+    let id: String
+    let dealId: String
+    let number: Int
+    let dealType: String
+    let reporterName: String?
+    let reason: String
+    let note: String?
+    let status: String
+    let createdAt: Date
+}

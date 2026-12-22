@@ -11,6 +11,9 @@ public enum AdminRoute: Equatable, Sendable, Hashable {
     case monitor(String)
     case detail(kind: String, id: String)
     case safety
+    /// SAFE-DEALS: the release queue and the deal reports.
+    case dealReleaseQueue
+    case dealReports
     case revokeSessions
     case sessions
     case classifieds

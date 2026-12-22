@@ -127,6 +127,9 @@ private final class FakeGateway: AdminGateway, @unchecked Sendable {
     func revokeMyOtherSessions(idempotencyKey: String) async throws -> Int { 0 }
     func mySessions() async throws -> [AdminDeviceSession] { [] }
     func revokeMySession(sessionId: String, idempotencyKey: String) async throws {}
+    func dealReleaseQueue() async throws -> DealReleaseQueue { DealReleaseQueue(kycThreshold: 0, items: []) }
+    func dealReports(status: String?, type: String?) async throws -> [DealReportRow] { [] }
+    func reviewDealReport(reportId: String, action: String, note: String, idempotencyKey: String) async throws {}
     func classifiedQueue(status: String?) async throws -> ClassifiedPage { ClassifiedPage(rows: [], pending: nil) }
     func decideClassified(listingId: String, decision: String, reason: String?, idempotencyKey: String) async throws {}
     func stepUp(code: String) async throws {}
