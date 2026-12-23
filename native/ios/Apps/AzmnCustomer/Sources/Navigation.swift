@@ -4,10 +4,11 @@ import SwiftUI
 /// The five tabs, in the Flutter order.
 enum AzmnTab: Int, CaseIterable, Hashable {
     /// `services` is the protected-deal home for service providers and the people who pay them (SERVICES-TAB-01).
-    case home, categories, wallet, cart, orders, services
+    /// The cart is not a tab: it is pushed from the home header's cart button (CART-TOP-01).
+    case home, categories, wallet, orders, services
 
-    /// Wallet, cart and orders need an account, so a signed-out user is sent to sign-in first.
-    var needsAccount: Bool { self == .wallet || self == .cart || self == .orders }
+    /// Wallet and orders need an account, so a signed-out user is sent to sign-in first.
+    var needsAccount: Bool { self == .wallet || self == .orders }
 }
 
 /// Every screen a tab can push, plus the home root a link can name. Plain data, so a route can be compared and restored
@@ -49,7 +50,6 @@ final class AzmnRouter: ObservableObject {
     @Published var homePath: [Route] = []
     @Published var categoriesPath: [Route] = []
     @Published var walletPath: [Route] = []
-    @Published var cartPath: [Route] = []
     @Published var ordersPath: [Route] = []
     @Published var servicesPath: [Route] = []
     @Published var authOpen = false
@@ -60,7 +60,6 @@ final class AzmnRouter: ObservableObject {
         case .home: return Binding(get: { self.homePath }, set: { self.homePath = $0 })
         case .categories: return Binding(get: { self.categoriesPath }, set: { self.categoriesPath = $0 })
         case .wallet: return Binding(get: { self.walletPath }, set: { self.walletPath = $0 })
-        case .cart: return Binding(get: { self.cartPath }, set: { self.cartPath = $0 })
         case .orders: return Binding(get: { self.ordersPath }, set: { self.ordersPath = $0 })
         case .services: return Binding(get: { self.servicesPath }, set: { self.servicesPath = $0 })
         }
@@ -89,7 +88,6 @@ final class AzmnRouter: ObservableObject {
         case .home: homePath.removeAll()
         case .categories: categoriesPath.removeAll()
         case .wallet: walletPath.removeAll()
-        case .cart: cartPath.removeAll()
         case .orders: ordersPath.removeAll()
         case .services: servicesPath.removeAll()
         }
@@ -100,7 +98,6 @@ final class AzmnRouter: ObservableObject {
         case .home: homePath.append(route)
         case .categories: categoriesPath.append(route)
         case .wallet: walletPath.append(route)
-        case .cart: cartPath.append(route)
         case .orders: ordersPath.append(route)
         case .services: servicesPath.append(route)
         }
@@ -111,6 +108,15 @@ final class AzmnRouter: ObservableObject {
             openLogin()
         } else {
             tab = target
+        }
+    }
+
+    /// The cart is a screen pushed on the tab in hand, not a tab (CART-TOP-01). A guest is sent to sign-in first.
+    func openCart(signedIn: Bool) {
+        if signedIn {
+            push(.feature(feature: "cart", screen: "root", args: [:]))
+        } else {
+            openLogin()
         }
     }
 

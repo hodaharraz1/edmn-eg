@@ -19,6 +19,8 @@ struct AppShell: View {
         ZStack(alignment: .bottom) {
             // The system tab bar is hidden and the floating pill stands in its place (EdmnMotionNavigation in Flutter).
             // The inset is the bar's clearance, so a scrolling screen can pass under the pill without losing its last row.
+            // Five tabs at most: a sixth makes UIKit fold the extras into its own "More" page, which put a back button to
+            // "More" on the services tab. The cart opens from the home header instead (CART-TOP-01).
             TabView(selection: $router.tab) {
                 tabStack(.home) { HomeView(model: model, router: router) }
                     .tag(AzmnTab.home)
@@ -26,8 +28,6 @@ struct AppShell: View {
                     .tag(AzmnTab.categories)
                 tabStack(.wallet) { FeatureHost(feature: "wallet", model: model, router: router) }
                     .tag(AzmnTab.wallet)
-                tabStack(.cart) { FeatureHost(feature: "cart", model: model, router: router) }
-                    .tag(AzmnTab.cart)
                 tabStack(.orders) { FeatureHost(feature: "orders", model: model, router: router) }
                     .tag(AzmnTab.orders)
                 // SERVICES-TAB-01: the services section is a tab of its own, with its own pages and back stack.
@@ -89,7 +89,7 @@ struct AppShell: View {
         .onChange(of: model.session?.userId) { _, userId in
             if userId != nil {
                 router.closeAuth()
-                // The badge is on the tab bar, so the cart is loaded once the app knows who is signed in.
+                // The badge is on the home header, so the cart is loaded once the app knows who is signed in.
                 Task { await model.cart.refresh() }
             }
         }
@@ -109,7 +109,7 @@ struct AppShell: View {
         router.open(.category(id: category.id, slug: category.slug, name: category.nameAr))
     }
 
-    /// The five tabs, in the Flutter router's order, with the cart badge the app already tracked.
+    /// The five tabs. The cart and its badge moved to the home header, beside the account button (CART-TOP-01).
     private var barItems: [AzmnFloatingTabBar.Item] {
         [
             .init(
@@ -129,13 +129,6 @@ struct AppShell: View {
                 glyph: AzmnIcons.walletOutlined,
                 activeGlyph: AzmnIcons.walletRounded,
                 titleKey: "wallet"
-            ),
-            .init(
-                id: AzmnTab.cart.rawValue,
-                glyph: AzmnIcons.cartOutlined,
-                activeGlyph: AzmnIcons.cartRounded,
-                titleKey: "cartTitle",
-                badge: model.cart.cart?.itemCount ?? 0
             ),
             .init(
                 id: AzmnTab.orders.rawValue,

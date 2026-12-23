@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -187,6 +189,15 @@ fun HomeHeader(state: AppState, nav: AzmnNavigator) {
                     },
                 )
                 CircleIcon(AzmnIcons.PersonOutlineRounded, AzmnColors.primary) { nav.push(Route.Account) }
+                // CART-TOP-01: the cart left the bottom bar and sits beside the account button, with its count.
+                CircleIcon(
+                    AzmnIcons.CartRounded,
+                    AzmnColors.primary,
+                    badge = state.cart.cart?.itemCount ?: 0,
+                    label = stringResource(R.string.cart_title),
+                ) {
+                    if (signedIn) nav.push(Route.Feature("cart", "root")) else nav.push(Route.Login)
+                }
                 // The wishlist heart is red, as Flutter's `filled: true` draws it.
                 CircleIcon(AzmnIcons.FavoriteRounded, AzmnColors.brandRed) {
                     nav.push(Route.Feature("account", "wishlist"))
@@ -235,17 +246,40 @@ private fun LocationPill(title: String, modifier: Modifier = Modifier, onTap: ()
 }
 
 @Composable
-private fun CircleIcon(codepoint: Int, tint: androidx.compose.ui.graphics.Color, onTap: () -> Unit) {
-    Box(
-        Modifier
-            .size(48.dp)
-            .azmnCardShadow()
-            .clip(CircleShape)
-            .background(AzmnColors.surface)
-            .clickable { onTap() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Glyph(codepoint, AzmnSizes.icon, tint)
+private fun CircleIcon(
+    codepoint: Int,
+    tint: androidx.compose.ui.graphics.Color,
+    badge: Int = 0,
+    label: String? = null,
+    onTap: () -> Unit,
+) {
+    Box(contentAlignment = Alignment.TopEnd) {
+        Box(
+            Modifier
+                .size(48.dp)
+                .azmnCardShadow()
+                .clip(CircleShape)
+                .background(AzmnColors.surface)
+                .clickable { onTap() }
+                .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            Glyph(codepoint, AzmnSizes.icon, tint)
+        }
+        if (badge > 0) {
+            Box(
+                Modifier
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(AzmnColors.brandRed),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = if (badge > 99) "99+" else badge.toString(),
+                    style = TextStyle(color = androidx.compose.ui.graphics.Color.White, fontSize = 10.sp),
+                )
+            }
+        }
     }
 }
 

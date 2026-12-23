@@ -535,7 +535,7 @@ private fun ProductBody(
                             buying = true
                             val ok = state.cart.add(chosen.id, quantity)
                             buying = false
-                            if (ok) nav.select(Tab.Cart)
+                            if (ok) nav.push(Route.Feature("cart", "root"))
                         }
                     }
                 }

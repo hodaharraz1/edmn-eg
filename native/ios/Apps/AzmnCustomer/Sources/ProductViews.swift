@@ -315,7 +315,7 @@ private struct ProductBody: View {
                 buying = true
                 let ok = await model.cart.add(variantId: variant.id, quantity: quantity)
                 buying = false
-                if ok { router.select(.cart, signedIn: true) }
+                if ok { router.openCart(signedIn: true) }
             } else {
                 adding = true
                 added = await model.cart.add(variantId: variant.id, quantity: quantity)

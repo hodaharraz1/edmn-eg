@@ -39,14 +39,13 @@ private val tabs = listOf(
     TabSpec(Tab.Home, AzmnIcons.HomeOutlined, AzmnIcons.HomeRounded, R.string.home),
     TabSpec(Tab.Categories, AzmnIcons.GridViewOutlined, AzmnIcons.GridViewRounded, R.string.categories),
     TabSpec(Tab.Wallet, AzmnIcons.WalletOutlined, AzmnIcons.WalletRounded, R.string.wallet),
-    TabSpec(Tab.Cart, AzmnIcons.CartOutlined, AzmnIcons.CartRounded, R.string.cart_title),
     TabSpec(Tab.Orders, AzmnIcons.BagOutlined, AzmnIcons.BagRounded, R.string.my_orders),
     // SERVICES-TAB-01: the services section is a tab of its own, with its own pages and back stack.
     TabSpec(Tab.Services, AzmnIcons.HandymanOutlined, AzmnIcons.HandymanRounded, R.string.services_tab),
 )
 
-/** Wallet, cart and orders need an account, so a signed-out user is sent to sign-in first (the Flutter redirect). */
-private fun Tab.needsAccount(): Boolean = this == Tab.Wallet || this == Tab.Cart || this == Tab.Orders
+/** Wallet and orders need an account, so a signed-out user is sent to sign-in first (the Flutter redirect). */
+private fun Tab.needsAccount(): Boolean = this == Tab.Wallet || this == Tab.Orders
 
 /**
  * The signed-in and signed-out shell are the same: five tabs, each with its own back stack. Browsing never asks for an
@@ -143,7 +142,6 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
                             glyph = spec.glyph,
                             activeGlyph = spec.activeGlyph,
                             label = stringResource(spec.label),
-                            badge = if (spec.tab == Tab.Cart) state.cart.cart?.itemCount ?: 0 else 0,
                         )
                     },
                     selectedIndex = tabs.indexOfFirst { it.tab == nav.tab },
@@ -176,7 +174,6 @@ private fun TabRoot(tab: Tab, state: AppState, nav: AzmnNavigator) {
         Tab.Home -> HomeScreen(state, nav)
         Tab.Categories -> CategoriesScreen(state, nav)
         Tab.Wallet -> FeatureHost("wallet", "root", state, nav)
-        Tab.Cart -> FeatureHost("cart", "root", state, nav)
         Tab.Orders -> FeatureHost("orders", "root", state, nav)
         Tab.Services -> ServicesHubScreen(state, nav)
     }

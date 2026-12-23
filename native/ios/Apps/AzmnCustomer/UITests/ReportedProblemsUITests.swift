@@ -29,7 +29,7 @@ final class ReportedProblemsUITests: XCTestCase {
         launch()
         waitForLoading()
         shoot("APP-04 home")
-        // The first tab (home) must sit on the right and the last (orders) on the left.
+        // The first tab (home) must sit on the right and the last (services) on the left.
         let home = element("tab.0")
         let orders = element("tab.4")
         XCTAssertTrue(home.exists && orders.exists, "the tab bar is missing")

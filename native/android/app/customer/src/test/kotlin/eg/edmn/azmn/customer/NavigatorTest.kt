@@ -76,7 +76,7 @@ class NavigatorTest {
         val nav = navigator()
         nav.push(Route.Product("a"))
 
-        nav.select(Tab.Cart)
+        nav.select(Tab.Services)
 
         assertNull(nav.current())
         nav.select(Tab.Home)

@@ -101,6 +101,15 @@ struct HomeHeader: View {
                 circleButton(AzmnIcons.personOutlineRounded, labelKey: "accountTitle", tint: AzmnColors.primary) {
                     router.push(.account)
                 }
+                // CART-TOP-01: the cart left the bottom bar and sits beside the account button, with its count.
+                circleButton(
+                    AzmnIcons.cartRounded,
+                    labelKey: "cartTitle",
+                    tint: AzmnColors.primary,
+                    badge: model.cart.cart?.itemCount ?? 0
+                ) {
+                    router.openCart(signedIn: model.session != nil)
+                }
                 circleButton(AzmnIcons.favoriteRounded, labelKey: "wishlistTitle", tint: AzmnColors.brandRed) {
                     router.push(.feature(feature: "account", screen: "wishlist", args: [:]))
                 }
@@ -162,6 +171,7 @@ struct HomeHeader: View {
         _ codepoint: UInt32,
         labelKey: String,
         tint: Color,
+        badge: Int = 0,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -169,9 +179,19 @@ struct HomeHeader: View {
                 .foregroundStyle(tint)
                 .frame(width: 48, height: 48)
                 .background(Circle().fill(AzmnColors.surface).azmnCardShadow())
+                .overlay(alignment: .topTrailing) {
+                    if badge > 0 {
+                        Text(verbatim: badge > 99 ? "99+" : "\(badge)")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Color.white)
+                            .frame(minWidth: 20, minHeight: 20)
+                            .background(Circle().fill(AzmnColors.brandRed))
+                    }
+                }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(LocalizedStringKey(labelKey)))
+        .accessibilityValue(badge > 0 ? Text(verbatim: "\(badge)") : Text(verbatim: ""))
     }
 
     /// Signed in the pill opens the address book; a guest picks a governorate here, exactly as Flutter does.
