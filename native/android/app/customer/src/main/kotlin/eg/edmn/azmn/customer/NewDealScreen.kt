@@ -77,7 +77,7 @@ fun NewDealScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.new_deal))
+            ScreenTitle(stringResource(R.string.new_deal), help = stringResource(R.string.new_deal_help))
         }
         Column(
             Modifier

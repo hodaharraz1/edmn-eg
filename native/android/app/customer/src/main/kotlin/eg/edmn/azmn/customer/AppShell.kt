@@ -1,7 +1,6 @@
 package eg.edmn.azmn.customer
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -11,10 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +28,6 @@ import eg.edmn.azmn.core.design.AzmnFloatingTabItem
 import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnNavBarScroll
 import eg.edmn.azmn.core.design.AzmnSnackbar
-import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.LocalSnackbarHostState
 import eg.edmn.azmn.core.network.ProductQuery
 import eg.edmn.azmn.core.network.api.models.Category
@@ -47,6 +41,8 @@ private val tabs = listOf(
     TabSpec(Tab.Wallet, AzmnIcons.WalletOutlined, AzmnIcons.WalletRounded, R.string.wallet),
     TabSpec(Tab.Cart, AzmnIcons.CartOutlined, AzmnIcons.CartRounded, R.string.cart_title),
     TabSpec(Tab.Orders, AzmnIcons.BagOutlined, AzmnIcons.BagRounded, R.string.my_orders),
+    // SERVICES-TAB-01: the services section is a tab of its own, with its own pages and back stack.
+    TabSpec(Tab.Services, AzmnIcons.HandymanOutlined, AzmnIcons.HandymanRounded, R.string.services_tab),
 )
 
 /** Wallet, cart and orders need an account, so a signed-out user is sent to sign-in first (the Flutter redirect). */
@@ -129,9 +125,6 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
         }
     }
 
-    // SAFE-DEALS: «+» opens the three ways to start a protected deal. It is not a tab: it never becomes the selected pill.
-    var createOpen by remember { mutableStateOf(false) }
-
     // A tab change always brings the bar back, as `didUpdateWidget` does in Flutter.
     LaunchedEffect(nav.tab) {
         barScroll.tabChanged()
@@ -152,28 +145,15 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
                             label = stringResource(spec.label),
                             badge = if (spec.tab == Tab.Cart) state.cart.cart?.itemCount ?: 0 else 0,
                         )
-                    } + listOf(
-                        // SAFE-DEALS: the «+» entry, drawn after the five tabs and handled below before any tab switch.
-                        AzmnFloatingTabItem(
-                            glyph = AzmnIcons.AddRounded,
-                            activeGlyph = AzmnIcons.AddRounded,
-                            label = stringResource(R.string.create_entry),
-                            badge = 0,
-                        ),
-                    ),
+                    },
                     selectedIndex = tabs.indexOfFirst { it.tab == nav.tab },
                     hidden = barHidden,
                     onSelect = { index ->
-                        if (index == tabs.size) {
-                            // The «+» entry: a chooser, not a tab.
-                            createOpen = true
-                        } else {
-                            tabs.getOrNull(index)?.let { spec ->
-                                if (spec.tab.needsAccount() && state.session == null) {
-                                    nav.push(Route.Login)
-                                } else {
-                                    nav.select(spec.tab)
-                                }
+                        tabs.getOrNull(index)?.let { spec ->
+                            if (spec.tab.needsAccount() && state.session == null) {
+                                nav.push(Route.Login)
+                            } else {
+                                nav.select(spec.tab)
                             }
                         }
                     },
@@ -188,40 +168,6 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
             }
         }
     }
-
-    if (createOpen) {
-        // SAFE-DEALS: the three ways to start a protected deal. Each closes the chooser, then opens its own screen.
-        AlertDialog(
-            onDismissRequest = { createOpen = false },
-            title = { Text(stringResource(R.string.add_deal_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
-                    TextButton(
-                        onClick = {
-                            createOpen = false
-                            nav.push(Route.Feature("deals", "new"))
-                        },
-                    ) { Text(stringResource(R.string.add_deal_new_product)) }
-                    TextButton(
-                        onClick = {
-                            createOpen = false
-                            nav.push(Route.Feature("deals", "new-service", mapOf("type" to "SERVICE")))
-                        },
-                    ) { Text(stringResource(R.string.add_deal_service)) }
-                    TextButton(
-                        onClick = {
-                            createOpen = false
-                            nav.push(Route.Feature("deals", "join"))
-                        },
-                    ) { Text(stringResource(R.string.add_deal_join)) }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { createOpen = false }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
-    }
 }
 
 @Composable
@@ -232,6 +178,7 @@ private fun TabRoot(tab: Tab, state: AppState, nav: AzmnNavigator) {
         Tab.Wallet -> FeatureHost("wallet", "root", state, nav)
         Tab.Cart -> FeatureHost("cart", "root", state, nav)
         Tab.Orders -> FeatureHost("orders", "root", state, nav)
+        Tab.Services -> ServicesHubScreen(state, nav)
     }
 }
 

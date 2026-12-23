@@ -106,7 +106,7 @@ fun ReceivingAccountsScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.receiving_accounts))
+            ScreenTitle(stringResource(R.string.receiving_accounts), help = stringResource(R.string.receiving_accounts_help))
         }
         when {
             loading && accounts.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }

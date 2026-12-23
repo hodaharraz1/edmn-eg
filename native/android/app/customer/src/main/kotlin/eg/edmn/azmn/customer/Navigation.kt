@@ -7,7 +7,8 @@ import androidx.compose.runtime.setValue
 import eg.edmn.azmn.core.network.api.apis.CatalogApi
 
 /** The five bottom tabs, in the Flutter order: home, categories, wallet, cart, orders. */
-enum class Tab { Home, Categories, Wallet, Cart, Orders }
+/** `Services` is the protected-deal home for service providers and the people who pay them (SERVICES-TAB-01). */
+enum class Tab { Home, Categories, Wallet, Cart, Orders, Services }
 
 /**
  * Every screen the app can show. Plain data, so a route can be compared, restored and handed to a feature without the

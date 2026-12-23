@@ -98,7 +98,7 @@ fun WalletScreen(state: AppState, nav: AzmnNavigator) {
     LaunchedEffect(state.session?.userId) { if (state.session != null) load() }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenTitle(stringResource(R.string.wallet))
+        ScreenTitle(stringResource(R.string.wallet), help = stringResource(R.string.wallet_help))
         val current = wallet
         when {
             loading && current == null -> AzmnSkeletonList()
@@ -404,7 +404,7 @@ fun WalletActivityScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.transaction_history))
+            ScreenTitle(stringResource(R.string.transaction_history), help = stringResource(R.string.transaction_history_help))
         }
         // Flutter asks the server on submit, not on every keystroke (`wallet_screens.dart:531-539`).
         SearchBar(
@@ -503,7 +503,7 @@ fun WalletActivityDetailScreen(state: AppState, nav: AzmnNavigator, activityId: 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.transaction_history))
+            ScreenTitle(stringResource(R.string.transaction_history), help = stringResource(R.string.transaction_history_help))
         }
         val current = entry
         if (current == null) {

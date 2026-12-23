@@ -132,7 +132,7 @@ struct DealOfferView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("makeOffer")
+        .azmnScreen("makeOffer")
         .task {
             guard first else { return }
             provinces = (try? await model.gateway.governorates(installationId: await model.installationId())) ?? []

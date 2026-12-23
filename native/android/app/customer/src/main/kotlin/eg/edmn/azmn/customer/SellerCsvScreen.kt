@@ -59,7 +59,7 @@ fun SellerCsvScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.dash_csv))
+            ScreenTitle(stringResource(R.string.dash_csv), help = stringResource(R.string.dash_csv_help))
         }
         val current = csv
         when {

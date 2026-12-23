@@ -146,8 +146,12 @@ struct NewServiceDealView: View {
                         TextField("safeDealsFieldPrice", text: $price).keyboardType(.decimalPad)
                         // The commission is the server's: it is computed on the deal and shown to both sides before payment.
                         if let commission {
-                            Text("\(String(localized: "safeDealsCommissionLabel")): \(bpsPercent(type == "ADVANCE" ? commission.advanceBps : commission.serviceBps)) · \(commissionPayerText(commission.payer))")
-                                .font(AzmnType.secondary.font)
+                            HStack {
+                                Text("\(String(localized: "safeDealsCommissionLabel")): \(bpsPercent(type == "ADVANCE" ? commission.advanceBps : commission.serviceBps)) · \(commissionPayerText(commission.payer))")
+                                    .font(AzmnType.secondary.font)
+                                Spacer()
+                                AzmnHelpButton(key: "safeDealsCommission")
+                            }
                         }
                         AzmnNotice(key: "dealFeesNote", tone: .info)
                     }
@@ -175,7 +179,7 @@ struct NewServiceDealView: View {
                         TextField("safeDealsFieldStreet", text: $street)
                         TextField("safeDealsFieldBuilding", text: $building)
                     }
-                    Section("payoutAccount") {
+                    Section {
                         Picker("payoutAccount", selection: $payoutType) {
                             Text("methodInstapay").tag("INSTAPAY")
                             Text("methodWallet").tag("MOBILE_WALLET")
@@ -195,6 +199,12 @@ struct NewServiceDealView: View {
                             TextField("safeDealsFieldInstapay", text: $instapay)
                                 .textInputAutocapitalization(.never)
                         }
+                    } header: {
+                        HStack {
+                            Text("payoutAccount")
+                            Spacer()
+                            AzmnHelpButton(key: "payoutAccount")
+                        }
                     }
                     Section {
                         Toggle("safeDealsTermsAccept", isOn: $acceptsTerms)
@@ -204,7 +214,7 @@ struct NewServiceDealView: View {
                     Section { Text(LocalizedStringKey(failure)).foregroundStyle(.red) }
                 }
             }
-            .navigationTitle("safeDealsCreateTitle")
+            .azmnScreen("safeDealsCreateTitle")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("cancel") { dismiss() }

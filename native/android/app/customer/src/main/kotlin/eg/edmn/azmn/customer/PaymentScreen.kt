@@ -78,7 +78,7 @@ fun PaymentScreen(state: AppState, navigator: AzmnNavigator, paymentId: String) 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { navigator.pop() })
-            ScreenTitle(stringResource(R.string.payment_title), modifier = Modifier.weight(1f))
+            ScreenTitle(stringResource(R.string.payment_title), help = stringResource(R.string.payment_title_help), modifier = Modifier.weight(1f))
         }
         val shown = detail
         when {

@@ -35,7 +35,7 @@ struct SellerQuestionsView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("sellerQaTitle")
+        .azmnScreen("sellerQaTitle")
         .task { await load(1) }
     }
 
@@ -192,7 +192,7 @@ struct StoreReturnsView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("storeReturnRequests")
+        .azmnScreen("storeReturnRequests")
     }
 }
 
@@ -227,7 +227,7 @@ struct StoreReturnView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("storeReturnRequests")
+        .azmnScreen("storeReturnRequests")
         .task { await load() }
         .sheet(isPresented: $askingRejectReason) {
             PromptSheet(key: "rejectReasonHint", text: $rejectReason) { reason in
@@ -368,7 +368,7 @@ struct StoreDisputesView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("storeDisputes")
+        .azmnScreen("storeDisputes")
     }
 }
 
@@ -399,7 +399,7 @@ struct StoreDisputeView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("storeDisputes")
+        .azmnScreen("storeDisputes")
         .task { await load() }
     }
 

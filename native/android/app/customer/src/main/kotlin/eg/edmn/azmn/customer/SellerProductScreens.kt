@@ -84,7 +84,7 @@ fun SellerProductsScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.manage_products))
+            ScreenTitle(stringResource(R.string.manage_products), help = stringResource(R.string.manage_products_help))
         }
         Row(
             Modifier

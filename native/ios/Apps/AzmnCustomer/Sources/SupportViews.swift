@@ -141,7 +141,7 @@ struct SupportTicketsView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("myTickets")
+        .azmnScreen("myTickets")
         .task { await load() }
     }
 
@@ -294,7 +294,7 @@ struct SupportTicketView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("ticketTitle")
+        .azmnScreen("ticketTitle")
         .task { await load() }
     }
 

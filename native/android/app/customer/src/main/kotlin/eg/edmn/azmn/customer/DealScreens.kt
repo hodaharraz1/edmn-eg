@@ -114,7 +114,7 @@ fun DealsHubScreen(state: AppState, nav: AzmnNavigator) {
         .filter { typeFilter == null || it.dealType.value == typeFilter }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenTitle(stringResource(R.string.protected_deal))
+        ScreenTitle(stringResource(R.string.protected_deal), help = stringResource(R.string.protected_deal_help))
         when {
             loading && items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }
             failure != null && items.isEmpty() -> AzmnMessageState(
@@ -208,7 +208,7 @@ internal fun FilterPill(label: String, selected: Boolean, modifier: Modifier, on
 }
 
 @Composable
-private fun DealRow(summary: ListDeals200ResponseItemsInner, onClick: () -> Unit) {
+internal fun DealRow(summary: ListDeals200ResponseItemsInner, onClick: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -307,7 +307,7 @@ fun DealPriceScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.protected_deal))
+            ScreenTitle(stringResource(R.string.protected_deal), help = stringResource(R.string.protected_deal_help))
         }
         val current = deal
         when {
@@ -470,7 +470,7 @@ fun JoinDealScreen(state: AppState, nav: AzmnNavigator, initialToken: String? = 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.have_invitation))
+            ScreenTitle(stringResource(R.string.have_invitation), help = stringResource(R.string.have_invitation_help))
         }
         Column(Modifier.padding(AzmnSpacing.screen), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
             AzmnField(value = token, onValueChange = { token = it }, label = stringResource(R.string.invite_link_hint))

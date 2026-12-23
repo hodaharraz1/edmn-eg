@@ -74,7 +74,7 @@ fun DisputesScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.my_disputes))
+            ScreenTitle(stringResource(R.string.my_disputes), help = stringResource(R.string.my_disputes_help))
         }
         when {
             failure != null -> AzmnMessageState(
@@ -153,7 +153,7 @@ fun DisputeScreen(state: AppState, nav: AzmnNavigator, disputeId: String) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.dispute_label))
+            ScreenTitle(stringResource(R.string.dispute_label), help = stringResource(R.string.dispute_label_help))
         }
         val case = current
         when {
@@ -313,7 +313,7 @@ fun DisputeNewScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String)
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.open_dispute))
+            ScreenTitle(stringResource(R.string.open_dispute), help = stringResource(R.string.open_dispute_help))
         }
         Column(
             Modifier

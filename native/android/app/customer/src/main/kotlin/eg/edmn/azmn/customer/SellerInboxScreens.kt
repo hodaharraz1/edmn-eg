@@ -97,7 +97,7 @@ fun SellerQuestionsScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.seller_qa_title))
+            ScreenTitle(stringResource(R.string.seller_qa_title), help = stringResource(R.string.seller_qa_title_help))
         }
         val current = inbox
         when {
@@ -241,7 +241,7 @@ fun StoreReturnsScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.store_return_requests))
+            ScreenTitle(stringResource(R.string.store_return_requests), help = stringResource(R.string.store_return_requests_help))
         }
         val current = cases
         when {
@@ -316,7 +316,7 @@ fun StoreReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.store_return_requests))
+            ScreenTitle(stringResource(R.string.store_return_requests), help = stringResource(R.string.store_return_requests_help))
         }
         val current = case
         when {
@@ -464,7 +464,7 @@ fun StoreDisputesScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.store_disputes))
+            ScreenTitle(stringResource(R.string.store_disputes), help = stringResource(R.string.store_disputes_help))
         }
         val current = cases
         when {
@@ -540,7 +540,7 @@ fun StoreDisputeScreen(state: AppState, nav: AzmnNavigator, disputeId: String) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.store_disputes))
+            ScreenTitle(stringResource(R.string.store_disputes), help = stringResource(R.string.store_disputes_help))
         }
         val current = case
         when {

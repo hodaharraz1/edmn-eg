@@ -34,7 +34,7 @@ struct SellerApplicationView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("becomeSeller")
+        .azmnScreen("becomeSeller")
         .task { await load() }
     }
 
@@ -408,6 +408,6 @@ struct IdentityView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("identityTitle")
+        .azmnScreen("identityTitle")
     }
 }

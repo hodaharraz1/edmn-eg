@@ -88,7 +88,7 @@ fun StoreSettingsScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.store_settings))
+            ScreenTitle(stringResource(R.string.store_settings), help = stringResource(R.string.store_settings_help))
         }
         val current = settings
         when {
@@ -307,7 +307,7 @@ fun ShippingRatesScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.shipping_rates))
+            ScreenTitle(stringResource(R.string.shipping_rates), help = stringResource(R.string.shipping_rates_help))
         }
         when {
             failure != null -> AzmnMessageState(

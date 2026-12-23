@@ -56,7 +56,7 @@ fun LegalScreen(state: AppState, nav: AzmnNavigator, slug: String) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(document?.title ?: stringResource(R.string.legal))
+            ScreenTitle(document?.title ?: stringResource(R.string.legal), help = stringResource(R.string.legal_help))
         }
         when {
             loading -> AzmnLoading()

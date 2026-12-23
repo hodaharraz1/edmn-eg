@@ -71,7 +71,7 @@ fun WriteReviewScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.write_review))
+            ScreenTitle(stringResource(R.string.write_review), help = stringResource(R.string.write_review_help))
         }
         val current = options
         when {

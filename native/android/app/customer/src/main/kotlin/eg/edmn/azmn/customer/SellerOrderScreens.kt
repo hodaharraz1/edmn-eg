@@ -106,7 +106,7 @@ fun SellerOrdersScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.seller_orders))
+            ScreenTitle(stringResource(R.string.seller_orders), help = stringResource(R.string.seller_orders_help))
         }
         when {
             loading && items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -243,7 +243,7 @@ fun SellerOrderScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.order_details))
+            ScreenTitle(stringResource(R.string.order_details), help = stringResource(R.string.order_details_help))
         }
         val current = order
         when {

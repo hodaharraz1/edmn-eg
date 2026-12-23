@@ -139,7 +139,7 @@ fun OrdersScreen(state: AppState, nav: AzmnNavigator) {
     androidx.compose.runtime.LaunchedEffect(Unit) { load(1) }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenTitle(stringResource(R.string.my_orders))
+        ScreenTitle(stringResource(R.string.my_orders), help = stringResource(R.string.my_orders_help))
         if (state.session == null) {
             // Flutter's signed-out state (`orders_screens.dart:39-41`): the way in, not an empty list.
             AzmnMessageState(
@@ -335,7 +335,7 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.order_details))
+            ScreenTitle(stringResource(R.string.order_details), help = stringResource(R.string.order_details_help))
         }
         val current = order
         if (current == null) {
@@ -803,7 +803,7 @@ fun ReorderScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.reorder))
+            ScreenTitle(stringResource(R.string.reorder), help = stringResource(R.string.reorder_help))
         }
         if (state.session == null) {
             // Flutter's signed-out state (`orders_screens.dart:517-524`): the way in, not an empty list.

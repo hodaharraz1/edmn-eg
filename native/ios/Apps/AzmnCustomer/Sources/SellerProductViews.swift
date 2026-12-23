@@ -76,7 +76,7 @@ struct SellerProductsView: View {
         .padding(.horizontal, AzmnSpacing.screen)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(AzmnColors.background)
-        .navigationTitle("manageProducts")
+        .azmnScreen("manageProducts")
         .task(id: status ?? "") { await load(1) }
     }
 
@@ -173,7 +173,7 @@ struct SellerProductEditorView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("productTitle")
+        .azmnScreen("productTitle")
         .task { await load() }
     }
 

@@ -60,7 +60,7 @@ struct SellerFundsView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("earningsBalance")
+        .azmnScreen("earningsBalance")
     }
 }
 
@@ -109,7 +109,7 @@ struct SellerPayoutsView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("payoutRequests")
+        .azmnScreen("payoutRequests")
         .task { await load() }
     }
 
@@ -352,6 +352,6 @@ struct SellerStatementView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("financialStatement")
+        .azmnScreen("financialStatement")
     }
 }

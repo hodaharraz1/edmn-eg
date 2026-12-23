@@ -114,7 +114,7 @@ struct WalletView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("wallet")
+        .azmnScreen("wallet")
         .task(id: model.session?.userId) {
             if model.session != nil { await load() }
         }

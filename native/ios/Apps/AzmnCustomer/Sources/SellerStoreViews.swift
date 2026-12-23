@@ -29,7 +29,7 @@ struct StoreSettingsView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("storeSettings")
+        .azmnScreen("storeSettings")
         .task { await load() }
     }
 
@@ -368,7 +368,7 @@ struct ShippingRatesView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("shippingRates")
+        .azmnScreen("shippingRates")
         .task { await load() }
     }
 

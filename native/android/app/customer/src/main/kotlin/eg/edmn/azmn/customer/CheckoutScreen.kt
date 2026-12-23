@@ -255,7 +255,7 @@ fun CheckoutScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { if (step > 0) step -= 1 else nav.pop() })
-            ScreenTitle(stringResource(R.string.checkout_title))
+            ScreenTitle(stringResource(R.string.checkout_title), help = stringResource(R.string.checkout_title_help))
         }
         when {
             loading && current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }

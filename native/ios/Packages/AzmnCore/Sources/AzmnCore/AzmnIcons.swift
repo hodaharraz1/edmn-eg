@@ -43,6 +43,11 @@ public enum AzmnIcons {
     /// Flutter's cart stepper buttons (`motion_quantity_stepper.dart:60-70`).
     public static let addRounded: UInt32 = 0xF537
     public static let removeRounded: UInt32 = 0xF00F1
+    /// The services tab (`Icons.handyman_outlined` / `Icons.handyman_rounded`) and the «؟» that explains a screen
+    /// (`Icons.help_outline_rounded`), looked up by glyph name in the bundled MaterialIcons face.
+    public static let handymanOutlined: UInt32 = 0xF0DF
+    public static let handymanRounded: UInt32 = 0xF7CC
+    public static let helpOutlineRounded: UInt32 = 0xF7E4
     public static let flashOnRounded: UInt32 = 0xF76D
     /// Declares `matchTextDirection` in Flutter, so a right-to-left layout mirrors it.
     public static let chevronRightRounded: UInt32 = 0xF63B

@@ -77,7 +77,7 @@ fun SellerPromotionsScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.seller_promotions))
+            ScreenTitle(stringResource(R.string.seller_promotions), help = stringResource(R.string.seller_promotions_help))
         }
         val current = coupons
         when {

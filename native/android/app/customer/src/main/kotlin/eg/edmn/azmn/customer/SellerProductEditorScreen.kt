@@ -121,7 +121,7 @@ fun SellerProductEditorScreen(state: AppState, nav: AzmnNavigator, productId: St
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.product_title))
+            ScreenTitle(stringResource(R.string.product_title), help = stringResource(R.string.product_title_help))
         }
         val current = product
         when {

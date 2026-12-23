@@ -114,7 +114,7 @@ struct PayoutView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("requestPayout")
+        .azmnScreen("requestPayout")
         .task(id: model.session?.userId) { await load() }
         // PAYOUT-PREVIEW-01: the amount and the destination together decide the quote. Changing the amount used to leave
         // the old quote on screen while the button kept its old verdict, so a payout that no longer fit could be sent.
@@ -404,7 +404,7 @@ struct ReceivingAccountsView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("receivingAccounts")
+        .azmnScreen("receivingAccounts")
         .task(id: model.session?.userId) { await load() }
     }
 
@@ -521,7 +521,7 @@ struct WalletActivityView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("transactionHistory")
+        .azmnScreen("transactionHistory")
         .task(id: model.session?.userId) { await load(1) }
     }
 
@@ -707,7 +707,7 @@ struct WalletActivityDetailView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("transactionDetails")
+        .azmnScreen("transactionDetails")
         .refreshable { await load() }
         .task { await load() }
     }

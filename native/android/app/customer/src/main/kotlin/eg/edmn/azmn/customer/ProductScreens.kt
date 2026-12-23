@@ -123,7 +123,7 @@ fun ProductScreen(state: AppState, nav: AzmnNavigator, slug: String, focusQA: Bo
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.product_title))
+            ScreenTitle(stringResource(R.string.product_title), help = stringResource(R.string.product_title_help))
             Spacer(Modifier.weight(1f))
             // The safety menu acts on the store behind this listing, so it waits for the listing to load. Signed out
             // there is nothing to block.
@@ -718,7 +718,7 @@ fun QuestionsScreen(state: AppState, nav: AzmnNavigator, route: Route.Questions)
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.qa_title))
+            ScreenTitle(stringResource(R.string.qa_title), help = stringResource(R.string.qa_title_help))
         }
         LoadView(page.value, retry) { loaded ->
             if (loaded.questions.isEmpty()) {

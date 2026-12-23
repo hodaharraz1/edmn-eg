@@ -92,7 +92,7 @@ fun WishlistScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.wishlist_title))
+            ScreenTitle(stringResource(R.string.wishlist_title), help = stringResource(R.string.wishlist_title_help))
         }
         val current = items
         when {
@@ -188,7 +188,7 @@ fun AddressBookScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.addresses_title))
+            ScreenTitle(stringResource(R.string.addresses_title), help = stringResource(R.string.addresses_title_help))
         }
         val current = items
         when {
@@ -287,7 +287,7 @@ fun BlocksScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.blocked_list_title))
+            ScreenTitle(stringResource(R.string.blocked_list_title), help = stringResource(R.string.blocked_list_title_help))
         }
         val current = items
         when {
@@ -389,7 +389,7 @@ fun SessionsScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.devices))
+            ScreenTitle(stringResource(R.string.devices), help = stringResource(R.string.devices_help))
         }
         val current = items
         when {
@@ -510,7 +510,7 @@ fun AccountDeletionScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.account_deletion))
+            ScreenTitle(stringResource(R.string.account_deletion), help = stringResource(R.string.account_deletion_help))
         }
         when {
             failure != null -> AzmnMessageState(

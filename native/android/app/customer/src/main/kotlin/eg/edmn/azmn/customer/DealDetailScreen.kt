@@ -178,7 +178,7 @@ fun DealDetailScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.protected_deal))
+            ScreenTitle(stringResource(R.string.protected_deal), help = stringResource(R.string.protected_deal_help))
         }
         val current = deal
         when {

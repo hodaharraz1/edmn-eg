@@ -38,7 +38,7 @@ struct SellerCenterView: View {
         .padding(.horizontal, AzmnSpacing.screen)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(AzmnColors.background)
-        .navigationTitle("sellerCenter")
+        .azmnScreen("sellerCenter")
     }
 }
 
@@ -253,7 +253,7 @@ struct SellerOrdersView: View {
         .padding(.horizontal, AzmnSpacing.screen)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(AzmnColors.background)
-        .navigationTitle("sellerOrders")
+        .azmnScreen("sellerOrders")
         .task { await load(1) }
     }
 
@@ -344,7 +344,7 @@ struct SellerOrderView: View {
         .padding(.horizontal, AzmnSpacing.screen)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(AzmnColors.background)
-        .navigationTitle("orderDetails")
+        .azmnScreen("orderDetails")
         .task { await load() }
     }
 

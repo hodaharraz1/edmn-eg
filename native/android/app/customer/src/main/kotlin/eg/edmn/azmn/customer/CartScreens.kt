@@ -80,7 +80,7 @@ fun CartScreen(state: AppState, nav: AzmnNavigator) {
     val cart = state.cart.cart
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = AzmnSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            ScreenTitle(stringResource(R.string.cart_title))
+            ScreenTitle(stringResource(R.string.cart_title), help = stringResource(R.string.cart_title_help))
             if ((cart?.itemCount ?: 0) > 0) {
                 Text(
                     text = stringResource(R.string.cart_count, cart?.itemCount ?: 0),

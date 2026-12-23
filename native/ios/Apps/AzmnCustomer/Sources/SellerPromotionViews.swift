@@ -30,7 +30,7 @@ struct SellerPromotionsView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("sellerPromotions")
+        .azmnScreen("sellerPromotions")
         .task { await load() }
     }
 
@@ -157,7 +157,7 @@ struct SellerCsvView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("dashCsv")
+        .azmnScreen("dashCsv")
     }
 }
 

@@ -42,7 +42,7 @@ struct PaymentView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(AzmnColors.background)
-        .navigationTitle("paymentTitle")
+        .azmnScreen("paymentTitle")
     }
 
     @ViewBuilder

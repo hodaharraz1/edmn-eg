@@ -833,8 +833,12 @@ struct CategoriesView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text("categories").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
-                .padding(.horizontal, AzmnSpacing.screen)
+            HStack {
+                Text("categories").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
+                Spacer()
+                AzmnHelpButton(key: "categories")
+            }
+            .padding(.horizontal, AzmnSpacing.screen)
             LoadView(key: 0, cacheKey: "catalog:categories", load: { [gateway = model.gateway] in try await gateway.categories() }) { categories in
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: 3), spacing: AzmnSpacing.sm) {

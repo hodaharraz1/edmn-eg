@@ -120,7 +120,7 @@ fun SellerApplicationScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.become_seller))
+            ScreenTitle(stringResource(R.string.become_seller), help = stringResource(R.string.become_seller_help))
         }
         val current = application
         when {
@@ -488,7 +488,7 @@ fun IdentityScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.identity_title))
+            ScreenTitle(stringResource(R.string.identity_title), help = stringResource(R.string.identity_title_help))
         }
         val current = identity
         when {

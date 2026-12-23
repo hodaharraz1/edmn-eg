@@ -48,7 +48,7 @@ struct ProfileEditView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("personalInfo")
+        .azmnScreen("personalInfo")
         .task {
             guard !filled else { return }
             name = model.profile?.fullName ?? ""

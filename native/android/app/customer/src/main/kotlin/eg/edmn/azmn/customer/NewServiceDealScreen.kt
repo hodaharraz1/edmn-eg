@@ -3,6 +3,7 @@ package eg.edmn.azmn.customer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -246,7 +247,7 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.safe_deals_create_title))
+            ScreenTitle(stringResource(R.string.safe_deals_create_title), help = stringResource(R.string.safe_deals_create_title_help))
         }
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -306,11 +307,15 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
                                 else -> R.string.safe_deals_commission_payer_seller
                             }
                             if (bps != null) {
-                                Text(
-                                    stringResource(R.string.safe_deals_commission_label) + ": " + bpsPercent(bps) + " · " + stringResource(payer),
-                                    style = AzmnType.secondary.toTextStyle(),
-                                    color = AzmnColors.textPrimary,
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        stringResource(R.string.safe_deals_commission_label) + ": " + bpsPercent(bps) + " · " + stringResource(payer),
+                                        style = AzmnType.secondary.toTextStyle(),
+                                        color = AzmnColors.textPrimary,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    AzmnHelpButton(stringResource(R.string.safe_deals_commission_help))
+                                }
                             }
                         }
                         AzmnNotice(message = stringResource(R.string.deal_fees_note), tone = AzmnTone.Info)
@@ -391,7 +396,12 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
                     }
                 }
             }
-            item { AzmnSectionHeader(stringResource(R.string.payout_account)) }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { AzmnSectionHeader(stringResource(R.string.payout_account)) }
+                    AzmnHelpButton(stringResource(R.string.payout_account_help))
+                }
+            }
             item {
                 AzmnCard {
                     Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {

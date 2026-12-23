@@ -296,7 +296,7 @@ fun CategoryChip(category: Category, onClick: () -> Unit) {
 fun CategoriesScreen(state: AppState, nav: AzmnNavigator) {
     val (cats, retry) = rememberLoad("cats", cacheKey = "catalog:categories") { state.api.categories(state.installationId()).items }
     Column(Modifier.fillMaxSize()) {
-        ScreenTitle(stringResource(R.string.categories))
+        ScreenTitle(stringResource(R.string.categories), help = stringResource(R.string.categories_help))
         LoadView(cats.value, retry) { list ->
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
@@ -527,7 +527,7 @@ fun RecentlyViewedScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.recently_viewed_title))
+            ScreenTitle(stringResource(R.string.recently_viewed_title), help = stringResource(R.string.recently_viewed_title_help))
         }
         LoadView(viewed.value, retry) { list ->
             val shown = list.withoutBlockedStores(blocked)

@@ -79,7 +79,7 @@ struct AccountBookView: View {
             .padding(.vertical, AzmnSpacing.sm)
         }
         .background(AzmnColors.background)
-        .navigationTitle("accountTitle")
+        .azmnScreen("accountTitle")
     }
 }
 
@@ -147,7 +147,7 @@ struct WishlistView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("wishlistTitle")
+        .azmnScreen("wishlistTitle")
         .task { await load() }
     }
 
@@ -255,7 +255,7 @@ struct AddressBookView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("addressesTitle")
+        .azmnScreen("addressesTitle")
         .task { await load() }
     }
 
@@ -358,7 +358,7 @@ struct BlocksView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("blockedListTitle")
+        .azmnScreen("blockedListTitle")
         .task { await load() }
     }
 
@@ -456,7 +456,7 @@ struct SessionsView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("devices")
+        .azmnScreen("devices")
         .task { await load() }
     }
 
@@ -579,7 +579,7 @@ struct AccountDeletionView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("accountDeletion")
+        .azmnScreen("accountDeletion")
         .task { await load() }
     }
 

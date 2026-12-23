@@ -113,7 +113,7 @@ fun PayoutScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.request_payout))
+            ScreenTitle(stringResource(R.string.request_payout), help = stringResource(R.string.request_payout_help))
         }
         val summary = wallet
         when {

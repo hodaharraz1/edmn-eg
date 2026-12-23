@@ -77,7 +77,7 @@ fun SellerCenterScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.seller_center))
+            ScreenTitle(stringResource(R.string.seller_center), help = stringResource(R.string.seller_center_help))
         }
         val current = membership
         when {

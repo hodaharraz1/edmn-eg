@@ -26,7 +26,7 @@ struct LegalView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("legal")
+        .azmnScreen("legal")
         .task { await load() }
     }
 

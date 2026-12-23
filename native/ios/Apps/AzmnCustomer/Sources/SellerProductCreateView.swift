@@ -86,7 +86,7 @@ struct SellerProductCreateView: View {
             .padding(.vertical, AzmnSpacing.sm)
         }
         .background(AzmnColors.background)
-        .navigationTitle("addProduct")
+        .azmnScreen("addProduct")
     }
 
     private struct CategoryRow {

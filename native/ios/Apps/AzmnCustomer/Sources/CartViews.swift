@@ -105,6 +105,7 @@ struct CartView: View {
                 Text(azmnFormat("cartCount", count)).font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textSecondary)
             }
             Spacer()
+            AzmnHelpButton(key: "cartTitle")
         }
     }
 
@@ -344,7 +345,7 @@ struct CheckoutView: View {
             }
         }
         .background(AzmnColors.background)
-        .navigationTitle("checkoutTitle")
+        .azmnScreen("checkoutTitle")
         .task { await loadProvinces() }
         .task(id: quoteKey) { await load() }
     }
@@ -914,6 +915,7 @@ struct AddressFormView: View {
         }
         .background(AzmnColors.background)
         .navigationTitle(editing == nil ? LocalizedStringKey("addAddress") : LocalizedStringKey("edit"))
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { AzmnHelpButton(key: "addAddress") } }
         .task {
             provinces = (try? await model.gateway.governorates(installationId: await model.installationId())) ?? []
             if let editing {

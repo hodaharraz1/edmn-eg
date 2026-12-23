@@ -62,11 +62,16 @@ fun OrderActionScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: String
         OrderAction.Cancel -> R.string.cancel_request
         OrderAction.Confirm -> R.string.confirm_receipt
     }
+    val help = when (action) {
+        OrderAction.Problem -> R.string.problem_not_received_help
+        OrderAction.Cancel -> R.string.cancel_request_help
+        OrderAction.Confirm -> R.string.confirm_receipt_help
+    }
 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(title))
+            ScreenTitle(stringResource(title), help = stringResource(help))
         }
         Column(
             Modifier

@@ -201,7 +201,7 @@ struct OrdersView: View {
             .padding(.vertical, AzmnSpacing.md)
         }
         .background(AzmnColors.background)
-        .navigationTitle("myOrders")
+        .azmnScreen("myOrders")
         .refreshable { await load(1) }
         .task { await load(1) }
     }
@@ -444,7 +444,7 @@ struct OrderDetailView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("orderDetails")
+        .azmnScreen("orderDetails")
         // Flutter asks before cancelling (`orders_screens.dart:211-217`): it cannot be undone.
         .alert("cancelOrder", isPresented: $confirmingCancel) {
             Button("cancel", role: .cancel) {}
@@ -680,7 +680,7 @@ struct ReorderView: View {
             .padding(.vertical, AzmnSpacing.md)
         }
         .background(AzmnColors.background)
-        .navigationTitle("reorder")
+        .azmnScreen("reorder")
         .refreshable { await load() }
         .task { await load() }
     }

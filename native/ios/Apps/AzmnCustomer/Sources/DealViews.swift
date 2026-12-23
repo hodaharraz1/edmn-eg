@@ -93,7 +93,7 @@ struct DealsView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("protectedDeal")
+        .azmnScreen("protectedDeal")
         .task(id: model.session?.userId) {
             if model.session != nil { await load() }
         }
@@ -245,7 +245,7 @@ struct DealDetailView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("protectedDeal")
+        .azmnScreen("protectedDeal")
         .task(id: dealId) { await load() }
     }
 
@@ -658,7 +658,7 @@ struct JoinDealView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("joinDeal")
+        .azmnScreen("joinDeal")
         .sheet(item: $priceDeal) { deal in
             DealPriceView(model: model, deal: deal) {
                 priceDeal = nil
@@ -752,7 +752,7 @@ struct NewDealView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("newDeal")
+        .azmnScreen("newDeal")
     }
 
     private func create() async {

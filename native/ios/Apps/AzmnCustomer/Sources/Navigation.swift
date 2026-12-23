@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The five tabs, in the Flutter order.
 enum AzmnTab: Int, CaseIterable, Hashable {
-    case home, categories, wallet, cart, orders
+    /// `services` is the protected-deal home for service providers and the people who pay them (SERVICES-TAB-01).
+    case home, categories, wallet, cart, orders, services
 
     /// Wallet, cart and orders need an account, so a signed-out user is sent to sign-in first.
     var needsAccount: Bool { self == .wallet || self == .cart || self == .orders }
@@ -50,6 +51,7 @@ final class AzmnRouter: ObservableObject {
     @Published var walletPath: [Route] = []
     @Published var cartPath: [Route] = []
     @Published var ordersPath: [Route] = []
+    @Published var servicesPath: [Route] = []
     @Published var authOpen = false
     @Published var authPath: [AuthRoute] = []
 
@@ -60,6 +62,7 @@ final class AzmnRouter: ObservableObject {
         case .wallet: return Binding(get: { self.walletPath }, set: { self.walletPath = $0 })
         case .cart: return Binding(get: { self.cartPath }, set: { self.cartPath = $0 })
         case .orders: return Binding(get: { self.ordersPath }, set: { self.ordersPath = $0 })
+        case .services: return Binding(get: { self.servicesPath }, set: { self.servicesPath = $0 })
         }
     }
 
@@ -88,6 +91,7 @@ final class AzmnRouter: ObservableObject {
         case .wallet: walletPath.removeAll()
         case .cart: cartPath.removeAll()
         case .orders: ordersPath.removeAll()
+        case .services: servicesPath.removeAll()
         }
     }
 
@@ -98,6 +102,7 @@ final class AzmnRouter: ObservableObject {
         case .wallet: walletPath.append(route)
         case .cart: cartPath.append(route)
         case .orders: ordersPath.append(route)
+        case .services: servicesPath.append(route)
         }
     }
 

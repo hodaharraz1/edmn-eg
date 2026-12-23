@@ -71,7 +71,7 @@ struct DealDeliverySheet: View {
                 .padding(AzmnSpacing.screen)
             }
             .background(AzmnColors.background)
-            .navigationTitle("dealDeclareDeliveryTitle")
+            .azmnScreen("dealDeclareDeliveryTitle")
         }
     }
 
@@ -162,7 +162,7 @@ struct DealReportSheet: View {
                 .padding(AzmnSpacing.screen)
             }
             .background(AzmnColors.background)
-            .navigationTitle("dealReportTitle")
+            .azmnScreen("dealReportTitle")
         }
     }
 
@@ -267,7 +267,7 @@ struct DealPriceView: View {
                 .padding(AzmnSpacing.screen)
             }
             .background(AzmnColors.background)
-            .navigationTitle("protectedDeal")
+            .azmnScreen("protectedDeal")
         }
     }
 
@@ -297,30 +297,5 @@ struct DealPriceView: View {
                 busy = false
             }
         }
-    }
-}
-
-// MARK: - The «+» sheet
-
-/// The three ways to start a protected deal, offered by the floating bar's «+». It is a chooser only: each option hands
-/// its screen name back to the shell, which owns navigation.
-struct DealCreateSheet: View {
-    /// The caller closes this sheet and opens the chosen screen, so the two presentations never overlap.
-    let onPick: (String) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
-            AzmnSectionHeader(key: "addDealTitle")
-            AzmnPrimaryButton(key: "addDealNewProduct") { pick("product") }
-            AzmnPrimaryButton(key: "addDealService") { pick("service") }
-            AzmnSecondaryButton(key: "addDealJoin") { pick("join") }
-            Spacer(minLength: 0)
-        }
-        .padding(AzmnSpacing.screen)
-        .presentationDetents([.height(300)])
-    }
-
-    private func pick(_ screen: String) {
-        onPick(screen)
     }
 }

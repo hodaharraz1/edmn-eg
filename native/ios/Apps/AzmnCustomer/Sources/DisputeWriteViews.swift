@@ -74,7 +74,7 @@ struct OpenDisputeView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("openDispute")
+        .azmnScreen("openDispute")
     }
 
     private var trimmedCount: Int {

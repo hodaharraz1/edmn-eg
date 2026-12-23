@@ -63,7 +63,7 @@ fun SellerStatementScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.financial_statement))
+            ScreenTitle(stringResource(R.string.financial_statement), help = stringResource(R.string.financial_statement_help))
         }
         val current = statement
         when {

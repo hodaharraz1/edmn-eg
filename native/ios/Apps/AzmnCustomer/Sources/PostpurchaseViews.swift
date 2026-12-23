@@ -56,7 +56,7 @@ struct ReturnsView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("myReturns")
+        .azmnScreen("myReturns")
         .task(id: model.session?.userId) { if model.session != nil { await load() } }
     }
 
@@ -191,7 +191,7 @@ struct ReturnDetailView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("returnLabel")
+        .azmnScreen("returnLabel")
         .task(id: returnId) { await load() }
     }
 
@@ -300,7 +300,7 @@ struct DisputesView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("myDisputes")
+        .azmnScreen("myDisputes")
         .task(id: model.session?.userId) { if model.session != nil { await load() } }
     }
 
@@ -405,7 +405,7 @@ struct DisputeDetailView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("disputeLabel")
+        .azmnScreen("disputeLabel")
         .task(id: disputeId) { await load() }
     }
 
@@ -460,7 +460,7 @@ struct OrderActionView: View {
     @State private var cancelIntent = MoneyIntent()
     @State private var receiptIntent = MoneyIntent()
 
-    private var titleKey: LocalizedStringKey {
+    private var titleKey: String {
         switch action {
         case .problem: return "problemNotReceived"
         case .cancel: return "cancelRequest"
@@ -503,7 +503,7 @@ struct OrderActionView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle(titleKey)
+        .azmnScreen(titleKey)
     }
 
     private func report() async {
@@ -656,7 +656,7 @@ struct WriteReviewView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("writeReview")
+        .azmnScreen("writeReview")
         .sheet(item: $reviewing) { item in
             NavigationStack {
                 ItemReviewSheet(model: model, item: item) { updated in
@@ -737,7 +737,7 @@ private struct ItemReviewSheet: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("writeReview")
+        .azmnScreen("writeReview")
     }
 
     private func publish() async {

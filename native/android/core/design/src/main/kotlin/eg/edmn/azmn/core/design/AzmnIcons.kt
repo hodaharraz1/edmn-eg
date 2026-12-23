@@ -49,6 +49,13 @@ object AzmnIcons {
     /** Flutter's cart stepper buttons (`motion_quantity_stepper.dart:60-70`). */
     const val AddRounded = 0xF537
     const val RemoveRounded = 0xF00F1
+    /**
+     * The services tab (`Icons.handyman_outlined` / `Icons.handyman_rounded`) and the «؟» that explains a screen
+     * (`Icons.help_outline_rounded`), looked up by glyph name in the bundled MaterialIcons face.
+     */
+    const val HandymanOutlined = 0xF0DF
+    const val HandymanRounded = 0xF7CC
+    const val HelpOutlineRounded = 0xF7E4
     const val FlashOnRounded = 0xF76D
     /** Declares `matchTextDirection` in Flutter, so a right-to-left layout mirrors it. */
     const val ChevronRightRounded = 0xF63B

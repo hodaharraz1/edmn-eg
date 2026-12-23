@@ -129,7 +129,7 @@ fun DealOfferScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.make_offer))
+            ScreenTitle(stringResource(R.string.make_offer), help = stringResource(R.string.make_offer_help))
         }
         if (loading) {
             AzmnLoading()

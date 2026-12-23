@@ -83,7 +83,7 @@ fun ReturnsScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.my_returns))
+            ScreenTitle(stringResource(R.string.my_returns), help = stringResource(R.string.my_returns_help))
         }
         when {
             failure != null -> AzmnMessageState(
@@ -158,7 +158,7 @@ fun ReturnScreen(state: AppState, nav: AzmnNavigator, returnId: String) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.return_label))
+            ScreenTitle(stringResource(R.string.return_label), help = stringResource(R.string.return_label_help))
         }
         val deal = current
         when {
@@ -401,7 +401,7 @@ fun ReturnCreateScreen(state: AppState, nav: AzmnNavigator, sellerOrderId: Strin
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.return_label))
+            ScreenTitle(stringResource(R.string.return_label), help = stringResource(R.string.return_label_help))
         }
         val opts = options
         when {

@@ -69,7 +69,7 @@ struct ReturnRequestView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
-        .navigationTitle("requestReturn")
+        .azmnScreen("requestReturn")
         .task(id: sellerOrderId) { await load() }
     }
 

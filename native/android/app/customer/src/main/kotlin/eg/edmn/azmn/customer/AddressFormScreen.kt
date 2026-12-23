@@ -99,7 +99,7 @@ fun AddressFormScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.add_address))
+            ScreenTitle(stringResource(R.string.add_address), help = stringResource(R.string.add_address_help))
         }
         LazyColumn(
             Modifier.fillMaxSize(),

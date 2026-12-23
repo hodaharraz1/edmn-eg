@@ -891,13 +891,30 @@ private fun FlashDealCountdown(endsAt: OffsetDateTime) {
 fun SmallGap() = Spacer(Modifier.height(AzmnSpacing.sm))
 
 @Composable
-fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleLarge,
-        color = AzmnColors.textPrimary,
-        modifier = modifier.padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xs),
-    )
+fun ScreenTitle(text: String, modifier: Modifier = Modifier, help: String? = null) {
+    if (help == null) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleLarge,
+            color = AzmnColors.textPrimary,
+            modifier = modifier.padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xs),
+        )
+    } else {
+        // HELP-01: the title and its «؟», which explains the screen in plain words.
+        Row(
+            // Not full width: the title often shares a row with a back button or actions, and must leave them room.
+            modifier = modifier.padding(start = AzmnSpacing.screen, end = AzmnSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleLarge,
+                color = AzmnColors.textPrimary,
+                modifier = Modifier.weight(1f, fill = false).padding(vertical = AzmnSpacing.xs),
+            )
+            AzmnHelpButton(help)
+        }
+    }
 }
 
 @Composable

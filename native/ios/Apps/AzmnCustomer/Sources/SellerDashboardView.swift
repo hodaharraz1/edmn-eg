@@ -31,7 +31,7 @@ struct SellerDashboardView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(AzmnColors.background)
-        .navigationTitle("dashTitle")
+        .azmnScreen("dashTitle")
     }
 
     private var periodPicker: some View {

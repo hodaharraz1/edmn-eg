@@ -86,7 +86,7 @@ fun SellerFundsScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.earnings_balance))
+            ScreenTitle(stringResource(R.string.earnings_balance), help = stringResource(R.string.earnings_balance_help))
         }
         val current = funds
         when {
@@ -198,7 +198,7 @@ fun SellerPayoutsScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.payout_requests))
+            ScreenTitle(stringResource(R.string.payout_requests), help = stringResource(R.string.payout_requests_help))
         }
         when {
             failure != null -> AzmnMessageState(

@@ -111,7 +111,7 @@ fun SupportTicketsScreen(state: AppState, nav: AzmnNavigator) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.my_tickets))
+            ScreenTitle(stringResource(R.string.my_tickets), help = stringResource(R.string.my_tickets_help))
         }
         val current = items
         when {
@@ -275,7 +275,7 @@ fun SupportTicketScreen(state: AppState, nav: AzmnNavigator, ticketId: String) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.ticket_title))
+            ScreenTitle(stringResource(R.string.ticket_title), help = stringResource(R.string.ticket_title_help))
         }
         val current = ticket
         when {
