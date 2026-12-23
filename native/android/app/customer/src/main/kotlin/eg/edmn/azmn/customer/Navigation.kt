@@ -8,9 +8,10 @@ import eg.edmn.azmn.core.network.api.apis.CatalogApi
 
 /**
  * The five bottom tabs. `Services` is the protected-deal home for service providers and the people who pay them
- * (SERVICES-TAB-01). The cart is not a tab: it opens from the button beside the account button (CART-TOP-01).
+ * (SERVICES-TAB-01). The cart opens from the button beside the account button (CART-TOP-01), and the categories from
+ * the row at the top of home (CATEGORIES-TOP-01).
  */
-enum class Tab { Home, Categories, Wallet, Orders, Services }
+enum class Tab { Home, Wallet, Orders, Services }
 
 /**
  * Every screen the app can show. Plain data, so a route can be compared, restored and handed to a feature without the

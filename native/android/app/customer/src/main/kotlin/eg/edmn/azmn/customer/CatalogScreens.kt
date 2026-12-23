@@ -66,6 +66,14 @@ import eg.edmn.azmn.core.network.recentlyViewedItems
 import eg.edmn.azmn.core.network.searchProducts
 import kotlinx.coroutines.launch
 import java.util.UUID
+import androidx.compose.ui.unit.dp
+import eg.edmn.azmn.core.design.azmnCardShadow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 
 /** Flutter's `EdmnSearchBar` (`controls.dart:211-289`): one pill with the search icon inside, the hint as the
  * placeholder and a clear button once there is text. `subtle` fill, `field` radius 24. The version this replaces was a
@@ -152,12 +160,34 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = AzmnSpacing.md), verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md)) {
             item {
                 when (val c = cats.value) {
-                    is Load.Ready -> LazyRow(
-                        contentPadding = PaddingValues(horizontal = AzmnSpacing.screen),
-                        horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs),
-                    ) {
-                        items(c.value, key = { it.id.toString() }) { category ->
-                            CategoryChip(category, onClick = { nav.push(Route.Category(category.id.toString(), category.slug, category.nameAr)) })
+                    // CATEGORIES-TOP-01: the categories left the bottom bar and open the home page as a row of round
+                    // photos under a header, with «كل الأقسام» at the end of the row and beside the header.
+                    is Load.Ready -> Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = AzmnSpacing.screen),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_categories_title),
+                                style = AzmnType.cardTitle.toTextStyle(),
+                                color = AzmnColors.textPrimary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = stringResource(R.string.all_categories),
+                                style = AzmnType.secondary.toTextStyle().copy(fontWeight = FontWeight.Bold),
+                                color = AzmnColors.primary,
+                                modifier = Modifier.clickable { nav.push(Route.Categories) }.padding(AzmnSpacing.xxs),
+                            )
+                        }
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = AzmnSpacing.screen),
+                            horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
+                        ) {
+                            items(c.value, key = { it.id.toString() }) { category ->
+                                CategoryCircle(category, onClick = { nav.push(Route.Category(category.id.toString(), category.slug, category.nameAr)) })
+                            }
+                            item(key = "all") { AllCategoriesCircle { nav.push(Route.Categories) } }
                         }
                     }
                     is Load.Failed -> AzmnMessageState(
@@ -277,6 +307,57 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
     }
 }
 
+/** One category on the home row: a round photo with a white ring, the name under it (CATEGORIES-TOP-01). */
+@Composable
+fun CategoryCircle(category: Category, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.width(72.dp).clip(RoundedCornerShape(AzmnRadii.card)).clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs),
+    ) {
+        CategoryPhoto(
+            slug = category.slug,
+            modifier = Modifier
+                .size(68.dp)
+                .azmnCardShadow(radius = 34.dp)
+                .clip(CircleShape)
+                .border(3.dp, AzmnColors.surface, CircleShape),
+        )
+        Text(
+            text = category.nameAr,
+            style = AzmnType.caption.toTextStyle().copy(fontWeight = FontWeight.SemiBold),
+            color = AzmnColors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** The last circle on the home row: every category, the same page as the header's «كل الأقسام». */
+@Composable
+private fun AllCategoriesCircle(onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.width(72.dp).clip(RoundedCornerShape(AzmnRadii.card)).clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs),
+    ) {
+        Box(
+            Modifier.size(68.dp).clip(CircleShape).background(AzmnColors.primaryLight),
+            contentAlignment = Alignment.Center,
+        ) {
+            AzmnIconGlyph(AzmnIcons.GridViewRounded, AzmnSizes.icon, AzmnColors.primary)
+        }
+        Text(
+            text = stringResource(R.string.all_categories),
+            style = AzmnType.caption.toTextStyle().copy(fontWeight = FontWeight.SemiBold),
+            color = AzmnColors.textPrimary,
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
 @Composable
 fun CategoryChip(category: Category, onClick: () -> Unit) {
     Text(
@@ -296,7 +377,11 @@ fun CategoryChip(category: Category, onClick: () -> Unit) {
 fun CategoriesScreen(state: AppState, nav: AzmnNavigator) {
     val (cats, retry) = rememberLoad("cats", cacheKey = "catalog:categories") { state.api.categories(state.installationId()).items }
     Column(Modifier.fillMaxSize()) {
-        ScreenTitle(stringResource(R.string.categories), help = stringResource(R.string.categories_help))
+        // A pushed page now (CATEGORIES-TOP-01), so it carries its own back button.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AzmnBackButton(onBack = { nav.pop() })
+            ScreenTitle(stringResource(R.string.categories), help = stringResource(R.string.categories_help))
+        }
         LoadView(cats.value, retry) { list ->
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),

@@ -88,6 +88,8 @@ struct AccountBookView: View {
 struct WishlistView: View {
     @ObservedObject var model: AppModel
     let router: AzmnRouter
+    /// Inside the cart page (CART-TOP-01) the cart draws the title, so the screen title is left off.
+    var embedded = false
 
     @State private var items: [WishItemData]?
     @State private var failure: String?
@@ -147,7 +149,7 @@ struct WishlistView: View {
             }
         }
         .background(AzmnColors.background)
-        .azmnScreen("wishlistTitle")
+        .modifier(WishlistTitle(embedded: embedded))
         .task { await load() }
     }
 
@@ -630,5 +632,18 @@ struct AccountDeletionView: View {
             notice = problemKey(Problem.code(error))
         }
         busy = false
+    }
+}
+
+/// The wishlist's own title and «؟», left off when the cart page hosts the list.
+private struct WishlistTitle: ViewModifier {
+    let embedded: Bool
+
+    func body(content: Content) -> some View {
+        if embedded {
+            content
+        } else {
+            content.azmnScreen("wishlistTitle")
+        }
     }
 }

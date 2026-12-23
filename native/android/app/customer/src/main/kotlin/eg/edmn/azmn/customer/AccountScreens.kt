@@ -70,7 +70,7 @@ import java.util.UUID
 
 /** The saved products. A tap opens the product; the heart removes it and the server answers with the new list. */
 @Composable
-fun WishlistScreen(state: AppState, nav: AzmnNavigator) {
+fun WishlistScreen(state: AppState, nav: AzmnNavigator, embedded: Boolean = false) {
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf<List<ProductCard>?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -90,9 +90,12 @@ fun WishlistScreen(state: AppState, nav: AzmnNavigator) {
     LaunchedEffect(Unit) { load() }
 
     Column(Modifier.fillMaxSize()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(stringResource(R.string.wishlist_title), help = stringResource(R.string.wishlist_title_help))
+        // Inside the cart (CART-TOP-01) the cart page draws the title and the back button.
+        if (!embedded) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AzmnBackButton(onBack = { nav.pop() })
+                ScreenTitle(stringResource(R.string.wishlist_title), help = stringResource(R.string.wishlist_title_help))
+            }
         }
         val current = items
         when {

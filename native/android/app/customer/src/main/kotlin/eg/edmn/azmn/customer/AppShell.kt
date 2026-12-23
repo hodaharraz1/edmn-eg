@@ -37,7 +37,6 @@ private data class TabSpec(val tab: Tab, val glyph: Int, val activeGlyph: Int, v
 
 private val tabs = listOf(
     TabSpec(Tab.Home, AzmnIcons.HomeOutlined, AzmnIcons.HomeRounded, R.string.home),
-    TabSpec(Tab.Categories, AzmnIcons.GridViewOutlined, AzmnIcons.GridViewRounded, R.string.categories),
     TabSpec(Tab.Wallet, AzmnIcons.WalletOutlined, AzmnIcons.WalletRounded, R.string.wallet),
     TabSpec(Tab.Orders, AzmnIcons.BagOutlined, AzmnIcons.BagRounded, R.string.my_orders),
     // SERVICES-TAB-01: the services section is a tab of its own, with its own pages and back stack.
@@ -172,7 +171,6 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
 private fun TabRoot(tab: Tab, state: AppState, nav: AzmnNavigator) {
     when (tab) {
         Tab.Home -> HomeScreen(state, nav)
-        Tab.Categories -> CategoriesScreen(state, nav)
         Tab.Wallet -> FeatureHost("wallet", "root", state, nav)
         Tab.Orders -> FeatureHost("orders", "root", state, nav)
         Tab.Services -> ServicesHubScreen(state, nav)

@@ -2527,5 +2527,7 @@
   "transactionHistoryHelp": "Every money movement in your wallet: what came in, what went out, and when.",
   "walletHelp": "Your Azmn wallet: available balance, pending money and payout accounts. Withdraw to your account from here.",
   "wishlistTitleHelp": "Products you saved with the heart to come back to later.",
-  "writeReviewHelp": "Rate the product and seller after receiving. Your review helps others choose well."
+  "writeReviewHelp": "Rate the product and seller after receiving. Your review helps others choose well.",
+  "homeCategoriesTitle": "Shop by category",
+  "allCategories": "All categories"
 }

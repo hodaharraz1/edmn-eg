@@ -24,8 +24,6 @@ struct AppShell: View {
             TabView(selection: $router.tab) {
                 tabStack(.home) { HomeView(model: model, router: router) }
                     .tag(AzmnTab.home)
-                tabStack(.categories) { CategoriesView(model: model, router: router) }
-                    .tag(AzmnTab.categories)
                 tabStack(.wallet) { FeatureHost(feature: "wallet", model: model, router: router) }
                     .tag(AzmnTab.wallet)
                 tabStack(.orders) { FeatureHost(feature: "orders", model: model, router: router) }
@@ -119,12 +117,6 @@ struct AppShell: View {
                 titleKey: "home"
             ),
             .init(
-                id: AzmnTab.categories.rawValue,
-                glyph: AzmnIcons.gridViewOutlined,
-                activeGlyph: AzmnIcons.gridViewRounded,
-                titleKey: "categories"
-            ),
-            .init(
                 id: AzmnTab.wallet.rawValue,
                 glyph: AzmnIcons.walletOutlined,
                 activeGlyph: AzmnIcons.walletRounded,
@@ -206,6 +198,8 @@ struct RouteView: View {
             QuestionsView(model: model, productId: productId)
         case .recentlyViewed:
             RecentlyViewedView(model: model, router: router)
+        case .categories:
+            CategoriesView(model: model, router: router)
         case .home:
             HomeView(model: model, router: router)
         case .wallet:

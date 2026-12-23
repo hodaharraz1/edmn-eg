@@ -110,9 +110,6 @@ struct HomeHeader: View {
                 ) {
                     router.openCart(signedIn: model.session != nil)
                 }
-                circleButton(AzmnIcons.favoriteRounded, labelKey: "wishlistTitle", tint: AzmnColors.brandRed) {
-                    router.push(.feature(feature: "account", screen: "wishlist", args: [:]))
-                }
             }
             HomeSearchPill { router.push(.search("", sort: nil)) }
         }

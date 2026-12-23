@@ -198,10 +198,7 @@ fun HomeHeader(state: AppState, nav: AzmnNavigator) {
                 ) {
                     if (signedIn) nav.push(Route.Feature("cart", "root")) else nav.push(Route.Login)
                 }
-                // The wishlist heart is red, as Flutter's `filled: true` draws it.
-                CircleIcon(AzmnIcons.FavoriteRounded, AzmnColors.brandRed) {
-                    nav.push(Route.Feature("account", "wishlist"))
-                }
+                // CART-TOP-01: the wishlist lives inside the cart now, as its second tab.
             }
             HomeSearchPill { nav.push(Route.Search("")) }
         }

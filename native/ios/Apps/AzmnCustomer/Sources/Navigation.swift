@@ -5,7 +5,8 @@ import SwiftUI
 enum AzmnTab: Int, CaseIterable, Hashable {
     /// `services` is the protected-deal home for service providers and the people who pay them (SERVICES-TAB-01).
     /// The cart is not a tab: it is pushed from the home header's cart button (CART-TOP-01).
-    case home, categories, wallet, orders, services
+    /// The categories open from the row at the top of home (CATEGORIES-TOP-01).
+    case home, wallet, orders, services
 
     /// Wallet and orders need an account, so a signed-out user is sent to sign-in first.
     var needsAccount: Bool { self == .wallet || self == .orders }
@@ -30,6 +31,8 @@ enum Route: Hashable {
     case store(slug: String)
     case questions(productId: UUID, title: String)
     case recentlyViewed
+    /// Every top-level category, pushed from the home row's «كل الأقسام» (CATEGORIES-TOP-01).
+    case categories
     case account
     /// A screen owned by a later package. `feature` picks the registry entry, `args` carry its parameters.
     case feature(feature: String, screen: String, args: [String: String])
@@ -48,7 +51,6 @@ enum AuthRoute: Hashable {
 final class AzmnRouter: ObservableObject {
     @Published var tab: AzmnTab = .home
     @Published var homePath: [Route] = []
-    @Published var categoriesPath: [Route] = []
     @Published var walletPath: [Route] = []
     @Published var ordersPath: [Route] = []
     @Published var servicesPath: [Route] = []
@@ -58,7 +60,6 @@ final class AzmnRouter: ObservableObject {
     func path(for tab: AzmnTab) -> Binding<[Route]> {
         switch tab {
         case .home: return Binding(get: { self.homePath }, set: { self.homePath = $0 })
-        case .categories: return Binding(get: { self.categoriesPath }, set: { self.categoriesPath = $0 })
         case .wallet: return Binding(get: { self.walletPath }, set: { self.walletPath = $0 })
         case .orders: return Binding(get: { self.ordersPath }, set: { self.ordersPath = $0 })
         case .services: return Binding(get: { self.servicesPath }, set: { self.servicesPath = $0 })
@@ -86,7 +87,6 @@ final class AzmnRouter: ObservableObject {
     func popToRoot(_ target: AzmnTab) {
         switch target {
         case .home: homePath.removeAll()
-        case .categories: categoriesPath.removeAll()
         case .wallet: walletPath.removeAll()
         case .orders: ordersPath.removeAll()
         case .services: servicesPath.removeAll()
@@ -96,7 +96,6 @@ final class AzmnRouter: ObservableObject {
     func push(_ route: Route) {
         switch tab {
         case .home: homePath.append(route)
-        case .categories: categoriesPath.append(route)
         case .wallet: walletPath.append(route)
         case .orders: ordersPath.append(route)
         case .services: servicesPath.append(route)

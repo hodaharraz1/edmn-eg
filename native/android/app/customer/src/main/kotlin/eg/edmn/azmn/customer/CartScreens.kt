@@ -33,6 +33,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import eg.edmn.azmn.core.design.AzmnBackButton
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -68,6 +72,60 @@ import java.util.UUID
  */
 @Composable
 fun CartScreen(state: AppState, nav: AzmnNavigator) {
+    // CART-TOP-01: the cart and the wishlist share one page, switched by the two tabs under the title.
+    var showWishlist by rememberSaveable { mutableStateOf(false) }
+    val cartCount = state.cart.cart?.itemCount ?: 0
+    Column(Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AzmnBackButton(onBack = { nav.pop() })
+            ScreenTitle(stringResource(R.string.cart_title), help = stringResource(R.string.cart_title_help))
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.xs)
+                .clip(RoundedCornerShape(AzmnRadii.card))
+                .background(AzmnColors.primaryLight)
+                .padding(4.dp),
+        ) {
+            CartSegment(
+                glyph = AzmnIcons.CartRounded,
+                label = if (cartCount > 0) "${stringResource(R.string.cart_title)} ($cartCount)" else stringResource(R.string.cart_title),
+                selected = !showWishlist,
+                modifier = Modifier.weight(1f),
+            ) { showWishlist = false }
+            CartSegment(
+                glyph = AzmnIcons.FavoriteRounded,
+                label = stringResource(R.string.wishlist_title),
+                selected = showWishlist,
+                modifier = Modifier.weight(1f),
+            ) { showWishlist = true }
+        }
+        if (showWishlist) WishlistScreen(state, nav, embedded = true) else CartContent(state, nav)
+    }
+}
+
+@Composable
+private fun CartSegment(glyph: Int, label: String, selected: Boolean, modifier: Modifier, onTap: () -> Unit) {
+    Row(
+        modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(AzmnRadii.chip))
+            .background(if (selected) AzmnColors.surface else AzmnColors.primaryLight)
+            .clickable(onClick = onTap)
+            .semantics { this.selected = selected },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val tint = if (selected) AzmnColors.primary else AzmnColors.textSecondary
+        AzmnIconGlyph(glyph, 20.dp, tint)
+        Spacer(Modifier.width(AzmnSpacing.xxs))
+        Text(label, style = AzmnType.bodyStrong.toTextStyle(), color = tint)
+    }
+}
+
+@Composable
+private fun CartContent(state: AppState, nav: AzmnNavigator) {
     val scope = rememberCoroutineScope()
     var coupon by remember { mutableStateOf("") }
     var clearing by remember { mutableStateOf(false) }
@@ -79,16 +137,6 @@ fun CartScreen(state: AppState, nav: AzmnNavigator) {
 
     val cart = state.cart.cart
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(horizontal = AzmnSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            ScreenTitle(stringResource(R.string.cart_title), help = stringResource(R.string.cart_title_help))
-            if ((cart?.itemCount ?: 0) > 0) {
-                Text(
-                    text = stringResource(R.string.cart_count, cart?.itemCount ?: 0),
-                    style = AzmnType.secondary.toTextStyle(),
-                    color = AzmnColors.textSecondary,
-                )
-            }
-        }
         when {
             state.cart.loading && cart == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }
             state.cart.error != null && cart == null -> AzmnMessageState(
@@ -101,7 +149,7 @@ fun CartScreen(state: AppState, nav: AzmnNavigator) {
                 title = stringResource(R.string.cart_empty_title),
                 body = stringResource(R.string.cart_empty_body),
                 actionLabel = stringResource(R.string.browse_products),
-                onAction = { nav.select(Tab.Categories) },
+                onAction = { nav.push(Route.Categories) },
             )
             else -> LazyColumn(
                 Modifier.fillMaxSize(),

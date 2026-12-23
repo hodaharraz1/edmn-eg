@@ -201,7 +201,7 @@ fun OrdersScreen(state: AppState, nav: AzmnNavigator) {
                 title = stringResource(R.string.orders_empty_title),
                 // Flutter offers "browse products" only when there is nothing at all, not when a filter hides it.
                 actionLabel = if (items.isEmpty()) stringResource(R.string.browse_products) else null,
-                onAction = { nav.select(Tab.Categories) },
+                onAction = { nav.push(Route.Categories) },
             )
             else -> PullToRefreshBox(
                 isRefreshing = refreshing,

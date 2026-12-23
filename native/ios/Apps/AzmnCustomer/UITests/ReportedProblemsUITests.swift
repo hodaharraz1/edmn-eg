@@ -31,9 +31,9 @@ final class ReportedProblemsUITests: XCTestCase {
         shoot("APP-04 home")
         // The first tab (home) must sit on the right and the last (services) on the left.
         let home = element("tab.0")
-        let orders = element("tab.4")
-        XCTAssertTrue(home.exists && orders.exists, "the tab bar is missing")
-        XCTAssertGreaterThan(home.frame.midX, orders.frame.midX, "the tab bar runs left to right")
+        let services = element("tab.3")
+        XCTAssertTrue(home.exists && services.exists, "the tab bar is missing")
+        XCTAssertGreaterThan(home.frame.midX, services.frame.midX, "the tab bar runs left to right")
     }
 
     // MARK: the blue circle sits on the tab that is selected
@@ -41,14 +41,15 @@ final class ReportedProblemsUITests: XCTestCase {
     func testTabCircleSitsOnTheSelectedTab() {
         launch()
         waitForLoading()
-        // Home is selected at launch: the circle must be behind home (on the right), not behind orders (on the left).
+        // Home is selected at launch: the circle must be behind home (on the right), not behind services (on the left).
+        // The four tabs are home, wallet, orders and services (CATEGORIES-TOP-01); services needs no account.
         XCTAssertTrue(circleIsBehind("tab.0"), "home is selected but the blue circle is not behind it")
-        XCTAssertFalse(circleIsBehind("tab.4"), "the blue circle is behind orders while home is selected")
-        element("tab.1").tap()
+        XCTAssertFalse(circleIsBehind("tab.3"), "the blue circle is behind services while home is selected")
+        element("tab.3").tap()
         sleep(2)
-        shoot("tab bar after choosing categories")
-        XCTAssertTrue(circleIsBehind("tab.1"), "categories was chosen but the blue circle did not move to it")
-        XCTAssertFalse(circleIsBehind("tab.0"), "the blue circle stayed behind home after choosing categories")
+        shoot("tab bar after choosing services")
+        XCTAssertTrue(circleIsBehind("tab.3"), "services was chosen but the blue circle did not move to it")
+        XCTAssertFalse(circleIsBehind("tab.0"), "the blue circle stayed behind home after choosing services")
     }
 
     // MARK: APP-09: search finds the product in Arabic and in English
@@ -139,7 +140,7 @@ final class ReportedProblemsUITests: XCTestCase {
 
     func testSignInFieldsShowWhatIsTyped() {
         launch()
-        let wallet = element("tab.2")
+        let wallet = element("tab.1")
         XCTAssertTrue(wallet.waitForExistence(timeout: 20), "the tab bar is missing")
         wallet.tap()
         let identifier = element("login.identifier")

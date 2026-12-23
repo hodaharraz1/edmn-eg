@@ -23,12 +23,66 @@ struct CartView: View {
     /// The line whose delete button was tapped, waiting for the buyer to confirm (Flutter's `remove-<variantId>`).
     @State private var removing: CartLineData?
 
+    /// CART-TOP-01: the cart and the wishlist share one page, switched by the two tabs under the title.
+    @State private var showWishlist = false
+
     private var store: CartStore { model.cart }
 
     var body: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                header
+                segments
+            }
+            .padding(.horizontal, AzmnSpacing.screen)
+            .padding(.top, AzmnSpacing.xs)
+            if showWishlist {
+                WishlistView(model: model, router: router, embedded: true)
+            } else {
+                cartBody
+            }
+        }
+        .background(AzmnColors.background)
+    }
+
+    private var segments: some View {
+        HStack(spacing: 0) {
+            segment(glyph: AzmnIcons.cartRounded, title: cartSegmentTitle, selected: !showWishlist) { showWishlist = false }
+            segment(glyph: AzmnIcons.favoriteRounded, title: Text("wishlistTitle"), selected: showWishlist) { showWishlist = true }
+        }
+        .padding(4)
+        .background(AzmnColors.primaryLight)
+        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.card))
+    }
+
+    private var cartSegmentTitle: Text {
+        if let count = store.cart?.itemCount, count > 0 {
+            return Text("cartTitle") + Text(verbatim: " (\(count))")
+        }
+        return Text("cartTitle")
+    }
+
+    private func segment(glyph: UInt32, title: Text, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: AzmnSpacing.xxs) {
+                AzmnIcons.glyph(glyph, size: 20)
+                title.font(AzmnCairo.subheadline(.bold))
+            }
+            .foregroundStyle(selected ? AzmnColors.primary : AzmnColors.textSecondary)
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background(
+                RoundedRectangle(cornerRadius: AzmnRadii.card - 4)
+                    .fill(selected ? AzmnColors.surface : Color.clear)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var cartBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
-                header
                 if let cart = store.cart {
                     if !cart.groups.isEmpty { clearRow }
                     if cart.hasIssues { issuesCard }
@@ -48,7 +102,7 @@ struct CartView: View {
                     }
                 } else {
                     AzmnMessageState(titleKey: "cartEmptyTitle", bodyKey: "cartEmptyBody", actionKey: "browseProducts") {
-                        router.select(.categories, signedIn: model.session != nil)
+                        router.push(.categories)
                     }
                 }
                 if let code = store.errorCode, store.cart != nil {
@@ -101,9 +155,6 @@ struct CartView: View {
     private var header: some View {
         HStack(spacing: AzmnSpacing.xs) {
             Text("cartTitle").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
-            if let count = store.cart?.itemCount, count > 0 {
-                Text(azmnFormat("cartCount", count)).font(AzmnCairo.subheadline).foregroundStyle(AzmnColors.textSecondary)
-            }
             Spacer()
             AzmnHelpButton(key: "cartTitle")
         }

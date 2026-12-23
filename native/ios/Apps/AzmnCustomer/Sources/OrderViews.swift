@@ -222,7 +222,7 @@ struct OrdersView: View {
         } else if shown.isEmpty {
             // Flutter offers "browse products" only when there is nothing at all, not when a filter hides it.
             AzmnMessageState(titleKey: "ordersEmptyTitle", actionKey: items.isEmpty ? "browseProducts" : nil) {
-                router.select(.categories, signedIn: model.session != nil)
+                router.push(.categories)
             }
         } else {
             ForEach(shown) { order in

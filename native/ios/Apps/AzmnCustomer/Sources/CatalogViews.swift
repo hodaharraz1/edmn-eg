@@ -273,32 +273,67 @@ private struct ClassifiedsStrip: View {
     }
 }
 
+/// CATEGORIES-TOP-01: the categories left the bottom bar and open the home page as a row of round photos under a
+/// header, with «كل الأقسام» beside the header and as the last circle of the row.
 private struct CategoryChips: View {
     @ObservedObject var model: AppModel
     @ObservedObject var router: AzmnRouter
 
     var body: some View {
-        LoadView(key: 0, cacheKey: "catalog:categories", load: { [gateway = model.gateway] in try await gateway.categories() }) { categories in
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: AzmnSpacing.xs) {
-                    ForEach(categories) { category in
-                        Button {
-                            router.push(.category(id: category.id, slug: category.slug, name: category.nameAr))
-                        } label: {
-                            Text(category.nameAr)
-                                .font(AzmnCairo.subheadline(.semibold))
-                                .foregroundStyle(AzmnColors.textPrimary)
-                                .padding(.horizontal, AzmnSpacing.md)
-                                .padding(.vertical, AzmnSpacing.xs)
-                                .background(AzmnColors.primaryLight)
-                                .clipShape(Capsule())
-                        }
-                    }
+        VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
+            HStack {
+                Text("homeCategoriesTitle").font(AzmnCairo.headline(.bold)).foregroundStyle(AzmnColors.textPrimary)
+                Spacer()
+                Button { router.push(.categories) } label: {
+                    Text("allCategories").font(AzmnCairo.footnote(.bold)).foregroundStyle(AzmnColors.primary)
                 }
-                .padding(.horizontal, AzmnSpacing.screen)
+                .buttonStyle(.plain)
             }
+            .padding(.horizontal, AzmnSpacing.screen)
+            LoadView(key: 0, cacheKey: "catalog:categories", load: { [gateway = model.gateway] in try await gateway.categories() }) { categories in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: AzmnSpacing.sm) {
+                        ForEach(categories) { category in
+                            Button {
+                                router.push(.category(id: category.id, slug: category.slug, name: category.nameAr))
+                            } label: {
+                                circle(name: Text(verbatim: category.nameAr)) {
+                                    CategoryPhoto(slug: category.slug)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Button { router.push(.categories) } label: {
+                            circle(name: Text("allCategories")) {
+                                ZStack {
+                                    AzmnColors.primaryLight
+                                    AzmnIcons.glyph(AzmnIcons.gridViewRounded, size: AzmnSizes.icon).foregroundStyle(AzmnColors.primary)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, AzmnSpacing.screen)
+                    .padding(.vertical, AzmnSpacing.xxs)
+                }
+            }
+            .frame(height: 104)
         }
-        .frame(height: 48)
+    }
+
+    private func circle<Photo: View>(name: Text, @ViewBuilder photo: () -> Photo) -> some View {
+        VStack(spacing: AzmnSpacing.xxs) {
+            photo()
+                .frame(width: 68, height: 68)
+                .clipShape(Circle())
+                .overlay(Circle().stroke(AzmnColors.surface, lineWidth: 3))
+                .azmnCardShadow()
+            name
+                .font(AzmnCairo.caption(.semibold))
+                .foregroundStyle(AzmnColors.textPrimary)
+                .lineLimit(1)
+        }
+        .frame(width: 72)
     }
 }
 
