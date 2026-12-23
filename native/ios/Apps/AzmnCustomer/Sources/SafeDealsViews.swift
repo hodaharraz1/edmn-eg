@@ -117,6 +117,8 @@ struct NewServiceDealView: View {
     @State private var instapay = ""
     /// The three shapes the server's payout schema takes; only the chosen one's fields are drawn and sent.
     @State private var payoutType = "INSTAPAY"
+    /// The rate and payer the server will freeze on the deal; nil hides the line (a failed read changes nothing else).
+    @State private var commission: DealCommissionData?
     @State private var walletProvider = ""
     @State private var walletNumber = ""
     @State private var bankName = ""
@@ -143,6 +145,10 @@ struct NewServiceDealView: View {
                     Section("safeDealsStepAmount") {
                         TextField("safeDealsFieldPrice", text: $price).keyboardType(.decimalPad)
                         // The commission is the server's: it is computed on the deal and shown to both sides before payment.
+                        if let commission {
+                            Text("\(String(localized: "safeDealsCommissionLabel")): \(bpsPercent(type == "ADVANCE" ? commission.advanceBps : commission.serviceBps)) · \(commissionPayerText(commission.payer))")
+                                .font(AzmnType.secondary.font)
+                        }
                         AzmnNotice(key: "dealFeesNote", tone: .info)
                     }
                 } else {
@@ -216,6 +222,15 @@ struct NewServiceDealView: View {
             .task {
                 provinces = (try? await model.gateway.governorates(installationId: await model.installationId())) ?? []
             }
+            .task { commission = try? await model.gateway.dealCommission() }
+        }
+    }
+
+    private func commissionPayerText(_ code: String) -> String {
+        switch code {
+        case "BUYER": return String(localized: "safeDealsCommissionPayerBUYER")
+        case "SPLIT": return String(localized: "safeDealsCommissionPayerSPLIT")
+        default: return String(localized: "safeDealsCommissionPayerSELLER")
         }
     }
 
@@ -278,4 +293,12 @@ struct NewServiceDealView: View {
         }
         saving = false
     }
+}
+
+/// Basis points as the web form prints them: 250 is "2.5%", Latin digits, at most two decimals.
+func bpsPercent(_ bps: Int) -> String {
+    let whole = bps / 100, frac = bps % 100
+    if frac == 0 { return "\(whole)%" }
+    if frac % 10 == 0 { return "\(whole).\(frac / 10)%" }
+    return "\(whole).\(String(format: "%02d", frac))%"
 }

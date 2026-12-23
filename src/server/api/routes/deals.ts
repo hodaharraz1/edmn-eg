@@ -28,6 +28,7 @@ import {
 import { defineRoute } from '../http';
 import { isoDateTime, piastres, uuid } from '../schemas';
 import { PAYMENT_METHOD_CODES } from '@/domain/machines';
+import { getSetting } from '@/server/modules/settings';
 
 /**
  * Protected Deal routes. The caller's role (buyer / seller) is derived from the session and the deal; every action
@@ -403,8 +404,36 @@ export const confirmDealReceiptRoute = defineRoute({ ...base, id: 'confirmDealRe
 
 export const reportDealNotReceived = defineRoute({ ...base, id: 'reportDealNotReceived', method: 'POST', path: '/api/v1/deals/{dealId}/not-received', summary: 'Buyer: report the item was not received (opens a case; funds stay held)', rate: 'write', idempotency: 'required', errors, params: id, body: z.object({ description: z.string().trim().min(10).max(2000) }), response: deal, handler: ({ actor, params, body }) => notReceived(actor!, params.dealId, body.description) });
 
+/**
+ * SAFE-DEALS: the commission a new SERVICE / ADVANCE deal would be created with, so the app shows the rate before the
+ * provider sets a price, as the web form does. Read-only: the amount is still computed and frozen by the server when
+ * the deal is created, and the other side sees it on the invitation before accepting.
+ */
+const commissionTerms = z.object({
+  serviceCommissionBps: z.number().int().min(0),
+  advanceCommissionBps: z.number().int().min(0),
+  commissionPayer: z.enum(['SELLER', 'BUYER', 'SPLIT']),
+});
+export const getDealCommissionRoute = defineRoute({
+  ...base,
+  id: 'getDealCommission',
+  method: 'GET',
+  path: '/api/v1/deals/commission',
+  summary: 'Commission rates and payer a new SERVICE/ADVANCE deal is created with',
+  rate: 'read',
+  response: commissionTerms,
+  handler: async () => {
+    const [serviceCommissionBps, advanceCommissionBps, commissionPayer] = await Promise.all([
+      getSetting('safeDeals.serviceCommissionBps'),
+      getSetting('safeDeals.advanceCommissionBps'),
+      getSetting('safeDeals.commissionPayer'),
+    ]);
+    return { serviceCommissionBps, advanceCommissionBps, commissionPayer };
+  },
+});
+
 export const dealRoutes = [
   listDeals, createDealRoute, createProviderDealRoute, getDeal, saveDealStepRoute, addDealPhotosRoute, inviteDealSeller, refreshDealInvitation, revokeDealInvitation, claimDealInvitation, declineDealInvitation,
   submitDealOffer, respondDealOffer, respondDealChange, cancelDealRoute, startDealPaymentRoute, markDealShipped, getDealDeliveryCode, regenerateDealDeliveryCode, verifyDealDeliveryCode,
-  confirmDealReceiptRoute, reportDealNotReceived, reportDealRoute,
+  confirmDealReceiptRoute, reportDealNotReceived, reportDealRoute, getDealCommissionRoute,
 ];

@@ -414,6 +414,22 @@ extension GeneratedGateway {
     }
 
     /// SAFE-DEALS: the provider starts a SERVICE/ADVANCE deal and gets the share link back once.
+    /// SAFE-DEALS: the commission a new SERVICE/ADVANCE deal is created with, shown before the provider sets a price.
+    func dealCommission() async throws -> DealCommissionData {
+        try await Problem.guarded {
+            let response = try await client.getDealCommission(.init())
+            if case .ok(let ok) = response {
+                let body = try ok.body.json
+                return DealCommissionData(
+                    serviceBps: body.serviceCommissionBps,
+                    advanceBps: body.advanceCommissionBps,
+                    payer: body.commissionPayer.rawValue
+                )
+            }
+            throw Problem.failure(response)
+        }
+    }
+
     func createProviderDeal(
         dealType: String,
         title: String,
@@ -578,4 +594,12 @@ extension GeneratedGateway {
             allowedActions: body.allowedActions
         )
     }
+}
+
+/// The rate (basis points) and payer a new SERVICE / ADVANCE deal would be created with; the server freezes the amount.
+struct DealCommissionData: Equatable, Sendable {
+    let serviceBps: Int
+    let advanceBps: Int
+    /// SELLER, BUYER or SPLIT, as the server sends it.
+    let payer: String
 }

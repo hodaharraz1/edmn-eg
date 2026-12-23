@@ -50,7 +50,9 @@ import eg.edmn.azmn.core.design.AzmnTone
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.api.models.CreateProviderDealRequest
+import eg.edmn.azmn.core.network.api.models.GetDealCommission200Response
 import eg.edmn.azmn.core.network.createProviderDeal
+import eg.edmn.azmn.core.network.getDealCommission
 import eg.edmn.azmn.core.network.governorates
 import eg.edmn.azmn.core.session.AuthFailure
 import java.time.Instant
@@ -106,7 +108,19 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
     var provinces by remember { mutableStateOf<List<Pair<Int, String>>>(emptyList()) }
     var governorateId by remember { mutableStateOf<Int?>(null) }
     var tried by remember { mutableStateOf(false) }
+    // The rate and payer the server will freeze on the deal, shown like the web form shows them. Read-only: a failed
+    // read only hides the line, and the amount is still computed by the server and shown on the invitation.
+    var commission by remember { mutableStateOf<GetDealCommission200Response?>(null) }
 
+    LaunchedEffect(Unit) {
+        commission = try {
+            state.api.getDealCommission()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
     LaunchedEffect(Unit) {
         provinces = try {
             state.api.governorates(state.installationId()).items.map { it.id to it.nameAr }
@@ -284,6 +298,21 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
                             enabled = !busy,
                             keyboardType = KeyboardType.Decimal,
                         )
+                        commission?.let { c ->
+                            val bps = if (type == "ADVANCE") c.advanceCommissionBps else c.serviceCommissionBps
+                            val payer = when (c.commissionPayer) {
+                                GetDealCommission200Response.CommissionPayer.BUYER -> R.string.safe_deals_commission_payer_buyer
+                                GetDealCommission200Response.CommissionPayer.SPLIT -> R.string.safe_deals_commission_payer_split
+                                else -> R.string.safe_deals_commission_payer_seller
+                            }
+                            if (bps != null) {
+                                Text(
+                                    stringResource(R.string.safe_deals_commission_label) + ": " + bpsPercent(bps) + " · " + stringResource(payer),
+                                    style = AzmnType.secondary.toTextStyle(),
+                                    color = AzmnColors.textPrimary,
+                                )
+                            }
+                        }
                         AzmnNotice(message = stringResource(R.string.deal_fees_note), tone = AzmnTone.Info)
                     }
                 }
@@ -444,3 +473,14 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
 
 /** The deal's agreed moment is on the Egyptian clock, whatever zone the phone is set to. */
 private val CAIRO: ZoneId = ZoneId.of("Africa/Cairo")
+
+/** Basis points as the web form prints them: 250 is "2.5%", Latin digits, at most two decimals. */
+internal fun bpsPercent(bps: Int): String {
+    val whole = bps / 100
+    val frac = bps % 100
+    return when {
+        frac == 0 -> "$whole%"
+        frac % 10 == 0 -> "$whole.${frac / 10}%"
+        else -> "$whole.${"%02d".format(frac)}%"
+    }
+}

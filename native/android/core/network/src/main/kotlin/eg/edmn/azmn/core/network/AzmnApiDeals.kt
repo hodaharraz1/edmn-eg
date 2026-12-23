@@ -6,6 +6,7 @@ import eg.edmn.azmn.core.network.api.models.CreateDealRequest
 import eg.edmn.azmn.core.network.api.models.CreateProviderDealRequest
 import eg.edmn.azmn.core.network.api.models.CreateProviderDeal201Response
 import eg.edmn.azmn.core.network.api.models.DeclineDealInvitation200Response
+import eg.edmn.azmn.core.network.api.models.GetDealCommission200Response
 import eg.edmn.azmn.core.network.api.models.GetDealDeliveryCode200Response
 import eg.edmn.azmn.core.network.api.models.InviteDealSeller200Response
 import eg.edmn.azmn.core.network.api.models.InviteDealSellerRequest
@@ -64,6 +65,11 @@ suspend fun AzmnApi.createProviderDeal(
     idempotencyKey: String,
 ): CreateProviderDeal201Response = withContext(Dispatchers.IO) {
     unwrapCatalog(deal.createProviderDealWithHttpInfo(idempotencyKey, request))
+}
+
+/** SAFE-DEALS: the commission a new SERVICE/ADVANCE deal is created with, shown before the provider sets a price. */
+suspend fun AzmnApi.getDealCommission(): GetDealCommission200Response = withContext(Dispatchers.IO) {
+    unwrapCatalog(deal.getDealCommissionWithHttpInfo())
 }
 
 suspend fun AzmnApi.inviteDealSeller(dealId: UUID, request: InviteDealSellerRequest): InviteDealSeller200Response =

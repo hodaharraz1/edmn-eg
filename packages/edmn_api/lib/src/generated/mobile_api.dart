@@ -65,6 +65,7 @@ abstract final class MobileApiPaths {
   static const getContentPage = (method: 'GET', path: '/api/v1/content/pages/{slug}');
   static const getConversation = (method: 'GET', path: '/api/v1/conversations/{conversationId}');
   static const getDeal = (method: 'GET', path: '/api/v1/deals/{dealId}');
+  static const getDealCommission = (method: 'GET', path: '/api/v1/deals/commission');
   static const getDealDeliveryCode = (method: 'GET', path: '/api/v1/deals/{dealId}/delivery-code');
   static const getFile = (method: 'GET', path: '/api/v1/files/{fileId}');
   static const getInstallmentQuote = (method: 'GET', path: '/api/v1/installments/quote');
@@ -2404,6 +2405,21 @@ class GetConversationResponseMessagesItemAttachmentsItem {
   final String mimeType;
 
   Map<String, dynamic> toJson() => {'fileId': fileId, 'mimeType': mimeType};
+}
+
+class GetDealCommissionResponse {
+  const GetDealCommissionResponse({required this.serviceCommissionBps, required this.advanceCommissionBps, required this.commissionPayer});
+
+  factory GetDealCommissionResponse.fromJson(Map<String, dynamic> json) => GetDealCommissionResponse(serviceCommissionBps: (json['serviceCommissionBps'] as num).toInt(), advanceCommissionBps: (json['advanceCommissionBps'] as num).toInt(), commissionPayer: json['commissionPayer'] as String);
+
+  final int serviceCommissionBps;
+
+  final int advanceCommissionBps;
+
+  /// One of: SELLER, BUYER, SPLIT (kept as String for forward compatibility).
+  final String commissionPayer;
+
+  Map<String, dynamic> toJson() => {'serviceCommissionBps': serviceCommissionBps, 'advanceCommissionBps': advanceCommissionBps, 'commissionPayer': commissionPayer};
 }
 
 class GetDealDeliveryCodeResponse {
