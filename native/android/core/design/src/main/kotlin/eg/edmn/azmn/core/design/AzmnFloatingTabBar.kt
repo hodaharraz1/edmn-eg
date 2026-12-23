@@ -117,7 +117,10 @@ fun AzmnFloatingTabBar(
             .azmnFloatingShadow(radius = AzmnFloatingTabBarHeight / 2)
             .clip(CircleShape)
             .background(AzmnColors.surface.copy(alpha = 0.82f))
-            .border(width = 1.dp, color = AzmnColors.surface.copy(alpha = 0.9f), shape = CircleShape),
+            .border(width = 1.dp, color = AzmnColors.surface.copy(alpha = 0.9f), shape = CircleShape)
+            // Six items no longer fit edge to edge: the pill's round ends cut the outer labels and the active circle
+            // touched the rim. The slots and the circle are laid out inside this margin, the pill is drawn around it.
+            .padding(horizontal = AzmnSpacing.xs),
     ) {
         val slot = if (items.isEmpty()) 0.dp else (maxWidth - 2.dp) / items.size
         // FIX-TABBAR-RTL-01: the circle is placed from the middle of the bar (`azmnTabBarCircleOffsetFromCentre`) inside a

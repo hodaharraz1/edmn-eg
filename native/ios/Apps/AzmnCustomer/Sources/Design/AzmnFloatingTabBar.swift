@@ -122,6 +122,9 @@ struct AzmnFloatingTabBar: View {
                 }
             }
         }
+        // Six items no longer fit edge to edge: the capsule's round ends cut the outer labels and the active circle
+        // touched the rim. The slots and the circle are laid out inside this margin, the capsule is drawn around it.
+        .padding(.horizontal, AzmnSpacing.xs)
         .frame(height: Self.barHeight)
         .background {
             ZStack {

@@ -40,12 +40,14 @@ struct AppShell: View {
                 tabStack(.orders) { FeatureHost(feature: "orders", model: model, router: router) }
                     .tag(AzmnTab.orders)
             }
-            AzmnFloatingTabBar(items: barItems, selected: router.tab.rawValue, scroll: navBar) { index in
-                if barItems[index].id == Self.createEntryId {
+            // The bar hands back the tapped item's id, not its place in the list. Reading it as a place made the «+»
+            // (id 99) index past the end of the six items, and the app closed on the tap.
+            AzmnFloatingTabBar(items: barItems, selected: router.tab.rawValue, scroll: navBar) { id in
+                if id == Self.createEntryId {
                     createOpen = true
                     return
                 }
-                guard let tab = AzmnTab(rawValue: index) else { return }
+                guard let tab = AzmnTab(rawValue: id) else { return }
                 // Re-tapping the tab in hand pops it to its root, the way Flutter's `goBranch` does; tapping another
                 // tab switches, keeping that tab where the user left it.
                 if tab == router.tab {
