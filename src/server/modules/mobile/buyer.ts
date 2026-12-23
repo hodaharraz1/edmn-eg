@@ -30,6 +30,8 @@ export function cartOut(c: PricedCart) {
       store: { name: g.storeName, slug: g.storeSlug, verified: g.storeVerified },
       lines: g.lines.map((l) => ({
         variantId: l.variantId,
+        // CART-WISHLIST-02: the app moves a line to the wishlist by product id, which the priced line already carries.
+        productId: l.productId,
         productSlug: l.productSlug,
         title: l.title,
         variantLabel: l.variantLabel,

@@ -157,11 +157,21 @@ fun CategoryPhoto(slug: String?, modifier: Modifier = Modifier) {
  * classifieds, a 56 photo on `small` corners, the title and tagline beside it, and the arrow on the far side.
  */
 @Composable
-fun ClassifiedsStrip(onOpen: () -> Unit) {
+fun ClassifiedsStrip(help: String? = null, onOpen: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = AzmnSpacing.screen, end = AzmnSpacing.screen, top = AzmnSpacing.sm)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AzmnSpacing.screen).padding(top = AzmnSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ClassifiedsCard(Modifier.weight(1f), onOpen)
+        // HELP-02: beside the card, outside its tap, so a tap on «؟» explains instead of opening the classifieds.
+        if (help != null) AzmnHelpButton(help)
+    }
+}
+
+@Composable
+private fun ClassifiedsCard(modifier: Modifier, onOpen: () -> Unit) {
+    Row(
+        modifier = modifier
             .azmnCardShadow(radius = AzmnRadii.card)
             .clip(RoundedCornerShape(AzmnRadii.card))
             .background(AzmnColors.surface)
@@ -193,6 +203,22 @@ fun ClassifiedsStrip(onOpen: () -> Unit) {
             )
         }
         AzmnIconGlyph(codepoint = AzmnIcons.ChevronLeft, size = 24.dp, color = AzmnColors.textSecondary)
+    }
+}
+
+/**
+ * HELP-02: a section header with its «؟» on the trailing edge. The help sits beside the header rather than inside it so a
+ * tap on «؟» explains instead of following «عرض الكل».
+ */
+@Composable
+private fun SectionHeaderRow(help: String?, header: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    if (help == null) {
+        header()
+    } else {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            header()
+            AzmnHelpButton(help, modifier = Modifier.padding(end = AzmnSpacing.xs))
+        }
     }
 }
 
@@ -421,6 +447,8 @@ fun ProductTile(
 fun ProductRail(
     title: String,
     items: List<ProductCard>,
+    // HELP-02: the section's «؟», when it has one.
+    help: String? = null,
     onOpen: (ProductCard) -> Unit,
     onSeeAll: (() -> Unit)? = null,
     icon: Int? = null,
@@ -432,13 +460,15 @@ fun ProductRail(
 ) {
     if (items.isEmpty()) return
     Column {
-        eg.edmn.azmn.core.design.AzmnSectionHeader(
-            title = title,
-            icon = icon,
-            modifier = Modifier.padding(horizontal = AzmnSpacing.screen),
-            actionLabel = if (onSeeAll != null) stringResource(R.string.see_all) else null,
-            onAction = onSeeAll,
-        )
+        SectionHeaderRow(help = help) {
+            eg.edmn.azmn.core.design.AzmnSectionHeader(
+                title = title,
+                icon = icon,
+                modifier = Modifier.weight(1f).padding(start = AzmnSpacing.screen),
+                actionLabel = if (onSeeAll != null) stringResource(R.string.see_all) else null,
+                onAction = onSeeAll,
+            )
+        }
         LazyRow(
             contentPadding = PaddingValues(horizontal = AzmnSpacing.screen),
             horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
@@ -473,6 +503,8 @@ fun ProductRail(
 fun ProductGridSection(
     title: String,
     items: List<ProductCard>,
+    // HELP-02: the section's «؟», when it has one.
+    help: String? = null,
     onOpen: (ProductCard) -> Unit,
     onSeeAll: (() -> Unit)? = null,
     icon: Int? = null,
@@ -483,13 +515,15 @@ fun ProductGridSection(
     onAdd: ((ProductCard) -> Unit)? = null,
 ) {
     Column {
-        AzmnSectionHeader(
-            title = title,
-            icon = icon,
-            modifier = Modifier.padding(horizontal = AzmnSpacing.screen),
-            actionLabel = if (onSeeAll != null) stringResource(R.string.see_all) else null,
-            onAction = onSeeAll,
-        )
+        SectionHeaderRow(help = help) {
+            AzmnSectionHeader(
+                title = title,
+                icon = icon,
+                modifier = Modifier.weight(1f).padding(start = AzmnSpacing.screen),
+                actionLabel = if (onSeeAll != null) stringResource(R.string.see_all) else null,
+                onAction = onSeeAll,
+            )
+        }
         if (items.isEmpty()) {
             AzmnMessageState(
                 title = stringResource(R.string.no_products_title),
@@ -541,14 +575,16 @@ fun ProductGridSection(
  * `secondary` in `textSecondary`.
  */
 @Composable
-fun CouponsRail(coupons: List<PublicCoupon>) {
+fun CouponsRail(coupons: List<PublicCoupon>, help: String? = null) {
     if (coupons.isEmpty()) return
     Column {
-        AzmnSectionHeader(
-            title = stringResource(R.string.available_coupons),
-            icon = AzmnIcons.LocalOfferOutlined,
-            modifier = Modifier.padding(horizontal = AzmnSpacing.screen),
-        )
+        SectionHeaderRow(help = help) {
+            AzmnSectionHeader(
+                title = stringResource(R.string.available_coupons),
+                icon = AzmnIcons.LocalOfferOutlined,
+                modifier = Modifier.weight(1f).padding(start = AzmnSpacing.screen),
+            )
+        }
         LazyRow(
             modifier = Modifier.height(84.dp),
             contentPadding = PaddingValues(horizontal = AzmnSpacing.screen),
@@ -772,14 +808,16 @@ private fun HeroDots(count: Int, index: Int) {
  * `accent` bar on `warmBackground`, then the sold count and the countdown.
  */
 @Composable
-fun FlashDealsRail(deals: List<FlashDealCard>, onOpen: (String) -> Unit) {
+fun FlashDealsRail(deals: List<FlashDealCard>, help: String? = null, onOpen: (String) -> Unit) {
     if (deals.isEmpty()) return
     Column {
-        AzmnSectionHeader(
-            title = stringResource(R.string.todays_deals),
-            icon = AzmnIcons.BoltOutlined,
-            modifier = Modifier.padding(horizontal = AzmnSpacing.screen),
-        )
+        SectionHeaderRow(help = help) {
+            AzmnSectionHeader(
+                title = stringResource(R.string.todays_deals),
+                icon = AzmnIcons.BoltOutlined,
+                modifier = Modifier.weight(1f).padding(start = AzmnSpacing.screen),
+            )
+        }
         LazyRow(
             modifier = Modifier.height(240.dp),
             contentPadding = PaddingValues(horizontal = AzmnSpacing.screen),

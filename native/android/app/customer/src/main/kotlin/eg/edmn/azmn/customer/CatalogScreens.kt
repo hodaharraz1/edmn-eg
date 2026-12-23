@@ -1,6 +1,7 @@
 package eg.edmn.azmn.customer
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -20,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,8 +42,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnField
@@ -52,6 +59,7 @@ import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
+import eg.edmn.azmn.core.design.azmnCardShadow
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.ProductQuery
 import eg.edmn.azmn.core.network.api.apis.CatalogApi
@@ -64,16 +72,8 @@ import eg.edmn.azmn.core.network.flashDeals
 import eg.edmn.azmn.core.network.publicCoupons
 import eg.edmn.azmn.core.network.recentlyViewedItems
 import eg.edmn.azmn.core.network.searchProducts
-import kotlinx.coroutines.launch
 import java.util.UUID
-import androidx.compose.ui.unit.dp
-import eg.edmn.azmn.core.design.azmnCardShadow
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.border
+import kotlinx.coroutines.launch
 
 /** Flutter's `EdmnSearchBar` (`controls.dart:211-289`): one pill with the search icon inside, the hint as the
  * placeholder and a clear button once there is text. `subtle` fill, `field` radius 24. The version this replaces was a
@@ -173,6 +173,8 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                                 color = AzmnColors.textPrimary,
                                 modifier = Modifier.weight(1f),
                             )
+                            // HELP-02: what the categories are for.
+                            AzmnHelpButton(stringResource(R.string.home_categories_title_help))
                             Text(
                                 text = stringResource(R.string.all_categories),
                                 style = AzmnType.secondary.toTextStyle().copy(fontWeight = FontWeight.Bold),
@@ -201,7 +203,7 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
             }
             item {
                 // Flutter puts the classifieds strip between the chips and the hero (`:59-60`).
-                ClassifiedsStrip { nav.push(Route.Feature("classifieds", "root")) }
+                ClassifiedsStrip(help = stringResource(R.string.classifieds_help)) { nav.push(Route.Feature("classifieds", "root")) }
             }
             item {
                 // Flutter draws the hero from the featured list right after the chips (`:60-70`).
@@ -228,17 +230,20 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
             item {
                 // Flutter puts the coupon row right after the deal banner and hides it when the list is empty (`:64`).
                 val c = coupons.value
-                if (c is Load.Ready) CouponsRail(c.value)
+                if (c is Load.Ready) CouponsRail(c.value, help = stringResource(R.string.available_coupons_help))
             }
             item {
                 // Then «عروض اليوم» (`:65`), also hidden when there is nothing to show.
                 val d = deals.value
-                if (d is Load.Ready) FlashDealsRail(d.value) { slug -> nav.push(Route.Product(slug)) }
+                if (d is Load.Ready) {
+                    FlashDealsRail(d.value, help = stringResource(R.string.todays_deals_help)) { slug -> nav.push(Route.Product(slug)) }
+                }
             }
             item {
                 when (val f = featured.value) {
                     is Load.Ready -> ProductRail(
                         title = stringResource(R.string.featured_products),
+                        help = stringResource(R.string.featured_products_help),
                         savedIds = state.wishlist.ids,
                         onSave = onSave,
                         addLabel = stringResource(R.string.add),
@@ -283,6 +288,7 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                     // Flutter draws the latest products as a grid, not a rail (`catalog_home_screen.dart:104-109`).
                     is Load.Ready -> ProductGridSection(
                         title = stringResource(R.string.latest_products),
+                        help = stringResource(R.string.latest_products_help),
                         savedIds = state.wishlist.ids,
                         onSave = onSave,
                         addLabel = stringResource(R.string.add),
@@ -421,6 +427,8 @@ fun ProductListScreen(
     state: AppState,
     nav: AzmnNavigator,
     title: String,
+    // HELP-02: what the order and the filters on this list mean.
+    help: String? = null,
     base: ProductQuery,
     searchable: Boolean = false,
     actions: (@Composable () -> Unit)? = null,
@@ -480,7 +488,7 @@ fun ProductListScreen(
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AzmnBackButton(onBack = { nav.pop() })
-            ScreenTitle(title)
+            ScreenTitle(title, help = help)
             if (actions != null) {
                 Spacer(Modifier.weight(1f))
                 actions()
@@ -598,7 +606,12 @@ private fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 fun CategoryScreen(state: AppState, nav: AzmnNavigator, route: Route.Category) {
     val id = remember(route.id) { runCatching { UUID.fromString(route.id) }.getOrNull() }
-    ProductListScreen(state, nav, title = route.name, base = ProductQuery(categoryId = id))
+    ProductListScreen(
+        state, nav,
+        title = route.name,
+        help = stringResource(R.string.search_results_help),
+        base = ProductQuery(categoryId = id),
+    )
 }
 
 @Composable

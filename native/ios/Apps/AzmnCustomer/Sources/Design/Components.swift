@@ -277,6 +277,9 @@ struct AzmnSectionHeader: View {
     var icon: UInt32?
     var actionKey: LocalizedStringKey?
     var action: (() -> Void)?
+    /// HELP-02: the ARB key of this section's «؟». Nil draws no button, so a header that explains nothing stays as it
+    /// was. The key is a section title (`featuredProducts`), and its explanation is `<key>Help` in both ARBs.
+    var helpKey: String? = nil
 
     var body: some View {
         HStack(spacing: AzmnSpacing.xs) {
@@ -297,6 +300,9 @@ struct AzmnSectionHeader: View {
                     }
                 }
                 .foregroundStyle(AzmnColors.primary)
+            }
+            if let helpKey {
+                AzmnHelpButton(key: helpKey)
             }
         }
         .padding(.vertical, AzmnSpacing.xs)

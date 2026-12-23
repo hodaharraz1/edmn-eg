@@ -56,9 +56,14 @@ struct SafeDealsCards: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
-            Text("safeDealsSectionTitle")
-                .font(AzmnCairo.font(size: 18, weight: .heavy))
-                .foregroundStyle(AzmnColors.primaryDark)
+            HStack(spacing: AzmnSpacing.xs) {
+                Text("safeDealsSectionTitle")
+                    .font(AzmnCairo.font(size: 18, weight: .heavy))
+                    .foregroundStyle(AzmnColors.primaryDark)
+                // HELP-02: what a protected deal is and what the platform holds.
+                AzmnHelpButton(key: "safeDealsSectionTitle")
+                Spacer(minLength: 0)
+            }
             HStack(spacing: AzmnSpacing.sm) {
                 card(titleKey: "safeDealsServiceTitle", bodyKey: "safeDealsServiceBody", type: "SERVICE")
                 card(titleKey: "safeDealsAdvanceTitle", bodyKey: "safeDealsAdvanceBody", type: "ADVANCE")

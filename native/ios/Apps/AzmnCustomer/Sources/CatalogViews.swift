@@ -42,6 +42,8 @@ struct ProductTile: View {
 /// A horizontal rail of tiles with its header. Nothing is drawn for an empty list.
 struct ProductRail: View {
     let titleKey: LocalizedStringKey
+    /// HELP-02: the section's «؟», when it has one.
+    var helpKey: String? = nil
     /// Flutter passes the section's icon at the call site (`catalog_home_screen.dart:73`, `recently_viewed.dart:135`).
     var icon: UInt32?
     let items: [ProductCardData]
@@ -58,7 +60,7 @@ struct ProductRail: View {
     var body: some View {
         if !items.isEmpty {
             VStack(alignment: .leading) {
-                AzmnSectionHeader(key: titleKey, icon: icon, actionKey: onSeeAll == nil ? nil : "seeAll", action: onSeeAll)
+                AzmnSectionHeader(key: titleKey, icon: icon, actionKey: onSeeAll == nil ? nil : "seeAll", action: onSeeAll, helpKey: helpKey)
                     .padding(.horizontal, AzmnSpacing.screen)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: AzmnSpacing.sm) {
@@ -188,6 +190,7 @@ struct HomeView: View {
                         model: model,
                         router: router,
                         titleKey: "featuredProducts",
+                        helpKey: "featuredProducts",
                         sort: "recommended",
                         size: 10,
                         icon: AzmnIcons.diamondOutlined,
@@ -205,6 +208,7 @@ struct HomeView: View {
                         router: router,
                         wishlist: model.wishlist,
                         titleKey: "latestProducts",
+                        helpKey: "latestProducts",
                         sort: "newest",
                         size: 12,
                         icon: AzmnIcons.newReleasesOutlined,
@@ -243,6 +247,15 @@ private struct ClassifiedsStrip: View {
     let onOpen: () -> Void
 
     var body: some View {
+        HStack(spacing: AzmnSpacing.xxs) {
+            card
+            // HELP-02: «؟» beside the strip, outside the button so a tap on it explains instead of navigating.
+            AzmnHelpButton(key: "classifieds")
+        }
+        .padding(.horizontal, AzmnSpacing.screen)
+    }
+
+    private var card: some View {
         Button(action: onOpen) {
             HStack(spacing: AzmnSpacing.sm) {
                 CategoryPhoto(slug: "vehicles")
@@ -268,7 +281,6 @@ private struct ClassifiedsStrip: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("home.classifieds")
-        .padding(.horizontal, AzmnSpacing.screen)
         .padding(.top, AzmnSpacing.sm)
     }
 }
@@ -283,6 +295,7 @@ private struct CategoryChips: View {
         VStack(alignment: .leading, spacing: AzmnSpacing.xs) {
             HStack {
                 Text("homeCategoriesTitle").font(AzmnCairo.headline(.bold)).foregroundStyle(AzmnColors.textPrimary)
+                AzmnHelpButton(key: "homeCategoriesTitle")
                 Spacer()
                 Button { router.push(.categories) } label: {
                     Text("allCategories").font(AzmnCairo.footnote(.bold)).foregroundStyle(AzmnColors.primary)
@@ -341,6 +354,8 @@ private struct HomeRail: View {
     @ObservedObject var model: AppModel
     @ObservedObject var router: AzmnRouter
     let titleKey: LocalizedStringKey
+    /// HELP-02: the section's «؟», keyed by its title.
+    var helpKey: String? = nil
     let sort: String
     let size: Int
     let icon: UInt32?
@@ -356,6 +371,7 @@ private struct HomeRail: View {
         }) { items in
             ProductRail(
                 titleKey: titleKey,
+                helpKey: helpKey,
                 icon: icon,
                 items: items,
                 onOpen: { router.push(.product(slug: $0.slug)) },
@@ -384,7 +400,7 @@ private struct CouponsRail: View {
         LoadView(key: "coupons", cacheKey: "catalog:coupons", load: { [gateway = model.gateway] in try await gateway.publicCoupons() }) { coupons in
             if !coupons.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
-                    AzmnSectionHeader(key: "availableCoupons", icon: AzmnIcons.localOfferOutlined)
+                    AzmnSectionHeader(key: "availableCoupons", icon: AzmnIcons.localOfferOutlined, helpKey: "availableCoupons")
                         .padding(.horizontal, AzmnSpacing.screen)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: AzmnSpacing.sm) {
@@ -651,7 +667,7 @@ private struct FlashDealsRail: View {
         LoadView(key: "flashDeals", cacheKey: "catalog:flashDeals", load: { [gateway = model.gateway] in try await gateway.flashDeals() }) { deals in
             if !deals.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
-                    AzmnSectionHeader(key: "todaysDeals", icon: AzmnIcons.boltOutlined)
+                    AzmnSectionHeader(key: "todaysDeals", icon: AzmnIcons.boltOutlined, helpKey: "todaysDeals")
                         .padding(.horizontal, AzmnSpacing.screen)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: AzmnSpacing.sm) {
@@ -804,6 +820,8 @@ private struct HomeGrid: View {
     @ObservedObject var router: AzmnRouter
     @ObservedObject var wishlist: WishlistStore
     let titleKey: LocalizedStringKey
+    /// HELP-02: the section's «؟», keyed by its title.
+    var helpKey: String? = nil
     let sort: String
     let size: Int
     let icon: UInt32?
@@ -823,7 +841,7 @@ private struct HomeGrid: View {
             try await gateway.searchProducts(ProductQuery(sort: sort), page: 1, pageSize: size).items
         }) { items in
             VStack(alignment: .leading, spacing: 0) {
-                AzmnSectionHeader(key: titleKey, icon: icon, actionKey: onSeeAll == nil ? nil : "seeAll", action: onSeeAll)
+                AzmnSectionHeader(key: titleKey, icon: icon, actionKey: onSeeAll == nil ? nil : "seeAll", action: onSeeAll, helpKey: helpKey)
                     .padding(.horizontal, AzmnSpacing.screen)
                 if items.isEmpty {
                     AzmnMessageState(titleKey: "noProductsTitle", bodyKey: "noProductsBody")
@@ -942,11 +960,16 @@ struct ProductListView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Group {
-                if let titleKey { Text(titleKey) } else { Text(titleText ?? "") }
+            HStack(spacing: AzmnSpacing.xs) {
+                Group {
+                    if let titleKey { Text(titleKey) } else { Text(titleText ?? "") }
+                }
+                .font(AzmnCairo.title2(.bold))
+                .foregroundStyle(AzmnColors.textPrimary)
+                // HELP-02: what the order and the filters on this list mean.
+                AzmnHelpButton(key: "searchResults")
+                Spacer(minLength: 0)
             }
-            .font(AzmnCairo.title2(.bold))
-            .foregroundStyle(AzmnColors.textPrimary)
             .padding(.horizontal, AzmnSpacing.screen)
             if searchable { SearchBar(initial: base.q ?? "") { router.push(.search($0, sort: nil)) } }
             filters

@@ -95,6 +95,8 @@ struct WishlistView: View {
     @State private var failure: String?
     @State private var notice: LocalizedStringKey?
     @State private var busyId: String?
+    /// CART-WISHLIST-02: the row whose add is in flight, so one tap adds one product.
+    @State private var addingId: String?
     // One key per removal, so a retry after a lost response removes the same item instead of failing as already gone.
     @State private var removeIntent = IdempotencyIntent()
 
@@ -117,26 +119,38 @@ struct WishlistView: View {
                         }
                         ForEach(items) { item in
                             AzmnCard {
-                                VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                    Button {
-                                        router.push(.product(slug: item.slug))
-                                    } label: {
-                                        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                                            Text(item.titleAr)
-                                                .font(AzmnCairo.body(.semibold))
-                                                .foregroundStyle(AzmnColors.textPrimary)
-                                            if let price = item.minPricePiastres {
-                                                Text(AzmnMoney.egp(price))
-                                                    .font(AzmnCairo.caption)
-                                                    .foregroundStyle(AzmnColors.textSecondary)
+                                HStack(alignment: .top, spacing: AzmnSpacing.sm) {
+                                    // CART-WISHLIST-02: the saved product shows what it is, like every other list.
+                                    RemoteImage(url: item.imageUrl)
+                                        .frame(width: 64, height: 64)
+                                        .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
+                                    VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                        Button {
+                                            router.push(.product(slug: item.slug))
+                                        } label: {
+                                            VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+                                                Text(item.titleAr)
+                                                    .font(AzmnCairo.body(.semibold))
+                                                    .foregroundStyle(AzmnColors.textPrimary)
+                                                if let price = item.minPricePiastres {
+                                                    Text(AzmnMoney.egp(price))
+                                                        .font(AzmnCairo.caption)
+                                                        .foregroundStyle(AzmnColors.textSecondary)
+                                                }
                                             }
+                                            .frame(maxWidth: .infinity, alignment: .leading)
                                         }
-                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        HStack(spacing: AzmnSpacing.xs) {
+                                            AzmnSecondaryButton(key: "addToCartFromWishlist") {
+                                                addToCart(item)
+                                            }
+                                            .disabled(busyId != nil || addingId != nil)
+                                            AzmnSecondaryButton(key: "wishlistRemove") {
+                                                Task { await remove(item) }
+                                            }
+                                            .disabled(busyId != nil)
+                                        }
                                     }
-                                    AzmnSecondaryButton(key: "wishlistRemove") {
-                                        Task { await remove(item) }
-                                    }
-                                    .disabled(busyId != nil)
                                 }
                             }
                         }
@@ -161,6 +175,27 @@ struct WishlistView: View {
             failure = AppModel.problemCode(refused)
         } catch {
             failure = "network"
+        }
+    }
+
+    /// CART-WISHLIST-02: one variant in stock goes straight to the cart, exactly as the product card's add does; a
+    /// product with choices opens its page so the buyer picks, and a sold-out one does the same so the page can say so.
+    private func addToCart(_ item: WishItemData) {
+        guard item.inStock, let variant = item.defaultVariantId, item.variantCount <= 1 else {
+            router.push(.product(slug: item.slug))
+            return
+        }
+        guard model.session != nil else {
+            router.openLogin()
+            return
+        }
+        guard addingId == nil else { return }
+        addingId = item.id
+        notice = nil
+        Task {
+            let added = await model.cart.add(variantId: variant)
+            notice = added ? "wishlistAddedToCart" : problemKey(model.cart.errorCode ?? "network")
+            addingId = nil
         }
     }
 

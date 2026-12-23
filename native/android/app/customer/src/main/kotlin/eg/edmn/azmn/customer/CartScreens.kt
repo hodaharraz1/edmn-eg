@@ -52,12 +52,14 @@ import eg.edmn.azmn.core.design.AzmnSizes
 import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnMoney
+import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnQuantityStepper
 import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
+import eg.edmn.azmn.core.design.AzmnTone
 import eg.edmn.azmn.core.design.AzmnType
 import eg.edmn.azmn.core.design.toTextStyle
 import eg.edmn.azmn.core.network.api.models.Cart
@@ -130,6 +132,9 @@ private fun CartContent(state: AppState, nav: AzmnNavigator) {
     var coupon by remember { mutableStateOf("") }
     var clearing by remember { mutableStateOf(false) }
     var confirmingClear by remember { mutableStateOf(false) }
+    // CART-WISHLIST-02: the line being moved to the wishlist, and what the move said when it finished.
+    var movingId by remember { mutableStateOf<UUID?>(null) }
+    var moveNotice by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(state.session?.userId) {
         if (state.session != null) state.cart.refresh()
@@ -156,6 +161,9 @@ private fun CartContent(state: AppState, nav: AzmnNavigator) {
                 contentPadding = PaddingValues(AzmnSpacing.screen),
                 verticalArrangement = Arrangement.spacedBy(AzmnSpacing.md),
             ) {
+                moveNotice?.let { notice ->
+                    item { AzmnNotice(message = stringResource(notice), tone = AzmnTone.Info) }
+                }
                 item {
                     // The Flutter cart's first child: one button above the lines, destructive, and it asks first.
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -192,9 +200,26 @@ private fun CartContent(state: AppState, nav: AzmnNavigator) {
                     }
                 }
                 items(cart.groups, key = { it.store.slug }) { group ->
-                    StoreGroupCard(group) { variantId, quantity ->
-                        scope.launch { state.cart.setQuantity(variantId, quantity) }
-                    }
+                    StoreGroupCard(
+                        group = group,
+                        onQuantity = { variantId, quantity ->
+                            scope.launch { state.cart.setQuantity(variantId, quantity) }
+                        },
+                        onMoveToWishlist = { line ->
+                            if (movingId == null) {
+                                movingId = line.variantId
+                                moveNotice = null
+                                scope.launch {
+                                    // Save first, remove second: a refused save leaves the product in the cart.
+                                    val saved = state.wishlist.add(line.productId)
+                                    val removed = saved && state.cart.remove(line.variantId)
+                                    moveNotice = if (removed) R.string.moved_to_wishlist else R.string.move_to_wishlist_failed
+                                    movingId = null
+                                }
+                            }
+                        },
+                        moving = movingId != null,
+                    )
                 }
                 item {
                     CouponBox(
@@ -248,11 +273,16 @@ private fun CartContent(state: AppState, nav: AzmnNavigator) {
 }
 
 @Composable
-private fun StoreGroupCard(group: CartGroupsInner, onQuantity: (UUID, Int) -> Unit) {
+private fun StoreGroupCard(
+    group: CartGroupsInner,
+    onQuantity: (UUID, Int) -> Unit,
+    onMoveToWishlist: (CartGroupsInnerLinesInner) -> Unit,
+    moving: Boolean,
+) {
     AzmnCard {
         Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
             Text(group.store.name, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
-            group.lines.forEach { line -> CartLine(line, onQuantity) }
+            group.lines.forEach { line -> CartLine(line, onQuantity, onMoveToWishlist, moving) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     text = if (group.freeShippingApplied) {
@@ -270,7 +300,12 @@ private fun StoreGroupCard(group: CartGroupsInner, onQuantity: (UUID, Int) -> Un
 }
 
 @Composable
-private fun CartLine(line: CartGroupsInnerLinesInner, onQuantity: (UUID, Int) -> Unit) {
+private fun CartLine(
+    line: CartGroupsInnerLinesInner,
+    onQuantity: (UUID, Int) -> Unit,
+    onMoveToWishlist: (CartGroupsInnerLinesInner) -> Unit,
+    moving: Boolean,
+) {
     var confirmingRemove by remember(line.variantId) { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         RemoteImage(
@@ -292,6 +327,15 @@ private fun CartLine(line: CartGroupsInnerLinesInner, onQuantity: (UUID, Int) ->
                     color = AzmnColors.error,
                 )
             }
+            // CART-WISHLIST-02: the line leaves the cart only after the wishlist took it.
+            Text(
+                text = stringResource(R.string.move_to_wishlist),
+                style = AzmnType.caption.toTextStyle().copy(fontWeight = FontWeight.Bold),
+                color = AzmnColors.primary,
+                modifier = Modifier
+                    .clickable(enabled = !moving) { onMoveToWishlist(line) }
+                    .padding(vertical = AzmnSpacing.xxs),
+            )
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             AzmnQuantityStepper(value = line.quantity) { next -> onQuantity(line.variantId, next) }

@@ -32,6 +32,7 @@ const cart = z
         lines: z.array(
           z.object({
             variantId: uuid,
+            productId: uuid.meta({ description: 'The product this line belongs to: the app moves a line to the wishlist by product id (CART-WISHLIST-02)' }),
             productSlug: z.string(),
             title: z.string(),
             variantLabel: z.string(),

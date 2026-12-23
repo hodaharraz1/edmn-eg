@@ -817,11 +817,14 @@ class CartGroupsItem {
 }
 
 class CartGroupsItemLinesItem {
-  const CartGroupsItemLinesItem({required this.variantId, required this.productSlug, required this.title, required this.variantLabel, required this.condition, required this.imageUrl, required this.unitPricePiastres, required this.compareAtPricePiastres, required this.priceSeenPiastres, required this.quantity, required this.lineTotalPiastres, required this.buyerFeePiastres, required this.issues, required this.returnPolicy, required this.flash});
+  const CartGroupsItemLinesItem({required this.variantId, required this.productId, required this.productSlug, required this.title, required this.variantLabel, required this.condition, required this.imageUrl, required this.unitPricePiastres, required this.compareAtPricePiastres, required this.priceSeenPiastres, required this.quantity, required this.lineTotalPiastres, required this.buyerFeePiastres, required this.issues, required this.returnPolicy, required this.flash});
 
-  factory CartGroupsItemLinesItem.fromJson(Map<String, dynamic> json) => CartGroupsItemLinesItem(variantId: json['variantId'] as String, productSlug: json['productSlug'] as String, title: json['title'] as String, variantLabel: json['variantLabel'] as String, condition: json['condition'] as String, imageUrl: json['imageUrl'] as String?, unitPricePiastres: (json['unitPricePiastres'] as num).toInt(), compareAtPricePiastres: (json['compareAtPricePiastres'] as num?)?.toInt(), priceSeenPiastres: (json['priceSeenPiastres'] as num?)?.toInt(), quantity: (json['quantity'] as num).toInt(), lineTotalPiastres: (json['lineTotalPiastres'] as num).toInt(), buyerFeePiastres: (json['buyerFeePiastres'] as num).toInt(), issues: (json['issues'] as List).map((e) => e as String).toList(), returnPolicy: json['returnPolicy'] == null ? null : ReturnPolicy.fromJson(json['returnPolicy'] as Map<String, dynamic>), flash: json['flash'] == null ? null : CartGroupsItemLinesItemFlash.fromJson(json['flash'] as Map<String, dynamic>));
+  factory CartGroupsItemLinesItem.fromJson(Map<String, dynamic> json) => CartGroupsItemLinesItem(variantId: json['variantId'] as String, productId: json['productId'] as String, productSlug: json['productSlug'] as String, title: json['title'] as String, variantLabel: json['variantLabel'] as String, condition: json['condition'] as String, imageUrl: json['imageUrl'] as String?, unitPricePiastres: (json['unitPricePiastres'] as num).toInt(), compareAtPricePiastres: (json['compareAtPricePiastres'] as num?)?.toInt(), priceSeenPiastres: (json['priceSeenPiastres'] as num?)?.toInt(), quantity: (json['quantity'] as num).toInt(), lineTotalPiastres: (json['lineTotalPiastres'] as num).toInt(), buyerFeePiastres: (json['buyerFeePiastres'] as num).toInt(), issues: (json['issues'] as List).map((e) => e as String).toList(), returnPolicy: json['returnPolicy'] == null ? null : ReturnPolicy.fromJson(json['returnPolicy'] as Map<String, dynamic>), flash: json['flash'] == null ? null : CartGroupsItemLinesItemFlash.fromJson(json['flash'] as Map<String, dynamic>));
 
   final String variantId;
+
+  /// The product this line belongs to: the app moves a line to the wishlist by product id (CART-WISHLIST-02)
+  final String productId;
 
   final String productSlug;
 
@@ -857,7 +860,7 @@ class CartGroupsItemLinesItem {
   /// Set when a live flash deal prices this line (PKG-PROMO-01)
   final CartGroupsItemLinesItemFlash? flash;
 
-  Map<String, dynamic> toJson() => {'variantId': variantId, 'productSlug': productSlug, 'title': title, 'variantLabel': variantLabel, 'condition': condition, 'imageUrl': imageUrl, 'unitPricePiastres': unitPricePiastres, 'compareAtPricePiastres': compareAtPricePiastres, 'priceSeenPiastres': priceSeenPiastres, 'quantity': quantity, 'lineTotalPiastres': lineTotalPiastres, 'buyerFeePiastres': buyerFeePiastres, 'issues': issues.map((e) => e).toList(), 'returnPolicy': returnPolicy?.toJson(), 'flash': flash?.toJson()};
+  Map<String, dynamic> toJson() => {'variantId': variantId, 'productId': productId, 'productSlug': productSlug, 'title': title, 'variantLabel': variantLabel, 'condition': condition, 'imageUrl': imageUrl, 'unitPricePiastres': unitPricePiastres, 'compareAtPricePiastres': compareAtPricePiastres, 'priceSeenPiastres': priceSeenPiastres, 'quantity': quantity, 'lineTotalPiastres': lineTotalPiastres, 'buyerFeePiastres': buyerFeePiastres, 'issues': issues.map((e) => e).toList(), 'returnPolicy': returnPolicy?.toJson(), 'flash': flash?.toJson()};
 }
 
 class CartGroupsItemLinesItemFlash {

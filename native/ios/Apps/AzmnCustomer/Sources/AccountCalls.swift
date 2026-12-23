@@ -9,6 +9,12 @@ struct WishItemData: Identifiable, Sendable {
     let slug: String
     let titleAr: String
     let minPricePiastres: Int?
+    /// CART-WISHLIST-02: the row's «أضف للسلة» decides from these, the same three fields the product card uses: a
+    /// product with one variant that is in stock goes straight to the cart, anything else opens the product page.
+    let defaultVariantId: UUID?
+    let variantCount: Int
+    let inStock: Bool
+    let imageUrl: String?
 }
 
 struct AccountAddressData: Identifiable, Sendable {
@@ -73,7 +79,11 @@ extension GeneratedGateway {
                         id: $0.id,
                         slug: $0.slug,
                         titleAr: $0.titleAr,
-                        minPricePiastres: $0.minPricePiastres
+                        minPricePiastres: $0.minPricePiastres,
+                        defaultVariantId: $0.defaultVariantId.flatMap { UUID(uuidString: $0) },
+                        variantCount: $0.variantCount,
+                        inStock: $0.inStock,
+                        imageUrl: $0.imageUrl
                     )
                 }
             }
@@ -94,7 +104,11 @@ extension GeneratedGateway {
                         id: $0.id,
                         slug: $0.slug,
                         titleAr: $0.titleAr,
-                        minPricePiastres: $0.minPricePiastres
+                        minPricePiastres: $0.minPricePiastres,
+                        defaultVariantId: $0.defaultVariantId.flatMap { UUID(uuidString: $0) },
+                        variantCount: $0.variantCount,
+                        inStock: $0.inStock,
+                        imageUrl: $0.imageUrl
                     )
                 }
             }
@@ -116,7 +130,11 @@ extension GeneratedGateway {
                         id: $0.id,
                         slug: $0.slug,
                         titleAr: $0.titleAr,
-                        minPricePiastres: $0.minPricePiastres
+                        minPricePiastres: $0.minPricePiastres,
+                        defaultVariantId: $0.defaultVariantId.flatMap { UUID(uuidString: $0) },
+                        variantCount: $0.variantCount,
+                        inStock: $0.inStock,
+                        imageUrl: $0.imageUrl
                     )
                 }
             }

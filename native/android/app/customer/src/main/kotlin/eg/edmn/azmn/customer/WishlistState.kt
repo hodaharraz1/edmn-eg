@@ -45,6 +45,35 @@ class WishlistState(private val api: AzmnApi) {
         }
     }
 
+    /**
+     * Adds without toggling, for the cart's «نقل للمفضلة»: a product that is already saved must stay saved, and the
+     * server's PUT is idempotent, so this can never remove anything. True when the product is saved now.
+     */
+    suspend fun add(productId: UUID): Boolean {
+        if (isSaved(productId)) return true
+        if (!inFlight.add(productId)) return false
+        error = null
+        val intent = intents.getOrPut(productId) { MoneyIntent() }
+        return try {
+            val answer = api.addWishlistItem(productId, intent.key)
+            ids = answer.items.map { it.id.toString() }.toSet()
+            intent.onSuccess()
+            intents.remove(productId)
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (refused: AuthFailure) {
+            intent.onFailure(refused.code)
+            error = refused.code ?: "network"
+            false
+        } catch (_: Exception) {
+            error = "network"
+            false
+        } finally {
+            inFlight.remove(productId)
+        }
+    }
+
     /** The new state, or null when the write failed. The set always comes from the server's answer. */
     suspend fun toggle(productId: UUID): Boolean? {
         if (!inFlight.add(productId)) return null

@@ -22,6 +22,9 @@ struct CartView: View {
     @State private var confirmingClear = false
     /// The line whose delete button was tapped, waiting for the buyer to confirm (Flutter's `remove-<variantId>`).
     @State private var removing: CartLineData?
+    /// CART-WISHLIST-02: the line being moved to the wishlist, and what the move said when it finished.
+    @State private var movingId: UUID?
+    @State private var moveNotice: LocalizedStringKey?
 
     /// CART-TOP-01: the cart and the wishlist share one page, switched by the two tabs under the title.
     @State private var showWishlist = false
@@ -84,6 +87,9 @@ struct CartView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.md) {
                 if let cart = store.cart {
+                    if let moveNotice {
+                        AzmnNotice(key: moveNotice, tone: .info)
+                    }
                     if !cart.groups.isEmpty { clearRow }
                     if cart.hasIssues { issuesCard }
                     ForEach(cart.groups) { group in
@@ -208,6 +214,17 @@ struct CartView: View {
                 if let issue = line.issue {
                     Text(issueKey(issue)).font(AzmnCairo.caption).foregroundStyle(AzmnColors.error)
                 }
+                // CART-WISHLIST-02: the line leaves the cart only after the wishlist took it, so a failed save never
+                // loses the product.
+                Button {
+                    moveToWishlist(line)
+                } label: {
+                    Text("moveToWishlist")
+                        .font(AzmnCairo.caption(.bold))
+                        .foregroundStyle(AzmnColors.primary)
+                }
+                .buttonStyle(.plain)
+                .disabled(movingId != nil)
             }
             Spacer()
             VStack(spacing: AzmnSpacing.xxs) {
@@ -225,6 +242,24 @@ struct CartView: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text("remove"))
             }
+        }
+    }
+
+    /// Saves the product to the wishlist first and removes the line only once the save landed: the buyer asked to keep
+    /// the product, so a refusal on the wishlist side leaves the cart untouched and says so.
+    private func moveToWishlist(_ line: CartLineData) {
+        guard movingId == nil else { return }
+        movingId = line.variantId
+        moveNotice = nil
+        Task {
+            let saved = await model.wishlist.add(productId: line.productId)
+            if saved {
+                let removed = await store.remove(variantId: line.variantId)
+                moveNotice = removed ? "movedToWishlist" : "moveToWishlistFailed"
+            } else {
+                moveNotice = "moveToWishlistFailed"
+            }
+            movingId = nil
         }
     }
 

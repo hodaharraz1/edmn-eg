@@ -48,6 +48,34 @@ final class WishlistStore: ObservableObject {
         inFlight = []
     }
 
+    /// Adds without toggling, for the cart's «نقل للمفضلة»: a product that is already saved must stay saved, and the
+    /// server's PUT is idempotent, so this can never remove anything. Answers whether the product is saved now.
+    @discardableResult
+    func add(productId: UUID) async -> Bool {
+        let target = productId.uuidString
+        if ids.contains(target) { return true }
+        guard !inFlight.contains(target) else { return false }
+        let intent = intents["add:\(target)"] ?? IdempotencyIntent()
+        intents["add:\(target)"] = intent
+        inFlight.insert(target)
+        defer { inFlight.remove(target) }
+        errorCode = nil
+        do {
+            let items = try await gateway.addWishlistItem(productId, idempotencyKey: intent.key)
+            intent.onSuccess()
+            ids = Set(items.map(\.id))
+            return true
+        } catch let failure as AuthFailure {
+            intent.onFailure(code: AppModel.problemCode(failure))
+            errorCode = AppModel.problemCode(failure)
+            return false
+        } catch {
+            intent.onFailure(code: nil)
+            errorCode = "network"
+            return false
+        }
+    }
+
     /// Saves or removes the product and answers the state it now has, or nil when the tap was ignored or refused.
     @discardableResult
     func toggle(productId: UUID) async -> Bool? {

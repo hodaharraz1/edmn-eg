@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
@@ -75,6 +78,8 @@ fun WishlistScreen(state: AppState, nav: AzmnNavigator, embedded: Boolean = fals
     var items by remember { mutableStateOf<List<ProductCard>?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
+    // CART-WISHLIST-02: the row whose add is in flight, so one tap adds one product.
+    var addingId by remember { mutableStateOf<String?>(null) }
 
     suspend fun load() {
         failure = null
@@ -126,20 +131,53 @@ fun WishlistScreen(state: AppState, nav: AzmnNavigator, embedded: Boolean = fals
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(AzmnRadii.card))
                             .background(AzmnColors.surface)
-                            .clickable { nav.push(Route.Product(product.slug)) }
                             .padding(AzmnSpacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        // CART-WISHLIST-02: the saved product shows what it is, like every other list.
+                        RemoteImage(
+                            url = product.imageUrl,
+                            contentDescription = product.titleAr,
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(AzmnRadii.small))
+                                .clickable { nav.push(Route.Product(product.slug)) },
+                        )
+                        Spacer(Modifier.width(AzmnSpacing.sm))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 product.titleAr,
                                 style = AzmnType.bodyStrong.toTextStyle(),
                                 color = AzmnColors.textPrimary,
+                                modifier = Modifier.clickable { nav.push(Route.Product(product.slug)) },
                             )
                             Text(
                                 AzmnMoney.egp(product.minPricePiastres),
                                 style = AzmnType.caption.toTextStyle(),
                                 color = AzmnColors.textSecondary,
+                            )
+                            // CART-WISHLIST-02: one variant in stock goes straight to the cart; anything else opens
+                            // the product page, the same rule the product card's add follows.
+                            AzmnSecondaryButton(
+                                label = stringResource(R.string.add_to_cart_from_wishlist),
+                                enabled = addingId == null,
+                                onClick = {
+                                    when (val target = wishlistAddTarget(
+                                        inStock = product.inStock,
+                                        defaultVariantId = product.defaultVariantId,
+                                        variantCount = product.variantCount,
+                                    )) {
+                                        is WishlistAdd.Add -> {
+                                            addingId = product.id.toString()
+                                            scope.launch {
+                                                val added = state.cart.add(target.variantId)
+                                                notice = if (added) R.string.wishlist_added_to_cart else errorText(state.cart.error ?: "network")
+                                                addingId = null
+                                            }
+                                        }
+                                        WishlistAdd.OpenProduct -> nav.push(Route.Product(product.slug))
+                                    }
+                                },
                             )
                         }
                         AzmnSecondaryButton(

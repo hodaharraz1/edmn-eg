@@ -6,6 +6,9 @@ import Foundation
 
 struct CartLineData: Identifiable, Sendable {
     let variantId: UUID
+    /// CART-WISHLIST-02: the product behind this line. «نقل للمفضلة» saves by product id, which is what the wishlist
+    /// stores; the variant is what the cart removes.
+    let productId: UUID
     let title: String
     let variantLabel: String
     let imageUrl: String?
@@ -547,6 +550,7 @@ extension GeneratedGateway {
                     lines: try group.lines.map { line in
                         CartLineData(
                             variantId: try parsedId(line.variantId),
+                            productId: try parsedId(line.productId),
                             title: line.title,
                             variantLabel: line.variantLabel,
                             imageUrl: line.imageUrl,
