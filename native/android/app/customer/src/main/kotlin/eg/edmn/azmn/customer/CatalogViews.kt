@@ -212,13 +212,11 @@ private fun ClassifiedsCard(modifier: Modifier, onOpen: () -> Unit) {
  */
 @Composable
 private fun SectionHeaderRow(help: String?, header: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    if (help == null) {
+    // The header lambda is a RowScope one (its callers size the title with `weight`), so it always runs inside the Row;
+    // without help the Row holds the header alone.
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         header()
-    } else {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            header()
-            AzmnHelpButton(help, modifier = Modifier.padding(end = AzmnSpacing.xs))
-        }
+        if (help != null) AzmnHelpButton(help, modifier = Modifier.padding(end = AzmnSpacing.xs))
     }
 }
 
