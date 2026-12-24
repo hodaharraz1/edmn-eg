@@ -626,8 +626,11 @@ func addOrOpenProduct(model: AppModel, router: AzmnRouter, card: ProductCardData
     }
     addingId.wrappedValue = card.id
     Task {
-        _ = await model.cart.add(variantId: variant)
+        let ok = await model.cart.add(variantId: variant)
         addingId.wrappedValue = nil
+        // CHROME-01: a refused quick add said nothing. The product page shows the stock and the variants, and its own
+        // add explains a refusal, so the buyer is taken there instead of left wondering.
+        if !ok { router.push(.product(slug: card.slug)) }
     }
 }
 

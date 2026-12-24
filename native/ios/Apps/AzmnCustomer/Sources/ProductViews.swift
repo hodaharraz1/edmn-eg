@@ -30,6 +30,8 @@ private struct ProductBody: View {
     @State private var added = false
     @State private var adding = false
     @State private var buying = false
+    /// CHROME-01: why the last add failed (stock, limit, network). The buttons used to stop spinning and say nothing.
+    @State private var addError: String?
     @State private var quantity = 1
     @State private var viewedIntent = IdempotencyIntent()
     @State private var wishlistNotice: LocalizedStringKey?
@@ -262,6 +264,10 @@ private struct ProductBody: View {
                 .foregroundStyle(AzmnColors.success)
                 .padding(.horizontal, AzmnSpacing.screen)
         }
+        if let addError {
+            AzmnNotice(key: problemKey(addError), tone: .danger)
+                .padding(.horizontal, AzmnSpacing.screen)
+        }
     }
 
     /// Flutter's product page puts buying in a pinned bottom bar (`browse_screens.dart:383-419`): a secondary
@@ -310,16 +316,22 @@ private struct ProductBody: View {
             router.openLogin()
             return
         }
+        addError = nil
         Task {
             if quiet {
                 buying = true
                 let ok = await model.cart.add(variantId: variant.id, quantity: quantity)
                 buying = false
-                if ok { router.openCart(signedIn: true) }
+                if ok {
+                    router.openCart(signedIn: true)
+                } else {
+                    addError = model.cart.errorCode ?? "network"
+                }
             } else {
                 adding = true
                 added = await model.cart.add(variantId: variant.id, quantity: quantity)
                 adding = false
+                if !added { addError = model.cart.errorCode ?? "network" }
             }
         }
     }
