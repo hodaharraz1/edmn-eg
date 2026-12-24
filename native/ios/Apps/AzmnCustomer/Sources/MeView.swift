@@ -12,11 +12,28 @@ struct MeView: View {
     }
 
     var body: some View {
+        ScrollView {
+            content
+        }
+        .background(AzmnColors.background)
+        // CHROME-01: the screen had no title, so the bar above it was empty.
+        .azmnScreen("accountTitle")
+    }
+
+    private var content: some View {
         VStack(spacing: AzmnSpacing.sm) {
-            Text(name)
-                .font(AzmnCairo.title2(.bold))
-                .foregroundStyle(AzmnColors.textPrimary)
-            if let email = model.profile?.email, !email.isEmpty {
+            // CHROME-01: signed out, the screen showed an empty name and a sign-out button. It asks for a sign-in now,
+            // and the sign-out button is drawn only for someone signed in.
+            if model.session == nil {
+                AzmnMessageState(titleKey: "signInPromptTitle", bodyKey: "signInPromptBody", actionKey: "signIn") {
+                    router.openLogin()
+                }
+            } else {
+                Text(name)
+                    .font(AzmnCairo.title2(.bold))
+                    .foregroundStyle(AzmnColors.textPrimary)
+            }
+            if let email = model.profile?.email, !email.isEmpty, model.session != nil {
                 Text(email)
                     .font(AzmnCairo.body)
                     .foregroundStyle(AzmnColors.textSecondary)
@@ -76,20 +93,22 @@ struct MeView: View {
             .foregroundStyle(AzmnColors.textPrimary)
             .overlay(RoundedRectangle(cornerRadius: AzmnRadii.button).stroke(AzmnColors.border))
             .padding(.top, AzmnSpacing.sm)
-            Button {
-                Task { await model.signOut() }
-            } label: {
-                Text("signOut")
-                    .font(AzmnCairo.headline)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: AzmnSizes.secondaryButtonHeight)
+            if model.session != nil {
+                Button {
+                    Task { await model.signOut() }
+                } label: {
+                    Text("signOut")
+                        .font(AzmnCairo.headline)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: AzmnSizes.secondaryButtonHeight)
+                }
+                .foregroundStyle(AzmnColors.textPrimary)
+                .overlay(RoundedRectangle(cornerRadius: AzmnRadii.button).stroke(AzmnColors.border))
+                .padding(.top, AzmnSpacing.sm)
             }
-            .foregroundStyle(AzmnColors.textPrimary)
-            .overlay(RoundedRectangle(cornerRadius: AzmnRadii.button).stroke(AzmnColors.border))
-            .padding(.top, AzmnSpacing.sm)
         }
         .padding(.horizontal, AzmnSpacing.screen)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(AzmnColors.background)
+        .padding(.vertical, AzmnSpacing.md)
+        .frame(maxWidth: .infinity)
     }
 }
