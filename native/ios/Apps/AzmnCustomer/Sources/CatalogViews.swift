@@ -492,8 +492,8 @@ private struct HeroCarousel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: AzmnSpacing.sm) {
                     ForEach(shown) { product in
                         HeroCard(
                             product: product,
@@ -507,18 +507,22 @@ private struct HeroCarousel: View {
                                 )
                             }
                         ) { onOpen($0) }
-                            .padding(.leading, AzmnSpacing.screen)
-                            .padding(.trailing, AzmnSpacing.xs)
                             .padding(.vertical, AzmnSpacing.xs)
-                            .containerRelativeFrame(.horizontal, count: 100, span: 82, spacing: 0)
+                            // CHROME-01: the page is 82% of the visible width and the screen margin is a content margin,
+                            // so the first card starts at the margin in both directions. The old leading padding inside
+                            // the frame plus the first-slug scroll position pushed the first card past the right edge in
+                            // Arabic (UI test screenshot, build 100097).
+                            .containerRelativeFrame(.horizontal) { length, _ in length * 0.82 }
                             .id(product.slug)
                     }
                 }
                 .scrollTargetLayout()
             }
+            .contentMargins(.horizontal, AzmnSpacing.screen, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $page)
-            .frame(height: 380)
+            // 380 filled the whole phone below the categories; 300 leaves the next section in sight.
+            .frame(height: 300)
             Spacer().frame(height: AzmnSpacing.xs)
             HeroDots(count: shown.count, index: shown.firstIndex(where: { $0.slug == page }) ?? 0)
         }

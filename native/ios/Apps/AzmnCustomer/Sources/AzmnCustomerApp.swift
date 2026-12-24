@@ -15,6 +15,8 @@ struct AzmnCustomerApp: App {
     init() {
         // Before any string is read: a phone set to English must still start Arabic (AppLanguage explains why).
         AppLanguage.applyStored()
+        // CHROME-01: the navigation bars in Cairo and brand blue, before the first one is drawn.
+        AzmnChrome.apply()
         // The object graph, built once: Keychain store, generated client, session manager, model. The server comes from
         // the AZMN_API_BASE_URL build setting (copied into Info.plist); a build that sets nothing gets staging, which is
         // what the store builds use today.
@@ -49,6 +51,9 @@ struct AzmnCustomerApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(model: model)
+                // CHROME-01: every control that takes the accent (links, toggles, pickers, the back chevron) is brand blue,
+                // not the system blue it fell back to.
+                .tint(AzmnColors.primary)
                 // Flutter clamps the reader's text scale to 0.85-1.35 for the whole app; the native root holds the same
                 // range instead of letting an accessibility size stretch a layout the product never designed for.
                 .dynamicTypeSize(AzmnTextScale.dynamicTypeRange)

@@ -27,6 +27,8 @@ struct AzmnAdminApp: App {
     private let model: AdminModel
 
     init() {
+        // CHROME-01: the navigation bars in Cairo and brand blue, before the first one is drawn.
+        AzmnChrome.apply()
         let session = CertificatePinning.session(pins: CertificatePinning.configuredPins)
         let store = KeychainSessionStore(service: "com.edmneg.azmn.admin.session")
         let baseURL = AzmnAdminApp.serverURL
@@ -73,6 +75,8 @@ struct AzmnAdminApp: App {
             // TEXTSCALE-1's clamp, the iOS half: the one range AzmnTextScale holds for both roots, applied to the root
             // view every admin screen is built inside. Android reads the same 0.85-1.35 from AzmnTheme's density.
             AdminRootView(model: model)
+                // CHROME-01: links, toggles and the back chevron in brand blue, not the system blue.
+                .tint(AzmnColors.primary)
                 .dynamicTypeSize(AzmnTextScale.dynamicTypeRange)
         }
     }

@@ -125,6 +125,10 @@ jobs:
       # simulator build drew every label as its raw key, so the UI test screenshot did not show what a user sees.
       - name: Generate the strings catalog
         run: node --experimental-strip-types scripts/native/generate-native-l10n.ts
+      # The TestFlight build copies the category photos; without them here the UI test screenshots drew every category
+      # circle empty, so they did not show what a user sees.
+      - name: Copy the category photos
+        run: bash scripts/native/copy-category-photos.sh
       - name: XcodeGen
         run: brew install xcodegen
       # swift-openapi-generator reads the spec from inside its own target, so the specs are staged before any build.

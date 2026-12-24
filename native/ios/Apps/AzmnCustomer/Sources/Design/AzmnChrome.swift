@@ -1,0 +1,47 @@
+import AzmnCore
+import SwiftUI
+import UIKit
+
+/// CHROME-01: the system bars wear the brand. Without this every pushed screen showed UIKit's own navigation bar: a
+/// blue «رجوع» in the system face, a hairline under it and an empty title, above a screen drawn in Cairo and brand blue,
+/// which read on the phone as a broken screen (owner, TestFlight build 100097). Set once at launch, before the first bar
+/// is drawn, so every NavigationStack in the app picks it up.
+@MainActor
+enum AzmnChrome {
+    static func apply() {
+        // The bars are UIKit: they need the faces registered before the first one is laid out, not when the first
+        // SwiftUI text happens to ask for Cairo.
+        AzmnCairo.register()
+        let tint = UIColor(AzmnColors.primary)
+        let ink = UIColor(AzmnColors.textPrimary)
+        let title = UIFont(name: "Cairo-Bold", size: 17) ?? .boldSystemFont(ofSize: 17)
+        let largeTitle = UIFont(name: "Cairo-Bold", size: 30) ?? .boldSystemFont(ofSize: 30)
+        let button = UIFont(name: "Cairo-SemiBold", size: 16) ?? .systemFont(ofSize: 16, weight: .semibold)
+
+        let bar = UINavigationBarAppearance()
+        bar.configureWithOpaqueBackground()
+        bar.backgroundColor = UIColor(AzmnColors.background)
+        bar.shadowColor = .clear
+        bar.titleTextAttributes = [.font: title, .foregroundColor: ink]
+        bar.largeTitleTextAttributes = [.font: largeTitle, .foregroundColor: ink]
+
+        let plain = UIBarButtonItemAppearance(style: .plain)
+        plain.normal.titleTextAttributes = [.font: button, .foregroundColor: tint]
+        bar.buttonAppearance = plain
+        bar.doneButtonAppearance = plain
+
+        // The back button is the chevron alone, the way Arabic iOS apps draw it: the word «رجوع» beside it took the
+        // whole bar on screens that have no title.
+        let back = UIBarButtonItemAppearance(style: .plain)
+        back.normal.titleTextAttributes = [.font: button, .foregroundColor: UIColor.clear]
+        back.highlighted.titleTextAttributes = [.font: button, .foregroundColor: UIColor.clear]
+        bar.backButtonAppearance = back
+
+        let proxy = UINavigationBar.appearance()
+        proxy.standardAppearance = bar
+        proxy.scrollEdgeAppearance = bar
+        proxy.compactAppearance = bar
+        proxy.compactScrollEdgeAppearance = bar
+        proxy.tintColor = tint
+    }
+}
