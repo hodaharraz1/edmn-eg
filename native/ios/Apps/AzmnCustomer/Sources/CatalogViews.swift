@@ -301,6 +301,7 @@ private struct CategoryChips: View {
                     Text("allCategories").font(AzmnCairo.footnote(.bold)).foregroundStyle(AzmnColors.primary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("home.allCategories")
             }
             .padding(.horizontal, AzmnSpacing.screen)
             LoadView(key: 0, cacheKey: "catalog:categories", load: { [gateway = model.gateway] in try await gateway.categories() }) { categories in
@@ -315,6 +316,7 @@ private struct CategoryChips: View {
                                 }
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("home.category")
                         }
                         Button { router.push(.categories) } label: {
                             circle(name: Text("allCategories")) {

@@ -188,6 +188,7 @@ struct HomeHeader: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(LocalizedStringKey(labelKey)))
+        .accessibilityIdentifier("home." + labelKey)
         .accessibilityValue(badge > 0 ? Text(verbatim: "\(badge)") : Text(verbatim: ""))
     }
 
