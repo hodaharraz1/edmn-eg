@@ -18,30 +18,36 @@ enum AzmnChrome {
         let largeTitle = UIFont(name: "Cairo-Bold", size: 30) ?? .boldSystemFont(ofSize: 30)
         let button = UIFont(name: "Cairo-SemiBold", size: 16) ?? .systemFont(ofSize: 16, weight: .semibold)
 
-        let bar = UINavigationBarAppearance()
-        bar.configureWithOpaqueBackground()
-        bar.backgroundColor = UIColor(AzmnColors.background)
-        bar.shadowColor = .clear
-        bar.titleTextAttributes = [.font: title, .foregroundColor: ink]
-        bar.largeTitleTextAttributes = [.font: largeTitle, .foregroundColor: ink]
-
         let plain = UIBarButtonItemAppearance(style: .plain)
         plain.normal.titleTextAttributes = [.font: button, .foregroundColor: tint]
-        bar.buttonAppearance = plain
-        bar.doneButtonAppearance = plain
 
         // The back button is the chevron alone, the way Arabic iOS apps draw it: the word «رجوع» beside it took the
         // whole bar on screens that have no title.
         let back = UIBarButtonItemAppearance(style: .plain)
         back.normal.titleTextAttributes = [.font: button, .foregroundColor: UIColor.clear]
         back.highlighted.titleTextAttributes = [.font: button, .foregroundColor: UIColor.clear]
-        bar.backButtonAppearance = back
+
+        // Backgrounds stay the system's own (clear at the top, blurred once content scrolls under), so a screen that
+        // draws its own header behind the status bar, as home does, is not covered by a painted bar.
+        func dress(_ bar: UINavigationBarAppearance) -> UINavigationBarAppearance {
+            bar.shadowColor = .clear
+            bar.titleTextAttributes = [.font: title, .foregroundColor: ink]
+            bar.largeTitleTextAttributes = [.font: largeTitle, .foregroundColor: ink]
+            bar.buttonAppearance = plain
+            bar.doneButtonAppearance = plain
+            bar.backButtonAppearance = back
+            return bar
+        }
+        let scrolled = UINavigationBarAppearance()
+        scrolled.configureWithDefaultBackground()
+        let atTop = UINavigationBarAppearance()
+        atTop.configureWithTransparentBackground()
 
         let proxy = UINavigationBar.appearance()
-        proxy.standardAppearance = bar
-        proxy.scrollEdgeAppearance = bar
-        proxy.compactAppearance = bar
-        proxy.compactScrollEdgeAppearance = bar
+        proxy.standardAppearance = dress(scrolled)
+        proxy.compactAppearance = dress(scrolled)
+        proxy.scrollEdgeAppearance = dress(atTop)
+        proxy.compactScrollEdgeAppearance = dress(atTop)
         proxy.tintColor = tint
     }
 }
