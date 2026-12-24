@@ -35,17 +35,20 @@ struct RegisterView: View {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
                 Text("registerTitle").font(AzmnCairo.title2(.bold)).foregroundStyle(AzmnColors.textPrimary)
                 AzmnField(key: "fullNameHint", text: $fullName, isError: showRequired && blank(fullName),
-                          supporting: showRequired && blank(fullName) ? "fieldRequired" : nil)
+                          supporting: showRequired && blank(fullName) ? "fieldRequired" : nil, identifier: "register.name")
                 // Flutter's register screen puts the phone before the email (`sign_in_screen.dart:276-296`) and its
                 // hint is `phoneOnlyHint` (`:279`), not the sign-in screen's `phoneHint`.
                 AzmnField(key: "phoneOnlyHint", text: $phone, isError: showRequired && blank(phone),
-                          supporting: showRequired && blank(phone) ? "fieldRequired" : nil, keyboard: .phonePad)
+                          supporting: showRequired && blank(phone) ? "fieldRequired" : nil, keyboard: .phonePad,
+                          identifier: "register.phone")
                 AzmnField(key: "emailHint", text: $email, isError: showRequired && blank(email),
-                          supporting: showRequired && blank(email) ? "fieldRequired" : nil, keyboard: .emailAddress)
+                          supporting: showRequired && blank(email) ? "fieldRequired" : nil, keyboard: .emailAddress,
+                          identifier: "register.email")
                 AzmnField(key: "passwordLabel", text: $password, secure: true, isError: showRequired && passwordShort,
-                          supporting: passwordSupport)
+                          supporting: passwordSupport, identifier: "register.password")
                 AzmnField(key: "confirmPasswordHint", text: $confirm, secure: true, isError: !confirm.isEmpty && mismatch,
-                          supporting: !confirm.isEmpty && mismatch ? "passwordsDoNotMatch" : nil)
+                          supporting: !confirm.isEmpty && mismatch ? "passwordsDoNotMatch" : nil,
+                          identifier: "register.confirm")
                 Toggle(isOn: $marketing) { Text("marketingConsentLabel").font(AzmnCairo.subheadline) }
                 AzmnNotice(key: "acceptTerms", tone: .info)
                 // Only this screen's own failure: `model.errorCode` is shared with the sign-in screen, so reading it here
@@ -64,6 +67,7 @@ struct RegisterView: View {
                         if model.session == nil { failure = model.errorCode }
                     }
                 }
+                .accessibilityIdentifier("register.submit")
                 AzmnSecondaryButton(key: "signIn", action: onBack)
             }
             .padding(AzmnSpacing.screen)

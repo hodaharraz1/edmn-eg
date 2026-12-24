@@ -123,6 +123,7 @@ struct LoginView: View {
                     Text("noAccount").font(AzmnCairo.body).foregroundStyle(AzmnColors.textSecondary)
                     Button { onRegister() } label: { Text("createAccount").font(AzmnCairo.body) }
                         .foregroundStyle(AzmnColors.primary)
+                        .accessibilityIdentifier("login.createAccount")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

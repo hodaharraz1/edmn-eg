@@ -163,6 +163,8 @@ struct AzmnField: View {
     var isError = false
     var supporting: LocalizedStringKey?
     var keyboard: UIKeyboardType = .default
+    /// The UI tests' handle on the field (CHROME-01's signed-in screen tour). Nil leaves it unnamed, as before.
+    var identifier: String? = nil
     /// Flutter's suffix eye (`controls.dart:200-211`): a password field can be revealed, and the eye is the outlined
     /// `visibility` icon at `EdmnSizes.icon` in the secondary colour.
     @State private var revealed = false
@@ -185,7 +187,7 @@ struct AzmnField: View {
                 Group {
                     if secure {
                         // FIX-PASSWORD-01: the UIKit-backed field; SwiftUI's `SecureField` dropped typed keys.
-                        AzmnSecureInput(text: $text, revealed: revealed, onFocusChange: { secureFocused = $0 })
+                        AzmnSecureInput(text: $text, revealed: revealed, identifier: identifier, onFocusChange: { secureFocused = $0 })
                             .frame(maxWidth: .infinity)
                             .overlay(alignment: .leading) {
                                 Text(key)
@@ -196,6 +198,7 @@ struct AzmnField: View {
                             }
                     } else {
                         TextField(key, text: $text)
+                            .accessibilityIdentifier(identifier ?? "")
                             .keyboardType(keyboard)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()

@@ -100,6 +100,7 @@ struct CartView: View {
                     AzmnPrimaryButton(key: "checkoutCta", enabled: cart.canCheckout) {
                         router.push(.feature(feature: "cart", screen: "checkout", args: [:]))
                     }
+                    .accessibilityIdentifier("cart.checkout")
                 } else if store.loading {
                     AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 } else if let code = store.errorCode {

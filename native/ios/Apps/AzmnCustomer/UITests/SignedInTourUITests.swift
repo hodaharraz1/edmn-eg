@@ -1,0 +1,119 @@
+import XCTest
+
+/// CHROME-01: the screens only a signed-in buyer reaches, one screenshot each, so their look can be reviewed from the CI
+/// result bundle. The test opens a fresh staging account through the app's own sign-up screen (the server signs the
+/// device in on that call, no message is sent), puts one product in the cart and stops at the first checkout step:
+/// nothing is ordered, so staging stock and money are untouched. The address is example.com, which no mailbox receives.
+@MainActor
+final class SignedInTourUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = true
+    }
+
+    func testSignedInTour() {
+        app = XCUIApplication()
+        app.launchArguments += ["-onboarded", "YES"]
+        app.launch()
+        XCTAssertTrue(element("home.search").waitForExistence(timeout: 60), "the home screen never appeared")
+
+        // Sign-up: the cart button opens the sign-in cover for a guest, and the cover links to the form.
+        tap("home.cartTitle")
+        tap("login.createAccount")
+        sleep(2)
+        shoot("signed-in 01 sign-up form")
+        let stamp = String(Int(Date().timeIntervalSince1970))
+        type("register.name", "اختبار الشاشات")
+        type("register.phone", "015" + String(stamp.suffix(8)))
+        type("register.email", "uitest.\(stamp)@example.com")
+        // The Arabic keyboard drops Latin letters (see ReportedProblemsUITests): Arabic letters and digits, key by key.
+        typeKeys("register.password", "كلمةسرقوية12")
+        typeKeys("register.confirm", "كلمةسرقوية12")
+        shoot("signed-in 02 sign-up filled")
+        tap("register.submit")
+        XCTAssertTrue(element("home.search").waitForExistence(timeout: 30), "sign-up did not return to home")
+        sleep(4)
+        shoot("signed-in 03 home signed in")
+
+        // A product into the cart.
+        let card = app.descendants(matching: .any).matching(identifier: "product.card.title").firstMatch
+        if card.waitForExistence(timeout: 20) {
+            card.tap()
+            sleep(4)
+            shoot("signed-in 04 product")
+            tap("product.addToCart")
+            sleep(3)
+            shoot("signed-in 05 added to cart")
+            app.navigationBars.buttons.firstMatch.tap()
+            sleep(2)
+        }
+
+        tap("home.cartTitle")
+        sleep(4)
+        shoot("signed-in 06 cart")
+        tap("cart.checkout")
+        sleep(5)
+        shoot("signed-in 07 checkout step one")
+        app.swipeUp()
+        sleep(1)
+        shoot("signed-in 08 checkout step one scrolled")
+        backToRoot()
+
+        tap("tab.1")
+        sleep(4)
+        shoot("signed-in 09 wallet")
+        tap("tab.2")
+        sleep(4)
+        shoot("signed-in 10 orders")
+        tap("tab.0")
+        sleep(2)
+        tap("home.accountTitle")
+        sleep(4)
+        shoot("signed-in 11 account")
+    }
+
+    private func element(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    private func tap(_ id: String) {
+        let target = element(id)
+        if target.waitForExistence(timeout: 20) {
+            target.tap()
+        } else {
+            shoot("missing \(id)")
+        }
+    }
+
+    private func type(_ id: String, _ text: String) {
+        let field = element(id)
+        guard field.waitForExistence(timeout: 10) else { return shoot("missing \(id)") }
+        field.tap()
+        field.typeText(text)
+    }
+
+    private func typeKeys(_ id: String, _ text: String) {
+        let field = element(id)
+        guard field.waitForExistence(timeout: 10) else { return shoot("missing \(id)") }
+        field.tap()
+        for key in text { field.typeText(String(key)) }
+    }
+
+    /// Pops pushed screens until the home header shows again.
+    private func backToRoot() {
+        for _ in 0..<4 where !element("home.search").isHittable {
+            let back = app.navigationBars.buttons.firstMatch
+            guard back.exists else { break }
+            back.tap()
+            sleep(1)
+        }
+    }
+
+    private func shoot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
