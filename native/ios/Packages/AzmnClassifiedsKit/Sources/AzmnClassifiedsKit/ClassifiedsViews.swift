@@ -228,7 +228,8 @@ public struct ClassifiedsCardRow: View {
         Button(action: onOpen) {
             HStack(alignment: .top, spacing: AzmnSpacing.sm) {
                 AsyncImage(url: card.imageUrl.flatMap(URL.init(string:))) { image in
-                    image.resizable().scaledToFill()
+                    // CHROME-01: cropped to its box; laid out alone a filled photo is wider than the box and drags it.
+                    Color.clear.overlay { image.resizable().scaledToFill() }.clipped()
                 } placeholder: {
                     AzmnColors.subtle
                 }
@@ -304,7 +305,9 @@ public struct ClassifiedListingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
                 AsyncImage(url: listing.images.first.flatMap(URL.init(string:))) { image in
-                    image.resizable().scaledToFill()
+                    // CHROME-01: the listing photo filled past the screen's width and pushed the whole page wider than
+                    // the phone; it is cropped to its 220-high box now.
+                    Color.clear.overlay { image.resizable().scaledToFill() }.clipped()
                 } placeholder: {
                     AzmnColors.subtle
                 }

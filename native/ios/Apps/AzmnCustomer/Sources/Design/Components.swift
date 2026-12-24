@@ -523,7 +523,16 @@ struct RemoteImage: View {
             AsyncImage(url: parsed) { phase in
                 switch phase {
                 case .success(let image):
-                    image.resizable().aspectRatio(contentMode: fit)
+                    if fit == .fill {
+                        // CHROME-01: a filled photo is drawn over a clear box the size its parent offers and cropped to
+                        // it. Laid out on its own it reports the photo's scaled size, which is wider than the box, and a
+                        // flexible parent grows to match: the home hero ran off the screen and photos looked oversized.
+                        Color.clear
+                            .overlay { image.resizable().scaledToFill() }
+                            .clipped()
+                    } else {
+                        image.resizable().aspectRatio(contentMode: .fit)
+                    }
                 case .failure:
                     AzmnColors.subtle.task {
                         guard attempt < Self.retries else { return }
@@ -663,7 +672,10 @@ struct CategoryPhoto: View {
 
     var body: some View {
         if let slug, let image = UIImage(named: "cat_" + slug.replacingOccurrences(of: "-", with: "_")) {
-            Image(uiImage: image).resizable().scaledToFill()
+            // CHROME-01: cropped to the box it is given, never wider than it (see RemoteImage).
+            Color.clear
+                .overlay { Image(uiImage: image).resizable().scaledToFill() }
+                .clipped()
         } else {
             AzmnColors.subtle
         }
