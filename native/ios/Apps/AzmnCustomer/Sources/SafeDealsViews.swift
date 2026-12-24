@@ -97,6 +97,8 @@ struct SafeDealsCards: View {
 struct NewServiceDealView: View {
     @ObservedObject var model: AppModel
     let initialType: String
+    /// SERVICES-ANY-01: the kind picked on the services page ("شقة"…) starts the title; the buyer edits it freely.
+    var initialTitle: String = ""
     /// Handed the share link once the server created the deal.
     let created: (String) -> Void
 
@@ -233,7 +235,10 @@ struct NewServiceDealView: View {
                     }
                 }
             }
-            .onAppear { type = initialType }
+            .onAppear {
+                type = initialType
+                if title.isEmpty { title = initialTitle }
+            }
             .task {
                 provinces = (try? await model.gateway.governorates(installationId: await model.installationId())) ?? []
             }

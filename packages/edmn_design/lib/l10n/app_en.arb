@@ -2542,5 +2542,16 @@
   "todaysDealsHelp": "Time-limited offers: the lower price holds until the countdown ends, then the price goes back.",
   "classifiedsHelp": "Classified ads from people, not stores: buy and sell new or used, and you agree directly between you.",
   "safeDealsSectionTitleHelp": "A protected deal: the money is held by Azmn and released only after the work is delivered and confirmed. A dispute goes to review.",
-  "searchResultsHelp": "Order and filters sit above the list: sort by newest or cheapest, filter by condition (new or used) and price, and the list updates as you change them."
+  "searchResultsHelp": "Order and filters sit above the list: sort by newest or cheapest, filter by condition (new or used) and price, and the list updates as you change them.",
+  "servicesAnythingTitle": "Protect any deal in your life",
+  "servicesAnythingBody": "An apartment, a car, a hall, a tradesman… anything you pay upfront for. Pick the kind, write your agreement, and Azmn holds the money until each side gets what is theirs.",
+  "servicesKindApartment": "Apartment",
+  "servicesKindCar": "Car",
+  "servicesKindHall": "Hall or event",
+  "servicesKindFurniture": "Made-to-order furniture",
+  "servicesKindTrip": "Trip or booking",
+  "servicesKindHandyman": "Tradesman & finishing",
+  "servicesKindLessons": "Lessons & courses",
+  "servicesKindOnline": "Online work",
+  "servicesKindOther": "Anything else"
 }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +36,7 @@ import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnIcons
 import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
+import eg.edmn.azmn.core.design.AzmnRadii
 import eg.edmn.azmn.core.design.AzmnSectionHeader
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnType
@@ -82,8 +84,12 @@ fun ServicesHubScreen(state: AppState, nav: AzmnNavigator) {
         .filter { it.dealType.value == "SERVICE" || it.dealType.value == "ADVANCE" }
         .sortedBy { done.contains(it.status) }
 
-    fun start(type: String) {
-        if (!signedIn) nav.push(Route.Login) else nav.push(Route.Feature("deals", "new-service", mapOf("type" to type)))
+    fun start(type: String, title: String = "") {
+        if (!signedIn) {
+            nav.push(Route.Login)
+        } else {
+            nav.push(Route.Feature("deals", "new-service", mapOf("type" to type, "title" to title)))
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -108,6 +114,7 @@ fun ServicesHubScreen(state: AppState, nav: AzmnNavigator) {
                     ServiceStep(3, stringResource(R.string.deal_step_release), Modifier.weight(1f))
                 }
             }
+            item { AnythingSection { type, title -> start(type, title) } }
             item {
                 ServiceActionCard(
                     AzmnIcons.HandymanRounded,
@@ -183,6 +190,55 @@ private fun ServiceStep(number: Int, label: String, modifier: Modifier) {
         Column {
             Text(number.toString(), style = AzmnType.section.toTextStyle(), color = AzmnColors.primary)
             Text(label, style = AzmnType.caption.toTextStyle(), color = AzmnColors.textSecondary)
+        }
+    }
+}
+
+/**
+ * SERVICES-ANY-01: everyday things people pay upfront for, each one a protected deal of the kind that fits it. A kind
+ * only picks the deal type and the form's starting title; the server's rules for that type are unchanged.
+ */
+private val anythingKinds: List<Pair<Int, String>> = listOf(
+    R.string.services_kind_apartment to "ADVANCE",
+    R.string.services_kind_car to "ADVANCE",
+    R.string.services_kind_hall to "ADVANCE",
+    R.string.services_kind_furniture to "ADVANCE",
+    R.string.services_kind_trip to "ADVANCE",
+    R.string.services_kind_handyman to "SERVICE",
+    R.string.services_kind_lessons to "SERVICE",
+    R.string.services_kind_online to "SERVICE",
+    R.string.services_kind_other to "ADVANCE",
+)
+
+@Composable
+private fun AnythingSection(onPick: (type: String, title: String) -> Unit) {
+    AzmnCard {
+        Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+            Text(
+                stringResource(R.string.services_anything_title),
+                style = AzmnType.body.toTextStyle().copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700),
+                color = AzmnColors.textPrimary,
+            )
+            Text(stringResource(R.string.services_anything_body), style = AzmnType.caption.toTextStyle(), color = AzmnColors.textSecondary)
+            anythingKinds.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
+                    row.forEach { (label, type) ->
+                        val text = stringResource(label)
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(AzmnRadii.button))
+                                .background(AzmnColors.primary.copy(alpha = 0.08f))
+                                .clickable { onPick(type, if (label == R.string.services_kind_other) "" else text) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(text, style = AzmnType.button.toTextStyle(), color = AzmnColors.primary, maxLines = 1)
+                        }
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
         }
     }
 }

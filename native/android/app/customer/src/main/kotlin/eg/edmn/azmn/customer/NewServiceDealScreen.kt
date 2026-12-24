@@ -74,10 +74,11 @@ import java.time.OffsetDateTime
  * after a lost response cannot create two deals.
  */
 @Composable
-fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: String = "SERVICE") {
+fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: String = "SERVICE", initialTitle: String = "") {
     val scope = rememberCoroutineScope()
     var type by remember { mutableStateOf(if (initialType == "ADVANCE") "ADVANCE" else "SERVICE") }
-    var title by remember { mutableStateOf("") }
+    // SERVICES-ANY-01: the kind picked on the services page ("شقة"…) starts the title; the user edits it freely.
+    var title by remember { mutableStateOf(initialTitle) }
     var description by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var deliveryMethod by remember { mutableStateOf("") }

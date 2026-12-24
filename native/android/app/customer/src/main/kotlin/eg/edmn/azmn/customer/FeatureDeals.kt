@@ -24,6 +24,7 @@ object DealsFeature : AzmnFeature {
             "new-service" -> NewServiceDealScreen(
                 env.state, env.navigator,
                 initialType = route.args["type"] ?: "SERVICE",
+                initialTitle = route.args["title"].orEmpty(),
             )
             // SAFE-DEALS: the price a provider set, shown before any payment exists.
             "price" -> DealPriceScreen(env.state, env.navigator, route.args["dealId"].orEmpty())

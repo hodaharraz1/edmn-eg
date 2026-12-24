@@ -14,6 +14,8 @@ struct ServicesHubView: View {
     @State private var loading = false
     @State private var failure: String?
     @State private var createType: String?
+    /// SERVICES-ANY-01: the title the chosen kind starts the form with ("شقة", "عربية"…); empty for "anything else".
+    @State private var createTitle = ""
     @State private var createdLink: String?
 
     private var serviceDeals: [DealSummaryData] {
@@ -42,6 +44,7 @@ struct ServicesHubView: View {
                     ServiceStep(number: 2, key: "dealStepDeliver")
                     ServiceStep(number: 3, key: "dealStepRelease")
                 }
+                anythingSection
                 ServiceActionCard(glyph: AzmnIcons.handymanRounded, titleKey: "servicesOfferTitle",
                                   bodyKey: "servicesOfferBody", helpKey: "servicesOffer") {
                     start("SERVICE")
@@ -95,7 +98,7 @@ struct ServicesHubView: View {
             if model.session != nil { await load() } else { deals = [] }
         }
         .sheet(isPresented: Binding(get: { createType != nil }, set: { if !$0 { createType = nil } })) {
-            NewServiceDealView(model: model, initialType: createType ?? "SERVICE") { link in
+            NewServiceDealView(model: model, initialType: createType ?? "SERVICE", initialTitle: createTitle) { link in
                 createType = nil
                 createdLink = link
                 Task { await load() }
@@ -112,11 +115,61 @@ struct ServicesHubView: View {
         }
     }
 
+    /// SERVICES-ANY-01: everyday things people pay upfront for, each one a protected deal of the kind that fits it.
+    /// A kind only picks the deal type and the form's starting title; the buyer writes the rest, and the server's rules
+    /// for that type are unchanged.
+    private static let kinds: [(key: String, type: String)] = [
+        ("servicesKindApartment", "ADVANCE"),
+        ("servicesKindCar", "ADVANCE"),
+        ("servicesKindHall", "ADVANCE"),
+        ("servicesKindFurniture", "ADVANCE"),
+        ("servicesKindTrip", "ADVANCE"),
+        ("servicesKindHandyman", "SERVICE"),
+        ("servicesKindLessons", "SERVICE"),
+        ("servicesKindOnline", "SERVICE"),
+        ("servicesKindOther", "ADVANCE"),
+    ]
+
+    private var anythingSection: some View {
+        AzmnCard {
+            VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                Text("servicesAnythingTitle")
+                    .font(AzmnCairo.font(size: 17, weight: .bold))
+                    .foregroundStyle(AzmnColors.textPrimary)
+                Text("servicesAnythingBody")
+                    .font(AzmnCairo.footnote)
+                    .foregroundStyle(AzmnColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: AzmnSpacing.xs), GridItem(.flexible())],
+                          spacing: AzmnSpacing.xs) {
+                    ForEach(Self.kinds, id: \.key) { kind in
+                        Button {
+                            let other = kind.key == "servicesKindOther"
+                            start(kind.type, title: other ? "" : String(localized: String.LocalizationValue(kind.key)))
+                        } label: {
+                            Text(LocalizedStringKey(kind.key))
+                                .font(AzmnCairo.subheadline(.semibold))
+                                .foregroundStyle(AzmnColors.primary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(AzmnColors.primary.opacity(0.08))
+                                .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.button))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("services.kind.\(kind.key)")
+                    }
+                }
+            }
+        }
+    }
+
     /// Starting a deal needs an account: a signed-out provider is sent to sign-in first.
-    private func start(_ type: String) {
+    private func start(_ type: String, title: String = "") {
         if model.session == nil {
             router.openLogin()
         } else {
+            createTitle = title
             createType = type
         }
     }
