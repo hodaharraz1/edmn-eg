@@ -243,7 +243,7 @@ test('seller ships → buyer gets the handover code → seller verifies it; fund
   // Batch 1.5: server-time delivery countdown with context actions — display only, never money.
   await expect(seller.getByTestId('deal-delivery-timer')).toContainText(/الوقت المتبقي للتسليم|متأخر عن الموعد/);
   await expect(seller.getByTestId('deal-delivery-timer')).toContainText('لا يحوّل أي مبلغ');
-  await seller.locator('textarea[name=note]').fill('تم الشحن عبر شركة الشحن، بوليصة 12345.');
+  await seller.locator('textarea#note').fill('تم الشحن عبر شركة الشحن، بوليصة 12345.');
   await seller.getByRole('button', { name: 'تسجيل الشحن' }).click();
   await expect.poll(status).toBe('DELIVERED');
   // The seller never sees the code — there is only an input and no "buyer received" button.
@@ -440,7 +440,7 @@ test('OTP handover then "received but there is a problem" → dispute, funds sta
   const seller = await sellerPage(browser);
   await seller.goto(`/account/deals/${deal2}`);
   await seller.waitForLoadState('networkidle'); // hydrated before interacting (slow serverless cold starts)
-  await seller.locator('textarea[name=note]').fill('تم التسليم يدًا بيد.');
+  await seller.locator('textarea#note').fill('تم التسليم يدًا بيد.');
   await seller.getByRole('button', { name: 'تسجيل الشحن' }).click();
   await expect.poll(status2).toBe('DELIVERED');
   const code = await buyerHandoverCode(browser, deal2);
