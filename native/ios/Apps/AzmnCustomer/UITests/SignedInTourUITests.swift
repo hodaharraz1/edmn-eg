@@ -27,10 +27,9 @@ final class SignedInTourUITests: XCTestCase {
         type("register.name", "اختبار الشاشات")
         type("register.phone", "015" + String(stamp.suffix(8)))
         type("register.email", "uitest.\(stamp)@example.com")
-        // A secure field always opens iOS's Latin keyboard, so the Arabic letters the plain fields need never reach it
-        // (the confirmation stayed empty and the form said the two did not match). Latin letters and digits, key by key.
-        typeKeys("register.password", "Tourpass2026")
-        typeKeys("register.confirm", "Tourpass2026")
+        // The Arabic keyboard drops Latin letters (see ReportedProblemsUITests): Arabic letters and digits, key by key.
+        typeKeys("register.password", "كلمةسرقوية12")
+        typeKeys("register.confirm", "كلمةسرقوية12")
         shoot("signed-in 02 sign-up filled")
         tap("register.submit")
         XCTAssertTrue(element("home.search").waitForExistence(timeout: 30), "sign-up did not return to home")
@@ -97,8 +96,20 @@ final class SignedInTourUITests: XCTestCase {
     private func typeKeys(_ id: String, _ text: String) {
         let field = element(id)
         guard field.waitForExistence(timeout: 10) else { return shoot("missing \(id)") }
-        field.tap()
+        focus(field)
         for key in text { field.typeText(String(key)) }
+    }
+
+    /// Taps until the field really holds the keyboard. Right after the password field, the confirmation's tap landed
+    /// while focus was still moving, and its keys went into the password: the confirmation stayed empty.
+    private func focus(_ field: XCUIElement) {
+        for _ in 0..<5 {
+            field.tap()
+            for _ in 0..<10 {
+                if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { return }
+                usleep(200_000)
+            }
+        }
     }
 
     /// Pops pushed screens until the home header shows again.
