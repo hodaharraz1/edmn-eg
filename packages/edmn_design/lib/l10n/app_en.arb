@@ -46,6 +46,8 @@
   "updateRequiredBody": "This version of the app is no longer supported. Please update to continue.",
   "mfaTitle": "Two-step verification",
   "mfaEnterCode": "Enter the 6-digit code from your authenticator app",
+  "mfaCodeChangesHint": "The code changes every 30 seconds. If it is refused, wait for the next code in your authenticator app and type it.",
+  "revokeUserSessionsTitle": "Sign a customer out of every device",
   "mfaEnrollHint": "Add this account to your authenticator app with the key below, then enter the code",
   "verify": "Verify",
   "permissions": "Permissions",

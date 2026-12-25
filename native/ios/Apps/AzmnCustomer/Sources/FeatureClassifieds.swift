@@ -54,6 +54,7 @@ private struct ClassifiedsHubScreen: View {
             }
         }
         .background(AzmnColors.background)
+        .azmnScreen("classifieds")
         .task(id: attempt) {
             do {
                 taxonomy = .ready(try await env.model.gateway.taxonomy())
@@ -110,6 +111,9 @@ private struct ClassifiedsBrowseScreen: View {
             }
         }
         .background(AzmnColors.background)
+        // The section's own name once the server has sent it (عربيات · عقارات).
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
         .task {
             filters.section = section
             if let data = try? await env.model.gateway.taxonomy() {
@@ -168,6 +172,8 @@ private struct ClassifiedsListScreen: View {
                     .padding(.vertical, AzmnSpacing.md)
                 }
                 .background(AzmnColors.background)
+        .navigationTitle(LocalizedStringKey(mine ? "classifiedsMyAds" : "classifiedsFavorites"))
+        .navigationBarTitleDisplayMode(.inline)
             }
         }
         .task(id: attempt) {
@@ -250,6 +256,8 @@ private struct ClassifiedsListingScreen: View {
             }
         }
         .background(AzmnColors.background)
+        .navigationTitle(LocalizedStringKey("classifieds"))
+        .navigationBarTitleDisplayMode(.inline)
         .task(id: attempt) {
             do {
                 listing = .ready(try await env.model.gateway.listing(id: listingId))

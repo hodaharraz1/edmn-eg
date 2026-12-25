@@ -223,6 +223,12 @@ fun MfaScreen(model: AdminModel) {
                     style = AzmnType.body.textStyle(),
                     color = AzmnColors.error,
                 )
+                // ADMIN-REVIEW b.2: a refused code is most often one that rolled over while it was typed; say what to do.
+                Text(
+                    text = stringResource(R.string.mfa_code_changes_hint),
+                    style = AzmnType.secondary.textStyle(),
+                    color = AzmnColors.textSecondary,
+                )
             }
             // Flutter's `SizedBox(height: 8)` before the button.
             Spacer(Modifier.height(AzmnSpacing.xs))

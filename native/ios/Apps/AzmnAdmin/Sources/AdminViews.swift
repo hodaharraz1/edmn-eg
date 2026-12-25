@@ -385,6 +385,8 @@ private struct MfaView: View {
                 }
                 if let failure = model.failure {
                     AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error)
+                    // ADMIN-REVIEW b.2: a refused code is most often one that rolled over while it was typed.
+                    AdminText(key: "mfaCodeChangesHint").font(AzmnType.secondary.font).foregroundStyle(AzmnColors.textSecondary)
                 }
                 Button {
                     busy = true
@@ -1392,7 +1394,8 @@ private struct RevokeSessionsView: View {
             }
             if let failure { AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
         }
-        .navigationTitle(Text(LocalizedStringKey("signOutOtherDevices")))
+        // ADMIN-REVIEW 2.10: the screen is named for what it does to a customer, not after its button.
+        .navigationTitle(Text(LocalizedStringKey("revokeUserSessionsTitle")))
         .adminConfirm($confirmRequest)
     }
 }
@@ -1407,12 +1410,15 @@ private struct SessionsView: View {
 
     var body: some View {
         List {
-            Button {
-                confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.revokeOthers) {
-                    Task { await revokeOthers() }
-                }
-            } label: { AdminText(key: "signOutOtherDevices") }
-                .disabled(sending)
+            // ADMIN-REVIEW 2.7: the button only shows while another device still holds a session.
+            if !loading, rows.contains(where: { !$0.current }) {
+                Button {
+                    confirmRequest = AdminConfirmRequest(confirmation: AdminConfirmations.revokeOthers) {
+                        Task { await revokeOthers() }
+                    }
+                } label: { AdminText(key: "signOutOtherDevices") }
+                    .disabled(sending)
+            }
             if loading { AzmnSpinner() }
             else if let failure { AdminText(key: adminErrorKey(failure.code)).foregroundStyle(AzmnColors.error) }
             else {

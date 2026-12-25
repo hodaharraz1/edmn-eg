@@ -67,24 +67,27 @@ fun SessionsScreen(model: AdminModel, onBack: () -> Unit) {
             if (doneRes.value != 0) AdminNotice(doneRes.value, Tone.success)
             val current = failure.value
             if (current != null) AdminError(current) { failure.value = null }
-            AdminButton(
-                textRes = R.string.sign_out_other_devices,
-                primary = false,
-                enabled = !model.busy,
-                onClick = {
-                    // The plural key needs a real count and this endpoint returns none, so the notice says done
-                    // rather than inventing a number.
-                    confirm(AdminConfirmations.revokeOthers) {
-                        perform(R.string.sign_out_others_done) {
-                            model.write("sessions.revoke-others") { key ->
-                                model.gateway.revokeMyOtherSessions(key)
-                            }
-                        }
-                    }
-                },
-            )
-            Spacer(Modifier.height(AzmnSpacing.xs))
             LoadOnce("sessions-${reload.value}", { model.gateway.mySessions() }) { rows ->
+                // ADMIN-REVIEW 2.7: the button only shows while another device still holds a session.
+                if (rows.any { !it.current }) {
+                    AdminButton(
+                        textRes = R.string.sign_out_other_devices,
+                        primary = false,
+                        enabled = !model.busy,
+                        onClick = {
+                            // The plural key needs a real count and this endpoint returns none, so the notice says done
+                            // rather than inventing a number.
+                            confirm(AdminConfirmations.revokeOthers) {
+                                perform(R.string.sign_out_others_done) {
+                                    model.write("sessions.revoke-others") { key ->
+                                        model.gateway.revokeMyOtherSessions(key)
+                                    }
+                                }
+                            }
+                        },
+                    )
+                    Spacer(Modifier.height(AzmnSpacing.xs))
+                }
                 if (rows.isEmpty()) {
                     AdminEmpty()
                 } else {

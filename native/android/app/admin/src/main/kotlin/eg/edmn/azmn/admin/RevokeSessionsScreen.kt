@@ -65,7 +65,8 @@ fun RevokeSessionsScreen(model: AdminModel, onBack: () -> Unit) {
     }
 
     AdminScreen(
-        title = stringResource(R.string.sign_out_other_devices),
+        // ADMIN-REVIEW 2.10: the screen is named for what it does to a customer, not after its button.
+        title = stringResource(R.string.revoke_user_sessions_title),
         onBack = onBack,
         // `revoke_user_sessions_screen.dart:62` - `ListView(padding: EdgeInsetsDirectional.all(16))`, top included,
         // so the 16 goes on the scrolling column below and scrolls with the fields.

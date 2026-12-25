@@ -14,6 +14,10 @@ struct ProductView: View {
     var body: some View {
         LoadView(key: slug, cacheKey: "product:\(slug)", load: { [gateway = model.gateway, slug] in try await gateway.product(slug: slug) }) { product in
             ProductBody(model: model, router: router, wishlist: model.wishlist, product: product, focusQA: focusQA)
+                // The page used to open under an empty bar; the product's own name sits there, inline so it never
+                // pushes the photos down.
+                .navigationTitle(product.displayTitle)
+                .navigationBarTitleDisplayMode(.inline)
         }
         .background(AzmnColors.background)
     }
