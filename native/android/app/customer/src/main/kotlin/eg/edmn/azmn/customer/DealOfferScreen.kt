@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCheckboxRow
 import eg.edmn.azmn.core.design.AzmnColors
@@ -193,7 +194,7 @@ fun DealOfferScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                 Row(horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.xs)) {
                     AzmnField(
                         value = minDays,
-                        onValueChange = { minDays = it },
+                        onValueChange = { minDays = azmnLatinDigits(it) },
                         label = stringResource(R.string.eta_min),
                         modifier = Modifier.weight(1f),
                         keyboardType = KeyboardType.Number,
@@ -202,7 +203,7 @@ fun DealOfferScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                     )
                     AzmnField(
                         value = maxDays,
-                        onValueChange = { maxDays = it },
+                        onValueChange = { maxDays = azmnLatinDigits(it) },
                         label = stringResource(R.string.eta_max),
                         modifier = Modifier.weight(1f),
                         keyboardType = KeyboardType.Number,
@@ -223,7 +224,7 @@ fun DealOfferScreen(state: AppState, nav: AzmnNavigator, dealId: String) {
                 item {
                     AzmnField(
                         value = returnDays,
-                        onValueChange = { returnDays = it },
+                        onValueChange = { returnDays = azmnLatinDigits(it) },
                         label = stringResource(R.string.return_days_hint),
                         keyboardType = KeyboardType.Number,
                         isError = returnProblem != null,

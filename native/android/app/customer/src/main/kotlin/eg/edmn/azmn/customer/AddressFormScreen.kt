@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCheckboxRow
 import eg.edmn.azmn.core.design.AzmnColors
@@ -121,7 +122,7 @@ fun AddressFormScreen(state: AppState, nav: AzmnNavigator) {
             item {
                 AzmnField(
                     value = phone,
-                    onValueChange = { phone = it },
+                    onValueChange = { phone = azmnLatinDigits(it) },
                     label = stringResource(R.string.phone_only_hint),
                     keyboardType = KeyboardType.Phone,
                     isError = tried && !phoneOk,

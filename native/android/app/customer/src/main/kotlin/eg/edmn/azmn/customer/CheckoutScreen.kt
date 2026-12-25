@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnAmountSummary
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
@@ -561,7 +562,7 @@ private fun LazyListScope.confirmStep(
             Spacer(Modifier.height(AzmnSpacing.sm))
             AzmnField(
                 value = values.phone,
-                onValueChange = { onChange("phone", it) },
+                onValueChange = { onChange("phone", azmnLatinDigits(it)) },
                 label = stringResource(R.string.phone_only_hint),
                 isError = "phone" in errors,
                 supporting = if ("phone" in errors) stringResource(R.string.invalid_phone) else null,

@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnCheckboxRow
@@ -297,7 +298,7 @@ private fun ApplicationIdentityForm(
         Spacer(Modifier.height(AzmnSpacing.xs))
         AzmnField(
             value = nationalId,
-            onValueChange = { nationalId = it },
+            onValueChange = { nationalId = azmnLatinDigits(it) },
             label = stringResource(R.string.id_front),
             maxLength = 14,
             keyboardType = KeyboardType.Number,
@@ -305,7 +306,7 @@ private fun ApplicationIdentityForm(
         Spacer(Modifier.height(AzmnSpacing.xs))
         AzmnField(
             value = mobile,
-            onValueChange = { mobile = it },
+            onValueChange = { mobile = azmnLatinDigits(it) },
             label = stringResource(R.string.phone_only_hint),
             keyboardType = KeyboardType.Phone,
         )
@@ -426,7 +427,7 @@ private fun ApplicationStoreForm(
         Spacer(Modifier.height(AzmnSpacing.xs))
         AzmnField(
             value = phone,
-            onValueChange = { phone = it },
+            onValueChange = { phone = azmnLatinDigits(it) },
             label = stringResource(R.string.phone_only_hint),
             keyboardType = KeyboardType.Phone,
         )

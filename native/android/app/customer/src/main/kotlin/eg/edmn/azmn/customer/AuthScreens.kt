@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnCheckboxRow
 import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnField
@@ -79,7 +80,7 @@ fun RegisterScreen(state: AppState, onDone: () -> Unit, onBack: () -> Unit, onLe
         // `phoneOnlyHint` (`:279`), not the sign-in screen's `phoneHint`.
         AzmnField(
             value = phone,
-            onValueChange = { phone = it },
+            onValueChange = { phone = azmnLatinDigits(it) },
             label = stringResource(R.string.phone_only_hint),
             keyboardType = KeyboardType.Phone,
             isError = showRequired && phoneBlank,
@@ -294,7 +295,7 @@ fun VerifyScreen(state: AppState, channel: String, onBack: () -> Unit, onVerifie
         if (verified) AzmnNotice(message = stringResource(R.string.verified), tone = AzmnTone.Success)
         AzmnField(
             value = code,
-            onValueChange = { code = it.take(6) },
+            onValueChange = { code = azmnLatinDigits(it).take(6) },
             label = stringResource(R.string.code_hint),
             keyboardType = KeyboardType.Number,
             maxLength = 6,

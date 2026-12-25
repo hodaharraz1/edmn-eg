@@ -175,7 +175,7 @@ private fun StoreSettingsForm(
             Spacer(Modifier.height(AzmnSpacing.xs))
             AzmnField(
                 value = phone,
-                onValueChange = { phone = it },
+                onValueChange = { phone = azmnLatinDigits(it) },
                 label = stringResource(R.string.phone_only_hint),
                 keyboardType = KeyboardType.Phone,
             )

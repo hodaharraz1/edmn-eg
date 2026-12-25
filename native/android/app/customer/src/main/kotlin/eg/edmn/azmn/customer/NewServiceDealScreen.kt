@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import eg.edmn.azmn.core.design.azmnLatinDigits
 import eg.edmn.azmn.core.design.AzmnBackButton
 import eg.edmn.azmn.core.design.AzmnCard
 import eg.edmn.azmn.core.design.AzmnColors
@@ -417,7 +418,7 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
                                 AzmnField(value = walletProvider, onValueChange = { walletProvider = it }, label = stringResource(R.string.wallet_provider_hint), enabled = !busy, maxLength = 40)
                                 AzmnField(
                                     value = walletNumber,
-                                    onValueChange = { v -> walletNumber = v.filter { it.isDigit() || it == '+' } },
+                                    onValueChange = { v -> walletNumber = azmnLatinDigits(v).filter { it.isDigit() || it == '+' } },
                                     label = stringResource(R.string.wallet_number_hint),
                                     enabled = !busy,
                                     keyboardType = KeyboardType.Phone,
@@ -428,7 +429,7 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
                                 AzmnField(value = bankName, onValueChange = { bankName = it }, label = stringResource(R.string.bank_name_hint), enabled = !busy, maxLength = 80)
                                 AzmnField(
                                     value = accountNumber,
-                                    onValueChange = { v -> accountNumber = v.filter { it.isDigit() } },
+                                    onValueChange = { v -> accountNumber = azmnLatinDigits(v).filter { it.isDigit() } },
                                     label = stringResource(R.string.bank_account_number),
                                     enabled = !busy,
                                     keyboardType = KeyboardType.Number,
