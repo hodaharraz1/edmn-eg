@@ -30,16 +30,8 @@ final class SignedInTourUITests: XCTestCase {
         // The Arabic keyboard drops Latin letters (see ReportedProblemsUITests): Arabic letters and digits, key by key.
         typeKeys("register.password", "كلمةسرقوية12")
         typeKeys("register.confirm", "كلمةسرقوية12")
-        // A secure field hides its text in screenshots, so the counts go in the bundle: if the confirmation came out
-        // different, it is cleared and typed again in one call.
+        // A secure field hides its text in screenshots, so the lengths go in the bundle (typeKeys already retried).
         note("password \(length("register.password")) · confirm \(length("register.confirm")) · expected 12")
-        if length("register.confirm") != 12 {
-            let confirm = element("register.confirm")
-            focus(confirm)
-            confirm.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40))
-            confirm.typeText("كلمةسرقوية12")
-            note("after retry: confirm \(length("register.confirm"))")
-        }
         shoot("signed-in 02 sign-up filled")
         tap("register.submit")
         XCTAssertTrue(element("home.search").waitForExistence(timeout: 30), "sign-up did not return to home")
@@ -106,8 +98,14 @@ final class SignedInTourUITests: XCTestCase {
     private func typeKeys(_ id: String, _ text: String) {
         let field = element(id)
         guard field.waitForExistence(timeout: 10) else { return shoot("missing \(id)") }
-        focus(field)
-        for key in text { field.typeText(String(key)) }
+        // The first key after a tap was sometimes lost (11 of 12 in run 51804829115): a field that comes out short is
+        // cleared and typed again, up to three times.
+        for _ in 0..<3 {
+            focus(field)
+            for key in text { field.typeText(String(key)) }
+            if length(id) == text.count { return }
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40))
+        }
     }
 
     /// Taps until the field really holds the keyboard. Right after the password field, the confirmation's tap landed
