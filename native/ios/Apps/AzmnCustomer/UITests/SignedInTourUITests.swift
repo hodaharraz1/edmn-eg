@@ -27,9 +27,10 @@ final class SignedInTourUITests: XCTestCase {
         type("register.name", "اختبار الشاشات")
         type("register.phone", "015" + String(stamp.suffix(8)))
         type("register.email", "uitest.\(stamp)@example.com")
-        // The Arabic keyboard drops Latin letters (see ReportedProblemsUITests): Arabic letters and digits, key by key.
-        typeKeys("register.password", "كلمةسرقوية12")
-        typeKeys("register.confirm", "كلمةسرقوية12")
+        // A secure field always opens iOS's Latin keyboard, so the Arabic letters the plain fields need never reach it
+        // (the confirmation stayed empty and the form said the two did not match). Latin letters and digits, key by key.
+        typeKeys("register.password", "Tourpass2026")
+        typeKeys("register.confirm", "Tourpass2026")
         shoot("signed-in 02 sign-up filled")
         tap("register.submit")
         XCTAssertTrue(element("home.search").waitForExistence(timeout: 30), "sign-up did not return to home")
