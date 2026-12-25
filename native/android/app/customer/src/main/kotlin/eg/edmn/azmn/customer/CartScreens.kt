@@ -210,10 +210,19 @@ private fun CartContent(state: AppState, nav: AzmnNavigator) {
                                 movingId = line.variantId
                                 moveNotice = null
                                 scope.launch {
-                                    // Save first, remove second: a refused save leaves the product in the cart.
-                                    val saved = state.wishlist.add(line.productId)
-                                    val removed = saved && state.cart.remove(line.variantId)
-                                    moveNotice = if (removed) R.string.moved_to_wishlist else R.string.move_to_wishlist_failed
+                                    // Save first, remove second (the rule lives in `moveToWishlist`, where a test drives
+                                    // the order): a refused save leaves the product in the cart.
+                                    val outcome = moveToWishlist(
+                                        productId = line.productId,
+                                        variantId = line.variantId,
+                                        save = { state.wishlist.add(it) },
+                                        removeFromCart = { state.cart.remove(it) },
+                                    )
+                                    moveNotice = if (outcome == MoveToWishlist.Moved) {
+                                        R.string.moved_to_wishlist
+                                    } else {
+                                        R.string.move_to_wishlist_failed
+                                    }
                                     movingId = null
                                 }
                             }

@@ -36,6 +36,25 @@ final class ReportedProblemsUITests: XCTestCase {
         XCTAssertGreaterThan(home.frame.midX, services.frame.midX, "the tab bar runs left to right")
     }
 
+    // MARK: CART-TOP-01: the cart is a button in the header, not a tab
+
+    /// The cart left the bottom bar and became the header's circle button (CART-TOP-01). Signed out the tap is a way into
+    /// sign-in, which is the branch this test can reach without an account: the button must exist, be tappable, and the
+    /// sign-in form must be what opens — not the cart, and not nothing. The identifier comes from `HomeHeader`
+    /// (`home.<labelKey>`, added in ac3650d2), so nothing new is invented here.
+    func testCartButtonOpensSignInForAGuest() {
+        launch()
+        let cart = element("home.cartTitle")
+        XCTAssertTrue(cart.waitForExistence(timeout: 30), "the cart button is missing from the header")
+        XCTAssertTrue(cart.isHittable, "something covers the cart button")
+        cart.tap()
+        shoot("cart button tapped as a guest")
+        XCTAssertTrue(
+            element("login.identifier").waitForExistence(timeout: 30),
+            "the cart button did not open sign-in for a guest"
+        )
+    }
+
     // MARK: the blue circle sits on the tab that is selected
 
     func testTabCircleSitsOnTheSelectedTab() {
