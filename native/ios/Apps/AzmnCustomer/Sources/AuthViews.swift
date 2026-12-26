@@ -55,6 +55,7 @@ struct RegisterView: View {
                 // showed a wrong-password refusal on a register form the buyer had not submitted yet.
                 if let shown = failure {
                     AzmnNotice(key: problemKey(shown), tone: .danger)
+                    AuthFailureReason(model: model)
                 }
                 AzmnPrimaryButton(key: "continueLabel", loading: model.busy) {
                     showRequired = true
@@ -203,5 +204,20 @@ struct VerifyView: View {
             .padding(AzmnSpacing.screen)
         }
         .background(AzmnColors.background)
+    }
+}
+
+/// The underlying cause of the last sign-in or sign-up failure, for the UI tests only (`-azmnDiagnostics YES`). Drawn
+/// at near-zero opacity: a test reads its label, a person never sees it. Absent in a normal launch.
+struct AuthFailureReason: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        if AppModel.diagnostics, let reason = model.diagnosticReason {
+            Text(verbatim: reason)
+                .font(.system(size: 2))
+                .opacity(0.02)
+                .accessibilityIdentifier("auth.failureReason")
+        }
     }
 }

@@ -89,6 +89,7 @@ struct LoginView: View {
                         .font(AzmnCairo.body)
                         .foregroundStyle(AzmnColors.error)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    AuthFailureReason(model: model)
                 }
 
                 Button {

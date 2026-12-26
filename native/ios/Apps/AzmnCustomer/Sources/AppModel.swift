@@ -12,6 +12,16 @@ final class AppModel: ObservableObject {
     @Published private(set) var profile: Components.Schemas.Profile?
     @Published private(set) var busy = false
     @Published private(set) var errorCode: String?
+    /// The underlying cause of the last sign-in or sign-up failure, kept only when the app was launched with
+    /// `-azmnDiagnostics YES` (the UI tests). A "network" code covers a 5xx, an unreadable reply and a dropped
+    /// connection alike; the tests read this to tell them apart. Never shown to a user.
+    @Published private(set) var diagnosticReason: String?
+    static let diagnostics = UserDefaults.standard.bool(forKey: "azmnDiagnostics")
+
+    private func remember(_ error: Error) {
+        guard Self.diagnostics else { return }
+        diagnosticReason = String(String(describing: error).prefix(600))
+    }
     @Published private(set) var ready = false
     /// The server's configuration. Nil until it arrives, and nil when the read failed: a network blip is not a product
     /// decision, so a missing answer never blocks the app.
@@ -80,6 +90,7 @@ final class AppModel: ObservableObject {
             )
             await loadProfile()
         } catch let failure as AuthFailure {
+            remember(failure)
             switch failure {
             case .refused(let code):
                 errorCode = code ?? "unauthenticated"
@@ -87,6 +98,7 @@ final class AppModel: ObservableObject {
                 errorCode = "network"
             }
         } catch {
+            remember(error)
             errorCode = "network"
         }
         busy = false
@@ -108,6 +120,7 @@ final class AppModel: ObservableObject {
             )
             await loadProfile()
         } catch {
+            remember(error)
             errorCode = Self.code(error)
         }
         busy = false

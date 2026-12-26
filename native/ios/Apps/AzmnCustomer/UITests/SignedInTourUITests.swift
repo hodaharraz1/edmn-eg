@@ -14,7 +14,8 @@ final class SignedInTourUITests: XCTestCase {
 
     func testSignedInTour() {
         app = XCUIApplication()
-        app.launchArguments += ["-onboarded", "YES"]
+        // `-azmnDiagnostics` keeps the real cause of an auth failure where this test can read it (auth.failureReason).
+        app.launchArguments += ["-onboarded", "YES", "-azmnDiagnostics", "YES"]
         app.launch()
         XCTAssertTrue(element("home.search").waitForExistence(timeout: 60), "the home screen never appeared")
 
@@ -34,7 +35,12 @@ final class SignedInTourUITests: XCTestCase {
         note("password \(length("register.password")) · confirm \(length("register.confirm")) · expected 12")
         shoot("signed-in 02 sign-up filled")
         tap("register.submit")
-        XCTAssertTrue(element("home.search").waitForExistence(timeout: 30), "sign-up did not return to home")
+        let signedUp = element("home.search").waitForExistence(timeout: 30)
+        if !signedUp {
+            let reason = element("auth.failureReason")
+            note("sign-up failure reason: " + (reason.waitForExistence(timeout: 5) ? reason.label : "none shown"))
+        }
+        XCTAssertTrue(signedUp, "sign-up did not return to home")
         sleep(4)
         shoot("signed-in 03 home signed in")
 
