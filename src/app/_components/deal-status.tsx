@@ -135,3 +135,45 @@ export function DealTurn({ status, role }: { status: DealStatus; role: Role }) {
     </span>
   );
 }
+
+/**
+ * SAFE-DEALS: one short word for the phase, used in «صفقاتي». Same server statuses — display only, and
+ * the provider of an unclaimed link is shown as waiting for the other side, never as a buyer.
+ */
+export function dealPhase(status: DealStatus, role: Role): { label: string; tone: 'neutral' | 'brand' | 'warn' | 'success' | 'danger' } {
+  switch (status) {
+    case 'DRAFT':
+      return { label: 'مسودة', tone: 'neutral' };
+    case 'INVITED':
+      return role === 'SELLER' ? { label: 'مستني الطرف التاني', tone: 'warn' } : { label: 'مستني الطرف التاني', tone: 'warn' };
+    case 'SELLER_JOINED':
+    case 'CHANGE_REQUESTED':
+      return { label: 'مستني العرض', tone: 'warn' };
+    case 'OFFER_PENDING_BUYER':
+      return role === 'BUYER' ? { label: 'مستني موافقتك على السعر', tone: 'brand' } : { label: 'مستني الموافقة', tone: 'warn' };
+    case 'ACCEPTED':
+    case 'PAYMENT_PENDING':
+      return { label: 'مستني الدفع', tone: 'warn' };
+    case 'PAYMENT_UNDER_REVIEW':
+      return { label: 'الدفع تحت المراجعة', tone: 'warn' };
+    case 'ACTIVE':
+      return { label: 'الفلوس محفوظة', tone: 'success' };
+    case 'DELIVERED':
+    case 'DELIVERY_HANDOVER_VERIFIED':
+    case 'BUYER_CONFIRMATION_PENDING':
+      return { label: 'اتسلّم – راجع', tone: 'brand' };
+    case 'BUYER_CONFIRMED_RECEIPT':
+    case 'ENTITLED_AWAITING_RELEASE':
+      return { label: 'تمام – مستني التحويل', tone: 'success' };
+    case 'COMPLETED':
+      return { label: 'اتحولت', tone: 'success' };
+    case 'DISPUTED':
+    case 'REFUND_PENDING':
+      return { label: 'نزاع', tone: 'danger' };
+    case 'CANCELLED':
+    case 'REFUNDED':
+      return { label: 'اتلغت', tone: 'neutral' };
+    default:
+      return { label: status, tone: 'neutral' };
+  }
+}

@@ -36,6 +36,7 @@ abstract final class MobileApiPaths {
   static const createAddress = (method: 'POST', path: '/api/v1/me/addresses');
   static const createClassifiedListing = (method: 'POST', path: '/api/v1/classifieds/listings');
   static const createDeal = (method: 'POST', path: '/api/v1/deals');
+  static const createProviderDeal = (method: 'POST', path: '/api/v1/deals/provider');
   static const createReport = (method: 'POST', path: '/api/v1/reports');
   static const createReturn = (method: 'POST', path: '/api/v1/returns');
   static const createSellerCoupon = (method: 'POST', path: '/api/v1/seller/coupons');
@@ -64,6 +65,7 @@ abstract final class MobileApiPaths {
   static const getContentPage = (method: 'GET', path: '/api/v1/content/pages/{slug}');
   static const getConversation = (method: 'GET', path: '/api/v1/conversations/{conversationId}');
   static const getDeal = (method: 'GET', path: '/api/v1/deals/{dealId}');
+  static const getDealCommission = (method: 'GET', path: '/api/v1/deals/commission');
   static const getDealDeliveryCode = (method: 'GET', path: '/api/v1/deals/{dealId}/delivery-code');
   static const getFile = (method: 'GET', path: '/api/v1/files/{fileId}');
   static const getInstallmentQuote = (method: 'GET', path: '/api/v1/installments/quote');
@@ -170,6 +172,7 @@ abstract final class MobileApiPaths {
   static const replyStoreDispute = (method: 'POST', path: '/api/v1/seller/disputes/{disputeId}/messages');
   static const replySupportTicket = (method: 'POST', path: '/api/v1/support/tickets/{ticketId}/replies');
   static const reportClassifiedListing = (method: 'POST', path: '/api/v1/classifieds/listings/{listingId}/report');
+  static const reportDeal = (method: 'POST', path: '/api/v1/deals/{dealId}/report');
   static const reportDealNotReceived = (method: 'POST', path: '/api/v1/deals/{dealId}/not-received');
   static const reportMessage = (method: 'POST', path: '/api/v1/conversations/messages/{messageId}/report');
   static const reportOrderProblem = (method: 'POST', path: '/api/v1/seller-orders/{sellerOrderId}/problem');
@@ -814,11 +817,14 @@ class CartGroupsItem {
 }
 
 class CartGroupsItemLinesItem {
-  const CartGroupsItemLinesItem({required this.variantId, required this.productSlug, required this.title, required this.variantLabel, required this.condition, required this.imageUrl, required this.unitPricePiastres, required this.compareAtPricePiastres, required this.priceSeenPiastres, required this.quantity, required this.lineTotalPiastres, required this.buyerFeePiastres, required this.issues, required this.returnPolicy, required this.flash});
+  const CartGroupsItemLinesItem({required this.variantId, required this.productId, required this.productSlug, required this.title, required this.variantLabel, required this.condition, required this.imageUrl, required this.unitPricePiastres, required this.compareAtPricePiastres, required this.priceSeenPiastres, required this.quantity, required this.lineTotalPiastres, required this.buyerFeePiastres, required this.issues, required this.returnPolicy, required this.flash});
 
-  factory CartGroupsItemLinesItem.fromJson(Map<String, dynamic> json) => CartGroupsItemLinesItem(variantId: json['variantId'] as String, productSlug: json['productSlug'] as String, title: json['title'] as String, variantLabel: json['variantLabel'] as String, condition: json['condition'] as String, imageUrl: json['imageUrl'] as String?, unitPricePiastres: (json['unitPricePiastres'] as num).toInt(), compareAtPricePiastres: (json['compareAtPricePiastres'] as num?)?.toInt(), priceSeenPiastres: (json['priceSeenPiastres'] as num?)?.toInt(), quantity: (json['quantity'] as num).toInt(), lineTotalPiastres: (json['lineTotalPiastres'] as num).toInt(), buyerFeePiastres: (json['buyerFeePiastres'] as num).toInt(), issues: (json['issues'] as List).map((e) => e as String).toList(), returnPolicy: json['returnPolicy'] == null ? null : ReturnPolicy.fromJson(json['returnPolicy'] as Map<String, dynamic>), flash: json['flash'] == null ? null : CartGroupsItemLinesItemFlash.fromJson(json['flash'] as Map<String, dynamic>));
+  factory CartGroupsItemLinesItem.fromJson(Map<String, dynamic> json) => CartGroupsItemLinesItem(variantId: json['variantId'] as String, productId: json['productId'] as String, productSlug: json['productSlug'] as String, title: json['title'] as String, variantLabel: json['variantLabel'] as String, condition: json['condition'] as String, imageUrl: json['imageUrl'] as String?, unitPricePiastres: (json['unitPricePiastres'] as num).toInt(), compareAtPricePiastres: (json['compareAtPricePiastres'] as num?)?.toInt(), priceSeenPiastres: (json['priceSeenPiastres'] as num?)?.toInt(), quantity: (json['quantity'] as num).toInt(), lineTotalPiastres: (json['lineTotalPiastres'] as num).toInt(), buyerFeePiastres: (json['buyerFeePiastres'] as num).toInt(), issues: (json['issues'] as List).map((e) => e as String).toList(), returnPolicy: json['returnPolicy'] == null ? null : ReturnPolicy.fromJson(json['returnPolicy'] as Map<String, dynamic>), flash: json['flash'] == null ? null : CartGroupsItemLinesItemFlash.fromJson(json['flash'] as Map<String, dynamic>));
 
   final String variantId;
+
+  /// The product this line belongs to: the app moves a line to the wishlist by product id (CART-WISHLIST-02)
+  final String productId;
 
   final String productSlug;
 
@@ -854,7 +860,7 @@ class CartGroupsItemLinesItem {
   /// Set when a live flash deal prices this line (PKG-PROMO-01)
   final CartGroupsItemLinesItemFlash? flash;
 
-  Map<String, dynamic> toJson() => {'variantId': variantId, 'productSlug': productSlug, 'title': title, 'variantLabel': variantLabel, 'condition': condition, 'imageUrl': imageUrl, 'unitPricePiastres': unitPricePiastres, 'compareAtPricePiastres': compareAtPricePiastres, 'priceSeenPiastres': priceSeenPiastres, 'quantity': quantity, 'lineTotalPiastres': lineTotalPiastres, 'buyerFeePiastres': buyerFeePiastres, 'issues': issues.map((e) => e).toList(), 'returnPolicy': returnPolicy?.toJson(), 'flash': flash?.toJson()};
+  Map<String, dynamic> toJson() => {'variantId': variantId, 'productId': productId, 'productSlug': productSlug, 'title': title, 'variantLabel': variantLabel, 'condition': condition, 'imageUrl': imageUrl, 'unitPricePiastres': unitPricePiastres, 'compareAtPricePiastres': compareAtPricePiastres, 'priceSeenPiastres': priceSeenPiastres, 'quantity': quantity, 'lineTotalPiastres': lineTotalPiastres, 'buyerFeePiastres': buyerFeePiastres, 'issues': issues.map((e) => e).toList(), 'returnPolicy': returnPolicy?.toJson(), 'flash': flash?.toJson()};
 }
 
 class CartGroupsItemLinesItemFlash {
@@ -1142,9 +1148,9 @@ class CreateClassifiedListingResponse {
 }
 
 class CreateDealRequest {
-  const CreateDealRequest({required this.title, required this.description, this.productCategory, required this.condition, this.sourceUrl, required this.categoryId, required this.quantity});
+  const CreateDealRequest({required this.title, required this.description, this.productCategory, required this.condition, this.sourceUrl, required this.categoryId, required this.quantity, this.dealType});
 
-  factory CreateDealRequest.fromJson(Map<String, dynamic> json) => CreateDealRequest(title: json['title'] as String, description: json['description'] as String, productCategory: json['productCategory'] == null ? null : json['productCategory'] as String, condition: json['condition'] as String, sourceUrl: json['sourceUrl'] == null ? null : json['sourceUrl'] as String, categoryId: json['categoryId'], quantity: (json['quantity'] as num).toInt());
+  factory CreateDealRequest.fromJson(Map<String, dynamic> json) => CreateDealRequest(title: json['title'] as String, description: json['description'] as String, productCategory: json['productCategory'] == null ? null : json['productCategory'] as String, condition: json['condition'] as String, sourceUrl: json['sourceUrl'] == null ? null : json['sourceUrl'] as String, categoryId: json['categoryId'], quantity: (json['quantity'] as num).toInt(), dealType: json['dealType'] == null ? null : json['dealType'] as String);
 
   final String title;
 
@@ -1161,7 +1167,297 @@ class CreateDealRequest {
 
   final int quantity;
 
-  Map<String, dynamic> toJson() => {'title': title, 'description': description, if (productCategory != null) 'productCategory': productCategory, 'condition': condition, if (sourceUrl != null) 'sourceUrl': sourceUrl, 'categoryId': categoryId, 'quantity': quantity};
+  /// One of: PRODUCT, SERVICE, ADVANCE (kept as String for forward compatibility).
+  final String? dealType;
+
+  Map<String, dynamic> toJson() => {'title': title, 'description': description, if (productCategory != null) 'productCategory': productCategory, 'condition': condition, if (sourceUrl != null) 'sourceUrl': sourceUrl, 'categoryId': categoryId, 'quantity': quantity, if (dealType != null) 'dealType': dealType};
+}
+
+class CreateProviderDealRequest {
+  const CreateProviderDealRequest({required this.dealType, required this.title, required this.description, required this.unitPrice, required this.deliveryMethod, this.processingDays, this.deliveryMinDays, this.deliveryMaxDays, required this.deliverBy, this.handoverPlace, this.inspectionDays, required this.fullName, this.contactEmail, required this.governorateId, required this.city, required this.street, this.building, this.landmark, this.notes, required this.payoutType, required this.holderName, this.instapayAddress, this.walletProvider, this.walletNumber, this.bankName, this.accountNumber, this.iban, this.message, required this.acceptTerms});
+
+  factory CreateProviderDealRequest.fromJson(Map<String, dynamic> json) => CreateProviderDealRequest(dealType: json['dealType'] as String, title: json['title'] as String, description: json['description'] as String, unitPrice: json['unitPrice'] as String, deliveryMethod: json['deliveryMethod'] as String, processingDays: json['processingDays'] == null ? null : (json['processingDays'] as num).toInt(), deliveryMinDays: json['deliveryMinDays'] == null ? null : (json['deliveryMinDays'] as num).toInt(), deliveryMaxDays: json['deliveryMaxDays'] == null ? null : (json['deliveryMaxDays'] as num).toInt(), deliverBy: json['deliverBy'] as String, handoverPlace: json['handoverPlace'] == null ? null : json['handoverPlace'] as String, inspectionDays: json['inspectionDays'] == null ? null : (json['inspectionDays'] as num).toInt(), fullName: json['fullName'] as String, contactEmail: json['contactEmail'] == null ? null : json['contactEmail'] as String, governorateId: (json['governorateId'] as num).toInt(), city: json['city'] as String, street: json['street'] as String, building: json['building'] == null ? null : json['building'] as String, landmark: json['landmark'] == null ? null : json['landmark'] as String, notes: json['notes'] == null ? null : json['notes'] as String, payoutType: json['payoutType'] as String, holderName: json['holderName'] as String, instapayAddress: json['instapayAddress'] == null ? null : json['instapayAddress'] as String, walletProvider: json['walletProvider'] == null ? null : json['walletProvider'] as String, walletNumber: json['walletNumber'] == null ? null : json['walletNumber'] as String, bankName: json['bankName'] == null ? null : json['bankName'] as String, accountNumber: json['accountNumber'] == null ? null : json['accountNumber'] as String, iban: json['iban'] == null ? null : json['iban'] as String, message: json['message'] == null ? null : json['message'] as String, acceptTerms: json['acceptTerms'] as bool);
+
+  /// One of: SERVICE, ADVANCE (kept as String for forward compatibility).
+  final String dealType;
+
+  final String title;
+
+  final String description;
+
+  final String unitPrice;
+
+  final String deliveryMethod;
+
+  final int? processingDays;
+
+  final int? deliveryMinDays;
+
+  final int? deliveryMaxDays;
+
+  final String deliverBy;
+
+  final String? handoverPlace;
+
+  final int? inspectionDays;
+
+  final String fullName;
+
+  final String? contactEmail;
+
+  final int governorateId;
+
+  final String city;
+
+  final String street;
+
+  final String? building;
+
+  final String? landmark;
+
+  final String? notes;
+
+  /// One of: INSTAPAY, MOBILE_WALLET, BANK_ACCOUNT (kept as String for forward compatibility).
+  final String payoutType;
+
+  final String holderName;
+
+  final String? instapayAddress;
+
+  final String? walletProvider;
+
+  final String? walletNumber;
+
+  final String? bankName;
+
+  final String? accountNumber;
+
+  final String? iban;
+
+  final String? message;
+
+  final bool acceptTerms;
+
+  Map<String, dynamic> toJson() => {'dealType': dealType, 'title': title, 'description': description, 'unitPrice': unitPrice, 'deliveryMethod': deliveryMethod, if (processingDays != null) 'processingDays': processingDays, if (deliveryMinDays != null) 'deliveryMinDays': deliveryMinDays, if (deliveryMaxDays != null) 'deliveryMaxDays': deliveryMaxDays, 'deliverBy': deliverBy, if (handoverPlace != null) 'handoverPlace': handoverPlace, if (inspectionDays != null) 'inspectionDays': inspectionDays, 'fullName': fullName, if (contactEmail != null) 'contactEmail': contactEmail, 'governorateId': governorateId, 'city': city, 'street': street, if (building != null) 'building': building, if (landmark != null) 'landmark': landmark, if (notes != null) 'notes': notes, 'payoutType': payoutType, 'holderName': holderName, if (instapayAddress != null) 'instapayAddress': instapayAddress, if (walletProvider != null) 'walletProvider': walletProvider, if (walletNumber != null) 'walletNumber': walletNumber, if (bankName != null) 'bankName': bankName, if (accountNumber != null) 'accountNumber': accountNumber, if (iban != null) 'iban': iban, if (message != null) 'message': message, 'acceptTerms': acceptTerms};
+}
+
+class CreateProviderDealResponse {
+  const CreateProviderDealResponse({required this.id, required this.ref, required this.role, required this.status, required this.wizardStep, required this.title, required this.description, required this.condition, required this.quantity, required this.sourceUrl, required this.deliveryMethod, required this.deliveryDeadline, required this.inspectionDays, required this.customTerms, required this.buyerName, required this.sellerName, required this.money, required this.terms, required this.payment, required this.evidenceCount, required this.payout, required this.buyerLocation, required this.sellerLocation, required this.handoverVerified, required this.dealType, required this.initiatedBy, required this.deliveryBasis, required this.deliveredAt, required this.handoverAt, required this.handoverPlace, required this.buyerResponseDueAt, required this.financialHold, required this.createdAt, required this.allowedActions, required this.inviteLink, required this.inviteToken});
+
+  factory CreateProviderDealResponse.fromJson(Map<String, dynamic> json) => CreateProviderDealResponse(id: json['id'] as String, ref: json['ref'] as String, role: json['role'] as String, status: json['status'] as String, wizardStep: (json['wizardStep'] as num).toInt(), title: json['title'] as String, description: json['description'] as String?, condition: json['condition'] as String?, quantity: (json['quantity'] as num).toInt(), sourceUrl: json['sourceUrl'] as String?, deliveryMethod: json['deliveryMethod'] as String?, deliveryDeadline: json['deliveryDeadline'] as String?, inspectionDays: (json['inspectionDays'] as num?)?.toInt(), customTerms: json['customTerms'] as String?, buyerName: json['buyerName'] as String, sellerName: json['sellerName'] as String?, money: CreateProviderDealResponseMoney.fromJson(json['money'] as Map<String, dynamic>), terms: CreateProviderDealResponseTerms.fromJson(json['terms'] as Map<String, dynamic>), payment: json['payment'] == null ? null : CreateProviderDealResponsePayment.fromJson(json['payment'] as Map<String, dynamic>), evidenceCount: (json['evidenceCount'] as num).toInt(), payout: json['payout'] == null ? null : CreateProviderDealResponsePayout.fromJson(json['payout'] as Map<String, dynamic>), buyerLocation: json['buyerLocation'] == null ? null : CreateProviderDealResponseBuyerLocation.fromJson(json['buyerLocation'] as Map<String, dynamic>), sellerLocation: json['sellerLocation'] == null ? null : CreateProviderDealResponseSellerLocation.fromJson(json['sellerLocation'] as Map<String, dynamic>), handoverVerified: json['handoverVerified'] as bool, dealType: json['dealType'] as String, initiatedBy: json['initiatedBy'] as String, deliveryBasis: json['deliveryBasis'] as String?, deliveredAt: json['deliveredAt'] as String?, handoverAt: json['handoverAt'] as String?, handoverPlace: json['handoverPlace'] as String?, buyerResponseDueAt: json['buyerResponseDueAt'] as String?, financialHold: json['financialHold'] as bool, createdAt: json['createdAt'] as String, allowedActions: (json['allowedActions'] as List).map((e) => e as String).toList(), inviteLink: json['inviteLink'] as String, inviteToken: json['inviteToken'] as String);
+
+  final String id;
+
+  final String ref;
+
+  /// One of: BUYER, SELLER (kept as String for forward compatibility).
+  final String role;
+
+  final String status;
+
+  final int wizardStep;
+
+  final String title;
+
+  final String? description;
+
+  final String? condition;
+
+  final int quantity;
+
+  final String? sourceUrl;
+
+  final String? deliveryMethod;
+
+  final String? deliveryDeadline;
+
+  final int? inspectionDays;
+
+  final String? customTerms;
+
+  final String buyerName;
+
+  final String? sellerName;
+
+  final CreateProviderDealResponseMoney money;
+
+  final CreateProviderDealResponseTerms terms;
+
+  final CreateProviderDealResponsePayment? payment;
+
+  final int evidenceCount;
+
+  final CreateProviderDealResponsePayout? payout;
+
+  final CreateProviderDealResponseBuyerLocation? buyerLocation;
+
+  final CreateProviderDealResponseSellerLocation? sellerLocation;
+
+  final bool handoverVerified;
+
+  /// One of: PRODUCT, SERVICE, ADVANCE (kept as String for forward compatibility).
+  final String dealType;
+
+  /// One of: BUYER, SELLER (kept as String for forward compatibility).
+  final String initiatedBy;
+
+  final String? deliveryBasis;
+
+  final String? deliveredAt;
+
+  final String? handoverAt;
+
+  final String? handoverPlace;
+
+  final String? buyerResponseDueAt;
+
+  final bool financialHold;
+
+  final String createdAt;
+
+  final List<String> allowedActions;
+
+  final String inviteLink;
+
+  final String inviteToken;
+
+  Map<String, dynamic> toJson() => {'id': id, 'ref': ref, 'role': role, 'status': status, 'wizardStep': wizardStep, 'title': title, 'description': description, 'condition': condition, 'quantity': quantity, 'sourceUrl': sourceUrl, 'deliveryMethod': deliveryMethod, 'deliveryDeadline': deliveryDeadline, 'inspectionDays': inspectionDays, 'customTerms': customTerms, 'buyerName': buyerName, 'sellerName': sellerName, 'money': money.toJson(), 'terms': terms.toJson(), 'payment': payment?.toJson(), 'evidenceCount': evidenceCount, 'payout': payout?.toJson(), 'buyerLocation': buyerLocation?.toJson(), 'sellerLocation': sellerLocation?.toJson(), 'handoverVerified': handoverVerified, 'dealType': dealType, 'initiatedBy': initiatedBy, 'deliveryBasis': deliveryBasis, 'deliveredAt': deliveredAt, 'handoverAt': handoverAt, 'handoverPlace': handoverPlace, 'buyerResponseDueAt': buyerResponseDueAt, 'financialHold': financialHold, 'createdAt': createdAt, 'allowedActions': allowedActions.map((e) => e).toList(), 'inviteLink': inviteLink, 'inviteToken': inviteToken};
+}
+
+class CreateProviderDealResponseBuyerLocation {
+  const CreateProviderDealResponseBuyerLocation({required this.governorateId, required this.city, required this.street, required this.building, required this.landmark});
+
+  factory CreateProviderDealResponseBuyerLocation.fromJson(Map<String, dynamic> json) => CreateProviderDealResponseBuyerLocation(governorateId: (json['governorateId'] as num).toInt(), city: json['city'] as String, street: json['street'] as String, building: json['building'] as String?, landmark: json['landmark'] as String?);
+
+  final int governorateId;
+
+  final String city;
+
+  final String street;
+
+  final String? building;
+
+  final String? landmark;
+
+  Map<String, dynamic> toJson() => {'governorateId': governorateId, 'city': city, 'street': street, 'building': building, 'landmark': landmark};
+}
+
+class CreateProviderDealResponseMoney {
+  const CreateProviderDealResponseMoney({required this.basis, required this.unitPricePiastres, required this.goodsTotalPiastres, required this.shippingFeePiastres, required this.totalPiastres, required this.buyerFeePiastres, required this.sellerFeePiastres, required this.buyerPaysPiastres, required this.sellerReceivesPiastres});
+
+  factory CreateProviderDealResponseMoney.fromJson(Map<String, dynamic> json) => CreateProviderDealResponseMoney(basis: json['basis'] as String, unitPricePiastres: (json['unitPricePiastres'] as num?)?.toInt(), goodsTotalPiastres: (json['goodsTotalPiastres'] as num?)?.toInt(), shippingFeePiastres: (json['shippingFeePiastres'] as num?)?.toInt(), totalPiastres: (json['totalPiastres'] as num?)?.toInt(), buyerFeePiastres: (json['buyerFeePiastres'] as num?)?.toInt(), sellerFeePiastres: (json['sellerFeePiastres'] as num?)?.toInt(), buyerPaysPiastres: (json['buyerPaysPiastres'] as num?)?.toInt(), sellerReceivesPiastres: (json['sellerReceivesPiastres'] as num?)?.toInt());
+
+  /// One of: AGREED, OFFER, INDICATIVE (kept as String for forward compatibility).
+  final String basis;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? unitPricePiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? goodsTotalPiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? shippingFeePiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? totalPiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? buyerFeePiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? sellerFeePiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? buyerPaysPiastres;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int? sellerReceivesPiastres;
+
+  Map<String, dynamic> toJson() => {'basis': basis, 'unitPricePiastres': unitPricePiastres, 'goodsTotalPiastres': goodsTotalPiastres, 'shippingFeePiastres': shippingFeePiastres, 'totalPiastres': totalPiastres, 'buyerFeePiastres': buyerFeePiastres, 'sellerFeePiastres': sellerFeePiastres, 'buyerPaysPiastres': buyerPaysPiastres, 'sellerReceivesPiastres': sellerReceivesPiastres};
+}
+
+class CreateProviderDealResponsePayment {
+  const CreateProviderDealResponsePayment({required this.id, required this.status, required this.amountDuePiastres, required this.isTest});
+
+  factory CreateProviderDealResponsePayment.fromJson(Map<String, dynamic> json) => CreateProviderDealResponsePayment(id: json['id'] as String, status: json['status'] as String, amountDuePiastres: (json['amountDuePiastres'] as num).toInt(), isTest: json['isTest'] as bool);
+
+  final String id;
+
+  final String status;
+
+  /// Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.
+  final int amountDuePiastres;
+
+  final bool isTest;
+
+  Map<String, dynamic> toJson() => {'id': id, 'status': status, 'amountDuePiastres': amountDuePiastres, 'isTest': isTest};
+}
+
+class CreateProviderDealResponsePayout {
+  const CreateProviderDealResponsePayout({required this.status});
+
+  factory CreateProviderDealResponsePayout.fromJson(Map<String, dynamic> json) => CreateProviderDealResponsePayout(status: json['status'] as String);
+
+  final String status;
+
+  Map<String, dynamic> toJson() => {'status': status};
+}
+
+class CreateProviderDealResponseSellerLocation {
+  const CreateProviderDealResponseSellerLocation({required this.governorateId, required this.city, required this.street, required this.building, required this.landmark});
+
+  factory CreateProviderDealResponseSellerLocation.fromJson(Map<String, dynamic> json) => CreateProviderDealResponseSellerLocation(governorateId: (json['governorateId'] as num).toInt(), city: json['city'] as String, street: json['street'] as String, building: json['building'] as String?, landmark: json['landmark'] as String?);
+
+  final int governorateId;
+
+  final String city;
+
+  final String street;
+
+  final String? building;
+
+  final String? landmark;
+
+  Map<String, dynamic> toJson() => {'governorateId': governorateId, 'city': city, 'street': street, 'building': building, 'landmark': landmark};
+}
+
+class CreateProviderDealResponseTerms {
+  const CreateProviderDealResponseTerms({required this.currentVersion, required this.latestStatus, required this.latestProposedBy, required this.latestMessage, required this.history});
+
+  factory CreateProviderDealResponseTerms.fromJson(Map<String, dynamic> json) => CreateProviderDealResponseTerms(currentVersion: (json['currentVersion'] as num?)?.toInt(), latestStatus: json['latestStatus'] as String?, latestProposedBy: json['latestProposedBy'] as String?, latestMessage: json['latestMessage'] as String?, history: (json['history'] as List).map((e) => CreateProviderDealResponseTermsHistoryItem.fromJson(e as Map<String, dynamic>)).toList());
+
+  final int? currentVersion;
+
+  final String? latestStatus;
+
+  final String? latestProposedBy;
+
+  final String? latestMessage;
+
+  final List<CreateProviderDealResponseTermsHistoryItem> history;
+
+  Map<String, dynamic> toJson() => {'currentVersion': currentVersion, 'latestStatus': latestStatus, 'latestProposedBy': latestProposedBy, 'latestMessage': latestMessage, 'history': history.map((e) => e.toJson()).toList()};
+}
+
+class CreateProviderDealResponseTermsHistoryItem {
+  const CreateProviderDealResponseTermsHistoryItem({required this.version, required this.proposedBy, required this.status, required this.message, required this.createdAt, required this.terms});
+
+  factory CreateProviderDealResponseTermsHistoryItem.fromJson(Map<String, dynamic> json) => CreateProviderDealResponseTermsHistoryItem(version: (json['version'] as num).toInt(), proposedBy: json['proposedBy'] as String, status: json['status'] as String, message: json['message'] as String?, createdAt: json['createdAt'] as String, terms: (json['terms'] as Map<String, dynamic>).map((k, e) => MapEntry(k, e)));
+
+  final int version;
+
+  final String proposedBy;
+
+  final String status;
+
+  final String? message;
+
+  final String createdAt;
+
+  final Map<String, Object?> terms;
+
+  Map<String, dynamic> toJson() => {'version': version, 'proposedBy': proposedBy, 'status': status, 'message': message, 'createdAt': createdAt, 'terms': terms};
 }
 
 class CreateReportRequest {
@@ -1382,9 +1678,9 @@ class DeclineDealInvitationResponse {
 }
 
 class DeclineDealInvitationResponseItemsItem {
-  const DeclineDealInvitationResponseItemsItem({required this.id, required this.ref, required this.title, required this.status, required this.role, required this.counterparty, required this.totalPiastres, required this.createdAt});
+  const DeclineDealInvitationResponseItemsItem({required this.id, required this.ref, required this.title, required this.status, required this.role, required this.counterparty, required this.totalPiastres, required this.createdAt, required this.dealType, required this.initiatedBy});
 
-  factory DeclineDealInvitationResponseItemsItem.fromJson(Map<String, dynamic> json) => DeclineDealInvitationResponseItemsItem(id: json['id'] as String, ref: json['ref'] as String, title: json['title'] as String, status: json['status'] as String, role: json['role'] as String, counterparty: json['counterparty'] as String?, totalPiastres: (json['totalPiastres'] as num?)?.toInt(), createdAt: json['createdAt'] as String);
+  factory DeclineDealInvitationResponseItemsItem.fromJson(Map<String, dynamic> json) => DeclineDealInvitationResponseItemsItem(id: json['id'] as String, ref: json['ref'] as String, title: json['title'] as String, status: json['status'] as String, role: json['role'] as String, counterparty: json['counterparty'] as String?, totalPiastres: (json['totalPiastres'] as num?)?.toInt(), createdAt: json['createdAt'] as String, dealType: json['dealType'] as String, initiatedBy: json['initiatedBy'] as String);
 
   final String id;
 
@@ -1404,7 +1700,13 @@ class DeclineDealInvitationResponseItemsItem {
 
   final String createdAt;
 
-  Map<String, dynamic> toJson() => {'id': id, 'ref': ref, 'title': title, 'status': status, 'role': role, 'counterparty': counterparty, 'totalPiastres': totalPiastres, 'createdAt': createdAt};
+  /// One of: PRODUCT, SERVICE, ADVANCE (kept as String for forward compatibility).
+  final String dealType;
+
+  /// One of: BUYER, SELLER (kept as String for forward compatibility).
+  final String initiatedBy;
+
+  Map<String, dynamic> toJson() => {'id': id, 'ref': ref, 'title': title, 'status': status, 'role': role, 'counterparty': counterparty, 'totalPiastres': totalPiastres, 'createdAt': createdAt, 'dealType': dealType, 'initiatedBy': initiatedBy};
 }
 
 class DeleteMyPushTokenResponse {
@@ -2106,6 +2408,21 @@ class GetConversationResponseMessagesItemAttachmentsItem {
   final String mimeType;
 
   Map<String, dynamic> toJson() => {'fileId': fileId, 'mimeType': mimeType};
+}
+
+class GetDealCommissionResponse {
+  const GetDealCommissionResponse({required this.serviceCommissionBps, required this.advanceCommissionBps, required this.commissionPayer});
+
+  factory GetDealCommissionResponse.fromJson(Map<String, dynamic> json) => GetDealCommissionResponse(serviceCommissionBps: (json['serviceCommissionBps'] as num).toInt(), advanceCommissionBps: (json['advanceCommissionBps'] as num).toInt(), commissionPayer: json['commissionPayer'] as String);
+
+  final int serviceCommissionBps;
+
+  final int advanceCommissionBps;
+
+  /// One of: SELLER, BUYER, SPLIT (kept as String for forward compatibility).
+  final String commissionPayer;
+
+  Map<String, dynamic> toJson() => {'serviceCommissionBps': serviceCommissionBps, 'advanceCommissionBps': advanceCommissionBps, 'commissionPayer': commissionPayer};
 }
 
 class GetDealDeliveryCodeResponse {
@@ -3173,9 +3490,9 @@ class ListDealsResponse {
 }
 
 class ListDealsResponseItemsItem {
-  const ListDealsResponseItemsItem({required this.id, required this.ref, required this.title, required this.status, required this.role, required this.counterparty, required this.totalPiastres, required this.createdAt});
+  const ListDealsResponseItemsItem({required this.id, required this.ref, required this.title, required this.status, required this.role, required this.counterparty, required this.totalPiastres, required this.createdAt, required this.dealType, required this.initiatedBy});
 
-  factory ListDealsResponseItemsItem.fromJson(Map<String, dynamic> json) => ListDealsResponseItemsItem(id: json['id'] as String, ref: json['ref'] as String, title: json['title'] as String, status: json['status'] as String, role: json['role'] as String, counterparty: json['counterparty'] as String?, totalPiastres: (json['totalPiastres'] as num?)?.toInt(), createdAt: json['createdAt'] as String);
+  factory ListDealsResponseItemsItem.fromJson(Map<String, dynamic> json) => ListDealsResponseItemsItem(id: json['id'] as String, ref: json['ref'] as String, title: json['title'] as String, status: json['status'] as String, role: json['role'] as String, counterparty: json['counterparty'] as String?, totalPiastres: (json['totalPiastres'] as num?)?.toInt(), createdAt: json['createdAt'] as String, dealType: json['dealType'] as String, initiatedBy: json['initiatedBy'] as String);
 
   final String id;
 
@@ -3195,7 +3512,13 @@ class ListDealsResponseItemsItem {
 
   final String createdAt;
 
-  Map<String, dynamic> toJson() => {'id': id, 'ref': ref, 'title': title, 'status': status, 'role': role, 'counterparty': counterparty, 'totalPiastres': totalPiastres, 'createdAt': createdAt};
+  /// One of: PRODUCT, SERVICE, ADVANCE (kept as String for forward compatibility).
+  final String dealType;
+
+  /// One of: BUYER, SELLER (kept as String for forward compatibility).
+  final String initiatedBy;
+
+  Map<String, dynamic> toJson() => {'id': id, 'ref': ref, 'title': title, 'status': status, 'role': role, 'counterparty': counterparty, 'totalPiastres': totalPiastres, 'createdAt': createdAt, 'dealType': dealType, 'initiatedBy': initiatedBy};
 }
 
 class ListFlashDealsResponse {
@@ -5119,9 +5442,9 @@ class Profile {
 }
 
 class ProtectedDeal {
-  const ProtectedDeal({required this.id, required this.ref, required this.role, required this.status, required this.wizardStep, required this.title, required this.description, required this.condition, required this.quantity, required this.sourceUrl, required this.deliveryMethod, required this.deliveryDeadline, required this.inspectionDays, required this.customTerms, required this.buyerName, required this.sellerName, required this.money, required this.terms, required this.payment, required this.evidenceCount, required this.payout, required this.buyerLocation, required this.sellerLocation, required this.handoverVerified, required this.buyerResponseDueAt, required this.financialHold, required this.createdAt, required this.allowedActions});
+  const ProtectedDeal({required this.id, required this.ref, required this.role, required this.status, required this.wizardStep, required this.title, required this.description, required this.condition, required this.quantity, required this.sourceUrl, required this.deliveryMethod, required this.deliveryDeadline, required this.inspectionDays, required this.customTerms, required this.buyerName, required this.sellerName, required this.money, required this.terms, required this.payment, required this.evidenceCount, required this.payout, required this.buyerLocation, required this.sellerLocation, required this.handoverVerified, required this.dealType, required this.initiatedBy, required this.deliveryBasis, required this.deliveredAt, required this.handoverAt, required this.handoverPlace, required this.buyerResponseDueAt, required this.financialHold, required this.createdAt, required this.allowedActions});
 
-  factory ProtectedDeal.fromJson(Map<String, dynamic> json) => ProtectedDeal(id: json['id'] as String, ref: json['ref'] as String, role: json['role'] as String, status: json['status'] as String, wizardStep: (json['wizardStep'] as num).toInt(), title: json['title'] as String, description: json['description'] as String?, condition: json['condition'] as String?, quantity: (json['quantity'] as num).toInt(), sourceUrl: json['sourceUrl'] as String?, deliveryMethod: json['deliveryMethod'] as String?, deliveryDeadline: json['deliveryDeadline'] as String?, inspectionDays: (json['inspectionDays'] as num?)?.toInt(), customTerms: json['customTerms'] as String?, buyerName: json['buyerName'] as String, sellerName: json['sellerName'] as String?, money: ProtectedDealMoney.fromJson(json['money'] as Map<String, dynamic>), terms: ProtectedDealTerms.fromJson(json['terms'] as Map<String, dynamic>), payment: json['payment'] == null ? null : ProtectedDealPayment.fromJson(json['payment'] as Map<String, dynamic>), evidenceCount: (json['evidenceCount'] as num).toInt(), payout: json['payout'] == null ? null : ProtectedDealPayout.fromJson(json['payout'] as Map<String, dynamic>), buyerLocation: json['buyerLocation'] == null ? null : ProtectedDealBuyerLocation.fromJson(json['buyerLocation'] as Map<String, dynamic>), sellerLocation: json['sellerLocation'] == null ? null : ProtectedDealSellerLocation.fromJson(json['sellerLocation'] as Map<String, dynamic>), handoverVerified: json['handoverVerified'] as bool, buyerResponseDueAt: json['buyerResponseDueAt'] as String?, financialHold: json['financialHold'] as bool, createdAt: json['createdAt'] as String, allowedActions: (json['allowedActions'] as List).map((e) => e as String).toList());
+  factory ProtectedDeal.fromJson(Map<String, dynamic> json) => ProtectedDeal(id: json['id'] as String, ref: json['ref'] as String, role: json['role'] as String, status: json['status'] as String, wizardStep: (json['wizardStep'] as num).toInt(), title: json['title'] as String, description: json['description'] as String?, condition: json['condition'] as String?, quantity: (json['quantity'] as num).toInt(), sourceUrl: json['sourceUrl'] as String?, deliveryMethod: json['deliveryMethod'] as String?, deliveryDeadline: json['deliveryDeadline'] as String?, inspectionDays: (json['inspectionDays'] as num?)?.toInt(), customTerms: json['customTerms'] as String?, buyerName: json['buyerName'] as String, sellerName: json['sellerName'] as String?, money: ProtectedDealMoney.fromJson(json['money'] as Map<String, dynamic>), terms: ProtectedDealTerms.fromJson(json['terms'] as Map<String, dynamic>), payment: json['payment'] == null ? null : ProtectedDealPayment.fromJson(json['payment'] as Map<String, dynamic>), evidenceCount: (json['evidenceCount'] as num).toInt(), payout: json['payout'] == null ? null : ProtectedDealPayout.fromJson(json['payout'] as Map<String, dynamic>), buyerLocation: json['buyerLocation'] == null ? null : ProtectedDealBuyerLocation.fromJson(json['buyerLocation'] as Map<String, dynamic>), sellerLocation: json['sellerLocation'] == null ? null : ProtectedDealSellerLocation.fromJson(json['sellerLocation'] as Map<String, dynamic>), handoverVerified: json['handoverVerified'] as bool, dealType: json['dealType'] as String, initiatedBy: json['initiatedBy'] as String, deliveryBasis: json['deliveryBasis'] as String?, deliveredAt: json['deliveredAt'] as String?, handoverAt: json['handoverAt'] as String?, handoverPlace: json['handoverPlace'] as String?, buyerResponseDueAt: json['buyerResponseDueAt'] as String?, financialHold: json['financialHold'] as bool, createdAt: json['createdAt'] as String, allowedActions: (json['allowedActions'] as List).map((e) => e as String).toList());
 
   final String id;
 
@@ -5172,6 +5495,20 @@ class ProtectedDeal {
 
   final bool handoverVerified;
 
+  /// One of: PRODUCT, SERVICE, ADVANCE (kept as String for forward compatibility).
+  final String dealType;
+
+  /// One of: BUYER, SELLER (kept as String for forward compatibility).
+  final String initiatedBy;
+
+  final String? deliveryBasis;
+
+  final String? deliveredAt;
+
+  final String? handoverAt;
+
+  final String? handoverPlace;
+
   final String? buyerResponseDueAt;
 
   final bool financialHold;
@@ -5180,7 +5517,7 @@ class ProtectedDeal {
 
   final List<String> allowedActions;
 
-  Map<String, dynamic> toJson() => {'id': id, 'ref': ref, 'role': role, 'status': status, 'wizardStep': wizardStep, 'title': title, 'description': description, 'condition': condition, 'quantity': quantity, 'sourceUrl': sourceUrl, 'deliveryMethod': deliveryMethod, 'deliveryDeadline': deliveryDeadline, 'inspectionDays': inspectionDays, 'customTerms': customTerms, 'buyerName': buyerName, 'sellerName': sellerName, 'money': money.toJson(), 'terms': terms.toJson(), 'payment': payment?.toJson(), 'evidenceCount': evidenceCount, 'payout': payout?.toJson(), 'buyerLocation': buyerLocation?.toJson(), 'sellerLocation': sellerLocation?.toJson(), 'handoverVerified': handoverVerified, 'buyerResponseDueAt': buyerResponseDueAt, 'financialHold': financialHold, 'createdAt': createdAt, 'allowedActions': allowedActions.map((e) => e).toList()};
+  Map<String, dynamic> toJson() => {'id': id, 'ref': ref, 'role': role, 'status': status, 'wizardStep': wizardStep, 'title': title, 'description': description, 'condition': condition, 'quantity': quantity, 'sourceUrl': sourceUrl, 'deliveryMethod': deliveryMethod, 'deliveryDeadline': deliveryDeadline, 'inspectionDays': inspectionDays, 'customTerms': customTerms, 'buyerName': buyerName, 'sellerName': sellerName, 'money': money.toJson(), 'terms': terms.toJson(), 'payment': payment?.toJson(), 'evidenceCount': evidenceCount, 'payout': payout?.toJson(), 'buyerLocation': buyerLocation?.toJson(), 'sellerLocation': sellerLocation?.toJson(), 'handoverVerified': handoverVerified, 'dealType': dealType, 'initiatedBy': initiatedBy, 'deliveryBasis': deliveryBasis, 'deliveredAt': deliveredAt, 'handoverAt': handoverAt, 'handoverPlace': handoverPlace, 'buyerResponseDueAt': buyerResponseDueAt, 'financialHold': financialHold, 'createdAt': createdAt, 'allowedActions': allowedActions.map((e) => e).toList()};
 }
 
 class ProtectedDealBuyerLocation {
@@ -5667,6 +6004,19 @@ class ReportDealNotReceivedRequest {
   final String description;
 
   Map<String, dynamic> toJson() => {'description': description};
+}
+
+class ReportDealRequest {
+  const ReportDealRequest({required this.reason, this.note});
+
+  factory ReportDealRequest.fromJson(Map<String, dynamic> json) => ReportDealRequest(reason: json['reason'] as String, note: json['note'] == null ? null : json['note'] as String);
+
+  /// One of: NOT_AS_DESCRIBED, NO_DELIVERY, ABUSE, FRAUD, OTHER (kept as String for forward compatibility).
+  final String reason;
+
+  final String? note;
+
+  Map<String, dynamic> toJson() => {'reason': reason, if (note != null) 'note': note};
 }
 
 class ReportMessageRequest {
@@ -6252,16 +6602,16 @@ class SaveSellerApplicationBusinessRequest {
 }
 
 class SaveSellerApplicationIdentityRequest {
-  const SaveSellerApplicationIdentityRequest({required this.type, required this.legalName, required this.nationalId, required this.mobile, required this.email, required this.addressLine, required this.city, required this.governorateId});
+  const SaveSellerApplicationIdentityRequest({required this.type, required this.legalName, this.nationalId, required this.mobile, required this.email, required this.addressLine, required this.city, required this.governorateId});
 
-  factory SaveSellerApplicationIdentityRequest.fromJson(Map<String, dynamic> json) => SaveSellerApplicationIdentityRequest(type: json['type'] as String, legalName: json['legalName'] as String, nationalId: json['nationalId'] as String, mobile: json['mobile'] as String, email: json['email'] as String, addressLine: json['addressLine'] as String, city: json['city'] as String, governorateId: (json['governorateId'] as num).toInt());
+  factory SaveSellerApplicationIdentityRequest.fromJson(Map<String, dynamic> json) => SaveSellerApplicationIdentityRequest(type: json['type'] as String, legalName: json['legalName'] as String, nationalId: json['nationalId'] == null ? null : json['nationalId'] as String, mobile: json['mobile'] as String, email: json['email'] as String, addressLine: json['addressLine'] as String, city: json['city'] as String, governorateId: (json['governorateId'] as num).toInt());
 
   /// One of: INDIVIDUAL, BUSINESS (kept as String for forward compatibility).
   final String type;
 
   final String legalName;
 
-  final String nationalId;
+  final String? nationalId;
 
   final String mobile;
 
@@ -6273,7 +6623,7 @@ class SaveSellerApplicationIdentityRequest {
 
   final int governorateId;
 
-  Map<String, dynamic> toJson() => {'type': type, 'legalName': legalName, 'nationalId': nationalId, 'mobile': mobile, 'email': email, 'addressLine': addressLine, 'city': city, 'governorateId': governorateId};
+  Map<String, dynamic> toJson() => {'type': type, 'legalName': legalName, if (nationalId != null) 'nationalId': nationalId, 'mobile': mobile, 'email': email, 'addressLine': addressLine, 'city': city, 'governorateId': governorateId};
 }
 
 class SaveSellerProductDetailsRequest {
@@ -6315,9 +6665,9 @@ class SaveSellerProductDetailsRequest {
 }
 
 class SaveSellerProductLogisticsRequest {
-  const SaveSellerProductLogisticsRequest({required this.weightGrams, required this.lengthCm, required this.widthCm, required this.heightCm, required this.processingDays, required this.returnPolicyOverride, required this.acceptsVoluntaryReturns, required this.voluntaryReturnDays, this.returnConditionKeys, required this.returnShippingPayer, this.returnPolicyNotes, this.seoTitle, this.seoDescription});
+  const SaveSellerProductLogisticsRequest({required this.weightGrams, required this.lengthCm, required this.widthCm, required this.heightCm, required this.processingDays, this.returnPolicyOverride, required this.acceptsVoluntaryReturns, required this.voluntaryReturnDays, this.returnConditionKeys, required this.returnShippingPayer, this.returnPolicyNotes, this.seoTitle, this.seoDescription});
 
-  factory SaveSellerProductLogisticsRequest.fromJson(Map<String, dynamic> json) => SaveSellerProductLogisticsRequest(weightGrams: (json['weightGrams'] as num?)?.toInt(), lengthCm: (json['lengthCm'] as num?)?.toInt(), widthCm: (json['widthCm'] as num?)?.toInt(), heightCm: (json['heightCm'] as num?)?.toInt(), processingDays: (json['processingDays'] as num?)?.toInt(), returnPolicyOverride: json['returnPolicyOverride'] as bool, acceptsVoluntaryReturns: json['acceptsVoluntaryReturns'] as bool?, voluntaryReturnDays: (json['voluntaryReturnDays'] as num?)?.toInt(), returnConditionKeys: json['returnConditionKeys'] == null ? null : (json['returnConditionKeys'] as List).map((e) => e as String).toList(), returnShippingPayer: json['returnShippingPayer'] as String?, returnPolicyNotes: json['returnPolicyNotes'] == null ? null : json['returnPolicyNotes'] as String, seoTitle: json['seoTitle'] == null ? null : json['seoTitle'] as String, seoDescription: json['seoDescription'] == null ? null : json['seoDescription'] as String);
+  factory SaveSellerProductLogisticsRequest.fromJson(Map<String, dynamic> json) => SaveSellerProductLogisticsRequest(weightGrams: (json['weightGrams'] as num?)?.toInt(), lengthCm: (json['lengthCm'] as num?)?.toInt(), widthCm: (json['widthCm'] as num?)?.toInt(), heightCm: (json['heightCm'] as num?)?.toInt(), processingDays: (json['processingDays'] as num?)?.toInt(), returnPolicyOverride: json['returnPolicyOverride'] == null ? null : json['returnPolicyOverride'] as bool, acceptsVoluntaryReturns: json['acceptsVoluntaryReturns'] as bool?, voluntaryReturnDays: (json['voluntaryReturnDays'] as num?)?.toInt(), returnConditionKeys: json['returnConditionKeys'] == null ? null : (json['returnConditionKeys'] as List).map((e) => e as String).toList(), returnShippingPayer: json['returnShippingPayer'] as String?, returnPolicyNotes: json['returnPolicyNotes'] == null ? null : json['returnPolicyNotes'] as String, seoTitle: json['seoTitle'] == null ? null : json['seoTitle'] as String, seoDescription: json['seoDescription'] == null ? null : json['seoDescription'] as String);
 
   final int? weightGrams;
 
@@ -6329,7 +6679,7 @@ class SaveSellerProductLogisticsRequest {
 
   final int? processingDays;
 
-  final bool returnPolicyOverride;
+  final bool? returnPolicyOverride;
 
   final bool? acceptsVoluntaryReturns;
 
@@ -6346,7 +6696,7 @@ class SaveSellerProductLogisticsRequest {
 
   final String? seoDescription;
 
-  Map<String, dynamic> toJson() => {'weightGrams': weightGrams, 'lengthCm': lengthCm, 'widthCm': widthCm, 'heightCm': heightCm, 'processingDays': processingDays, 'returnPolicyOverride': returnPolicyOverride, 'acceptsVoluntaryReturns': acceptsVoluntaryReturns, 'voluntaryReturnDays': voluntaryReturnDays, if (returnConditionKeys != null) 'returnConditionKeys': returnConditionKeys?.map((e) => e).toList(), 'returnShippingPayer': returnShippingPayer, if (returnPolicyNotes != null) 'returnPolicyNotes': returnPolicyNotes, if (seoTitle != null) 'seoTitle': seoTitle, if (seoDescription != null) 'seoDescription': seoDescription};
+  Map<String, dynamic> toJson() => {'weightGrams': weightGrams, 'lengthCm': lengthCm, 'widthCm': widthCm, 'heightCm': heightCm, 'processingDays': processingDays, if (returnPolicyOverride != null) 'returnPolicyOverride': returnPolicyOverride, 'acceptsVoluntaryReturns': acceptsVoluntaryReturns, 'voluntaryReturnDays': voluntaryReturnDays, if (returnConditionKeys != null) 'returnConditionKeys': returnConditionKeys?.map((e) => e).toList(), 'returnShippingPayer': returnShippingPayer, if (returnPolicyNotes != null) 'returnPolicyNotes': returnPolicyNotes, if (seoTitle != null) 'seoTitle': seoTitle, if (seoDescription != null) 'seoDescription': seoDescription};
 }
 
 class SaveSellerProductVariantsRequest {
@@ -7111,13 +7461,15 @@ class SellerProductEditorImagesItem {
 }
 
 class SellerProductEditorVariantsItem {
-  const SellerProductEditorVariantsItem({required this.id, required this.sku, required this.options, required this.pricePiastres, required this.compareAtPricePiastres, required this.stockOnHand, required this.reserved, required this.lowStockThreshold, required this.isActive});
+  const SellerProductEditorVariantsItem({required this.id, required this.sku, required this.barcode, required this.options, required this.pricePiastres, required this.compareAtPricePiastres, required this.stockOnHand, required this.reserved, required this.lowStockThreshold, required this.isActive});
 
-  factory SellerProductEditorVariantsItem.fromJson(Map<String, dynamic> json) => SellerProductEditorVariantsItem(id: json['id'] as String, sku: json['sku'] as String, options: (json['options'] as Map<String, dynamic>).map((k, e) => MapEntry(k, e as String)), pricePiastres: (json['pricePiastres'] as num).toInt(), compareAtPricePiastres: (json['compareAtPricePiastres'] as num?)?.toInt(), stockOnHand: (json['stockOnHand'] as num).toInt(), reserved: (json['reserved'] as num).toInt(), lowStockThreshold: (json['lowStockThreshold'] as num).toInt(), isActive: json['isActive'] as bool);
+  factory SellerProductEditorVariantsItem.fromJson(Map<String, dynamic> json) => SellerProductEditorVariantsItem(id: json['id'] as String, sku: json['sku'] as String, barcode: json['barcode'] as String?, options: (json['options'] as Map<String, dynamic>).map((k, e) => MapEntry(k, e as String)), pricePiastres: (json['pricePiastres'] as num).toInt(), compareAtPricePiastres: (json['compareAtPricePiastres'] as num?)?.toInt(), stockOnHand: (json['stockOnHand'] as num).toInt(), reserved: (json['reserved'] as num).toInt(), lowStockThreshold: (json['lowStockThreshold'] as num).toInt(), isActive: json['isActive'] as bool);
 
   final String id;
 
   final String sku;
+
+  final String? barcode;
 
   final Map<String, String> options;
 
@@ -7135,7 +7487,7 @@ class SellerProductEditorVariantsItem {
 
   final bool isActive;
 
-  Map<String, dynamic> toJson() => {'id': id, 'sku': sku, 'options': options, 'pricePiastres': pricePiastres, 'compareAtPricePiastres': compareAtPricePiastres, 'stockOnHand': stockOnHand, 'reserved': reserved, 'lowStockThreshold': lowStockThreshold, 'isActive': isActive};
+  Map<String, dynamic> toJson() => {'id': id, 'sku': sku, 'barcode': barcode, 'options': options, 'pricePiastres': pricePiastres, 'compareAtPricePiastres': compareAtPricePiastres, 'stockOnHand': stockOnHand, 'reserved': reserved, 'lowStockThreshold': lowStockThreshold, 'isActive': isActive};
 }
 
 class SellerQaInbox {

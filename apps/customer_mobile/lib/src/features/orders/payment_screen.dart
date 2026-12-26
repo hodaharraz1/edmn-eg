@@ -1,7 +1,6 @@
 import 'package:edmn_api/mobile.dart';
 import 'package:edmn_design/edmn_design.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../common/file_pick.dart';
@@ -198,10 +197,9 @@ class _Destination extends StatelessWidget {
                     SelectableText(e.value, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary)),
                   ]),
                 ),
-                IconButton(
-                  tooltip: MaterialLocalizations.of(context).copyButtonLabel,
-                  icon: Icon(Icons.copy_rounded, size: EdmnSizes.iconSm, color: EdmnColors.primary, semanticLabel: MaterialLocalizations.of(context).copyButtonLabel),
-                  onPressed: () => Clipboard.setData(ClipboardData(text: e.value)),
+                EdmnCopyIconButton(
+                  text: e.value,
+                  label: MaterialLocalizations.of(context).copyButtonLabel,
                 ),
               ]),
             ),

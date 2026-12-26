@@ -10,7 +10,7 @@ import { pruneApiIdempotencyKeys } from '@/server/api/idempotency';
 import { pruneRateLimits } from '@/server/auth/rate-limit';
 import { expireOrder, expireOverdueOrders } from '@/server/modules/commerce/orders';
 import { flagMissingDeliveryEvents, flagMissingDeliveryEvidence, flagSellerSlaBreaches, processBuyerResponseTimeouts } from '@/server/modules/commerce/fulfilment';
-import { expireDealInvitations, expireDeliveryOtps, flagDealsAwaitingConfirmation } from '@/server/modules/deals/service';
+import { expireDealInvitations, expireDeliveryOtps, expireUnpaidDeals, flagDealsAwaitingConfirmation } from '@/server/modules/deals/service';
 import { runScheduledSettlement } from '@/server/modules/finance/withdrawals';
 import { flushOutbound, redactExpiredSecrets } from '@/server/modules/notifications/outbox';
 import { runLedgerHealthCheck } from '@/server/modules/finance/ledger-health';
@@ -43,6 +43,9 @@ export const SCHEDULE: ScheduledJob[] = [
   { name: 'orders.missing_delivery_events', everyMs: 60 * 60_000, run: () => flagMissingDeliveryEvents() },
   { name: 'orders.seller_sla', everyMs: 15 * 60_000, run: () => flagSellerSlaBreaches() },
   { name: 'deals.buyer_response_timeouts', everyMs: 5 * 60_000, run: () => flagDealsAwaitingConfirmation() },
+  // SAFE-DEALS: an unpaid SERVICE/ADVANCE deal expires instead of sitting in PAYMENT_PENDING for ever.
+  // A submitted / reviewed / confirmed payment proof is never touched, and PRODUCT deals are excluded.
+  { name: 'deals.expire_unpaid', everyMs: 15 * 60_000, run: () => expireUnpaidDeals() },
   { name: 'deals.expire_invitations', everyMs: 60 * 60_000, run: () => expireDealInvitations() },
   { name: 'deals.expire_delivery_otps', everyMs: 15 * 60_000, run: () => expireDeliveryOtps() },
   { name: 'settlement.scheduled', everyMs: 60 * 60_000, run: () => runScheduledSettlement() },

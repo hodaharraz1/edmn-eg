@@ -211,7 +211,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
         onRetry: () => ref.invalidate(notificationPrefsProvider),
         data: (server) {
           final p = _local ?? server;
-          Widget sw(String field, String title, String? subtitle, bool value) => SwitchListTile(
+          Widget sw(String field, String title, String? subtitle, bool value) => EdmnInkSwitchListTile(
                 key: Key('pref-$field'),
                 contentPadding: EdgeInsets.zero,
                 title: Text(title, style: EdmnType.body.copyWith(color: EdmnColors.textPrimary)),

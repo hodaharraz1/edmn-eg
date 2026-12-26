@@ -17,7 +17,9 @@ import {
   notReceived,
   offer,
   pay,
+  providerDeal,
   refreshInvite,
+  reportDealView,
   revokeInvite,
   saveStep,
   shipped,
@@ -26,6 +28,7 @@ import {
 import { defineRoute } from '../http';
 import { isoDateTime, piastres, uuid } from '../schemas';
 import { PAYMENT_METHOD_CODES } from '@/domain/machines';
+import { getSetting } from '@/server/modules/settings';
 
 /**
  * Protected Deal routes. The caller's role (buyer / seller) is derived from the session and the deal; every action
@@ -79,6 +82,12 @@ const deal = z
     buyerLocation: z.object({ governorateId: z.number().int(), city: z.string(), street: z.string(), building: z.string().nullable(), landmark: z.string().nullable() }).nullable(),
     sellerLocation: z.object({ governorateId: z.number().int(), city: z.string(), street: z.string(), building: z.string().nullable(), landmark: z.string().nullable() }).nullable(),
     handoverVerified: z.boolean(),
+    dealType: z.enum(['PRODUCT', 'SERVICE', 'ADVANCE']),
+    initiatedBy: z.enum(['BUYER', 'SELLER']),
+    deliveryBasis: z.string().nullable(),
+    deliveredAt: isoDateTime.nullable(),
+    handoverAt: isoDateTime.nullable(),
+    handoverPlace: z.string().nullable(),
     buyerResponseDueAt: isoDateTime.nullable(),
     financialHold: z.boolean(),
     createdAt: isoDateTime,
@@ -88,7 +97,7 @@ const deal = z
 
 const dealsList = z.object({
   items: z.array(
-    z.object({ id: uuid, ref: z.string(), title: z.string(), status: z.string(), role: z.enum(['BUYER', 'SELLER', 'NONE']), counterparty: z.string().nullable(), totalPiastres: piastres.nullable(), createdAt: isoDateTime }),
+    z.object({ id: uuid, ref: z.string(), title: z.string(), status: z.string(), role: z.enum(['BUYER', 'SELLER', 'NONE']), counterparty: z.string().nullable(), totalPiastres: piastres.nullable(), createdAt: isoDateTime, dealType: z.enum(['PRODUCT', 'SERVICE', 'ADVANCE']), initiatedBy: z.enum(['BUYER', 'SELLER']) }),
   ),
 });
 const id = z.object({ dealId: uuid });
@@ -110,6 +119,94 @@ export const createDealRoute = defineRoute({
   body: step1Schema,
   response: deal,
   handler: ({ actor, body }) => newDeal(actor!, body),
+});
+
+export const createProviderDealRoute = defineRoute({
+  ...base,
+  id: 'createProviderDeal',
+  method: 'POST',
+  path: '/api/v1/deals/provider',
+  summary: 'Provider: start a SERVICE/ADVANCE deal, set the price and get the shareable link',
+  description: 'The claimer becomes the buyer and must accept the price before paying. Requires an approved identity and a verified phone.',
+  rate: 'write',
+  idempotency: 'required',
+  status: 201,
+  errors: [...errors, 'identity_required'],
+  // A FLAT body: every field typed, so the generated native clients get plain parameters instead of
+  // free-form objects. The route composes the seller details / location / payout the service expects.
+  body: z.object({
+    dealType: z.enum(['SERVICE', 'ADVANCE']),
+    title: z.string(),
+    description: z.string(),
+    unitPrice: z.string(),
+    deliveryMethod: z.string(),
+    processingDays: z.number().int().optional(),
+    deliveryMinDays: z.number().int().optional(),
+    deliveryMaxDays: z.number().int().optional(),
+    deliverBy: isoDateTime,
+    handoverPlace: z.string().optional(),
+    inspectionDays: z.number().int().optional(),
+    fullName: z.string(),
+    contactEmail: z.string().optional(),
+    governorateId: z.number().int(),
+    city: z.string(),
+    street: z.string(),
+    building: z.string().optional(),
+    landmark: z.string().optional(),
+    notes: z.string().optional(),
+    payoutType: z.enum(['INSTAPAY', 'MOBILE_WALLET', 'BANK_ACCOUNT']),
+    holderName: z.string(),
+    instapayAddress: z.string().optional(),
+    walletProvider: z.string().optional(),
+    walletNumber: z.string().optional(),
+    bankName: z.string().optional(),
+    accountNumber: z.string().optional(),
+    iban: z.string().optional(),
+    message: z.string().max(1000).optional(),
+    acceptTerms: z.literal(true),
+  }),
+  // The provider needs the share link immediately; it is returned once and never stored in clear.
+  response: deal.extend({ inviteLink: z.string(), inviteToken: z.string() }),
+  handler: ({ actor, body }) =>
+    providerDeal(actor!, {
+      dealType: body.dealType,
+      title: body.title,
+      description: body.description,
+      unitPrice: body.unitPrice,
+      deliveryMethod: body.deliveryMethod,
+      processingDays: body.processingDays,
+      deliveryMinDays: body.deliveryMinDays,
+      deliveryMaxDays: body.deliveryMaxDays,
+      deliverBy: body.deliverBy,
+      handoverPlace: body.handoverPlace,
+      inspectionDays: body.inspectionDays,
+      details: { fullName: body.fullName, contactEmail: body.contactEmail },
+      location: { governorateId: body.governorateId, city: body.city, street: body.street, building: body.building, landmark: body.landmark, notes: body.notes },
+      payout:
+        body.payoutType === 'BANK_ACCOUNT'
+          ? { type: 'BANK_ACCOUNT', holderName: body.holderName, bankName: body.bankName ?? '', accountNumber: body.accountNumber ?? '', iban: body.iban ?? '' }
+          : body.payoutType === 'MOBILE_WALLET'
+            ? { type: 'MOBILE_WALLET', holderName: body.holderName, walletProvider: body.walletProvider ?? '', walletNumber: body.walletNumber ?? '' }
+            : { type: 'INSTAPAY', holderName: body.holderName, instapayAddress: body.instapayAddress ?? '' },
+      returnPolicy: { type: 'NONE', conditions: [], shippingPayer: 'BY_REASON', notes: '' },
+      message: body.message,
+      acceptTerms: body.acceptTerms,
+    } as never),
+});
+
+export const reportDealRoute = defineRoute({
+  ...base,
+  id: 'reportDeal',
+  method: 'POST',
+  path: '/api/v1/deals/{dealId}/report',
+  summary: 'Buyer or seller: report a problem on the deal (a record for Operations; no money moves)',
+  rate: 'write',
+  idempotency: 'required',
+  errors,
+  params: id,
+  body: z.object({ reason: z.enum(['NOT_AS_DESCRIBED', 'NO_DELIVERY', 'ABUSE', 'FRAUD', 'OTHER']), note: z.string().max(2000).optional() }),
+  response: deal,
+  handler: ({ actor, params, body }) => reportDealView(actor!, params.dealId, { reason: body.reason, note: body.note ?? '' }),
 });
 
 export const getDeal = defineRoute({ ...base, id: 'getDeal', method: 'GET', path: '/api/v1/deals/{dealId}', summary: 'One deal (timeline, terms, money, allowed actions)', rate: 'read', errors, params: id, response: deal, handler: ({ actor, params }) => dealView(actor!, params.dealId) });
@@ -307,8 +404,36 @@ export const confirmDealReceiptRoute = defineRoute({ ...base, id: 'confirmDealRe
 
 export const reportDealNotReceived = defineRoute({ ...base, id: 'reportDealNotReceived', method: 'POST', path: '/api/v1/deals/{dealId}/not-received', summary: 'Buyer: report the item was not received (opens a case; funds stay held)', rate: 'write', idempotency: 'required', errors, params: id, body: z.object({ description: z.string().trim().min(10).max(2000) }), response: deal, handler: ({ actor, params, body }) => notReceived(actor!, params.dealId, body.description) });
 
+/**
+ * SAFE-DEALS: the commission a new SERVICE / ADVANCE deal would be created with, so the app shows the rate before the
+ * provider sets a price, as the web form does. Read-only: the amount is still computed and frozen by the server when
+ * the deal is created, and the other side sees it on the invitation before accepting.
+ */
+const commissionTerms = z.object({
+  serviceCommissionBps: z.number().int().min(0),
+  advanceCommissionBps: z.number().int().min(0),
+  commissionPayer: z.enum(['SELLER', 'BUYER', 'SPLIT']),
+});
+export const getDealCommissionRoute = defineRoute({
+  ...base,
+  id: 'getDealCommission',
+  method: 'GET',
+  path: '/api/v1/deals/commission',
+  summary: 'Commission rates and payer a new SERVICE/ADVANCE deal is created with',
+  rate: 'read',
+  response: commissionTerms,
+  handler: async () => {
+    const [serviceCommissionBps, advanceCommissionBps, commissionPayer] = await Promise.all([
+      getSetting('safeDeals.serviceCommissionBps'),
+      getSetting('safeDeals.advanceCommissionBps'),
+      getSetting('safeDeals.commissionPayer'),
+    ]);
+    return { serviceCommissionBps, advanceCommissionBps, commissionPayer };
+  },
+});
+
 export const dealRoutes = [
-  listDeals, createDealRoute, getDeal, saveDealStepRoute, addDealPhotosRoute, inviteDealSeller, refreshDealInvitation, revokeDealInvitation, claimDealInvitation, declineDealInvitation,
+  listDeals, createDealRoute, createProviderDealRoute, getDeal, saveDealStepRoute, addDealPhotosRoute, inviteDealSeller, refreshDealInvitation, revokeDealInvitation, claimDealInvitation, declineDealInvitation,
   submitDealOffer, respondDealOffer, respondDealChange, cancelDealRoute, startDealPaymentRoute, markDealShipped, getDealDeliveryCode, regenerateDealDeliveryCode, verifyDealDeliveryCode,
-  confirmDealReceiptRoute, reportDealNotReceived,
+  confirmDealReceiptRoute, reportDealNotReceived, reportDealRoute, getDealCommissionRoute,
 ];

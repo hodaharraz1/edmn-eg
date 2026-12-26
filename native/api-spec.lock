@@ -1,0 +1,14 @@
+{
+  "mobile": {
+    "sha256": "6c36cad1e4b44e8646aa76792477590c8dcedb9405ac0c52b3ffa3f1f48d296d",
+    "bytes": 1495964,
+    "paths": 200,
+    "operations": 231
+  },
+  "admin": {
+    "sha256": "1d1d0d98ffabb0a74d1b2d1a521e65b75e09e6e64df0b1d54c76db9a20656000",
+    "bytes": 348031,
+    "paths": 49,
+    "operations": 52
+  }
+}

@@ -292,6 +292,15 @@ export const DEAL_STATUSES = [
   'REFUNDED',
 ] as const;
 export type DealStatus = (typeof DEAL_STATUSES)[number];
+/** SAFE-DEALS: what is being protected. PRODUCT keeps the physical handover OTP. */
+export const DEAL_TYPES = ['PRODUCT', 'SERVICE', 'ADVANCE'] as const;
+export type DealType = (typeof DEAL_TYPES)[number];
+/** Who started the deal: the payer (buyer-initiated, the original flow) or the provider. */
+export const DEAL_INITIATORS = ['BUYER', 'SELLER'] as const;
+export type DealInitiator = (typeof DEAL_INITIATORS)[number];
+/** How delivery was evidenced: a verified handover OTP (PRODUCT) or a documented declaration. */
+export const DEAL_DELIVERY_BASES = ['OTP_VERIFIED', 'SELLER_DECLARED'] as const;
+export type DealDeliveryBasis = (typeof DEAL_DELIVERY_BASES)[number];
 export const dealMachine = defineMachine<DealStatus>('external_deal', DEAL_STATUSES, {
   DRAFT: ['INVITED', 'CANCELLED'],
   INVITED: ['SELLER_JOINED', 'CANCELLED', 'DRAFT'],
@@ -302,9 +311,11 @@ export const dealMachine = defineMachine<DealStatus>('external_deal', DEAL_STATU
   PAYMENT_PENDING: ['PAYMENT_UNDER_REVIEW', 'ACTIVE', 'CANCELLED'],
   PAYMENT_UNDER_REVIEW: ['ACTIVE', 'PAYMENT_PENDING', 'CANCELLED'],
   ACTIVE: ['DELIVERED', 'DISPUTED'],
-  // DELIVERED = shipped / out for handover. Only a verified delivery OTP moves it on; the seller can
-  // never mark the buyer as having received the goods.
-  DELIVERED: ['DELIVERY_HANDOVER_VERIFIED', 'DISPUTED'],
+  // DELIVERED = shipped / out for handover. For a PRODUCT only a verified delivery OTP moves it on (the
+  // seller can never mark the buyer as having received the goods). SERVICE/ADVANCE have no handover to
+  // verify: their seller declaration is the delivery evidence, and the service layer — never the machine —
+  // decides which type may take the BUYER_CONFIRMATION_PENDING edge.
+  DELIVERED: ['DELIVERY_HANDOVER_VERIFIED', 'BUYER_CONFIRMATION_PENDING', 'DISPUTED'],
   // After a verified OTP handover the buyer has a response window: explicit confirmation, a problem
   // report (dispute + hold) or — only once the window expires with no objection — timeout entitlement.
   DELIVERY_HANDOVER_VERIFIED: ['BUYER_CONFIRMED_RECEIPT', 'ENTITLED_AWAITING_RELEASE', 'BUYER_CONFIRMATION_PENDING', 'DISPUTED'],

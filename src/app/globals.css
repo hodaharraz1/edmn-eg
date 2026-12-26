@@ -12,6 +12,16 @@
    focus) · Snow White #F7F8FC (surfaces) · Acid Lime #D6FF3D (touches only; text on it is always navy). */
 @import '../ui/generated/edmn-tokens.css';
 
+/* The generated tokens define --spacing-xs / -sm / -lg, and Tailwind v4 resolves max-w-* from --max-width-*,
+   then --spacing-*, then --container-*. Without this block max-w-sm became 0.75rem (a spacing step) instead of
+   the 24rem container, which collapsed the admin login, 2FA, step-up and seller sign-in cards to a sliver.
+   Pin the container widths these names mean (Tailwind's defaults). */
+@theme {
+  --max-width-xs: 20rem;
+  --max-width-sm: 24rem;
+  --max-width-lg: 32rem;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;

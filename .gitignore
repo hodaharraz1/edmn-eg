@@ -26,6 +26,8 @@ drills/
 
 # Firebase config files carry project credentials: written by CI from Secrets at build time, never committed.
 apps/*/android/app/google-services.json
+# The native apps read the same file: written from a secret on the runner, never committed.
+native/android/app/*/google-services.json
 apps/*/ios/Runner/GoogleService-Info.plist
 
 # Golden-test failure artifacts (flutter test writes these on a mismatch)
@@ -39,3 +41,36 @@ apps/*/android/.kotlin/
 
 # E2E: per-run session cache marker (PKG-QA-FIXES-07)
 /.e2e-auth-run
+
+# ── Native (docs/mobile/NATIVE_MIGRATION.md) ────────────────────────────────────────────────────────────────────────
+# Build inputs produced from tokens.dart / the ARB files / the OpenAPI specs. They are generated in CI before a build;
+# committing them would make every copy change a three-way diff.
+native/android/app/*/src/main/res/values/strings.xml
+native/android/app/*/src/main/res/values-en/strings.xml
+native/android/core/strings/src/main/res/values/strings.xml
+native/android/core/strings/src/main/res/values-en/strings.xml
+native/ios/Apps/*/Resources/Localizable.xcstrings
+# Written by scripts/native/generate-native-brand.ts from packages/edmn_design/assets/brand/, byte copies at each
+# density: the Flutter package stays the one source of truth for the artwork.
+native/android/app/*/src/main/res/drawable-*/brand_*.png
+# Written by scripts/native/copy-category-photos.sh from apps/customer_mobile/assets/categories/: the same pictures
+# the Flutter app bundles, copied per build like the brand assets above, never committed.
+native/android/app/customer/src/main/res/drawable-nodpi/cat_*.jpg
+native/ios/Apps/AzmnCustomer/Assets.xcassets/cat_*.imageset/
+native/ios/Apps/*/Sources/Resources/brand/
+native/android/core/network/spec/
+native/ios/Spec/
+# Staged by scripts/native/generate-native-api.ts --stage, one spec per generated Swift client.
+native/ios/Packages/AzmnAPI/Sources/AzmnAPIMobile/openapi.json
+native/ios/Packages/AzmnAPI/Sources/AzmnAPIAdmin/openapi.json
+# Xcode: the project is generated from project.yml by xcodegen.
+native/ios/Apps/*/*.xcodeproj/
+native/ios/Apps/*/*.xcworkspace/
+native/ios/**/.build/
+native/ios/**/DerivedData/
+native/android/.gradle/
+native/android/**/build/
+native/android/local.properties
+# NATIVE-11: the Play release keystore and its passwords are written by CI on the runner only (docs/mobile/ANDROID_PLAY.md).
+native/android/keystore.properties
+native/android/release-keystore.jks

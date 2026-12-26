@@ -122,6 +122,11 @@ class FakeMobileApi extends MobileApi {
   int cartQty = 0;
   final placedKeys = <String>[];
   final placedTotals = <int>[];
+  // PKG-LOCATION-03: the governorates the checkout quote was priced for, and the addresses the buyer created
+  // from the confirmation form (never to see a shipping cost).
+  final pricedGovernorates = <int?>[];
+  final createdAddresses = <CreateAddressRequest>[];
+  final createdAddressKeys = <String>[];
   final proofKeys = <String>[];
   String orderStatus = 'PENDING_PAYMENT';
   List<String> soActions = const [];
@@ -539,14 +544,32 @@ class FakeMobileApi extends MobileApi {
   Future<void> clearCart({required String idempotencyKey}) async => cartQty = 0;
 
   @override
-  Future<Checkout> checkout({String? addressId}) async => Checkout.fromJson({
-        'selectedAddressId': 'a1', 'addresses': [_address], 'cart': _cart(qty: cartQty == 0 ? 1 : cartQty),
-        'paymentMethods': [
-          {'code': 'INSTAPAY', 'nameAr': 'إنستاباي', 'nameEn': 'InstaPay', 'instructionsAr': null},
-          {'code': 'BANK_TRANSFER', 'nameAr': 'تحويل بنكي', 'nameEn': 'Bank transfer', 'instructionsAr': null},
-        ],
-        'codFeePiastres': 0, 'paymentWindowHours': 48, 'realMoneyEnabled': false, 'mandatoryRightsNoticeAr': 'حقوقك كمستهلك محفوظة',
-      });
+  Future<List<Address>> addresses() async => const [];
+
+  @override
+  Future<String> createAddress(CreateAddressRequest a, {required String idempotencyKey}) async {
+    createdAddresses.add(a);
+    createdAddressKeys.add(idempotencyKey);
+    return 'new-address';
+  }
+
+  /// PKG-LOCATION-03: a quote priced by a picked governorate carries NO selected address (the buyer has not
+  /// saved one for this delivery); the address comes from the confirmation form instead.
+  @override
+  Future<Checkout> checkout({String? addressId, int? governorateId}) async {
+    pricedGovernorates.add(governorateId);
+    return Checkout.fromJson({
+      'selectedAddressId': governorateId != null ? null : 'a1',
+      'addresses': governorateId != null ? const [] : [_address],
+      'cart': _cart(qty: cartQty == 0 ? 1 : cartQty),
+      'paymentMethods': [
+        {'code': 'INSTAPAY', 'nameAr': 'إنستاباي', 'nameEn': 'InstaPay', 'instructionsAr': null},
+        {'code': 'BANK_TRANSFER', 'nameAr': 'تحويل بنكي', 'nameEn': 'Bank transfer', 'instructionsAr': null},
+      ],
+      'codFeePiastres': 0, 'paymentWindowHours': 48, 'realMoneyEnabled': false, 'mandatoryRightsNoticeAr': 'حقوقك كمستهلك محفوظة',
+    });
+  }
+
 
   @override
   Future<PlaceOrderResponse> placeOrder(PlaceOrderRequest r) async {
@@ -813,6 +836,71 @@ void main() {
     // The address book itself is unchanged: the saved address is still listed and stays selected.
     expect(find.text('عنوان التوصيل'), findsOneWidget);
     expect(find.byKey(const Key('use-quick-location')), findsOneWidget);
+  });
+
+  // PKG-LOCATION-03 (owner request 2026-12-05): the buyer picks the place and sees the shipping cost with no
+  // name and no phone anywhere on the screen; the recipient details are asked at confirmation only, and the
+  // order is placed with the address they produce.
+  testWidgets('checkout: shipping is priced from the picked location; name and phone are asked at confirmation only', (t) async {
+    final prefs = MemoryAppPrefs({'onboarded': '1', 'quick-location': '{"governorateId":1,"area":"مدينة نصر"}'});
+    final api = FakeMobileApi()..cartQty = 1;
+    await _start(t, api, signedIn: true, prefs: prefs);
+    await t.pumpAndSettle();
+    await _go(t, '/cart');
+    await t.tap(find.byKey(const Key('checkout')));
+    await t.pumpAndSettle();
+    // Priced by the picked governorate, and no recipient field on the delivery step at all.
+    expect(api.pricedGovernorates, contains(1));
+    expect(find.text('مدينة نصر، القاهرة'), findsOneWidget);
+    expect(find.text('الشحن من كل متجر'), findsOneWidget);
+    expect(find.byKey(const Key('recipient-name')), findsNothing);
+    expect(find.byKey(const Key('recipient-phone')), findsNothing);
+    await t.tap(find.byKey(const Key('checkout-next')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('radio-INSTAPAY')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('checkout-next')));
+    await t.pumpAndSettle();
+    // Confirmation: the name and the phone are here, prefilled from the profile and editable.
+    expect(find.text('بيانات المستلم'), findsOneWidget);
+    expect(find.byKey(const Key('recipient-name')), findsOneWidget);
+    expect(find.byKey(const Key('recipient-phone')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('recipient-street')), 'شارع ٩');
+    await t.enterText(find.byKey(const Key('recipient-city')), 'المعادي');
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('checkout-next')));
+    await t.pumpAndSettle();
+    expect(api.createdAddresses, hasLength(1));
+    expect(api.createdAddresses.single.recipientName, 'منى السيد');
+    expect(api.createdAddresses.single.governorateId, 1);
+    expect(api.createdAddresses.single.street, 'شارع ٩');
+    expect(api.createdAddressKeys, hasLength(1));
+    expect(api.placedKeys, hasLength(1));
+    expect(api.placedTotals.single, 125050 + 5000 + 729);
+    expect(find.text('تم إنشاء طلبك'), findsOneWidget);
+  });
+
+  // PKG-LOCATION-03: an incomplete recipient is refused before anything is created or ordered.
+  testWidgets('checkout: an empty recipient at confirmation creates no address and places no order', (t) async {
+    final prefs = MemoryAppPrefs({'onboarded': '1', 'quick-location': '{"governorateId":1,"area":"مدينة نصر"}'});
+    final api = FakeMobileApi()..cartQty = 1;
+    await _start(t, api, signedIn: true, prefs: prefs);
+    await t.pumpAndSettle();
+    await _go(t, '/cart');
+    await t.tap(find.byKey(const Key('checkout')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('checkout-next')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('radio-INSTAPAY')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('checkout-next')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('recipient-street')), '');
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('checkout-next')));
+    await t.pumpAndSettle();
+    expect(api.createdAddresses, isEmpty);
+    expect(api.placedKeys, isEmpty);
   });
   test('the picker offers only formats the server accepts (no HEIC)', () {
     expect(pickableExtensions(allowPdf: true), ['jpg', 'jpeg', 'png', 'webp', 'pdf']);

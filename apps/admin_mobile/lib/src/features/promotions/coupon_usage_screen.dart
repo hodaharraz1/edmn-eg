@@ -24,7 +24,9 @@ class CouponUsageScreen extends StatelessWidget {
           Field(t.adminReleasedCount, '${u.released.count}'),
           Field(t.adminDiscountCost, null, valueWidget: EgpText(u.applied.discountPiastres + u.reserved.discountPiastres, style: EdmnType.bodyStrong)),
           if (u.budgetCapPiastres == null) Field(t.adminBudgetCap, t.adminNoBudgetCap) else Field(t.adminBudgetRemaining, null, valueWidget: EgpText(u.remainingBudgetPiastres)),
-          Field(t.adminPromotionsReadonlyNote, ''),
+          // FIX-COUPONNOTE-01: Field hides an empty value, so the read-only note never rendered. A notice
+          // shows it with the same text and no label.
+          EdmnNotice(message: t.adminPromotionsReadonlyNote),
         ];
       },
     );

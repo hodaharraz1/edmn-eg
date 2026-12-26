@@ -3,7 +3,7 @@ import { DealTimer } from '@/app/_components/deal-timer';
 import Link from '@/ui/link';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { Scale } from 'lucide-react';
 import {
   buyerOfferResponseAction,
@@ -12,6 +12,7 @@ import {
   dealDeliveredAction,
   dealProofAction,
   regenerateDeliveryOtpAction,
+  reportDealAction,
   reportDeliveryExceptionAction,
   reportNotReceivedAction,
   verifyDeliveryOtpAction,
@@ -25,6 +26,7 @@ import {
 import { dealGraph, deliveryOtpEvents, deliveryOtpForBuyer, termsHistory, type Terms } from '@/server/modules/deals/service';
 import { enabledPaymentMethods, submissionsFor } from '@/server/modules/payments/service';
 import { getSetting } from '@/server/modules/settings';
+import { buyerDisputeWindowOpen, canEscalateNotReceived, deliveryEscalationAt } from '@/domain/safe-deals';
 import type { StoredLocation } from '@/server/modules/locations';
 import { isDomainError } from '@/server/core/errors';
 import { db } from '@/server/db/client';
@@ -80,10 +82,26 @@ export default async function DealDetail(props: { params: Promise<{ id: string }
   // The buyer's handover code (staging test mode only shows the code itself). Never loaded for the seller.
   const otpView = role === 'BUYER' && deal.status === 'DELIVERED' ? await deliveryOtpForBuyer(actor, deal.id) : null;
   const otpEvents = deal.deliveryAttempt > 0 ? await deliveryOtpEvents(deal.id) : [];
-  const handoverOpen = (deal.status === 'DELIVERY_HANDOVER_VERIFIED' || deal.status === 'BUYER_CONFIRMATION_PENDING') && !!deal.handoverVerifiedAt;
+  // SAFE-DEALS: the two new types are declared by the delivering side, so their copy and gates differ.
+  // "now" comes from the database (server time), never from a clock read during render.
+  const [{ now: dbNow }] = (await db.execute<{ now: Date }>(sql`select now() as now`)).rows;
+  const declared = deal.dealType !== 'PRODUCT';
+  const declarationLocked = deal.dealType === 'ADVANCE' && !!deal.handoverAt && deal.handoverAt.getTime() > dbNow.getTime();
+  // The same rule the server enforces: only SERVICE/ADVANCE close the buyer's dispute window; PRODUCT keeps its path.
+  const windowExpired = !buyerDisputeWindowOpen({ dealType: deal.dealType, buyerResponseDueAt: deal.buyerResponseDueAt, now: dbNow });
+  // A seller who never declares delivery cannot freeze the money: the buyer may escalate after deliverBy + grace.
+  const graceHours = await getSetting('safeDeals.deliveryGraceHours');
+  const escalationAt = deliveryEscalationAt({ dealType: deal.dealType, deliveryDeadline: deal.deliveryDeadline, handoverAt: deal.handoverAt, graceHours });
+  const canEscalate = canEscalateNotReceived({ dealType: deal.dealType, status: deal.status, deliveredAt: deal.deliveredAt, escalationAt, now: dbNow });
+  // PRODUCT: the window opens on a verified handover code. SERVICE/ADVANCE: on the seller's declaration.
+  const handoverOpen =
+    (deal.status === 'DELIVERY_HANDOVER_VERIFIED' || deal.status === 'BUYER_CONFIRMATION_PENDING') &&
+    (deal.dealType === 'PRODUCT' ? !!deal.handoverVerifiedAt : !!deal.deliveredAt);
   // Deals that reached BUYER_CONFIRMATION_PENDING before the handover code existed: Operations review only.
   const legacyNoHandover = deal.status === 'BUYER_CONFIRMATION_PENDING' && !deal.handoverVerifiedAt;
-  const flash = role === 'BUYER' && deal.status === 'INVITED' ? (await cookies()).get(`edmn_inv_${deal.id}`)?.value : undefined;
+  // SAFE-DEALS: on a provider-started deal the creator is the SELLER, so the share link belongs to them.
+  const starter = deal.initiatedBy === 'SELLER' ? role === 'SELLER' : role === 'BUYER';
+  const flash = starter && deal.status === 'INVITED' ? (await cookies()).get(`edmn_inv_${deal.id}`)?.value : undefined;
   const inviteLink = flash && /^[A-Za-z0-9_-]{30,100}$/.test(flash) ? `${APP_URL}/deal/invite/${flash}` : null;
   const govName = (gid?: number | null) => govs.find((x) => x.id === gid)?.nameAr ?? '—';
   const open = [...versions].reverse().find((v) => v.status === 'PROPOSED');
@@ -106,7 +124,7 @@ export default async function DealDetail(props: { params: Promise<{ id: string }
         breadcrumbs={<Breadcrumbs items={[{ label: 'الصفقات المحمية', href: '/account/deals' }, { label: g.ref }]} />}
         title={deal.title}
         description={`صفقة محمية · ${g.ref}`}
-        actions={<><Badge tone={isBuyer ? 'brand' : 'accent'}>{isBuyer ? 'انت المشتري' : 'انت البائع'}</Badge><StatusChip status={deal.status === 'DELIVERED' ? 'DEAL_SHIPPED' : deal.status} kind="deal" />{canMessage && <MessageCtaLink href={`/account/messages/open?deal=${deal.id}`} label={isBuyer ? 'تواصل مع البائع' : 'تواصل مع المشتري'} unread={unreadMsgs} />}</>}
+        actions={<><Badge tone={isBuyer ? 'brand' : 'accent'}>{deal.initiatedBy === 'SELLER' ? (role === 'SELLER' ? 'انت مقدّم الخدمة' : 'انت اللي بتدفع') : isBuyer ? 'انت المشتري' : 'انت البائع'}</Badge><StatusChip status={deal.status === 'DELIVERED' ? 'DEAL_SHIPPED' : deal.status} kind="deal" />{canMessage && <MessageCtaLink href={`/account/messages/open?deal=${deal.id}`} label={isBuyer ? 'تواصل مع البائع' : 'تواصل مع المشتري'} unread={unreadMsgs} />}</>}
       />
 
       <DealStatusPanel status={deal.status as DealStatus} role={isBuyer ? 'BUYER' : 'SELLER'} openDispute={!!dispute} />
@@ -133,9 +151,9 @@ export default async function DealDetail(props: { params: Promise<{ id: string }
         />
       )}
       {isBuyer && deal.status === 'DRAFT' && <Alert tone="info">طلب الصفقة لسه مكملش. <Link href={`/account/deals/new?deal=${deal.id}&step=${Math.min(deal.wizardStep, 6)}`} className="underline">كمّل الطلب</Link></Alert>}
-      {isBuyer && deal.status === 'INVITED' && (
+      {starter && deal.status === 'INVITED' && (
         <div className="card space-y-3 p-4 text-sm">
-          <p>مستنيين البائع يدخل من الرابط. لو الرابط ضاع، اعمل رابط جديد (القديم هيبطل يشتغل فورًا).</p>
+          <p>{deal.initiatedBy === 'SELLER' ? 'مستنيين الطرف التاني يفتح اللينك ويوافق على السعر. لو اللينك ضاع، اعمل لينك جديد (القديم هيبطل يشتغل فورًا).' : 'مستنيين البائع يدخل من الرابط. لو الرابط ضاع، اعمل رابط جديد (القديم هيبطل يشتغل فورًا).'}</p>
           <div className="flex flex-wrap gap-2">
             <form action={refreshInviteAction}><input type="hidden" name="dealId" value={deal.id} /><button className={buttonClass('outline', 'sm')}>اعمل رابط جديد</button></form>
             <form action={revokeInviteAction}><input type="hidden" name="dealId" value={deal.id} /><button className={buttonClass('ghost', 'sm')}>ألغِ الرابط وعدّل الطلب</button></form>
@@ -144,14 +162,15 @@ export default async function DealDetail(props: { params: Promise<{ id: string }
       )}
 
       <section className="card p-5">
-        <h2 className="mb-3 font-bold text-brand-950">طلب المشتري</h2>
+        <h2 className="mb-3 font-bold text-brand-950">{deal.dealType === 'PRODUCT' ? 'طلب المشتري' : 'تفاصيل الصفقة'}</h2>
         <DefinitionList items={[
           { label: 'المنتج', value: `${deal.title} × ${deal.quantity}` },
           { label: 'الحالة', value: deal.condition === 'NEW' ? 'جديد' : 'مستعمل' },
-          { label: 'المشتري', value: g.buyerName },
-          { label: 'البائع', value: deal.sellerFullName ?? (isBuyer && deal.sellerName ? `${deal.sellerName} (لسه مدخلش)` : 'لسه مدخلش') },
+          { label: deal.dealType === 'PRODUCT' ? 'المشتري' : 'اللي بيدفع', value: g.buyerName },
+          { label: deal.dealType === 'PRODUCT' ? 'البائع' : 'مقدّم الخدمة', value: deal.sellerFullName ?? (starter && deal.initiatedBy === 'BUYER' && deal.sellerName ? `${deal.sellerName} (لسه مدخلش)` : 'لسه مدخلش') },
           { label: 'قيمة الصفقة + الشحن', value: formatEGP(deal.totalAmount) },
-          ...(deal.pricingSource === 'ENGINE'
+          // Fees are always read from the frozen columns (an engine snapshot or the SAFE-DEALS settings).
+          ...(deal.feeAmount > 0
             ? [isBuyer ? { label: 'رسوم خدمة الضمان من اضمن', value: formatEGP(deal.buyerFeeAmount) } : { label: 'رسوم خدمة الضمان على البائع', value: `−${formatEGP(deal.sellerFeeAmount)}` }]
             : []),
           { label: isBuyer ? 'الإجمالي المطلوب' : 'صافي استحقاقك', value: formatEGP(isBuyer ? deal.buyerPays : deal.sellerReceives) },
@@ -333,14 +352,58 @@ export default async function DealDetail(props: { params: Promise<{ id: string }
         </Alert>
       )}
 
-      {isSeller && deal.status === 'ACTIVE' && (
+      {isSeller && deal.status === 'ACTIVE' && !declarationLocked && (
         <ActionForm action={dealDeliveredAction} className="card space-y-3 p-5" encType="multipart/form-data">
           <input type="hidden" name="dealId" value={deal.id} />
-          <Alert tone="success">اضمن أكّد إن المشتري دفع. اشحن المنتج حسب الاتفاق، وبعدها سجّل الشحن. وقت التسليم الفعلي المشتري هيديك رمز الاستلام.</Alert>
-          <Field label="تفاصيل الشحن" htmlFor="note"><Textarea id="note" name="note" rows={2} placeholder="اتشحن مع… رقم البوليصة…" /></Field>
-          <FileInput name="proof" multiple label="إثبات الشحن (بوليصة / صورة)" accept="image/jpeg,image/png,image/webp,application/pdf" />
-          <SubmitButton>تسجيل الشحن</SubmitButton>
+          <Alert tone="success">
+            {declared
+              ? 'اضمن أكّد إن الطرف التاني دفع. سجّل التسليم بملاحظة وإثبات (ملف أو صورة) — ده دليل التسليم للنوع ده، ومفيش رمز استلام. بعدها بتفتح مهلته للاعتراض.'
+              : 'اضمن أكّد إن المشتري دفع. اشحن المنتج حسب الاتفاق، وبعدها سجّل الشحن. وقت التسليم الفعلي المشتري هيديك رمز الاستلام.'}
+          </Alert>
+          <Field label={declared ? 'وصف التسليم (إجباري)' : 'تفاصيل الشحن'} htmlFor="note" required={declared}>
+            <Textarea id="note" name="note" rows={2} required={declared} placeholder={declared ? 'مثال: سلمت ملفات الشعار النهائية على الإيميل المتفق عليه' : 'اتشحن مع… رقم البوليصة…'} />
+          </Field>
+          <FileInput name="proof" multiple label={declared ? 'إثبات التسليم (إجباري — ملف أو صورة)' : 'إثبات الشحن (بوليصة / صورة)'} accept="image/jpeg,image/png,image/webp,application/pdf" />
+          <SubmitButton>{declared ? 'سلّمت' : 'تسجيل الشحن'}</SubmitButton>
         </ActionForm>
+      )}
+      {isSeller && deal.status === 'ACTIVE' && declarationLocked && (
+        <Alert tone="info" title="ميعاد الاستلام لسه مجاش">
+          تقدر تسجّل «سلّمت» بعد {formatDate(deal.handoverAt, true)}، لأن ده الميعاد المتفق عليه والمهلة بتبدأ منه.
+        </Alert>
+      )}
+
+      {canEscalate && (
+        <section className="card space-y-3 border-amber-200 bg-amber-50 p-5" data-testid="not-received-escalation">
+          <h2 className="font-bold">ما استلمتش؟</h2>
+          <p className="text-sm">الميعاد المتفق عليه عدّى ومفيش تسليم متسجّل. تقدر تفتح بلاغ عدم استلام، والفلوس تفضل محجوزة عند اضمن لحد ما الإدارة تقرر.</p>
+          <ActionForm action={reportNotReceivedAction} className="space-y-2">
+            <input type="hidden" name="dealId" value={deal.id} />
+            <Field label="احكي اللي حصل" htmlFor="escalate-desc" required><Textarea id="escalate-desc" name="description" rows={2} required minLength={3} /></Field>
+            <SubmitButton variant="outline">ما استلمتش — افتح بلاغ</SubmitButton>
+          </ActionForm>
+        </section>
+      )}
+
+      {['ACTIVE', 'DELIVERED', 'DELIVERY_HANDOVER_VERIFIED', 'BUYER_CONFIRMATION_PENDING', 'BUYER_CONFIRMED_RECEIPT', 'ENTITLED_AWAITING_RELEASE'].includes(deal.status) && (
+        <details className="card p-4 text-sm" data-testid="deal-report">
+          <summary className="cursor-pointer font-semibold">بلّغ عن مشكلة في الصفقة</summary>
+          <ActionForm action={reportDealAction} className="mt-3 space-y-2">
+            <input type="hidden" name="dealId" value={deal.id} />
+            <Field label="السبب" htmlFor="report-reason" required>
+              <Select id="report-reason" name="reason" defaultValue="NOT_AS_DESCRIBED">
+                <option value="NOT_AS_DESCRIBED">مش زي المتفق عليه</option>
+                <option value="NO_DELIVERY">مفيش تسليم</option>
+                <option value="ABUSE">إساءة أو تهديد</option>
+                <option value="FRAUD">اشتباه نصب</option>
+                <option value="OTHER">حاجة تانية</option>
+              </Select>
+            </Field>
+            <Field label="تفاصيل (اختياري)" htmlFor="report-note"><Textarea id="report-note" name="note" rows={2} /></Field>
+            <SubmitButton variant="outline" size="sm">ابعت البلاغ</SubmitButton>
+          </ActionForm>
+          <p className="mt-2 text-xs text-muted">البلاغ بيتسجل لفريق العمليات، ومش بيحوّل فلوس ولا بيفتح نزاع لوحده.</p>
+        </details>
       )}
 
       {/* ── Buyer: handover code (belongs to the buyer; never shown to the seller) ── */}
@@ -433,7 +496,11 @@ export default async function DealDetail(props: { params: Promise<{ id: string }
               <input type="hidden" name="dealId" value={deal.id} />
               <ConfirmSubmit variant="success" size="lg" className="w-full" confirm="لو أكدت إن المنتج مطابق، البائع بيبقى مستحق للمبلغ والإدارة بتراجع وتوافق على إتاحته. حقوقك القانونية محفوظة. متأكد؟">{usedDeal ? 'المنتج مطابق' : 'استلمت والمنتج مطابق'}</ConfirmSubmit>
             </ActionForm>
-            <LinkButton href={problemHref} variant="outline" size="lg" className="sm:flex-1" data-testid="problem-link"><Scale className="size-4" aria-hidden /> {usedDeal ? 'توجد مشكلة' : 'استلمت بس فيه مشكلة'}</LinkButton>
+            {windowExpired ? (
+              <span className="sm:flex-1 rounded-xl border border-line bg-white p-3 text-center text-sm font-semibold text-muted" data-testid="window-expired">انتهت مهلة الاعتراض</span>
+            ) : (
+              <LinkButton href={problemHref} variant="outline" size="lg" className="sm:flex-1" data-testid="problem-link"><Scale className="size-4" aria-hidden /> {usedDeal ? 'توجد مشكلة' : 'استلمت بس فيه مشكلة'}</LinkButton>
+            )}
           </div>
           <details className="rounded-xl border border-line bg-white p-3 text-sm">
             <summary className="cursor-pointer font-semibold">لم أستلم المنتج فعليًا</summary>

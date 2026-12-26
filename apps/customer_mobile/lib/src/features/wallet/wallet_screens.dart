@@ -2,7 +2,6 @@ import 'package:edmn_api/mobile.dart';
 import 'package:edmn_core/edmn_core.dart';
 import 'package:edmn_design/edmn_design.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -35,7 +34,9 @@ String _blockReason(EdmnLocalizations t, String? r) => switch (r) {
       'NO_DESTINATION' => t.payoutBlockNoAccount,
       'DEBT' => t.payoutBlockDebt,
       'NOTHING_AVAILABLE' => t.payoutBlockNothing,
-      _ => '',
+      // FIX-PAYOUTBLOCK-01: an unknown or missing reason rendered a notice with no body at all, so the
+      // user saw an empty warning and no idea why a payout was blocked.
+      _ => t.errorUnknown,
     };
 
 /* ───────────────────────── PKG-WALLET-01 deposit (only reachable while topUp.enabled) ───────────────────────── */
@@ -229,11 +230,10 @@ class _DepositDestination extends StatelessWidget {
                     SelectableText(e.value, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary)),
                   ]),
                 ),
-                IconButton(
+                EdmnCopyIconButton(
                   key: Key('copy-${e.key}'),
-                  tooltip: MaterialLocalizations.of(context).copyButtonLabel,
-                  icon: Icon(Icons.copy_rounded, size: EdmnSizes.iconSm, color: EdmnColors.primary, semanticLabel: MaterialLocalizations.of(context).copyButtonLabel),
-                  onPressed: () => Clipboard.setData(ClipboardData(text: e.value)),
+                  text: e.value,
+                  label: MaterialLocalizations.of(context).copyButtonLabel,
                 ),
               ]),
             ),
@@ -630,7 +630,9 @@ String methodLabel(EdmnLocalizations t, String m) => switch (m) {
       'INSTAPAY' => t.methodInstapay,
       'VODAFONE_CASH' || 'ORANGE_CASH' || 'ETISALAT_CASH' || 'WE_PAY' || 'BM_WALLET' || 'MOBILE_WALLET' => t.methodWallet,
       'BANK_TRANSFER' || 'BANK_ACCOUNT' => t.methodBank,
-      'COD' => 'الدفع عند الاستلام',
+      // FIX-METHODLABEL-01: the COD label was hardcoded in Arabic, so an English user saw an Arabic
+      // payment-method name while every other method came from the localizations.
+      'COD' => t.adminCod,
       _ => m,
     };
 

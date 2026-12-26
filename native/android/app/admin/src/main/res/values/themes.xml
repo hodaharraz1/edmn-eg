@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window theme only: Compose draws everything. Platform parent, so the app carries no XML theme dependency. -->
+    <style name="Theme.Azmn" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFF7F8FC</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

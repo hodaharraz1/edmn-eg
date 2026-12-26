@@ -258,6 +258,9 @@ const editor = z
       z.object({
         id: uuid,
         sku: z.string(),
+        // FIX-VARIANT-BARCODE-01: the editor hands the barcode back so a price-only save can send it unchanged. Without
+        // it the client had nothing to send and every edit wiped the barcode.
+        barcode: z.string().nullable(),
         options: z.record(z.string(), z.string()),
         pricePiastres: piastres,
         compareAtPricePiastres: piastres.nullable(),

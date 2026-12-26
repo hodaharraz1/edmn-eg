@@ -30,6 +30,8 @@ export function cartOut(c: PricedCart) {
       store: { name: g.storeName, slug: g.storeSlug, verified: g.storeVerified },
       lines: g.lines.map((l) => ({
         variantId: l.variantId,
+        // CART-WISHLIST-02: the app moves a line to the wishlist by product id, which the priced line already carries.
+        productId: l.productId,
         productSlug: l.productSlug,
         title: l.title,
         variantLabel: l.variantLabel,
@@ -108,16 +110,23 @@ export async function buyerCart(actor: Actor, governorateId: number | null) {
 }
 
 /**
- * Everything the checkout screen shows, priced for ONE of the buyer's own addresses (the default when none is given).
- * The totals returned here are what `placeOrder` re-checks (expectedTotal / expectedPricingVersionId).
+ * Everything the checkout screen shows, priced for ONE of the buyer's own addresses (the default when none is given)
+ * OR for a location the buyer picked without an address (PKG-LOCATION-03: governorate only, no name and no phone —
+ * the buyer must see the shipping cost before typing any recipient details). The totals returned here are what
+ * `placeOrder` re-checks (expectedTotal / expectedPricingVersionId).
+ *
+ * Precedence: an explicit `addressId` wins; otherwise an explicit `governorateId` prices the quote and selects NO
+ * address (so the app asks for the recipient at confirmation); with neither, the default address applies, which is
+ * the behaviour every existing client relies on.
  */
-export async function buyerCheckout(actor: Actor, addressId: string | null) {
+export async function buyerCheckout(actor: Actor, addressId: string | null, governorateId: number | null = null) {
   const userId = requireUser(actor);
   const addrs = await myAddresses(userId);
-  const chosen = addressId ? addrs.find((a) => a.id === addressId) : (addrs.find((a) => a.isDefault) ?? addrs[0]);
+  const chosen = addressId ? addrs.find((a) => a.id === addressId) : governorateId ? null : (addrs.find((a) => a.isDefault) ?? addrs[0]);
   if (addressId && !chosen) throw notFound('العنوان');
+  const pricedGovernorateId = addressId ? (chosen?.governorateId ?? null) : (governorateId ?? chosen?.governorateId ?? null);
   const [cart, methods, windowHours, live, notice, cod] = await Promise.all([
-    cartView({ userId }, chosen?.governorateId ?? null),
+    cartView({ userId }, pricedGovernorateId),
     enabledPaymentMethods(),
     getSetting('payments.paymentWindowHours'),
     realMoneyEnabled(),

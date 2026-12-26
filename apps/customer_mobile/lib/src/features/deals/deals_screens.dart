@@ -813,7 +813,7 @@ class _OfferFormState extends ConsumerState<_OfferForm> {
       f('deliveryMethod', t.dealDeliveryHint),
       Row(children: [Expanded(child: f('minDays', t.etaMin, type: TextInputType.number)), const SizedBox(width: EdmnSpacing.xs), Expanded(child: f('maxDays', t.etaMax, type: TextInputType.number))]),
       f('defects', t.defects),
-      SwitchListTile(contentPadding: EdgeInsets.zero, value: _returns, onChanged: (v) => setState(() => _returns = v), title: Text(t.acceptsReturns)),
+      EdmnInkSwitchListTile(contentPadding: EdgeInsets.zero, value: _returns, onChanged: (v) => setState(() => _returns = v), title: Text(t.acceptsReturns)),
       if (_returns) f('returnDays', t.returnDaysHint, type: TextInputType.number),
       EdmnNotice(message: t.dealTermsAccept),
       const SizedBox(height: EdmnSpacing.sm),

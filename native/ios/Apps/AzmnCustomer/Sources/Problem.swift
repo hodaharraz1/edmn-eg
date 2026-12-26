@@ -1,0 +1,66 @@
+import AzmnCore
+import AzmnSessionKit
+import Foundation
+
+/// Turns a generated response that is not the success case into the `AuthFailure` the app already understands.
+///
+/// The generated response enums differ per operation, so a per-operation switch would repeat the same six lines for every
+/// call. The case label is read instead, and the labels are the ones the generator derives from the HTTP status, so the
+/// mapping stays the same one the NATIVE-01 gateway uses: 401 unauthenticated, 403 forbidden, 404 not_found, 409 conflict,
+/// 422 validation, 429 rate_limited, 5xx transient. An undocumented status keeps its number.
+enum Problem {
+    static func failure(_ response: Any) -> AuthFailure {
+        let text = String(describing: response)
+        let label = String(text.prefix { $0 != "(" })
+        switch label {
+        case "unauthorized": return .refused(code: "unauthenticated")
+        case "forbidden": return .refused(code: "forbidden")
+        case "notFound": return .refused(code: "not_found")
+        case "conflict": return .refused(code: ProblemCodes.code(inResponse: response) ?? "http_409")
+        case "unprocessableContent": return .refused(code: ProblemCodes.code(inResponse: response) ?? "http_422")
+        case "tooManyRequests": return .refused(code: "rate_limited")
+        case "internalServerError": return .transient(reason: "server_error")
+        case "undocumented":
+            let status = Self.status(in: text)
+            return status >= 500 ? .transient(reason: "http_\(status)") : .refused(code: "http_\(status)")
+        default: return .refused(code: "http_error")
+        }
+    }
+
+    /// The problem code a caught error shows. Anything that is not an `AuthFailure` never reached the server, so it reads
+    /// as a network failure, the same mapping the screens already use.
+    static func code(_ error: Error) -> String {
+        guard let failure = error as? AuthFailure else { return "network" }
+        return AppModel.problemCode(failure)
+    }
+
+    private static func status(in text: String) -> Int {
+        guard let range = text.range(of: "statusCode: ") else { return 0 }
+        let digits = text[range.upperBound...].prefix { $0.isNumber }
+        return Int(digits) ?? 0
+    }
+
+    /// Run a call and keep every failure inside the one type the screens handle.
+    static func guarded<T>(_ block: () async throws -> T) async throws -> T {
+        do {
+            return try await block()
+        } catch let failure as AuthFailure {
+            throw failure
+        } catch is CancellationError {
+            // A cancelled load is not a failure: the screens' `catch is CancellationError` branches only work if it
+            // arrives unchanged. Wrapped, a sort change or a leaving screen flashed the network error.
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch {
+            throw AuthFailure.transient(reason: "\(error)")
+        }
+    }
+}
+
+/// A route id the app was handed as a string. A malformed one is a bad link, not a new item: the screen says the
+/// item was not found instead of asking the server about a random id that can only answer 404.
+func routeUUID(_ raw: String) throws -> UUID {
+    guard let id = UUID(uuidString: raw) else { throw AuthFailure.refused(code: "not_found") }
+    return id
+}
