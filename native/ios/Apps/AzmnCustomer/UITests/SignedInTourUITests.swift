@@ -35,7 +35,10 @@ final class SignedInTourUITests: XCTestCase {
         note("password \(length("register.password")) · confirm \(length("register.confirm")) · expected 12")
         shoot("signed-in 02 sign-up filled")
         tap("register.submit")
-        let signedUp = element("home.search").waitForExistence(timeout: 30)
+        // Home stays in the tree under the sign-up sheet, so the sheet has to be gone too: with only home.search, a
+        // failed sign-up passed this check and the failure went unrecorded.
+        let signedUp = element("register.submit").waitForNonExistence(timeout: 30)
+            && element("home.search").waitForExistence(timeout: 10)
         if !signedUp {
             let reason = element("auth.failureReason")
             note("sign-up failure reason: " + (reason.waitForExistence(timeout: 5) ? reason.label : "none shown"))

@@ -170,6 +170,9 @@ jobs:
             build
       # The phone report "the keyboard comes up but nothing is typed" needs a running app to see, so the customer app's
       # UI tests run on a simulator against staging. The result bundle carries the screenshots either way.
+      # Signed ad hoc ("Sign to Run Locally": no team, no certificate), not unsigned: an unsigned app has no
+      # entitlements, so every keychain write fails with -34018 and a sign-up the server accepted showed
+      # «مفيش اتصال بالإنترنت» (the tour's auth.failureReason read "keychain write failed (-34018)").
       - name: AzmnCustomer UI tests (simulator)
         if: always()
         run: |
@@ -185,7 +188,10 @@ jobs:
             -destination "id=$simulator" \
             -resultBundlePath "$RUNNER_TEMP/AzmnCustomerUITests.xcresult" \
             -only-testing:AzmnCustomerUITests \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- \
+            DEVELOPMENT_TEAM= \
+            PROVISIONING_PROFILE_SPECIFIER= \
             CURRENT_PROJECT_VERSION=100001 \
             test
       - name: Keep the UI test results
