@@ -135,7 +135,12 @@ class TourTestCase: XCTestCase {
 
     func type(_ id: String, _ text: String) {
         let field = element(id)
-        guard field.waitForExistence(timeout: 10) else { return shoot("missing \(id)") }
+        guard field.waitForExistence(timeout: 10) else {
+            // The screenshot can show a field the query does not find (the identity form after the checkout sheet
+            // closed): the accessibility tree says which window and elements the query actually sees.
+            note("tree for missing \(id): " + String(app.debugDescription.prefix(8000)))
+            return shoot("missing \(id)")
+        }
         field.tap()
         field.typeText(text)
     }
