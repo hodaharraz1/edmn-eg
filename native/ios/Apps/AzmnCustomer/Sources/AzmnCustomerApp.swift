@@ -63,6 +63,13 @@ struct AzmnCustomerApp: App {
     /// The address the build was pointed at, or staging when the key is absent or unusable: a missing setting must not
     /// stop the app from starting.
     private static var serverURL: URL {
+        #if DEBUG
+        // The purchase tour (LocalPurchaseTourUITests) points a Debug build at the tour's own local server with
+        // `-azmnServerURL`, so it can place orders without writing to staging. A Release build never reads it.
+        if let local = UserDefaults.standard.string(forKey: "azmnServerURL"), let url = URL(string: local) {
+            return url
+        }
+        #endif
         let raw = Bundle.main.object(forInfoDictionaryKey: "AZMN_API_BASE_URL") as? String ?? ""
         return URL(string: raw) ?? URL(string: "https://edmn-staging.vercel.app")!
     }

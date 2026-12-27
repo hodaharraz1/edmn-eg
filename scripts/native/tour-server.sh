@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# The native purchase tour's own server (LocalPurchaseTourUITests): a fresh local Postgres with the demo seed, a
+# production build of the web app on http://127.0.0.1:3000, and scripts/native/tour-operator.ts beside it. Nothing here
+# reaches staging or any shared database: the database URL must be local, and every key is generated for this run only
+# and never written outside $TOUR_DIR.
+#
+#   bash scripts/native/tour-server.sh start   # leaves the server and the operator running in the background
+#   bash scripts/native/tour-server.sh stop
+#
+# Postgres comes from PATH, or from Homebrew's postgresql@16 on a macOS runner (installed when missing).
+set -euo pipefail
+
+TOUR_DIR="${TOUR_DIR:-${RUNNER_TEMP:-/tmp}/edmn-tour}"
+PORT="${TOUR_PORT:-3000}"
+PGPORT="${TOUR_PGPORT:-55432}"
+DB_NAME=edmn_tour
+
+pg_bin() {
+  if command -v initdb >/dev/null 2>&1; then dirname "$(command -v initdb)"; return; fi
+  if command -v brew >/dev/null 2>&1; then
+    brew list postgresql@16 >/dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 brew install postgresql@16 >/dev/null
+    echo "$(brew --prefix postgresql@16)/bin"
+    return
+  fi
+  echo "tour-server: no Postgres found" >&2
+  exit 1
+}
+
+start() {
+  mkdir -p "$TOUR_DIR"
+  # TOUR_DATABASE_URL reuses an existing, empty local database (a developer's own Postgres) instead of starting one.
+  local url="${TOUR_DATABASE_URL:-}"
+  if [ -z "$url" ]; then
+    local bin
+    bin="$(pg_bin)"
+    if [ ! -d "$TOUR_DIR/pg" ]; then
+      "$bin/initdb" -D "$TOUR_DIR/pg" -U tour --auth=trust >/dev/null
+    fi
+    "$bin/pg_ctl" -D "$TOUR_DIR/pg" -o "-p $PGPORT -k $TOUR_DIR" -l "$TOUR_DIR/pg.log" -w start >/dev/null
+    "$bin/dropdb" -h 127.0.0.1 -p "$PGPORT" -U tour --if-exists "$DB_NAME"
+    "$bin/createdb" -h 127.0.0.1 -p "$PGPORT" -U tour "$DB_NAME"
+    url="postgresql://tour@127.0.0.1:$PGPORT/$DB_NAME"
+  fi
+  case "$url" in
+    *@localhost[:/]*|*@127.0.0.1[:/]*) ;;
+    *) echo "tour-server: refused, the database must be local" >&2; exit 2 ;;
+  esac
+
+  # Keys for this run only: generated here, kept in $TOUR_DIR, gone with the runner.
+  {
+    echo "export DATABASE_URL=$url"
+    for name in SESSION_SECRET DATA_ENCRYPTION_KEY DELIVERY_OTP_KEY MOBILE_TOKEN_KEY; do
+      echo "export $name=$(openssl rand -base64 48 | tr -d '\n=' | tr '+/' '-_')"
+    done
+    node -e "const k=require('web-push').generateVAPIDKeys();console.log('export VAPID_PUBLIC_KEY='+k.publicKey+'\nexport VAPID_PRIVATE_KEY='+k.privateKey)"
+    echo "export VAPID_SUBJECT=mailto:tour@edmn.local"
+    echo "export STORAGE_LOCAL_ROOT=$TOUR_DIR/storage"
+    echo "export MAIL_DRIVER=log"
+    echo "export SMS_DRIVER=log"
+  } > "$TOUR_DIR/env"
+  chmod 600 "$TOUR_DIR/env"
+  # shellcheck disable=SC1091
+  . "$TOUR_DIR/env"
+
+  # The schema and the demo data go in the way the web E2E suite puts them (tests/e2e/global-setup.ts): as a local
+  # database, before the server is told it is a hosted environment.
+  NODE_ENV=development npm run -s db:migrate
+  NODE_ENV=development npm run -s db:seed:demo > "$TOUR_DIR/seed.log"
+  # The server itself runs as the web E2E suite runs it (playwright.config.ts): a hosted environment on plain HTTP.
+  export APP_URL="https://localhost:$PORT" EDMN_ENVIRONMENT=staging
+  if [ -z "${TOUR_SKIP_BUILD:-}" ]; then npx next build > "$TOUR_DIR/build.log" 2>&1 || { tail -40 "$TOUR_DIR/build.log"; exit 1; }; fi
+  nohup npx next start -p "$PORT" -H 127.0.0.1 > "$TOUR_DIR/server.log" 2>&1 &
+  echo $! > "$TOUR_DIR/server.pid"
+  for _ in $(seq 1 60); do
+    curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break
+    sleep 2
+  done
+  curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null || { tail -40 "$TOUR_DIR/server.log"; exit 1; }
+  # The operator runs as the server runs: the money controls refuse any movement when the environment a process sees
+  # differs from the one the storage and database were marked with.
+  EDMN_TOUR_OPERATOR=1 nohup npx tsx scripts/native/tour-operator.ts > "$TOUR_DIR/operator.log" 2>&1 &
+  echo $! > "$TOUR_DIR/operator.pid"
+  for _ in $(seq 1 30); do
+    grep -q "tour-operator: ready" "$TOUR_DIR/operator.log" && break
+    sleep 2
+  done
+  grep -q "tour-operator: ready" "$TOUR_DIR/operator.log" || { cat "$TOUR_DIR/operator.log"; exit 1; }
+  echo "tour-server: http://127.0.0.1:$PORT ready, operator running"
+}
+
+# npx starts the real process as a child (next-server, tsx's node), so the whole tree under the recorded pid goes.
+kill_tree() {
+  local child
+  for child in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$child"; done
+  kill "$1" 2>/dev/null || true
+}
+
+stop() {
+  for name in operator server; do
+    [ -f "$TOUR_DIR/$name.pid" ] && kill_tree "$(cat "$TOUR_DIR/$name.pid")"
+    rm -f "$TOUR_DIR/$name.pid"
+  done
+  [ -d "$TOUR_DIR/pg" ] && "$(pg_bin)/pg_ctl" -D "$TOUR_DIR/pg" -m fast stop >/dev/null 2>&1 || true
+}
+
+case "${1:-}" in
+  start) start ;;
+  stop) stop ;;
+  *) echo "usage: $0 start|stop" >&2; exit 2 ;;
+esac

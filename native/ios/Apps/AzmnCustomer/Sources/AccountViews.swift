@@ -17,6 +17,8 @@ struct AccountBookView: View {
         Row(id: "profile", key: "personalInfo"),
         Row(id: "wishlist", key: "wishlistTitle"),
         Row(id: "addresses", key: "addressesTitle"),
+        // Flutter's `menu-identity` (`account_screens.dart:84`): every order, payment and withdrawal needs it approved.
+        Row(id: "identity", key: "identityTitle"),
         Row(id: "blocks", key: "blockedListTitle"),
         Row(id: "sessions", key: "devices"),
         Row(id: "support", key: "myTickets"),

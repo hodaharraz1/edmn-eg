@@ -58,6 +58,8 @@ struct PaymentView: View {
                         Text(AzmnMoney.egp(payment.amountDuePiastres))
                             .font(AzmnCairo.title3(.semibold))
                             .foregroundStyle(AzmnColors.primary)
+                            // The purchase tour types this exact amount: the server confirms only a receipt that matches it.
+                            .accessibilityIdentifier("payment.amountDue")
                     }
                     Spacer()
                     AzmnStatusChip(key: paymentStatusKey(payment.status), tone: paymentStatusTone(payment.status))
@@ -160,13 +162,15 @@ private struct ReceiptFormView: View {
                     Text(file?.name ?? String(localized: "uploadReceiptHint"))
                         .font(AzmnCairo.subheadline)
                         .foregroundStyle(file == nil ? AzmnColors.textSecondary : AzmnColors.textPrimary)
-                    AzmnSecondaryButton(key: "uploadReceipt") { picking = true }
+                    AzmnSecondaryButton(key: "uploadReceipt") { pickReceipt() }
+                        .accessibilityIdentifier("payment.upload")
                     AzmnField(
                         key: "claimedAmountHint",
                         text: $claimed,
                         isError: amountMissing,
                         supporting: amountMissing ? LocalizedStringKey("fieldRequired") : nil,
-                        keyboard: .decimalPad
+                        keyboard: .decimalPad,
+                        identifier: "payment.claimed"
                     )
                     AzmnField(key: "referenceHint", text: $reference)
                     AzmnField(key: "payerNameHint", text: $payerName)
@@ -176,6 +180,7 @@ private struct ReceiptFormView: View {
                     AzmnPrimaryButton(key: "submitReceipt", loading: sending) {
                         Task { await send() }
                     }
+                    .accessibilityIdentifier("payment.submit")
                 }
             }
         }
@@ -191,6 +196,18 @@ private struct ReceiptFormView: View {
             }
             file = PickedReceipt(name: url.lastPathComponent, data: data)
         }
+    }
+
+    /// A Debug build launched by the purchase tour takes a generated image here (FilePicking.uiTestFile); everyone
+    /// else gets the Files picker.
+    private func pickReceipt() {
+        #if DEBUG
+        if let test = FilePicking.uiTestFile {
+            file = PickedReceipt(name: test.name, data: test.bytes)
+            return
+        }
+        #endif
+        picking = true
     }
 
     private func send() async {

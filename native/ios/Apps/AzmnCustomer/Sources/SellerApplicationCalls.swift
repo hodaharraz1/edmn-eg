@@ -204,6 +204,30 @@ extension GeneratedGateway {
         }
     }
 
+    /// The National ID for staff review (Flutter's `submitIdentity`, `seller_setup_screens.dart:118-125`): the legal name,
+    /// the 14-digit number and both photos. One idempotency key per form, so a retry after a lost answer does not file it
+    /// twice. The server answers with the new status, read again by the screen.
+    func submitIdentity(legalName: String, nationalId: String, front: PickedFile?, back: PickedFile?, key: String) async throws {
+        try await Problem.guarded {
+            var parts: [Operations.submitMyIdentity.Input.Body.multipartFormPayload] = [
+                .legalName(.init(payload: .init(body: HTTPBody(legalName)))),
+                .nationalId(.init(payload: .init(body: HTTPBody(nationalId)))),
+            ]
+            if let front {
+                parts.append(.front(.init(payload: .init(body: HTTPBody(front.bytes)), filename: front.name)))
+            }
+            if let back {
+                parts.append(.back(.init(payload: .init(body: HTTPBody(back.bytes)), filename: back.name)))
+            }
+            let response = try await client.submitMyIdentity(.init(
+                headers: .init(Idempotency_hyphen_Key: key),
+                body: .multipartForm(MultipartBody(parts))
+            ))
+            if case .ok = response { return }
+            throw Problem.failure(response)
+        }
+    }
+
     private static func application(_ body: Components.Schemas.SellerApplication) -> SellerApplicationData? {
         guard let seller = body.seller else { return nil }
         return SellerApplicationData(

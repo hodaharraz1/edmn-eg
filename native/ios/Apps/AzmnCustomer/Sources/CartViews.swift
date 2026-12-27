@@ -401,6 +401,14 @@ struct CheckoutView: View {
                         }
                         if let placeError {
                             AzmnNotice(key: placeErrorKey(placeError), tone: .danger)
+                            // The order is refused until the National ID is approved; the way there is one tap away.
+                            if placeError == "identity_required" {
+                                AzmnSecondaryButton(key: "identityTitle") {
+                                    dismiss()
+                                    router.push(.feature(feature: "account", screen: "identity", args: [:]))
+                                }
+                                .accessibilityIdentifier("checkout.verifyIdentity")
+                            }
                         }
                     } else if loading {
                         AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
@@ -417,6 +425,7 @@ struct CheckoutView: View {
                                 router.push(.feature(feature: "orders", screen: "detail", args: ["orderId": id.uuidString]))
                             }
                         }
+                        .accessibilityIdentifier("checkout.orderDetails")
                     }
                 }
                 .padding(AzmnSpacing.screen)
@@ -614,13 +623,15 @@ struct CheckoutView: View {
                 key: "streetHint",
                 text: $street,
                 isError: formErrors.contains("street"),
-                supporting: formErrors.contains("street") ? "fieldRequired" : nil
+                supporting: formErrors.contains("street") ? "fieldRequired" : nil,
+                identifier: "checkout.street"
             )
             AzmnField(
                 key: "cityHint",
                 text: $city,
                 isError: formErrors.contains("city"),
-                supporting: formErrors.contains("city") ? "fieldRequired" : nil
+                supporting: formErrors.contains("city") ? "fieldRequired" : nil,
+                identifier: "checkout.city"
             )
             Button {
                 moreOpen.toggle()

@@ -15,6 +15,8 @@ struct AccountFeature: AzmnFeature {
             return AnyView(AddressBookView(model: env.model, router: env.router))
         case "addressEdit":
             return AnyView(AddressEditView(model: env.model))
+        case "identity":
+            return AnyView(IdentityView(model: env.model))
         case "blocks":
             return AnyView(BlocksView(model: env.model))
         case "sessions":

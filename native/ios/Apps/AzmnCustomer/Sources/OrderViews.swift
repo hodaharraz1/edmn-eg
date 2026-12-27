@@ -232,6 +232,7 @@ struct OrdersView: View {
                     orderCard(order)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("orders.row")
             }
             if more {
                 AzmnSecondaryButton(key: "loadMore") {
@@ -426,6 +427,7 @@ struct OrderDetailView: View {
                                             args: ["paymentId": payment.id.uuidString]
                                         ))
                                     }
+                                    .accessibilityIdentifier("order.payNow")
                                 }
                             }
                         }
@@ -584,6 +586,7 @@ struct OrderDetailView: View {
                             args: ["sellerOrderId": row.id.uuidString]
                         ))
                     }
+                    .accessibilityIdentifier("order.confirmReceipt")
                 }
             }
         }

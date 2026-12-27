@@ -182,3 +182,22 @@ extension FilePicking: UIDocumentPickerDelegate {
         Task { @MainActor in self.onDocument = nil }
     }
 }
+
+#if DEBUG
+extension FilePicking {
+    /// The system pickers run outside the app's process, and a simulator has no photos or files to pick. The purchase
+    /// tour (LocalPurchaseTourUITests) launches a Debug build with `-azmnUITestFiles YES`, and every upload button then
+    /// takes this small generated JPEG instead of opening a picker, so everything after the picker (the upload, the
+    /// staff review, the order) runs for real. Nil in any other launch; a Release build has no such path at all.
+    static var uiTestFile: PickedFile? {
+        guard UserDefaults.standard.bool(forKey: "azmnUITestFiles") else { return nil }
+        let size = CGSize(width: 400, height: 260)
+        let image = UIGraphicsImageRenderer(size: size).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+        }
+        guard let data = image.jpegData(compressionQuality: 0.8) else { return nil }
+        return PickedFile(name: "test.jpg", bytes: data)
+    }
+}
+#endif

@@ -495,6 +495,7 @@ struct OrderActionView: View {
                 case .confirm:
                     AzmnCard { Text("confirmReceiptConfirm").font(AzmnCairo.body).foregroundStyle(AzmnColors.textPrimary) }
                     AzmnPrimaryButton(key: "confirmReceipt", loading: busy) { Task { await confirm() } }
+                        .accessibilityIdentifier("receipt.confirm")
                 }
                 if let failure {
                     AzmnNotice(key: problemKey(failure), tone: .danger)

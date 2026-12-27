@@ -378,17 +378,25 @@ struct GovernoratePicker: View {
     }
 }
 
-/// The identity document the store needs before money moves. Read only: the photos are an upload, and they are not here.
+/// The National ID check (Flutter's `IdentityScreen`, `seller_setup_screens.dart:52-150`): the status as the server holds
+/// it and, while the server still takes a submission, the form: the legal name, the 14-digit number and both photos.
+/// Every buyer needs it approved before ordering, paying or withdrawing (identity/service.ts), not only a seller.
 struct IdentityView: View {
     @ObservedObject var model: AppModel
+    @State private var reload = 0
+    @State private var sent = false
 
     var body: some View {
-        LoadView(key: 0, load: { [gateway = model.gateway] in try await gateway.myIdentity() }) { identity in
+        LoadView(key: reload, load: { [gateway = model.gateway] in try await gateway.myIdentity() }) { identity in
             ScrollView {
                 VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                    if sent {
+                        AzmnNotice(key: "sentForReview", tone: .success)
+                    }
                     AzmnCard {
                         VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                             AzmnStatusChip(key: identityStatusKey(identity.status), tone: identityTone(identity.status))
+                                .accessibilityIdentifier("identity.status")
                             if let name = identity.legalName {
                                 AzmnKeyValue(name: String(localized: "recipientHint"), value: name)
                             }
@@ -403,11 +411,128 @@ struct IdentityView: View {
                         }
                     }
                     AzmnNotice(key: "identityWhy", tone: .info)
+                    if Self.takesSubmission(identity.status) {
+                        IdentityFormView(model: model) {
+                            sent = true
+                            reload += 1
+                        }
+                    }
                 }
                 .padding(.horizontal, AzmnSpacing.screen)
+                .padding(.bottom, AzmnSpacing.screen)
             }
         }
         .background(AzmnColors.background)
         .azmnScreen("identityTitle")
+    }
+
+    /// The statuses in which the server accepts a new submission (Flutter's `canSubmit`).
+    static func takesSubmission(_ status: String) -> Bool {
+        ["INCOMPLETE", "MORE_INFO_REQUIRED", "REVERIFICATION_REQUIRED"].contains(status.uppercased())
+    }
+}
+
+/// The submission itself. The rules are Flutter's: a name of three words or more and exactly 14 digits, both checked
+/// before anything is sent; the photos go through the shared photo pipeline (bounded, re-encoded, no EXIF).
+private struct IdentityFormView: View {
+    @ObservedObject var model: AppModel
+    let onSent: () -> Void
+
+    @State private var legalName = ""
+    @State private var nationalId = ""
+    @State private var front: PickedFile?
+    @State private var back: PickedFile?
+    @State private var errors: Set<String> = []
+    @State private var problem: String?
+    @State private var sending = false
+    @State private var key = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+            AzmnSectionHeader(key: "identityTitle")
+            AzmnCard {
+                VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
+                    AzmnField(
+                        key: "legalNameHint",
+                        text: $legalName,
+                        isError: errors.contains("name"),
+                        supporting: errors.contains("name") ? "legalNameHint" : nil,
+                        identifier: "identity.name"
+                    )
+                    AzmnField(
+                        key: "nationalIdHint",
+                        text: $nationalId,
+                        isError: errors.contains("number"),
+                        supporting: errors.contains("number") ? "nationalIdHint" : nil,
+                        keyboard: .numberPad,
+                        identifier: "identity.number"
+                    )
+                    photoRow("idFront", file: front, identifier: "identity.front") { front = $0 }
+                    photoRow("idBack", file: back, identifier: "identity.back") { back = $0 }
+                    if let problem {
+                        AzmnNotice(key: problemKey(problem), tone: .danger)
+                    }
+                    AzmnPrimaryButton(key: "submitForReview", loading: sending) {
+                        Task { await send() }
+                    }
+                    .accessibilityIdentifier("identity.submit")
+                }
+            }
+        }
+    }
+
+    private func photoRow(
+        _ label: LocalizedStringKey,
+        file: PickedFile?,
+        identifier: String,
+        assign: @escaping (PickedFile) -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
+            Text(label).font(AzmnCairo.subheadline(.semibold)).foregroundStyle(AzmnColors.textPrimary)
+            Text(file?.name ?? String(localized: "pickImage"))
+                .font(AzmnCairo.footnote)
+                .foregroundStyle(file == nil ? AzmnColors.textSecondary : AzmnColors.textPrimary)
+            AzmnSecondaryButton(key: "pickImage") {
+                #if DEBUG
+                if let test = FilePicking.uiTestFile {
+                    assign(test)
+                    return
+                }
+                #endif
+                FilePicking.shared.gallery(assign)
+            }
+            .accessibilityIdentifier(identifier)
+        }
+    }
+
+    private func send() async {
+        var found: Set<String> = []
+        let name = legalName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let number = Self.latinDigits(nationalId.trimmingCharacters(in: .whitespacesAndNewlines))
+        if name.split(whereSeparator: { $0.isWhitespace }).count < 3 { found.insert("name") }
+        if number.range(of: "^[0-9]{14}$", options: .regularExpression) == nil { found.insert("number") }
+        errors = found
+        guard found.isEmpty else { return }
+        guard front != nil, back != nil else {
+            problem = "validation"
+            return
+        }
+        sending = true
+        problem = nil
+        do {
+            try await model.gateway.submitIdentity(legalName: name, nationalId: number, front: front, back: back, key: key)
+            key = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+            onSent()
+        } catch let failure as AuthFailure {
+            problem = AppModel.problemCode(failure)
+        } catch {
+            problem = "network"
+        }
+        sending = false
+    }
+
+    /// The number pad follows the app's Arabic locale and may type Arabic-Indic digits; the server wants Latin ones.
+    static func latinDigits(_ text: String) -> String {
+        String(text.map { char in char.wholeNumberValue.map { Character(String($0)) } ?? char })
     }
 }
