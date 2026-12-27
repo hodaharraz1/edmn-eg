@@ -2,6 +2,7 @@ import AzmnCore
 import AzmnSessionKit
 import Combine
 import Foundation
+import OpenAPIRuntime
 
 /// Turns a generated response that is not the success case into the `AuthFailure` the app already understands.
 ///
@@ -55,7 +56,13 @@ enum Problem {
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch {
-            AzmnDiagnostics.record("error: \(error)")
+            if let client = error as? ClientError {
+                // The operation and the time say which call failed, and when, beside the transport's own words.
+                let underlying = String(describing: client.underlyingError).prefix(160)
+                AzmnDiagnostics.record("\(client.operationID) \(client.request?.path ?? ""): \(underlying)")
+            } else {
+                AzmnDiagnostics.record("error: \(error)")
+            }
             throw AuthFailure.transient(reason: "\(error)")
         }
     }
@@ -76,9 +83,16 @@ final class AzmnDiagnostics: ObservableObject {
     static let shared = AzmnDiagnostics()
     @Published private(set) var lastProblem = ""
 
+    /// The last five failures, newest last, each stamped with the second it happened.
+    private var recent: [String] = []
+
     nonisolated static func record(_ text: String) {
         guard UserDefaults.standard.bool(forKey: "azmnDiagnostics") else { return }
-        let trimmed = String(text.prefix(600))
-        Task { @MainActor in shared.lastProblem = trimmed }
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        let line = "[\(stamp)] " + String(text.prefix(300))
+        Task { @MainActor in
+            shared.recent = Array((shared.recent + [line]).suffix(5))
+            shared.lastProblem = shared.recent.joined(separator: " | ")
+        }
     }
 }
