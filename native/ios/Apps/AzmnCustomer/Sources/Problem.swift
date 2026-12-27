@@ -17,7 +17,9 @@ enum Problem {
         let label = String(text.prefix { $0 != "(" })
         switch label {
         case "unauthorized": return .refused(code: "unauthenticated")
-        case "forbidden": return .refused(code: "forbidden")
+        // The 403's own code (identity_required, step_up_required, seller_required…) decides what the screen offers;
+        // reduced to "forbidden", a buyer refused for an unverified National ID got no way to verify it.
+        case "forbidden": return .refused(code: ProblemCodes.code(inResponse: response) ?? "forbidden")
         case "notFound": return .refused(code: "not_found")
         case "conflict": return .refused(code: ProblemCodes.code(inResponse: response) ?? "http_409")
         case "unprocessableContent": return .refused(code: ProblemCodes.code(inResponse: response) ?? "http_422")

@@ -8,7 +8,7 @@ import Testing
 @Suite("The problem code and the key")
 struct ProblemCodesTests {
     private enum FakeCode: String {
-        case conflict, invalid_state, idempotency_in_progress, validation_failed, something_new
+        case conflict, invalid_state, idempotency_in_progress, validation_failed, identity_required, step_up_required, something_new
     }
 
     private struct FakeProblem { let code: FakeCode? }
@@ -17,6 +17,7 @@ struct ProblemCodesTests {
     private enum FakeResponse {
         case conflict(FakeUndocumented)
         case unprocessableContent(FakeUndocumented)
+        case forbidden(FakeUndocumented)
     }
 
     private func response(_ code: FakeCode?, status: Int = 409) -> FakeResponse {
@@ -72,5 +73,14 @@ struct ProblemCodesTests {
         #expect(intent.key == "k1")
         intent.onFailure(code: "invalid_state")
         #expect(intent.key != "k1")
+    }
+
+    @Test("a refusal names why, so the screen can offer the way out, and never renews a key")
+    func forbiddenCarriesItsReason() {
+        let refused = FakeResponse.forbidden(FakeUndocumented(statusCode: 403, body: FakeBody(json: FakeProblem(code: .identity_required))))
+        #expect(ProblemCodes.code(inResponse: refused) == "identity_required")
+        #expect(!ProblemCodes.renews("identity_required"))
+        let stepUp = FakeResponse.forbidden(FakeUndocumented(statusCode: 403, body: FakeBody(json: FakeProblem(code: .step_up_required))))
+        #expect(ProblemCodes.code(inResponse: stepUp) == "step_up_required")
     }
 }

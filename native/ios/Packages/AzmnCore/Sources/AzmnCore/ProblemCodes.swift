@@ -17,6 +17,10 @@ public enum ProblemCodes {
     public static let documented: [String] = [
         "conflict", "invalid_state", "insufficient_stock", "insufficient_balance", "idempotency_in_progress",
         "validation_failed", "idempotency_key_reused", "not_found", "forbidden", "unauthenticated", "rate_limited",
+        // A 403 names why: the screens offer the way out (verify the National ID, finish step-up, open the seller
+        // center) only when they can read it, so these are read too.
+        "mfa_required", "step_up_required", "identity_required", "seller_required", "feature_disabled",
+        "idempotency_key_required", "internal_error",
     ]
 
     /// The codes that renew a key. They live next to the reader so the rule and the reading cannot drift apart.
