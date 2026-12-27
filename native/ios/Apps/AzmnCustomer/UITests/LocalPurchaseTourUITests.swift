@@ -20,12 +20,17 @@ final class LocalPurchaseTourUITests: TourTestCase {
         fillIfEmpty("checkout.street", "شارع التحرير ١٢")
         fillIfEmpty("checkout.city", "القاهرة")
         shoot("purchase 13 checkout address filled")
+        // The keyboard is still up from the city field: close it first, so the tap reaches the place-order button
+        // instead of landing while the bar moves.
+        element("checkout.city").typeText("\n")
+        sleep(1)
         tap("checkout.continue")
 
         // A new account has no approved National ID, and the server refuses the order until it has one. The refusal
         // offers the way to the identity screen, which is where a real buyer goes next.
         let refused = element("checkout.verifyIdentity").waitForExistence(timeout: 30)
         shoot("purchase 14 order refused until identity is verified")
+        if !refused { noteScreen() }
         XCTAssertTrue(refused, "the checkout did not offer the identity check after the server asked for it")
         guard refused else { return }
         tap("checkout.verifyIdentity")

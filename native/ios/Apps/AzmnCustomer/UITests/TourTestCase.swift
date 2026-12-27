@@ -187,6 +187,13 @@ class TourTestCase: XCTestCase {
         note("last failed call: " + (trace.waitForExistence(timeout: 3) ? trace.label : "none recorded"))
     }
 
+    /// Every text on screen and the app's last failed calls, for a step that did not get the answer it expected.
+    func noteScreen() {
+        let texts = app.staticTexts.allElementsBoundByIndex.prefix(60).map(\.label).filter { !$0.isEmpty }
+        note("screen: " + texts.joined(separator: " / "))
+        noteLastProblem()
+    }
+
     func note(_ text: String) {
         let attachment = XCTAttachment(string: text)
         attachment.name = "note"
