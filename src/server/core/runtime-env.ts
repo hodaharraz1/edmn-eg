@@ -59,7 +59,10 @@ export const ENV_POLICY: VarPolicy[] = [
   { name: 'SMTP_PASSWORD', classification: 'OPTIONAL', secret: true, purpose: 'Email provider password / API key' },
   // SMS is NOT required to boot: without it, the SMS-dependent flows (mobile verification → seller onboarding,
   // Protected Deals and their delivery OTP) are refused with a clear message, and no SMS is ever faked as sent.
-  { name: 'SMS_DRIVER', classification: 'OPTIONAL', secret: false, purpose: 'http enables mobile verification + Protected Deal delivery OTP' },
+  { name: 'SMS_DRIVER', classification: 'OPTIONAL', secret: false, purpose: 'smsmisr or http enables mobile verification + Protected Deal delivery OTP' },
+  { name: 'SMS_MISR_USERNAME', classification: 'OPTIONAL', secret: true, purpose: 'SMS Misr API user (required when SMS_DRIVER=smsmisr)' },
+  { name: 'SMS_MISR_PASSWORD', classification: 'OPTIONAL', secret: true, purpose: 'SMS Misr API password (required when SMS_DRIVER=smsmisr)' },
+  { name: 'SMS_MISR_TEST_MODE', classification: 'OPTIONAL', secret: false, purpose: 'true sends through SMS Misr test environment (nothing delivered or charged); refused in production' },
   { name: 'SMS_HTTP_URL', classification: 'OPTIONAL', secret: false, purpose: 'SMS provider endpoint (required when SMS_DRIVER=http)' },
   { name: 'SMS_HTTP_TOKEN', classification: 'OPTIONAL', secret: true, purpose: 'SMS provider token' },
   { name: 'PAYMENT_WEBHOOK_SECRET', classification: 'OPTIONAL', secret: true, purpose: 'Provider webhook signature (required by the real-money gate, not by boot)' },
@@ -156,8 +159,10 @@ export function validateEnvironment(raw: Raw = process.env, kind: RuntimeEnviron
     if (!raw.MAIL_FROM || /example\.(com|org|net)|\.local\b/i.test(raw.MAIL_FROM)) errors.push('MAIL_FROM must be the real sender address in PRODUCTION');
     // The admin console must not share an origin with public pages (their CSP allows inline scripts).
     if (raw.ENFORCE_HOSTS !== 'true' && raw.ENFORCE_ADMIN_HOST !== 'true') errors.push('ENFORCE_ADMIN_HOST=true (admin on its own host) or ENFORCE_HOSTS=true is required in PRODUCTION');
-    if (raw.SMS_DRIVER !== 'http') warnings.push('SMS not configured: mobile verification, seller onboarding and Protected Deals stay disabled');
+    if (raw.SMS_DRIVER !== 'http' && raw.SMS_DRIVER !== 'smsmisr') warnings.push('SMS not configured: mobile verification, seller onboarding and Protected Deals stay disabled');
     if (raw.SMS_DRIVER === 'http' && (!raw.SMS_HTTP_URL || !raw.SMS_HTTP_TOKEN)) errors.push('SMS_DRIVER=http needs SMS_HTTP_URL and SMS_HTTP_TOKEN');
+    if (raw.SMS_DRIVER === 'smsmisr' && (!raw.SMS_MISR_USERNAME || !raw.SMS_MISR_PASSWORD)) errors.push('SMS_DRIVER=smsmisr needs SMS_MISR_USERNAME and SMS_MISR_PASSWORD');
+    if (raw.SMS_DRIVER === 'smsmisr' && smsMisrTestMode(raw)) errors.push('SMS_MISR_TEST_MODE must be off in PRODUCTION: the test environment delivers nothing');
     if (!raw.VERCEL && raw.TRUSTED_PROXY !== 'true') warnings.push('Self-hosted without TRUSTED_PROXY=true: client IPs are unknown (per-IP rate limits share one bucket)');
     if (raw.INLINE_WORKER !== 'true' && !raw.WORKER_DEDICATED) warnings.push('No dedicated worker declared (WORKER_DEDICATED) and INLINE_WORKER is off: jobs only run on the daily cron');
     errors.push(...productionIsolationErrors(raw));
@@ -289,7 +294,7 @@ export function readinessTiers(raw: Raw, providerStatus: Partial<Record<string, 
     { tier: 'CONTROLLED_PILOT', code: 'MALWARE_SCANNER', label: 'Private malware scanner healthy (private files are unavailable without it)', met: ok('MALWARE_SCANNER') },
     { tier: 'CONTROLLED_PILOT', code: 'ERROR_TRACKING', label: 'External error tracking healthy', met: ok('ERROR_TRACKING') },
     { tier: 'REAL_MONEY', code: 'EMAIL_WEBHOOK', label: 'Email delivery webhook healthy (DELIVERED evidence)', met: ok('EMAIL_WEBHOOK') },
-    { tier: 'REAL_MONEY', code: 'SMS', label: 'SMS provider configured', met: raw.SMS_DRIVER === 'http' },
+    { tier: 'REAL_MONEY', code: 'SMS', label: 'SMS provider configured', met: smsProviderConfigured(raw) },
     { tier: 'REAL_MONEY', code: 'PAYMENT_WEBHOOK', label: 'Payment provider signing secret configured', met: !!raw.PAYMENT_WEBHOOK_SECRET },
   ];
   const order: Tier[] = ['PUBLIC_WEBSITE', 'CONTROLLED_PILOT', 'REAL_MONEY'];
@@ -299,9 +304,24 @@ export function readinessTiers(raw: Raw, providerStatus: Partial<Record<string, 
   });
 }
 
-/** SMS can really be delivered: an HTTP provider, or a non-production environment (log driver for testing). */
+function smsMisrTestMode(raw: Record<string, string | undefined>): boolean {
+  return raw.SMS_MISR_TEST_MODE === 'true' || raw.SMS_MISR_TEST_MODE === '1';
+}
+
+/**
+ * A provider that really delivers is configured: the generic HTTP driver, or SMS Misr with its credentials and its
+ * test mode off. SMS Misr was missing here, so a production server set up with it (the documented Egyptian provider)
+ * still reported SMS as unavailable and kept phone verification, seller onboarding and Protected Deals switched off.
+ */
+export function smsProviderConfigured(raw: Record<string, string | undefined> = process.env): boolean {
+  if (raw.SMS_DRIVER === 'http') return !!raw.SMS_HTTP_URL;
+  if (raw.SMS_DRIVER === 'smsmisr') return !!raw.SMS_MISR_USERNAME && !!raw.SMS_MISR_PASSWORD && !smsMisrTestMode(raw);
+  return false;
+}
+
+/** SMS can really be delivered: a configured provider, or a non-production environment (log driver or a provider's test mode). */
 export function smsAvailable(raw: Record<string, string | undefined> = process.env): boolean {
-  return raw.SMS_DRIVER === 'http' || runtimeEnvironment(raw) !== 'PRODUCTION';
+  return smsProviderConfigured(raw) || runtimeEnvironment(raw) !== 'PRODUCTION';
 }
 
 /* ═══════════════ Database / storage fingerprint compatibility ═══════════════ */
