@@ -405,7 +405,13 @@ struct CheckoutView: View {
                             if placeError == "identity_required" {
                                 AzmnSecondaryButton(key: "identityTitle") {
                                     dismiss()
-                                    router.push(.feature(feature: "account", screen: "identity", args: [:]))
+                                    // Pushed while the sheet was still closing, the identity screen was drawn but its
+                                    // contents never reached the accessibility tree (no title, no fields: VoiceOver and
+                                    // UI tests saw an empty screen). The push waits for the sheet to finish closing.
+                                    Task { @MainActor in
+                                        try? await Task.sleep(nanoseconds: 600_000_000)
+                                        router.push(.feature(feature: "account", screen: "identity", args: [:]))
+                                    }
                                 }
                                 .accessibilityIdentifier("checkout.verifyIdentity")
                             }
@@ -422,7 +428,12 @@ struct CheckoutView: View {
                         AzmnSecondaryButton(key: "orderDetails") {
                             if let id = placedOrderId {
                                 dismiss()
-                                router.push(.feature(feature: "orders", screen: "detail", args: ["orderId": id.uuidString]))
+                                // Same as the identity button: pushed after the sheet has closed, or the order's
+                                // screen is drawn without its accessibility contents.
+                                Task { @MainActor in
+                                    try? await Task.sleep(nanoseconds: 600_000_000)
+                                    router.push(.feature(feature: "orders", screen: "detail", args: ["orderId": id.uuidString]))
+                                }
                             }
                         }
                         .accessibilityIdentifier("checkout.orderDetails")
