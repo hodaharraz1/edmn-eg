@@ -63,25 +63,76 @@ final class SignedInTourUITests: XCTestCase {
         tap("home.cartTitle")
         sleep(4)
         shoot("signed-in 06 cart")
+        let checkout = element("cart.checkout")
+        XCTAssertTrue(checkout.waitForExistence(timeout: 20) && checkout.isEnabled, "the cart's checkout button is disabled")
         tap("cart.checkout")
         sleep(5)
         shoot("signed-in 07 checkout step one")
-        app.swipeUp()
-        sleep(1)
-        shoot("signed-in 08 checkout step one scrolled")
+        // Where the order goes: a governorate prices the shipping, then the stores' shipping shows.
+        let governorate = app.descendants(matching: .any).matching(identifier: "checkout.governorate").firstMatch
+        if governorate.waitForExistence(timeout: 20) {
+            governorate.tap()
+            sleep(4)
+            shoot("signed-in 08 checkout governorate picked")
+            app.swipeUp()
+            sleep(1)
+            shoot("signed-in 09 checkout shipping from stores")
+        } else {
+            shoot("missing checkout.governorate")
+        }
+        tap("checkout.continue")
+        sleep(3)
+        shoot("signed-in 10 checkout payment methods")
+        let method = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'checkout.method.'")).firstMatch
+        if method.waitForExistence(timeout: 15) {
+            method.tap()
+            sleep(2)
+            shoot("signed-in 11 checkout method picked")
+            tap("checkout.continue")
+            sleep(3)
+            shoot("signed-in 12 checkout confirm")
+        } else {
+            shoot("missing checkout.method")
+        }
+        // Stops before «تأكيد الطلب»: placing an order holds stock and writes an order on the shared staging, which the
+        // owner has not allowed. The order, payment proof, receipt and withdrawal steps run on a local server instead.
+        backToRoot()
         backToRoot()
 
         tap("tab.1")
         sleep(4)
-        shoot("signed-in 09 wallet")
+        shoot("signed-in 13 wallet")
+        app.swipeUp()
+        sleep(1)
+        shoot("signed-in 14 wallet scrolled")
         tap("tab.2")
         sleep(4)
-        shoot("signed-in 10 orders")
+        shoot("signed-in 15 orders")
+        tap("tab.3")
+        sleep(4)
+        shoot("signed-in 16 services")
         tap("tab.0")
         sleep(2)
+        tap("home.classifieds")
+        sleep(4)
+        shoot("signed-in 17 classifieds")
+        backToRoot()
         tap("home.accountTitle")
         sleep(4)
-        shoot("signed-in 11 account")
+        shoot("signed-in 18 account")
+        for (index, title) in ["أضمن صفقة", "مركز البائع"].enumerated() {
+            let row = app.buttons[title].firstMatch
+            if row.waitForExistence(timeout: 10) {
+                row.tap()
+                sleep(4)
+                shoot("signed-in \(19 + index) \(title)")
+                app.navigationBars.buttons.firstMatch.tap()
+                sleep(2)
+            } else {
+                shoot("missing \(title)")
+            }
+        }
     }
 
     private func element(_ id: String) -> XCUIElement {

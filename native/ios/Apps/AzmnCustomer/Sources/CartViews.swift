@@ -97,7 +97,10 @@ struct CartView: View {
                     }
                     couponBox(cart)
                     totals(cart)
-                    AzmnPrimaryButton(key: "checkoutCta", enabled: cart.canCheckout) {
+                    // Not `canCheckout`: this cart is fetched without a place, so the server never prices its shipping and
+                    // `canCheckout` stays false. The place is picked on the checkout screen this opens, and that screen
+                    // places nothing until the server's verdict allows it (as the reference app: cart_screen.dart:65).
+                    AzmnPrimaryButton(key: "checkoutCta", enabled: !cart.groups.isEmpty && !cart.hasIssues) {
                         router.push(.feature(feature: "cart", screen: "checkout", args: [:]))
                     }
                     .accessibilityIdentifier("cart.checkout")
@@ -427,6 +430,7 @@ struct CheckoutView: View {
                 ) {
                     advance(current)
                 }
+                .accessibilityIdentifier("checkout.continue")
                 .padding(.horizontal, AzmnSpacing.screen)
                 .padding(.vertical, AzmnSpacing.sm)
             }
@@ -461,6 +465,7 @@ struct CheckoutView: View {
                             .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.small))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("checkout.governorate")
                 }
             }
         }
@@ -539,6 +544,7 @@ struct CheckoutView: View {
                     methodRow(option)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("checkout.method.\(option.code)")
             }
         }
         if method == "COD" {

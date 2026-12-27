@@ -243,7 +243,10 @@ private fun CartContent(state: AppState, nav: AzmnNavigator) {
                 item {
                     AzmnPrimaryButton(
                         label = stringResource(R.string.checkout_cta),
-                        enabled = cart.canCheckout,
+                        // Not canCheckout: this cart is fetched without a place, so its shipping is never priced and
+                        // canCheckout stays false. The place is picked on the checkout screen this opens, which places
+                        // nothing until the server allows it (as the reference app: cart_screen.dart:65).
+                        enabled = cart.groups.isNotEmpty() && !cart.hasIssues,
                     ) { nav.push(Route.Feature("cart", "checkout")) }
                 }
                 if (state.cart.error != null) {
