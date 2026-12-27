@@ -76,6 +76,17 @@ start() {
     sleep 2
   done
   curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null || { tail -40 "$TOUR_DIR/server.log"; exit 1; }
+  # A fresh `next start` loads each route's code on its first request. On the macOS runner, with the simulator
+  # booting beside it, those first loads outlasted the app's 60-second request timeout (NSURLErrorDomain -1001 on
+  # the home screen's catalog calls), so every route the tour opens is asked for once before the app starts, and
+  # each answer's status and time are kept for the logs step.
+  warm_id=$(openssl rand -hex 16)
+  for path in /api/v1/catalog/categories "/api/v1/catalog/products?sort=newest&page=1&pageSize=8" \
+      "/api/v1/catalog/products?sort=recommended&page=1&pageSize=8" /api/v1/catalog/flash-deals \
+      /api/v1/catalog/coupons /api/v1/governorates /api/v1/cart /api/v1/me/recently-viewed; do
+    curl -s -o /dev/null -m 180 -w "%{http_code} %{time_total}s $path\n" "http://127.0.0.1:$PORT$path" \
+      -H "X-EDMN-Installation: $warm_id" >> "$TOUR_DIR/warmup.log" || echo "failed $path" >> "$TOUR_DIR/warmup.log"
+  done
   # The operator runs as the server runs: the money controls refuse any movement when the environment a process sees
   # differs from the one the storage and database were marked with.
   EDMN_TOUR_OPERATOR=1 nohup npx tsx scripts/native/tour-operator.ts > "$TOUR_DIR/operator.log" 2>&1 &

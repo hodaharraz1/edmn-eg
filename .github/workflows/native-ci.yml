@@ -209,6 +209,7 @@ jobs:
         if: always()
         run: |
           d="$RUNNER_TEMP/edmn-tour"
+          cat "$d/warmup.log" 2>/dev/null || echo "no warm-up log"
           cat "$d/operator.log" 2>/dev/null || echo "no operator log"
           tail -60 "$d/server.log" 2>/dev/null || echo "no server log"
           bash scripts/native/tour-server.sh stop || true
