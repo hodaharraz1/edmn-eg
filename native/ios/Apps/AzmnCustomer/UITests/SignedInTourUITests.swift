@@ -141,6 +141,14 @@ final class SignedInTourUITests: XCTestCase {
 
     private func tap(_ id: String) {
         let target = element(id)
+        // The floating tab bar hides while a screen is scrolled down (run 52108015433: «طلباتي» after the wallet
+        // was scrolled); scrolling back up brings it back.
+        if id.hasPrefix("tab."), target.waitForExistence(timeout: 5) {
+            for _ in 0..<3 where !target.isHittable {
+                app.swipeDown()
+                sleep(1)
+            }
+        }
         if target.waitForExistence(timeout: 20) {
             target.tap()
         } else {
