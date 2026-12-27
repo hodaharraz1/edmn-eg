@@ -13,7 +13,9 @@ import OpenAPIRuntime
 enum Problem {
     static func failure(_ response: Any) -> AuthFailure {
         let text = String(describing: response)
-        AzmnDiagnostics.record("response: " + text)
+        // The generated type names fill the first few hundred characters; what the server said is at the end.
+        let said = text.range(of: "code: ").map { String(text[$0.lowerBound...]) } ?? text
+        AzmnDiagnostics.record("response \(text.prefix { $0 != "(" }): " + said)
         let label = String(text.prefix { $0 != "(" })
         switch label {
         case "unauthorized": return .refused(code: "unauthenticated")

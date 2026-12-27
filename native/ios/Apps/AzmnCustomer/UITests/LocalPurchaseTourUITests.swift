@@ -46,6 +46,7 @@ final class LocalPurchaseTourUITests: TourTestCase {
         tap("identity.submit")
         sleep(5)
         shoot("purchase 17 identity sent for review")
+        noteScreen()
 
         // The operator approves within seconds; the screen is opened again until the server says so.
         var approved = false
