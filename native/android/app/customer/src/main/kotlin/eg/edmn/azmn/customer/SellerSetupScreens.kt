@@ -37,6 +37,7 @@ import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
 import eg.edmn.azmn.core.design.AzmnSectionHeader
+import eg.edmn.azmn.core.design.AzmnSecondaryButton
 import eg.edmn.azmn.core.design.AzmnSpacing
 import eg.edmn.azmn.core.design.AzmnStatusChip
 import eg.edmn.azmn.core.design.AzmnTone
@@ -57,7 +58,9 @@ import eg.edmn.azmn.core.network.saveSellerApplicationStore
 import eg.edmn.azmn.core.network.sellerApplication
 import eg.edmn.azmn.core.network.startSellerApplication
 import eg.edmn.azmn.core.network.submitSellerApplication
+import eg.edmn.azmn.core.network.submitIdentity
 import eg.edmn.azmn.core.session.AuthFailure
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -466,12 +469,17 @@ internal fun GovernoratePicker(
     }
 }
 
-/** The identity document the store needs before money moves. Read only: the photos are an upload, and they are not here. */
+/**
+ * The National ID check (Flutter's `IdentityScreen`, `seller_setup_screens.dart:52-150`): the status as the server holds
+ * it and, while the server still takes a submission, the form: the legal name, the 14-digit number and both photos.
+ * Every buyer needs it approved before ordering, paying or withdrawing, not only a seller.
+ */
 @Composable
 fun IdentityScreen(state: AppState, nav: AzmnNavigator) {
     val scope = rememberCoroutineScope()
     var identity by remember { mutableStateOf<IdentityStatus?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
+    var sent by remember { mutableStateOf(false) }
 
     suspend fun load() {
         failure = null
@@ -507,6 +515,7 @@ fun IdentityScreen(state: AppState, nav: AzmnNavigator) {
                     .padding(AzmnSpacing.screen),
                 verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
             ) {
+                if (sent) AzmnNotice(message = stringResource(R.string.sent_for_review), tone = AzmnTone.Success)
                 AzmnCard {
                     AzmnStatusChip(label = stringResource(identityLabel(current.status)), tone = identityTone(current.status))
                     current.legalName?.let { AzmnKeyValue(stringResource(R.string.recipient_hint), it) }
@@ -520,7 +529,117 @@ fun IdentityScreen(state: AppState, nav: AzmnNavigator) {
                     current.reason?.let { AzmnKeyValue(stringResource(R.string.seller_more_info), it) }
                 }
                 AzmnNotice(message = stringResource(R.string.identity_why), tone = AzmnTone.Info)
+                if (identityTakesSubmission(current.status)) {
+                    IdentityForm(state) {
+                        sent = true
+                        scope.launch { load() }
+                    }
+                }
             }
         }
+    }
+}
+
+/** The statuses in which the server accepts a new submission (Flutter's `canSubmit`). */
+internal fun identityTakesSubmission(status: String): Boolean =
+    status.uppercase() in setOf("INCOMPLETE", "MORE_INFO_REQUIRED", "REVERIFICATION_REQUIRED")
+
+/** Flutter's rules, checked before anything is sent: a name of three words or more, and exactly 14 digits. */
+internal fun identityFormErrors(legalName: String, nationalId: String): Set<String> = buildSet {
+    if (legalName.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.size < 3) add("name")
+    if (!Regex("^[0-9]{14}$").matches(azmnLatinDigits(nationalId.trim()))) add("number")
+}
+
+@Composable
+private fun IdentityForm(state: AppState, onSent: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var legalName by remember { mutableStateOf("") }
+    var nationalId by remember { mutableStateOf("") }
+    var front by remember { mutableStateOf<PickedFile?>(null) }
+    var back by remember { mutableStateOf<PickedFile?>(null) }
+    var errors by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var sending by remember { mutableStateOf(false) }
+    val intent = remember { MoneyIntent() }
+    val pickFront = rememberPhotoPicker { front = it }
+    val pickBack = rememberPhotoPicker { back = it }
+
+    AzmnSectionHeader(stringResource(R.string.identity_title))
+    AzmnCard {
+        Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.sm)) {
+            AzmnField(
+                value = legalName,
+                onValueChange = { legalName = it },
+                label = stringResource(R.string.legal_name_hint),
+                enabled = !sending,
+                isError = "name" in errors,
+                supporting = if ("name" in errors) stringResource(R.string.legal_name_hint) else null,
+                maxLength = 150,
+            )
+            AzmnField(
+                value = nationalId,
+                onValueChange = { nationalId = azmnLatinDigits(it).filter { char -> char.isDigit() } },
+                label = stringResource(R.string.national_id_hint),
+                enabled = !sending,
+                isError = "number" in errors,
+                supporting = if ("number" in errors) stringResource(R.string.national_id_hint) else null,
+                maxLength = 14,
+                keyboardType = KeyboardType.Number,
+            )
+            IdentityPhotoRow(stringResource(R.string.id_front), front, !sending) { pickFront.gallery() }
+            IdentityPhotoRow(stringResource(R.string.id_back), back, !sending) { pickBack.gallery() }
+            problem?.let { AzmnNotice(message = stringResource(errorText(it)), tone = AzmnTone.Danger) }
+            AzmnPrimaryButton(
+                label = stringResource(R.string.submit_for_review),
+                loading = sending,
+                enabled = !sending,
+                onClick = {
+                    errors = identityFormErrors(legalName, nationalId)
+                    if (errors.isNotEmpty()) return@AzmnPrimaryButton
+                    val frontFile = front
+                    val backFile = back
+                    if (frontFile == null || backFile == null) {
+                        problem = "validation"
+                        return@AzmnPrimaryButton
+                    }
+                    sending = true
+                    problem = null
+                    scope.launch {
+                        try {
+                            state.api.submitIdentity(
+                                legalName = legalName.trim().replace(Regex("\\s+"), " "),
+                                nationalId = azmnLatinDigits(nationalId.trim()),
+                                front = frontFile.bytes,
+                                back = backFile.bytes,
+                                idempotencyKey = intent.key,
+                            )
+                            intent.onSuccess()
+                            onSent()
+                        } catch (refused: AuthFailure) {
+                            intent.onFailure(refused.code)
+                            problem = refused.code ?: "network"
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            problem = "network"
+                        }
+                        sending = false
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun IdentityPhotoRow(label: String, file: PickedFile?, enabled: Boolean, onPick: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(AzmnSpacing.xxs)) {
+        Text(label, style = AzmnType.bodyStrong.toTextStyle(), color = AzmnColors.textPrimary)
+        Text(
+            file?.name ?: stringResource(R.string.pick_image),
+            style = AzmnType.secondary.toTextStyle(),
+            color = if (file == null) AzmnColors.textSecondary else AzmnColors.textPrimary,
+        )
+        AzmnSecondaryButton(label = stringResource(R.string.pick_image), enabled = enabled, onClick = onPick)
     }
 }

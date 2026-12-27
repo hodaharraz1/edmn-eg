@@ -30,6 +30,7 @@ import eg.edmn.azmn.core.network.api.models.SetSellerVariantStock200Response
 import eg.edmn.azmn.core.network.api.models.SetSellerVariantStockRequest
 import eg.edmn.azmn.core.network.api.models.StartSellerApplicationRequest
 import eg.edmn.azmn.core.network.api.models.SubmitSellerApplicationRequest
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -190,6 +191,36 @@ suspend fun AzmnApi.archiveSellerProduct(productId: UUID, idempotencyKey: String
 
 suspend fun AzmnApi.myIdentity(): IdentityStatus = withContext(Dispatchers.IO) {
     unwrapCatalog(sellerSetup.getMyIdentityWithHttpInfo())
+}
+
+/**
+ * The National ID for staff review (Flutter's `submitIdentity`): the legal name, the 14-digit number and both photos.
+ * Every buyer needs it approved before an order, a payment receipt or a withdrawal. The generated client sends `File`s,
+ * so the photos go to temporary files that are deleted in the same call.
+ */
+suspend fun AzmnApi.submitIdentity(
+    legalName: String,
+    nationalId: String,
+    front: ByteArray?,
+    back: ByteArray?,
+    idempotencyKey: String,
+): IdentityStatus = withContext(Dispatchers.IO) {
+    val frontFile = front?.let { bytes -> File.createTempFile("identity-front-", ".jpg").also { it.writeBytes(bytes) } }
+    val backFile = back?.let { bytes -> File.createTempFile("identity-back-", ".jpg").also { it.writeBytes(bytes) } }
+    try {
+        unwrapCatalog(
+            sellerSetup.submitMyIdentityWithHttpInfo(
+                idempotencyKey = idempotencyKey,
+                legalName = legalName,
+                nationalId = nationalId,
+                front = frontFile,
+                back = backFile,
+            ),
+        )
+    } finally {
+        frontFile?.delete()
+        backFile?.delete()
+    }
 }
 
 suspend fun AzmnApi.sellerApplication(): SellerApplication = withContext(Dispatchers.IO) {

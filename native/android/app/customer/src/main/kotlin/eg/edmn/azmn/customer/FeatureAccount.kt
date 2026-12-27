@@ -13,6 +13,7 @@ object AccountFeature : AzmnFeature {
         when (route.screen) {
             "wishlist" -> WishlistScreen(env.state, env.navigator)
             "addresses" -> AddressBookScreen(env.state, env.navigator)
+            "identity" -> IdentityScreen(env.state, env.navigator)
             "blocks" -> BlocksScreen(env.state, env.navigator)
             "sessions" -> SessionsScreen(env.state, env.navigator)
             "deletion" -> AccountDeletionScreen(env.state, env.navigator)

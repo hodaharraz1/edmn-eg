@@ -112,6 +112,17 @@ fun MeScreen(state: AppState, navigator: AzmnNavigator) {
                 Text(stringResource(R.string.addresses_title), style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.height(AzmnSpacing.sm))
+            // Flutter's `menu-identity` (`account_screens.dart:84`): every order, payment and withdrawal needs it approved.
+            OutlinedButton(
+                onClick = { navigator.push(Route.Feature("account", "identity")) },
+                shape = RoundedCornerShape(AzmnRadii.button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AzmnSizes.secondaryButtonHeight),
+            ) {
+                Text(stringResource(R.string.identity_title), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(AzmnSpacing.sm))
             OutlinedButton(
                 onClick = { navigator.push(Route.Feature("account", "sessions")) },
                 shape = RoundedCornerShape(AzmnRadii.button),

@@ -357,6 +357,17 @@ fun CheckoutScreen(state: AppState, nav: AzmnNavigator) {
                                 },
                                 tone = AzmnTone.Danger,
                             )
+                            // The order is refused until the National ID is approved; the way there is one tap away.
+                            if (code == "identity_required") {
+                                Spacer(Modifier.height(AzmnSpacing.sm))
+                                AzmnSecondaryButton(
+                                    label = stringResource(R.string.identity_title),
+                                    onClick = {
+                                        nav.pop()
+                                        nav.push(Route.Feature("account", "identity"))
+                                    },
+                                )
+                            }
                         }
                     }
                 }
