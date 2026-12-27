@@ -109,6 +109,7 @@ struct RootView: View {
         }
         .environment(\.layoutDirection, languageCode == AppLanguage.english ? .leftToRight : .rightToLeft)
         .environment(\.locale, Locale(identifier: languageCode))
+        .overlay(alignment: .topLeading) { DiagnosticsTrace() }
         .task {
             await model.restore()
             // The gate is read on the first frame, before anyone signs in: the server decides, the app only obeys.
@@ -180,5 +181,21 @@ final class CustomerSessionBridge: @unchecked Sendable {
     func refresh(staleToken: String) async throws -> String? {
         guard let sessions else { return nil }
         return try await sessions.refreshAfterUnauthorized(staleToken: staleToken)?.accessToken
+    }
+}
+
+/// The last failed call, invisible, in a diagnostics launch only (AzmnDiagnostics): a UI tour reads it when a screen
+/// shows the network error, so the cause is in the result bundle instead of «مفيش اتصال بالإنترنت».
+private struct DiagnosticsTrace: View {
+    @ObservedObject private var diagnostics = AzmnDiagnostics.shared
+
+    var body: some View {
+        if AppModel.diagnostics, !diagnostics.lastProblem.isEmpty {
+            Text(verbatim: diagnostics.lastProblem)
+                .font(.system(size: 2))
+                .opacity(0.02)
+                .allowsHitTesting(false)
+                .accessibilityIdentifier("diag.lastProblem")
+        }
     }
 }

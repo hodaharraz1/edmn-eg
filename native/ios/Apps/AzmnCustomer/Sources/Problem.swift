@@ -1,5 +1,6 @@
 import AzmnCore
 import AzmnSessionKit
+import Combine
 import Foundation
 
 /// Turns a generated response that is not the success case into the `AuthFailure` the app already understands.
@@ -11,6 +12,7 @@ import Foundation
 enum Problem {
     static func failure(_ response: Any) -> AuthFailure {
         let text = String(describing: response)
+        AzmnDiagnostics.record("response: " + text)
         let label = String(text.prefix { $0 != "(" })
         switch label {
         case "unauthorized": return .refused(code: "unauthenticated")
@@ -53,6 +55,7 @@ enum Problem {
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch {
+            AzmnDiagnostics.record("error: \(error)")
             throw AuthFailure.transient(reason: "\(error)")
         }
     }
@@ -63,4 +66,19 @@ enum Problem {
 func routeUUID(_ raw: String) throws -> UUID {
     guard let id = UUID(uuidString: raw) else { throw AuthFailure.refused(code: "not_found") }
     return id
+}
+
+/// The last call that failed, kept only in a diagnostics launch (`-azmnDiagnostics YES`, the UI tours): every screen
+/// turns such a failure into «مفيش اتصال بالإنترنت», and the tour needs the real cause to say why a screen stayed
+/// empty. RootView draws it invisibly (id `diag.lastProblem`); nothing is kept or drawn in any other launch.
+@MainActor
+final class AzmnDiagnostics: ObservableObject {
+    static let shared = AzmnDiagnostics()
+    @Published private(set) var lastProblem = ""
+
+    nonisolated static func record(_ text: String) {
+        guard UserDefaults.standard.bool(forKey: "azmnDiagnostics") else { return }
+        let trimmed = String(text.prefix(600))
+        Task { @MainActor in shared.lastProblem = trimmed }
+    }
 }

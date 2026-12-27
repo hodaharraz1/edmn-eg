@@ -58,7 +58,10 @@ class TourTestCase: XCTestCase {
     /// The first product card on home, into the cart, then back to home.
     func addFirstProductToCart(prefix: String) {
         let card = app.descendants(matching: .any).matching(identifier: "product.card.title").firstMatch
-        guard card.waitForExistence(timeout: 20) else { return shoot("missing product.card.title") }
+        guard card.waitForExistence(timeout: 20) else {
+            noteLastProblem()
+            return shoot("missing product.card.title")
+        }
         card.tap()
         sleep(4)
         shoot("\(prefix) 04 product")
@@ -175,6 +178,13 @@ class TourTestCase: XCTestCase {
     /// A secure field's value is one dot per character.
     func length(_ id: String) -> Int {
         (element(id).value as? String)?.count ?? -1
+    }
+
+    /// The app's last failed call (a diagnostics launch keeps it under `diag.lastProblem`), so a screen that shows the
+    /// network error says why in the result bundle.
+    func noteLastProblem() {
+        let trace = element("diag.lastProblem")
+        note("last failed call: " + (trace.waitForExistence(timeout: 3) ? trace.label : "none recorded"))
     }
 
     func note(_ text: String) {
