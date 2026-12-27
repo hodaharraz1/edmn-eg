@@ -83,4 +83,16 @@ struct ProblemCodesTests {
         let stepUp = FakeResponse.forbidden(FakeUndocumented(statusCode: 403, body: FakeBody(json: FakeProblem(code: .step_up_required))))
         #expect(ProblemCodes.code(inResponse: stepUp) == "step_up_required")
     }
+
+    private enum FakeProblemBody { case application_problem_plus_json(FakeProblem) }
+    private struct FakeProblemOutput { let body: FakeProblemBody }
+    private enum FakeProblemResponse { case forbidden(FakeProblemOutput) }
+
+    @Test("the server's application/problem+json body is read, the shape every real refusal has")
+    func problemJsonBodyIsRead() {
+        let refused = FakeProblemResponse.forbidden(FakeProblemOutput(body: .application_problem_plus_json(FakeProblem(code: .identity_required))))
+        #expect(ProblemCodes.code(inResponse: refused) == "identity_required")
+        let moved = FakeProblemResponse.forbidden(FakeProblemOutput(body: .application_problem_plus_json(FakeProblem(code: .conflict))))
+        #expect(ProblemCodes.renews(ProblemCodes.code(inResponse: moved)))
+    }
 }

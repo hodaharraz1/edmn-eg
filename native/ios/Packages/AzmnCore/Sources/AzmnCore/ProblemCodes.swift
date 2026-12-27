@@ -31,7 +31,9 @@ public enum ProblemCodes {
     public static func code(inResponse response: Any) -> String? {
         guard let payload = Mirror(reflecting: response).children.first?.value,
               let body = child(of: payload, labelled: "body"),
-              let json = child(of: body, labelled: "json"),
+              // The server answers `application/problem+json`, which the generator names `application_problem_plus_json`;
+              // a plain `application/json` body is `json`. Reading only `json` missed every real problem document.
+              let json = child(of: body, labelled: "application_problem_plus_json") ?? child(of: body, labelled: "json"),
               let code = child(of: json, labelled: "code")
         else { return nil }
         let leaf = unwrapOptional(code)
