@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { errorTrackingStatus } from '@/server/core/error-tracking';
 import { logger } from '@/server/core/logger';
-import { validateEnvironment } from '@/server/core/runtime-env';
+import { validateEnvironment, smsProviderConfigured } from '@/server/core/runtime-env';
 import { db } from '@/server/db/client';
 import { EXPECTED_MIGRATIONS, LATEST_MIGRATION } from '@/server/db/expected-migrations';
 import { ensureFingerprint } from '@/server/db/fingerprint';
@@ -126,7 +126,9 @@ export async function deepHealth() {
     errors: { lastHour: Number(x.errors_1h), groups24h: Number(x.error_groups), tracking: errorTrackingStatus() },
     providers: {
       email: process.env.MAIL_DRIVER === 'smtp' ? 'SMTP CONFIGURED — DELIVERY UNVERIFIED' : 'EMAIL CODE READY / PROVIDER NOT CONFIGURED',
-      sms: process.env.SMS_DRIVER === 'http' ? 'HTTP SMS CONFIGURED — DELIVERY UNVERIFIED' : 'SMS CODE READY / PROVIDER NOT CONFIGURED',
+      sms: smsProviderConfigured()
+        ? `${process.env.SMS_DRIVER === 'smsmisr' ? 'SMS MISR' : 'HTTP SMS'} CONFIGURED — DELIVERY UNVERIFIED`
+        : process.env.SMS_DRIVER === 'smsmisr' ? 'SMS MISR TEST MODE / NOTHING DELIVERED' : 'SMS CODE READY / PROVIDER NOT CONFIGURED',
       push: pushConfigured() ? 'VAPID CONFIGURED — REAL-DEVICE TEST REQUIRED' : 'PUSH NOT CONFIGURED',
       malwareScanner: scanner.active ? 'SCANNER CONFIGURED' : 'MALWARE SCANNER ACTIVE: NO',
     },

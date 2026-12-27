@@ -13,6 +13,7 @@ import { devicePushCredentialsView, pushDeviceCounts } from '@/server/modules/no
 import { pushCredentialsAction } from '@/app/_actions/push-credentials';
 import { hasPermission } from '@/server/core/actor';
 import { getSetting } from '@/server/modules/settings';
+import { smsProviderConfigured } from '@/server/core/runtime-env';
 import { env } from '@/server/core/env';
 import { formatDate } from '@/lib/format';
 import { ActionForm, SubmitButton } from '@/ui/action-form';
@@ -38,7 +39,7 @@ export default async function Notifications(props: PageProps<'/admin/notificatio
   return (
     <div className="space-y-4">
       <PageHeader title="الإشعارات" description="قوالب الرسائل داخل المنصة والبريد والرسائل النصية، وسجل الرسائل الصادرة." />
-      <Alert tone={E.MAIL_DRIVER === 'smtp' && E.SMS_DRIVER === 'http' ? 'success' : 'warning'}>البريد: {E.MAIL_DRIVER === 'smtp' ? `SMTP (${E.SMTP_HOST})` : 'وضع السجل فقط — لم يُعد مزود SMTP'} · SMS: {E.SMS_DRIVER === 'http' ? 'HTTP مُعد' : 'وضع السجل فقط — لم يُعد مزود رسائل'}</Alert>
+      <Alert tone={E.MAIL_DRIVER === 'smtp' && smsProviderConfigured() ? 'success' : 'warning'}>البريد: {E.MAIL_DRIVER === 'smtp' ? `SMTP (${E.SMTP_HOST})` : 'وضع السجل فقط — لم يُعد مزود SMTP'} · SMS: {smsProviderConfigured() ? (E.SMS_DRIVER === 'smsmisr' ? 'SMS Misr مُعد' : 'HTTP مُعد') : E.SMS_DRIVER === 'smsmisr' ? 'SMS Misr في وضع الاختبار — مفيش رسائل بتوصل' : 'وضع السجل فقط — لم يُعد مزود رسائل'}</Alert>
       <Alert tone={pushCounts.enabled ? 'info' : 'warning'}>
         الإشعارات الفورية للأجهزة: <b>{pushCounts.enabled ? 'مفعّلة' : 'متوقفة (الوضع الافتراضي)'}</b> — الأجهزة المسجلة:{' '}
         {pushCounts.total === 0 ? 'لا يوجد' : pushCounts.byPlatform.map((p) => `${p.platform === 'ANDROID' ? 'أندرويد' : p.platform} · ${p.app === 'CUSTOMER' ? 'تطبيق العميل' : 'تطبيق الإدارة'}: ${p.count}`).join('، ')}. تُعرض الأعداد فقط —
