@@ -18,6 +18,8 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -361,7 +363,11 @@ class LocalPurchaseTourTest {
             compose.waitForIdle()
         }
         sleep(1)
-        tap(desc(label))
+        // The tab's own click action, as TalkBack triggers it: it works whether the bar is on screen or slid away.
+        val tab = desc(label) and hasClickAction()
+        if (!waitFor(tab, 20_000)) return tap(desc(label))
+        node(tab, 0).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
     }
 
     private fun tapNth(matcher: SemanticsMatcher, index: Int) {
