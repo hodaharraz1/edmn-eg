@@ -136,6 +136,8 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
             installationId: () -> String? = { null },
             refresh: (suspend (staleToken: String?) -> String?)? = null,
         ): OkHttpClient = http.newBuilder()
+            // Unset optional fields are left out rather than sent as null, which the server refuses (RequestNulls).
+            .addInterceptor(RequestNulls.interceptor)
             .addInterceptor { chain ->
                 // The refresh call must not go through the session: asking for a token there would wait on the very
                 // refresh it is making (the session's single-flight lock), and a 401 from it must never start another
