@@ -86,8 +86,7 @@ class LocalPurchaseTourTest {
         addFirstProductToCart()
         checkoutToConfirm("purchase")
 
-        fillIfPresent(s(R.string.street_hint), "شارع التحرير ١٢")
-        fillIfPresent(s(R.string.city_hint), "القاهرة")
+        fillRecipientAndAddress()
         shoot("purchase 13 checkout address filled")
         tap(text(s(R.string.place_order)))
 
@@ -128,8 +127,7 @@ class LocalPurchaseTourTest {
         // Back to the cart, and this time the order goes through.
         backToHome()
         checkoutToConfirm("purchase again")
-        fillIfPresent(s(R.string.street_hint), "شارع التحرير ١٢")
-        fillIfPresent(s(R.string.city_hint), "القاهرة")
+        fillRecipientAndAddress()
         tap(text(s(R.string.place_order)))
         val placed = waitFor(text(s(R.string.order_placed_title)), 30_000)
         shoot("purchase 19 order placed")
@@ -367,6 +365,14 @@ class LocalPurchaseTourTest {
         target.performTextClearance()
         target.performTextInput(value)
         compose.waitForIdle()
+    }
+
+    /** The confirm screen asks for who receives the order and where; each field is typed only when it is empty. */
+    private fun fillRecipientAndAddress() {
+        fillIfPresent(s(R.string.recipient_hint), "اختبار الشاشات")
+        fillIfPresent(s(R.string.phone_only_hint), "01012345678")
+        fillIfPresent(s(R.string.street_hint), "شارع التحرير ١٢")
+        fillIfPresent(s(R.string.city_hint), "القاهرة")
     }
 
     /** Typed only when the field is on screen and still empty (the second checkout reuses the first one's address). */
