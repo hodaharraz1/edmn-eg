@@ -97,13 +97,6 @@ struct CartView: View {
                     }
                     couponBox(cart)
                     totals(cart)
-                    // Not `canCheckout`: this cart is fetched without a place, so the server never prices its shipping and
-                    // `canCheckout` stays false. The place is picked on the checkout screen this opens, and that screen
-                    // places nothing until the server's verdict allows it (as the reference app: cart_screen.dart:65).
-                    AzmnPrimaryButton(key: "checkoutCta", enabled: !cart.groups.isEmpty && !cart.hasIssues) {
-                        router.push(.feature(feature: "cart", screen: "checkout", args: [:]))
-                    }
-                    .accessibilityIdentifier("cart.checkout")
                 } else if store.loading {
                     AzmnSpinner().frame(maxWidth: .infinity).padding(AzmnSpacing.xl)
                 } else if let code = store.errorCode {
@@ -120,6 +113,23 @@ struct CartView: View {
                 }
             }
             .padding(AzmnSpacing.screen)
+        }
+        // CART-CTA-01: the checkout button sat at the end of the scrolling content, so until the buyer scrolled it lay
+        // under the floating tab bar, and a tap on its label opened the wallet tab (purchase tour, second checkout). It
+        // is the product page's fixed bottom bar now, which the shell's bar clearance keeps above the pill.
+        .safeAreaInset(edge: .bottom) {
+            if let cart = store.cart, !cart.groups.isEmpty {
+                // Not `canCheckout`: this cart is fetched without a place, so the server never prices its shipping and
+                // `canCheckout` stays false. The place is picked on the checkout screen this opens, and that screen
+                // places nothing until the server's verdict allows it (as the reference app: cart_screen.dart:65).
+                AzmnPrimaryButton(key: "checkoutCta", enabled: !cart.hasIssues) {
+                    router.push(.feature(feature: "cart", screen: "checkout", args: [:]))
+                }
+                .accessibilityIdentifier("cart.checkout")
+                .padding(.horizontal, AzmnSpacing.screen)
+                .padding(.vertical, AzmnSpacing.sm)
+                .background(AzmnColors.background)
+            }
         }
         .background(AzmnColors.background)
         .task(id: model.session?.userId) {

@@ -24,6 +24,13 @@ if (process.env.EDMN_TOUR_OPERATOR !== '1' || !/@(localhost|127\.0\.0\.1)[:/]/.t
   process.exit(2);
 }
 
+/**
+ * Staff re-confirm (2FA step-up) before a sensitive action, and the server holds that confirmation for a short window
+ * only. A staff member made when the script starts was refused once the tour reached the review more than that window
+ * later («يرجى تأكيد هويتك مرة أخرى»): each action now carries a step-up from just before it, as a real reviewer's would.
+ */
+const fresh = <T extends { stepUpAt?: Date | null }>(actor: T): T => ({ ...actor, stepUpAt: new Date() });
+
 const log = (msg: string) => console.log(`${new Date().toISOString()} tour-operator: ${msg}`);
 const done = new Set<string>();
 
@@ -45,7 +52,7 @@ async function main() {
       if (done.has(key)) continue;
       done.add(key);
       try {
-        await reviewIdentity(confirmer, v.id, 'APPROVE', { expectedVersion: v.submissionVersion });
+        await reviewIdentity(fresh(confirmer), v.id, 'APPROVE', { expectedVersion: v.submissionVersion });
         log(`identity ${v.id} approved`);
       } catch (e) {
         log(`identity ${v.id} not approved: ${(e as Error).message}`);
@@ -57,8 +64,8 @@ async function main() {
       if (done.has(s.id)) continue;
       done.add(s.id);
       try {
-        await startReview(reviewer, s.paymentId);
-        await confirmPayment(confirmer, s.paymentId, s.id);
+        await startReview(fresh(reviewer), s.paymentId);
+        await confirmPayment(fresh(confirmer), s.paymentId, s.id);
         log(`payment ${s.paymentId} confirmed`);
       } catch (e) {
         log(`payment ${s.paymentId} not confirmed: ${(e as Error).message}`);
