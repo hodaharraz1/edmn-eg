@@ -17,6 +17,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -159,7 +161,7 @@ class LocalPurchaseTourTest {
         val orderRow = hasText("#", substring = true) and hasClickAction()
         for (attempt in 0 until 12) {
             backToHome()
-            tap(desc(s(R.string.my_orders)))
+            openTab(s(R.string.my_orders))
             if (waitFor(orderRow, 15_000)) {
                 if (attempt == 0) shoot("purchase 24 orders list")
                 tapNth(orderRow, 0)
@@ -182,7 +184,7 @@ class LocalPurchaseTourTest {
         shoot("purchase 28 order after receipt")
 
         backToHome()
-        tap(desc(s(R.string.wallet)))
+        openTab(s(R.string.wallet))
         sleep(5)
         shoot("purchase 29 wallet after purchase")
     }
@@ -285,7 +287,7 @@ class LocalPurchaseTourTest {
             back()
             sleep(1)
         }
-        if (!exists(header)) tap(desc(s(R.string.home)))
+        if (!exists(header)) openTab(s(R.string.home))
         sleep(2)
     }
 
@@ -340,6 +342,19 @@ class LocalPurchaseTourTest {
         compose.onAllNodes(matcher)[index]
 
     private fun tap(matcher: SemanticsMatcher) = tapNth(matcher, 0)
+
+    /**
+     * A tab of the floating bar. The bar slides away while a list scrolls down (and the tour's own search scrolls the
+     * home list), and a tap on a hidden tab does nothing: the content is pulled back down first so the bar returns.
+     */
+    private fun openTab(label: String) {
+        repeat(3) {
+            runCatching { compose.onRoot().performTouchInput { swipeDown() } }
+            compose.waitForIdle()
+        }
+        sleep(1)
+        tap(desc(label))
+    }
 
     private fun tapNth(matcher: SemanticsMatcher, index: Int) {
         if (!waitFor(matcher, 20_000)) {
