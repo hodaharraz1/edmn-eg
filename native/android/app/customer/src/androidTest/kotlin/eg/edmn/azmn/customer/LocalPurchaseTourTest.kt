@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -309,8 +310,16 @@ class LocalPurchaseTourTest {
 
     private fun desc(value: String): SemanticsMatcher = hasContentDescription(value)
 
+    private var lastLookupFailure: String? = null
+
     private fun exists(matcher: SemanticsMatcher): Boolean =
-        runCatching { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
+        runCatching { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+            .onFailure {
+                // Said once per kind of failure: a lookup that keeps throwing looks the same as "not on screen" otherwise.
+                val line = "${it.javaClass.simpleName}: ${it.message?.take(300)}"
+                if (line != lastLookupFailure) { lastLookupFailure = line; note("lookup failed: $line") }
+            }
+            .getOrDefault(false)
 
     /**
      * Waits for [matcher]. A row a lazy list has not composed yet never appears by waiting, so after a short wait the
@@ -456,8 +465,12 @@ class LocalPurchaseTourTest {
                     ?.let { lines += it.joinToString(" ") }
                 node.children.forEach { walk(it) }
             }
-            walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
-        }
+            // Every window: a bottom sheet or dialog is a second root, and onRoot() refuses more than one.
+            compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().forEachIndexed { index, root ->
+                lines += "<window $index>"
+                walk(root)
+            }
+        }.onFailure { lines += "unreadable: ${it.javaClass.simpleName} ${it.message?.take(300)}" }
         note("screen: " + lines.joinToString(" | ").take(4000))
     }
 
