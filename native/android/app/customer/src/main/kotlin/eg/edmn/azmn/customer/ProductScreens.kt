@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -175,7 +176,10 @@ private fun ProductBody(
     // LINK-QA-01: the questions section is the last item of the list, so a link that names it scrolls there once the
     // list has laid out. One scroll after the first layout; the section itself is static, only its contents load.
     val listState = rememberLazyListState()
-    val itemCount = listState.layoutInfo.totalItemsCount
+    // Read through derivedStateOf: layoutInfo is a new object after every layout, so reading it here directly made every
+    // layout schedule another recomposition, and the product page recomposed without end (the Android purchase tour's
+    // ComposeNotIdleException, run 52278963226). Now composition reruns only when the count itself changes.
+    val itemCount by remember(listState) { derivedStateOf { listState.layoutInfo.totalItemsCount } }
     // Once, not on every layout: the count changes as the reviews and the questions load, and a scroll per change dragged
     // the page back to the bottom while the buyer was reading.
     var scrolledToQuestions by rememberSaveable(focusQA) { mutableStateOf(false) }
