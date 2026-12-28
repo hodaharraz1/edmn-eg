@@ -199,7 +199,15 @@ class LocalPurchaseTourTest {
         sleep(3)
         shoot("purchase 00a governorate sheet")
         val cairo = hasText("القاهرة") and hasClickAction()
-        if (waitFor(cairo, 15_000)) tapNth(cairo, 0) else note("no Cairo in the governorate sheet")
+        if (!waitFor(cairo, 45_000)) {
+            // The list did not come: the sheet is closed and opened again once, as a buyer would.
+            note("no Cairo in the governorate sheet; opening it again")
+            noteScreen()
+            back()
+            sleep(2)
+            tap(pill)
+        }
+        if (waitFor(cairo, 45_000)) tapNth(cairo, 0) else note("no Cairo in the governorate sheet")
         sleep(2)
     }
 

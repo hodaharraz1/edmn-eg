@@ -415,11 +415,16 @@ fun HomeDealBanner(modifier: Modifier = Modifier, onTap: () -> Unit) {
 private fun GovernorateSheet(state: AppState, onPick: (QuickGovernorate) -> Unit, onDismiss: () -> Unit) {
     val installation = state.installationId()
     var rows by remember { mutableStateOf<List<Pair<Int, String>>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableStateOf(0) }
 
-    LaunchedEffect(Unit) {
-        rows = runCatching {
-            state.api.governorates(installation).items.map { it.id to it.nameAr }
-        }.getOrElse { emptyList() }
+    // A failed load used to leave an empty sheet with no way to try again; it now says so and offers the retry.
+    LaunchedEffect(attempt) {
+        failed = false
+        rows = null
+        runCatching { state.api.governorates(installation).items.map { it.id to it.nameAr } }
+            .onSuccess { rows = it }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it else failed = true }
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -430,7 +435,14 @@ private fun GovernorateSheet(state: AppState, onPick: (QuickGovernorate) -> Unit
             modifier = Modifier.padding(horizontal = AzmnSpacing.screen, vertical = AzmnSpacing.sm),
         )
         val list = rows
-        if (list == null) {
+        if (failed) {
+            eg.edmn.azmn.core.design.AzmnMessageState(
+                title = stringResource(R.string.state_error_title),
+                body = stringResource(R.string.error_network),
+                actionLabel = stringResource(R.string.retry),
+                onAction = { attempt += 1 },
+            )
+        } else if (list == null) {
             Box(Modifier.fillMaxWidth().padding(AzmnSpacing.md), contentAlignment = Alignment.Center) {
                 eg.edmn.azmn.core.design.AzmnLoading()
             }
