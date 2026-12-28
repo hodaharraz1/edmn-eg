@@ -128,7 +128,10 @@ class TourTestCase: XCTestCase {
             }
         }
         if target.waitForExistence(timeout: 20) {
-            if target.isHittable {
+            // Only an element already on screen, with no keyboard over it, is tapped at its centre; anything else
+            // (below the fold, under the keyboard) still goes through XCTest's own scroll-to-visible tap.
+            let onScreen = app.windows.firstMatch.frame.contains(target.frame) && app.keyboards.count == 0
+            if target.isHittable || !onScreen {
                 target.tap()
             } else {
                 // A screen's fixed bottom button (checkout's «تأكيد الطلب») sits outside its scroll view, and XCTest's
