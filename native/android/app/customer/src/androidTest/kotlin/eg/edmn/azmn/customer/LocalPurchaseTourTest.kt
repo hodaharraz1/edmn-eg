@@ -117,9 +117,10 @@ class LocalPurchaseTourTest {
         if (!sent) noteScreen()
         assertTrue("the identity was not sent for review", sent)
 
-        // The operator approves within seconds; the screen is opened again from the account page until it says so.
+        // A staff member approves it on the web admin (tests/native-tour/staff.spec.ts), signing in with a fresh 2FA
+        // code first; the screen is opened again from the account page until it says so, up to about eight minutes.
         var approved = false
-        for (attempt in 0 until 12) {
+        for (attempt in 0 until 30) {
             backToHome()
             openIdentityFromAccount()
             approved = waitFor(text(s(R.string.id_approved)), 6_000)
@@ -158,11 +159,11 @@ class LocalPurchaseTourTest {
         if (!submitted) noteScreen()
         assertTrue("the receipt was not accepted for review", submitted)
 
-        // The operator confirms the transfer and the seller ships within seconds; the order is opened again from
-        // «طلباتي» until the receipt button shows, up to two minutes.
+        // Two staff members review and confirm the transfer on the web admin and the seller ships from the seller
+        // dashboard; the order is opened again from «طلباتي» until the receipt button shows, up to about fifteen minutes.
         var shipped = false
         val orderRow = hasText("#", substring = true) and hasClickAction()
-        for (attempt in 0 until 12) {
+        for (attempt in 0 until 30) {
             backToHome()
             openTab(s(R.string.my_orders))
             if (waitFor(orderRow, 15_000)) {

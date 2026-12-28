@@ -42,6 +42,13 @@ async function main() {
   // admin screens still show their queues.
   const since = new Date();
   log('ready');
+  // TOUR_STAFF=web: the staff and the seller are a real browser on the web screens (tests/native-tour/staff.spec.ts),
+  // so this process only prepares the payment setup above and leaves every decision to them.
+  if (process.env.TOUR_STAFF === 'web') {
+    log('staff decisions are taken through the web screens');
+    await new Promise((r) => setTimeout(r, 75 * 60_000));
+    process.exit(0);
+  }
   const until = Date.now() + 75 * 60_000;
   while (Date.now() < until) {
     // A national ID the buyer sent: a staff reviewer approves it (never the buyer's own account).

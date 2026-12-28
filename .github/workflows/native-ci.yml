@@ -113,7 +113,7 @@ jobs:
   android-tour:
     name: android-tour (purchase tour, emulator)
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -145,12 +145,28 @@ jobs:
         working-directory: native/android
         run: gradle --no-daemon --stacktrace -PazmnApiFlavor=local :app:customer:assembleDebug :app:customer:assembleDebugAndroidTest
       # The runner image ships PostgreSQL without putting it on PATH; tour-server.sh takes initdb from PATH.
-      - name: Start the purchase tour's local server
+      # TOUR_STAFF=web: the staff and the seller are a real browser on the web admin and seller dashboards
+      # (tests/native-tour/staff.spec.ts), started beside the server and left waiting for the buyer the app signs up.
+      # Identity approval, payment review and confirmation (two people), shipping, the release of the seller's money
+      # (two people) and the seller's withdrawal all go through those screens; tour-operator.ts only prepares the
+      # payment setup.
+      - name: Start the purchase tour's local server and its staff
         run: |
           set -euo pipefail
           export PATH="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1):$PATH"
           npm ci --no-audit --no-fund
-          bash scripts/native/tour-server.sh start
+          npx playwright install --with-deps chromium
+          TOUR_STAFF=web bash scripts/native/tour-server.sh start
+          d="$RUNNER_TEMP/edmn-tour"
+          # Its own session, so it outlives this step; the keys file is read inside it and never printed.
+          D="$d" SHOTS="$RUNNER_TEMP/android-tour/staff" setsid nohup bash -c '
+            . "$D/env"
+            E2E_DATABASE_URL="$DATABASE_URL" TOUR_BASE_URL=http://localhost:3000 TOUR_SHOTS="$SHOTS" \
+              TOUR_STAFF_OUT="$D/staff-results" TOUR_STAFF_MINUTES=55 \
+              npx playwright test -c tests/native-tour/playwright.config.ts > "$D/staff.log" 2>&1
+            echo "exit=$?" >> "$D/staff.log"' > /dev/null 2>&1 &
+          for _ in $(seq 1 60); do grep -q "tour-staff: ready" "$d/staff.log" 2>/dev/null && break; sleep 3; done
+          grep -q "tour-staff: ready" "$d/staff.log" || { cat "$d/staff.log"; exit 1; }
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -166,14 +182,24 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash scripts/native/android-tour-run.sh "$RUNNER_TEMP/android-tour"
+      # After the buyer confirms receipt in the app, the staff still release the seller's money and pay the seller's
+      # withdrawal; the job waits for them and fails if any web step failed.
+      - name: Staff and seller finish through the web screens
+        run: |
+          d="$RUNNER_TEMP/edmn-tour"
+          for _ in $(seq 1 120); do grep -q "^exit=" "$d/staff.log" 2>/dev/null && break; sleep 5; done
+          cat "$d/staff.log"
+          grep -q "^exit=0" "$d/staff.log"
       - name: Purchase tour server logs
         if: always()
         run: |
           d="$RUNNER_TEMP/edmn-tour"
           cat "$d/warmup.log" 2>/dev/null || echo "no warm-up log"
           cat "$d/operator.log" 2>/dev/null || echo "no operator log"
+          grep "tour-staff" "$d/staff.log" 2>/dev/null || echo "no staff log"
           tail -60 "$d/server.log" 2>/dev/null || echo "no server log"
           cat "$RUNNER_TEMP/android-tour/tour/notes.txt" 2>/dev/null || echo "no tour notes"
+          pkill -f "tests/native-tour/playwright.config.ts" || true
           export PATH="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1):$PATH"
           bash scripts/native/tour-server.sh stop || true
       - name: Keep the tour screenshots
