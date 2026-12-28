@@ -171,15 +171,18 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
 private fun TabRoot(tab: Tab, state: AppState, nav: AzmnNavigator) {
     when (tab) {
         Tab.Home -> HomeScreen(state, nav)
-        Tab.Wallet -> FeatureHost("wallet", "root", state, nav)
-        Tab.Orders -> FeatureHost("orders", "root", state, nav)
+        Tab.Wallet -> FeatureHost(Route.Feature("wallet", "root"), state, nav)
+        Tab.Orders -> FeatureHost(Route.Feature("orders", "root"), state, nav)
         Tab.Services -> ServicesHubScreen(state, nav)
     }
 }
 
 @Composable
-private fun FeatureHost(id: String, screen: String, state: AppState, nav: AzmnNavigator) {
-    FeatureRegistry.find(id)?.Screen(Route.Feature(id, screen), FeatureEnv(nav, state))
+private fun FeatureHost(route: Route.Feature, state: AppState, nav: AzmnNavigator) {
+    // The route goes through whole: rebuilding it from its feature and screen dropped `args`, so every screen opened
+    // with an argument (an order, a dispute, a return, a legal page) got an empty one and showed "not found"
+    // (Android purchase tour: order details after a placed order).
+    FeatureRegistry.find(route.feature)?.Screen(route, FeatureEnv(nav, state))
 }
 
 @Composable
@@ -202,7 +205,7 @@ private fun Screen(route: Route, state: AppState, nav: AzmnNavigator) {
         is Route.ResetPassword -> ResetPasswordScreen(state, token = route.token, onBack = { nav.pop() }, onDone = { nav.closeOverlay() })
         is Route.Verify -> VerifyScreen(state, route.channel, onBack = { nav.pop() }, onVerified = { nav.pop() })
         Route.Home -> HomeScreen(state, nav)
-        Route.Wallet -> FeatureHost("wallet", "root", state, nav)
+        Route.Wallet -> FeatureHost(Route.Feature("wallet", "root"), state, nav)
         Route.Categories -> CategoriesScreen(state, nav)
         is Route.Category -> CategoryScreen(state, nav, route)
         is Route.Search -> ProductListScreen(
@@ -219,7 +222,7 @@ private fun Screen(route: Route, state: AppState, nav: AzmnNavigator) {
         is Route.Questions -> QuestionsScreen(state, nav, route)
         Route.RecentlyViewed -> RecentlyViewedScreen(state, nav)
         Route.Account -> MeScreen(state, nav)
-        is Route.Feature -> FeatureHost(route.feature, route.screen, state, nav)
+        is Route.Feature -> FeatureHost(route, state, nav)
     }
 }
 
