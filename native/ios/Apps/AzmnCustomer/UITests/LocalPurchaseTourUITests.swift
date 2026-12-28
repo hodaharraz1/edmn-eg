@@ -71,6 +71,12 @@ final class LocalPurchaseTourUITests: TourTestCase {
         checkoutToConfirm(prefix: "purchase again", methodCode: "INSTAPAY")
         fillIfEmpty("checkout.street", "شارع التحرير ١٢")
         fillIfEmpty("checkout.city", "القاهرة")
+        // As on the first attempt: the city field's keyboard covers the place-order button (the tap computed no hit
+        // point, run 52215910392), so it is closed first.
+        if app.keyboards.count > 0 {
+            element("checkout.city").typeText("\n")
+            sleep(1)
+        }
         tap("checkout.continue")
         let placed = element("checkout.orderDetails").waitForExistence(timeout: 30)
         shoot("purchase 19 order placed")
