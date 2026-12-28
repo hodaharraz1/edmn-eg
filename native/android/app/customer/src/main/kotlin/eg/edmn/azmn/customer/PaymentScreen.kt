@@ -123,7 +123,7 @@ fun PaymentScreen(state: AppState, navigator: AzmnNavigator, paymentId: String) 
                                 }
                                 destination.details.forEach { (key, value) ->
                                     // Selectable so the buyer can long-press to copy the account number into their bank app.
-                                    SelectionContainer { AzmnKeyValue(key, value) }
+                                    SelectionContainer { AzmnKeyValue(destinationFieldLabel(key), value) }
                                 }
                                 destination.instructionsAr?.let { line ->
                                     Text(
@@ -360,4 +360,16 @@ private fun submissionTone(status: String): AzmnTone = when (status) {
     "REJECTED" -> AzmnTone.Danger
     "SUPERSEDED" -> AzmnTone.Info
     else -> AzmnTone.Warning
+}
+
+/** A destination's field keys as the buyer reads them, as Flutter's `destinationLabel`; an unknown key is shown as sent. */
+@Composable
+internal fun destinationFieldLabel(key: String): String = when (key) {
+    "bankName" -> stringResource(R.string.dest_bank_name)
+    "accountName" -> stringResource(R.string.dest_account_name)
+    "accountNumber" -> stringResource(R.string.dest_account_number)
+    "iban" -> "IBAN"
+    "instapayAddress" -> stringResource(R.string.dest_instapay_address)
+    "walletNumber" -> stringResource(R.string.dest_wallet_number)
+    else -> key
 }

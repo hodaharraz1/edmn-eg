@@ -7,6 +7,19 @@ import UniformTypeIdentifiers
 /// receipts already sent and their review, and the receipt upload. Uploading never marks the payment paid; the server
 /// queues it for EDMN review and the screen says so in words.
 struct PaymentView: View {
+    /// A destination's field keys as the buyer reads them, as Flutter's `destinationLabel`; an unknown key is shown as sent.
+    static func destinationFieldLabel(_ key: String) -> String {
+        switch key {
+        case "bankName": return String(localized: "destBankName")
+        case "accountName": return String(localized: "destAccountName")
+        case "accountNumber": return String(localized: "destAccountNumber")
+        case "iban": return "IBAN"
+        case "instapayAddress": return String(localized: "destInstapayAddress")
+        case "walletNumber": return String(localized: "destWalletNumber")
+        default: return key
+        }
+    }
+
     @ObservedObject var model: AppModel
     let paymentId: String
 
@@ -92,7 +105,7 @@ struct PaymentView: View {
                             }
                         }
                         ForEach(destination.details) { row in
-                            AzmnKeyValue(name: row.key, value: row.value)
+                            AzmnKeyValue(name: Self.destinationFieldLabel(row.key), value: row.value)
                         }
                         if let instructions = destination.instructionsAr {
                             Text(instructions).font(AzmnCairo.caption).foregroundStyle(AzmnColors.textSecondary)
