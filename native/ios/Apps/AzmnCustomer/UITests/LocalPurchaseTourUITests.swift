@@ -191,11 +191,18 @@ final class LocalPurchaseTourUITests: TourTestCase {
     }
 
     /// "1,033.25 ج.م" → "1033.25": Latin digits and the dot only, whatever digits and separators the label used.
+    /// "1,033.25 ج.م" → "1033.25". A separator counts only between two digits: the dot in «ج.م» was read as one, the
+    /// tour typed "1033.25." and the receipt form refused it (run 52249563408).
     static func plainAmount(_ text: String) -> String {
+        let chars = Array(text)
         var out = ""
-        for char in text {
-            if let digit = char.wholeNumberValue, char.isNumber { out.append(String(digit)) }
-            else if char == "." || char == "٫" { out.append(".") }
+        for (i, char) in chars.enumerated() {
+            if let digit = char.wholeNumberValue, char.isNumber {
+                out.append(String(digit))
+            } else if char == "." || char == "٫", i > 0, i + 1 < chars.count,
+                      chars[i - 1].isNumber, chars[i + 1].isNumber {
+                out.append(".")
+            }
         }
         return out
     }
