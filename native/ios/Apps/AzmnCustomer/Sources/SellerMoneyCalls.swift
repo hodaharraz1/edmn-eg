@@ -160,7 +160,7 @@ extension GeneratedGateway {
     func cancelSellerPayoutRequest(_ requestId: UUID, idempotencyKey: String) async throws -> [SellerPayoutRequestData] {
         try await Problem.guarded {
             let response = try await client.cancelSellerPayoutRequest(.init(
-                path: .init(requestId: requestId.uuidString),
+                path: .init(requestId: requestId.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok(let ok) = response {

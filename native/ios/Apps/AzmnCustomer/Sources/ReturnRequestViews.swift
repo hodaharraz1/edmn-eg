@@ -195,7 +195,7 @@ struct ReturnRequestView: View {
                 idempotencyKey: intent.key
             )
             intent.onSuccess()
-            router.push(.feature(feature: "returns", screen: "detail", args: ["returnId": created.id.uuidString]))
+            router.push(.feature(feature: "returns", screen: "detail", args: ["returnId": created.id.apiString]))
         } catch let code as AuthFailure {
             intent.onFailure(code: AppModel.problemCode(code))
             failure = AppModel.problemCode(code)

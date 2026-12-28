@@ -153,7 +153,7 @@ extension GeneratedGateway {
 
     func returnCase(id: UUID) async throws -> ReturnData {
         try await Problem.guarded {
-            let response = try await client.getMyReturn(path: .init(returnId: id.uuidString))
+            let response = try await client.getMyReturn(path: .init(returnId: id.apiString))
             if case .ok(let ok) = response { return try Self.returnCase(try ok.body.json) }
             throw Problem.failure(response)
         }
@@ -161,7 +161,7 @@ extension GeneratedGateway {
 
     func returnOptions(sellerOrderId: UUID) async throws -> ReturnOptionsData {
         try await Problem.guarded {
-            let response = try await client.getReturnOptions(path: .init(sellerOrderId: sellerOrderId.uuidString))
+            let response = try await client.getReturnOptions(path: .init(sellerOrderId: sellerOrderId.apiString))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return ReturnOptionsData(
@@ -196,7 +196,7 @@ extension GeneratedGateway {
     func shipBackReturn(returnId: UUID, carrier: String, tracking: String, key: String) async throws -> ReturnData {
         try await Problem.guarded {
             let response = try await client.shipBackReturn(.init(
-                path: .init(returnId: returnId.uuidString),
+                path: .init(returnId: returnId.apiString),
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(carrier: carrier, tracking: tracking))
             ))
@@ -209,7 +209,7 @@ extension GeneratedGateway {
     func escalateReturn(returnId: UUID, description: String, key: String) async throws -> UUID {
         try await Problem.guarded {
             let response = try await client.escalateMyReturn(.init(
-                path: .init(returnId: returnId.uuidString),
+                path: .init(returnId: returnId.apiString),
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(description: description))
             ))
@@ -243,7 +243,7 @@ extension GeneratedGateway {
 
     func dispute(id: UUID) async throws -> DisputeData {
         try await Problem.guarded {
-            let response = try await client.getMyDispute(path: .init(disputeId: id.uuidString))
+            let response = try await client.getMyDispute(path: .init(disputeId: id.apiString))
             if case .ok(let ok) = response {
                 return try Self.disputeCase(try ok.body.json)
             }
@@ -255,7 +255,7 @@ extension GeneratedGateway {
 
     func orderReceiptFileId(orderId: UUID) async throws -> UUID {
         try await Problem.guarded {
-            let response = try await client.getOrderReceipt(path: .init(orderId: orderId.uuidString))
+            let response = try await client.getOrderReceipt(path: .init(orderId: orderId.apiString))
             if case .ok(let ok) = response { return try parsedId(try ok.body.json.fileId) }
             throw Problem.failure(response)
         }
@@ -264,7 +264,7 @@ extension GeneratedGateway {
     func reportOrderProblem(sellerOrderId: UUID, kind: String, description: String, key: String) async throws {
         try await Problem.guarded {
             let response = try await client.reportOrderProblem(.init(
-                path: .init(sellerOrderId: sellerOrderId.uuidString),
+                path: .init(sellerOrderId: sellerOrderId.apiString),
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(
                     kind: .init(rawValue: kind) ?? .init(rawValue: "PRODUCT_PROBLEM")!,
@@ -280,7 +280,7 @@ extension GeneratedGateway {
     func requestCancellation(sellerOrderId: UUID, note: String, key: String) async throws -> String {
         try await Problem.guarded {
             let response = try await client.requestCancellation(.init(
-                path: .init(sellerOrderId: sellerOrderId.uuidString),
+                path: .init(sellerOrderId: sellerOrderId.apiString),
                 headers: .init(Idempotency_hyphen_Key: key),
                 body: .json(.init(note: note))
             ))
@@ -292,7 +292,7 @@ extension GeneratedGateway {
     func confirmSellerOrderReceipt(sellerOrderId: UUID, key: String) async throws {
         try await Problem.guarded {
             let response = try await client.confirmReceipt(.init(
-                path: .init(sellerOrderId: sellerOrderId.uuidString),
+                path: .init(sellerOrderId: sellerOrderId.apiString),
                 headers: .init(Idempotency_hyphen_Key: key)
             ))
             if case .ok = response { return }
@@ -304,7 +304,7 @@ extension GeneratedGateway {
 
     func reviewOptions(sellerOrderId: UUID) async throws -> ReviewOptionsData {
         try await Problem.guarded {
-            let response = try await client.getReviewOptions(path: .init(sellerOrderId: sellerOrderId.uuidString))
+            let response = try await client.getReviewOptions(path: .init(sellerOrderId: sellerOrderId.apiString))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return ReviewOptionsData(
@@ -332,7 +332,7 @@ extension GeneratedGateway {
     ) async throws -> ReviewOptionsData {
         try await Problem.guarded {
             var parts: [Operations.reviewProduct.Input.Body.multipartFormPayload] = [
-                .orderItemId(.init(payload: .init(body: HTTPBody(orderItemId.uuidString)))),
+                .orderItemId(.init(payload: .init(body: HTTPBody(orderItemId.apiString)))),
                 .rating(.init(payload: .init(body: HTTPBody(String(rating))))),
             ]
             if let title, !title.isEmpty {
@@ -366,7 +366,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.reviewSeller(.init(
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                body: .json(.init(sellerOrderId: sellerOrderId.uuidString, rating: rating, body: body))
+                body: .json(.init(sellerOrderId: sellerOrderId.apiString, rating: rating, body: body))
             ))
             if case .ok(let ok) = response {
                 let payload = try ok.body.json

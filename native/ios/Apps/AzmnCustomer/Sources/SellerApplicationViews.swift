@@ -445,7 +445,7 @@ private struct IdentityFormView: View {
     @State private var errors: Set<String> = []
     @State private var problem: String?
     @State private var sending = false
-    @State private var key = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+    @State private var key = UUID().apiString.replacingOccurrences(of: "-", with: "")
 
     var body: some View {
         VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
@@ -521,7 +521,7 @@ private struct IdentityFormView: View {
         problem = nil
         do {
             try await model.gateway.submitIdentity(legalName: name, nationalId: number, front: front, back: back, key: key)
-            key = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+            key = UUID().apiString.replacingOccurrences(of: "-", with: "")
             onSent()
         } catch let failure as AuthFailure {
             problem = AppModel.problemCode(failure)

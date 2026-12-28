@@ -34,7 +34,7 @@ extension GeneratedGateway {
 
     func priceAlerts(productId: UUID) async throws -> Set<String> {
         try await Problem.guarded {
-            let response = try await client.listPriceAlerts(.init(query: .init(productId: productId.uuidString)))
+            let response = try await client.listPriceAlerts(.init(query: .init(productId: productId.apiString)))
             if case .ok(let ok) = response {
                 return Set(try ok.body.json.items.map { $0.kind.rawValue })
             }
@@ -45,7 +45,7 @@ extension GeneratedGateway {
     func setPriceAlert(productId: UUID, kind: String, idempotencyKey: String) async throws -> Set<String> {
         try await Problem.guarded {
             let response = try await client.setPriceAlert(.init(
-                path: .init(productId: productId.uuidString, kind: alertKind(kind)),
+                path: .init(productId: productId.apiString, kind: alertKind(kind)),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok(let ok) = response {
@@ -58,7 +58,7 @@ extension GeneratedGateway {
     func cancelPriceAlert(productId: UUID, kind: String, idempotencyKey: String) async throws -> Set<String> {
         try await Problem.guarded {
             let response = try await client.cancelPriceAlert(.init(
-                path: .init(productId: productId.uuidString, kind: alertKind(kind)),
+                path: .init(productId: productId.apiString, kind: alertKind(kind)),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok(let ok) = response {

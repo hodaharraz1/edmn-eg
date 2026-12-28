@@ -227,7 +227,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.addCartItem(.init(
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                body: .json(.init(variantId: variantId.uuidString, quantity: quantity))
+                body: .json(.init(variantId: variantId.apiString, quantity: quantity))
             ))
             if case .ok = response { return try await self.cart() }
             throw Problem.failure(response)
@@ -239,7 +239,7 @@ extension GeneratedGateway {
     func setCartQuantity(variantId: UUID, quantity: Int) async throws -> CartData {
         try await Problem.guarded {
             let response = try await client.setCartItemQuantity(.init(
-                path: .init(variantId: variantId.uuidString),
+                path: .init(variantId: variantId.apiString),
                 body: .json(.init(quantity: quantity))
             ))
             if case .ok = response { return try await self.cart() }
@@ -290,7 +290,7 @@ extension GeneratedGateway {
     /// before the buyer types a name or a phone number (`checkout_screen.dart:22-24`).
     func checkout(addressId: UUID? = nil, governorateId: Int? = nil) async throws -> CheckoutData {
         try await Problem.guarded {
-            let response = try await client.getCheckout(query: .init(addressId: addressId?.uuidString, governorateId: governorateId))
+            let response = try await client.getCheckout(query: .init(addressId: addressId?.apiString, governorateId: governorateId))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return CheckoutData(
@@ -326,11 +326,11 @@ extension GeneratedGateway {
             // The enum is built through the parameter's own type, so the generated name of the payload type is never
             // written here: a spec change renames the type, not this call.
             let response = try await client.placeOrder(.init(body: .json(.init(
-                addressId: addressId.uuidString,
+                addressId: addressId.apiString,
                 paymentMethod: .init(rawValue: paymentMethod) ?? .init(rawValue: "COD")!,
                 checkoutKey: checkoutKey,
                 expectedTotalPiastres: expectedTotalPiastres,
-                expectedPricingVersionId: pricingVersionId?.uuidString,
+                expectedPricingVersionId: pricingVersionId?.apiString,
                 couponCode: couponCode
             ))))
             if case .created(let created) = response { return try parsedId(created.body.json.orderId) }
@@ -345,7 +345,7 @@ extension GeneratedGateway {
     /// (`mobile_client.dart:195-198`). Nothing is written to disk here; the screen shares the bytes.
     func orderReceipt(id: UUID) async throws -> Data {
         try await Problem.guarded {
-            let receipt = try await client.getOrderReceipt(path: .init(orderId: id.uuidString))
+            let receipt = try await client.getOrderReceipt(path: .init(orderId: id.apiString))
             guard case .ok(let ok) = receipt else { throw Problem.failure(receipt) }
             let file = try await client.getFile(path: .init(fileId: ok.body.json.fileId))
             guard case .ok(let okFile) = file else { throw Problem.failure(file) }
@@ -379,7 +379,7 @@ extension GeneratedGateway {
 
     func order(id: UUID) async throws -> OrderData {
         try await Problem.guarded {
-            let response = try await client.getOrder(path: .init(orderId: id.uuidString))
+            let response = try await client.getOrder(path: .init(orderId: id.apiString))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return OrderData(
@@ -458,7 +458,7 @@ extension GeneratedGateway {
     func cancelUnpaidOrder(id: UUID, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.cancelUnpaidOrder(.init(
-                path: .init(orderId: id.uuidString),
+                path: .init(orderId: id.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok = response { return }

@@ -56,7 +56,7 @@ extension GeneratedGateway {
 
     func supportTicket(_ ticketId: UUID) async throws -> SupportTicketData {
         try await Problem.guarded {
-            let response = try await client.getSupportTicket(.init(path: .init(ticketId: ticketId.uuidString)))
+            let response = try await client.getSupportTicket(.init(path: .init(ticketId: ticketId.apiString)))
             if case .ok(let ok) = response {
                 let ticket = try ok.body.json
                 return SupportTicketData(
@@ -102,7 +102,7 @@ extension GeneratedGateway {
     func replySupportTicket(_ ticketId: UUID, body: String, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.replySupportTicket(.init(
-                path: .init(ticketId: ticketId.uuidString),
+                path: .init(ticketId: ticketId.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .multipartForm([
                     .body(.init(payload: .init(body: HTTPBody(body))))

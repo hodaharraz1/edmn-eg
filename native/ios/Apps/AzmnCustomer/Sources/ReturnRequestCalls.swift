@@ -16,14 +16,14 @@ extension GeneratedGateway {
     ) async throws -> ReturnData {
         try await Problem.guarded {
             let payload: [[String: Any]] = items.map {
-                ["orderItemId": $0.orderItemId.uuidString, "quantity": $0.quantity]
+                ["orderItemId": $0.orderItemId.apiString, "quantity": $0.quantity]
             }
             let data = try JSONSerialization.data(withJSONObject: payload, options: [])
             guard let json = String(data: data, encoding: .utf8) else {
                 throw AuthFailure.transient(reason: "encode")
             }
             let parts: [Operations.createReturn.Input.Body.multipartFormPayload] = [
-                .sellerOrderId(.init(payload: .init(body: HTTPBody(sellerOrderId.uuidString)))),
+                .sellerOrderId(.init(payload: .init(body: HTTPBody(sellerOrderId.apiString)))),
                 .reason(.init(payload: .init(body: HTTPBody(reason)))),
                 .description(.init(payload: .init(body: HTTPBody(description)))),
                 .items(.init(payload: .init(body: HTTPBody(json)))),

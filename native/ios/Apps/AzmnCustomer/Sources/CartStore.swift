@@ -45,7 +45,7 @@ final class CartStore: ObservableObject {
 
     @discardableResult
     func add(variantId: UUID, quantity: Int = 1) async -> Bool {
-        await write("cart.add:\(variantId.uuidString)") { key in
+        await write("cart.add:\(variantId.apiString)") { key in
             try await self.gateway.addToCart(variantId: variantId, quantity: quantity, idempotencyKey: key)
         }
     }

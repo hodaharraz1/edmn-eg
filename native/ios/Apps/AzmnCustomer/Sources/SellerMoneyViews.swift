@@ -85,7 +85,7 @@ struct SellerPayoutsView: View {
     private var amountProblem: AzmnNumberProblem? {
         AzmnNumbers.touchedAmountProblem(amountText, touched: amountTouched)
     }
-    @State private var clientKey = UUID().uuidString
+    @State private var clientKey = UUID().apiString
     @State private var cancelIntent = IdempotencyIntent()
 
     private var amount: Int? {
@@ -270,7 +270,7 @@ struct SellerPayoutsView: View {
             )
             if created {
                 notice = "payoutRequested"
-                clientKey = UUID().uuidString
+                clientKey = UUID().apiString
                 amountText = ""
                 preview = nil
                 items = try await model.gateway.sellerPayoutRequests()

@@ -32,7 +32,7 @@ struct ReturnsView: View {
                 } else {
                     ForEach(items) { entry in
                         Button {
-                            router.push(.feature(feature: "returns", screen: "detail", args: ["returnId": entry.id.uuidString]))
+                            router.push(.feature(feature: "returns", screen: "detail", args: ["returnId": entry.id.apiString]))
                         } label: {
                             AzmnCard {
                                 HStack {
@@ -236,7 +236,7 @@ struct ReturnDetailView: View {
             )
             escalateIntent.onSuccess()
             escalating = false
-            router.push(.feature(feature: "disputes", screen: "detail", args: ["disputeId": disputeId.uuidString]))
+            router.push(.feature(feature: "disputes", screen: "detail", args: ["disputeId": disputeId.apiString]))
         } catch let code as AuthFailure {
             escalateIntent.onFailure(code: AppModel.problemCode(code))
             actionFailure = AppModel.problemCode(code)
@@ -276,7 +276,7 @@ struct DisputesView: View {
                 } else {
                     ForEach(items) { entry in
                         Button {
-                            router.push(.feature(feature: "disputes", screen: "detail", args: ["disputeId": entry.id.uuidString]))
+                            router.push(.feature(feature: "disputes", screen: "detail", args: ["disputeId": entry.id.apiString]))
                         } label: {
                             AzmnCard {
                                 HStack {

@@ -147,7 +147,7 @@ private struct ReceiptFormView: View {
     @State private var problem: String?
     @State private var amountMissing = false
     @State private var picking = false
-    @State private var clientKey = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+    @State private var clientKey = UUID().apiString.replacingOccurrences(of: "-", with: "")
 
     private struct PickedReceipt {
         let name: String

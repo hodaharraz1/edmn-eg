@@ -68,8 +68,8 @@ struct ProductRail: View {
                             ProductTile(
                                 card: card,
                                 width: 160,
-                                saved: savedIds.map { $0.contains(card.id.uuidString) },
-                                saveLabel: savedIds?.contains(card.id.uuidString) == true ? "wishlistRemove" : "wishlistAdd",
+                                saved: savedIds.map { $0.contains(card.id.apiString) },
+                                saveLabel: savedIds?.contains(card.id.apiString) == true ? "wishlistRemove" : "wishlistAdd",
                                 onToggleSaved: { onSave?(card) },
                                 addLabel: addLabel,
                                 adding: addingId == card.id,
@@ -857,7 +857,7 @@ private struct HomeGrid: View {
                 } else {
                     LazyVGrid(columns: columns, spacing: AzmnSpacing.sm) {
                         ForEach(items) { card in
-                            let saved = wishlist.ids.contains(card.id.uuidString)
+                            let saved = wishlist.ids.contains(card.id.apiString)
                             ProductTile(
                                 card: card,
                                 width: nil,
@@ -988,7 +988,7 @@ struct ProductListView: View {
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: 2), spacing: AzmnSpacing.sm) {
                         ForEach(items) { card in
-                            let saved = model.wishlist.ids.contains(card.id.uuidString)
+                            let saved = model.wishlist.ids.contains(card.id.apiString)
                             ProductTile(
                                 card: card,
                                 width: nil,
@@ -1106,7 +1106,7 @@ struct RecentlyViewedView: View {
                     ScrollView {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: 2), spacing: AzmnSpacing.sm) {
                             ForEach(items) { card in
-                                let saved = model.wishlist.ids.contains(card.id.uuidString)
+                                let saved = model.wishlist.ids.contains(card.id.apiString)
                                 ProductTile(
                                     card: card,
                                     width: nil,

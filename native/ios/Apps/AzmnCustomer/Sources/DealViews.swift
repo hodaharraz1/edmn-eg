@@ -62,7 +62,7 @@ struct DealsView: View {
                 } else {
                     ForEach(shown) { deal in
                         Button {
-                            router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.uuidString]))
+                            router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.apiString]))
                         } label: {
                             AzmnCard {
                                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
@@ -662,7 +662,7 @@ struct JoinDealView: View {
         .sheet(item: $priceDeal) { deal in
             DealPriceView(model: model, deal: deal) {
                 priceDeal = nil
-                router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.uuidString]))
+                router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.apiString]))
             }
         }
         .task {
@@ -685,7 +685,7 @@ struct JoinDealView: View {
             if deal.role == "BUYER", deal.status == "OFFER_PENDING_BUYER", deal.terms.currentVersion != nil {
                 priceDeal = deal
             } else {
-                router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.uuidString]))
+                router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.apiString]))
             }
         } catch let failureCode as AuthFailure {
             failure = AppModel.problemCode(failureCode)
@@ -770,7 +770,7 @@ struct NewDealView: View {
                 idempotencyKey: createIntent.key
             )
             createIntent.onSuccess()
-            router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": id.uuidString]))
+            router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": id.apiString]))
         } catch let failureCode as AuthFailure {
             createIntent.onFailure(code: AppModel.problemCode(failureCode))
             failure = AppModel.problemCode(failureCode)

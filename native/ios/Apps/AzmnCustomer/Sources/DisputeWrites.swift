@@ -21,10 +21,10 @@ extension GeneratedGateway {
                 .description(.init(payload: .init(body: HTTPBody(description)))),
             ]
             if let sellerOrderId {
-                parts.append(.sellerOrderId(.init(payload: .init(body: HTTPBody(sellerOrderId.uuidString)))))
+                parts.append(.sellerOrderId(.init(payload: .init(body: HTTPBody(sellerOrderId.apiString)))))
             }
             if let dealId {
-                parts.append(.dealId(.init(payload: .init(body: HTTPBody(dealId.uuidString)))))
+                parts.append(.dealId(.init(payload: .init(body: HTTPBody(dealId.apiString)))))
             }
             if let claimedAmountPiastres {
                 parts.append(.claimedAmountPiastres(.init(payload: .init(body: HTTPBody(String(claimedAmountPiastres))))))
@@ -45,7 +45,7 @@ extension GeneratedGateway {
                 .body(.init(payload: .init(body: HTTPBody(body)))),
             ]
             let response = try await client.replyDispute(.init(
-                path: .init(disputeId: disputeId.uuidString),
+                path: .init(disputeId: disputeId.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .multipartForm(MultipartBody(parts))
             ))

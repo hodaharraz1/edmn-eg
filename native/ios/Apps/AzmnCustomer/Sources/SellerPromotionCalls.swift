@@ -57,7 +57,7 @@ extension GeneratedGateway {
     func setSellerCouponPaused(_ couponId: UUID, paused: Bool) async throws {
         try await Problem.guarded {
             let response = try await client.setSellerCouponPaused(.init(
-                path: .init(couponId: couponId.uuidString),
+                path: .init(couponId: couponId.apiString),
                 body: .json(.init(paused: paused))
             ))
             if case .ok = response { return }

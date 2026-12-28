@@ -31,7 +31,7 @@ struct SafetyTarget: Hashable, Sendable {
 
     /// A listing: reported by its own id, and blocked through the store behind it.
     static func product(id: UUID, storeSlug: String) -> SafetyTarget {
-        SafetyTarget(kind: .product, reportId: id.uuidString, storeSlug: storeSlug, blockType: "SELLER", blockId: nil)
+        SafetyTarget(kind: .product, reportId: id.apiString, storeSlug: storeSlug, blockType: "SELLER", blockId: nil)
     }
 
     /// A store page: reported and blocked by its public slug, the only identifier that page always holds.

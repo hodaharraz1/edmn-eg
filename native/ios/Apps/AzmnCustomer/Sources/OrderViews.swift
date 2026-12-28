@@ -227,7 +227,7 @@ struct OrdersView: View {
         } else {
             ForEach(shown) { order in
                 Button {
-                    router.push(.feature(feature: "orders", screen: "detail", args: ["orderId": order.id.uuidString]))
+                    router.push(.feature(feature: "orders", screen: "detail", args: ["orderId": order.id.apiString]))
                 } label: {
                     orderCard(order)
                 }
@@ -424,7 +424,7 @@ struct OrderDetailView: View {
                                         router.push(.feature(
                                             feature: "payments",
                                             screen: "payment",
-                                            args: ["paymentId": payment.id.uuidString]
+                                            args: ["paymentId": payment.id.apiString]
                                         ))
                                     }
                                     .accessibilityIdentifier("order.payNow")
@@ -528,7 +528,7 @@ struct OrderDetailView: View {
                         router.push(.feature(
                             feature: "orders",
                             screen: "returnRequest",
-                            args: ["sellerOrderId": row.id.uuidString]
+                            args: ["sellerOrderId": row.id.apiString]
                         ))
                     }
                 }
@@ -537,7 +537,7 @@ struct OrderDetailView: View {
                         router.push(.feature(
                             feature: "orders",
                             screen: "review",
-                            args: ["sellerOrderId": row.id.uuidString]
+                            args: ["sellerOrderId": row.id.apiString]
                         ))
                     }
                 }
@@ -546,7 +546,7 @@ struct OrderDetailView: View {
                         router.push(.feature(
                             feature: "orders",
                             screen: "openDispute",
-                            args: ["sellerOrderId": row.id.uuidString]
+                            args: ["sellerOrderId": row.id.apiString]
                         ))
                     }
                 }
@@ -555,14 +555,14 @@ struct OrderDetailView: View {
                         router.push(.feature(
                             feature: "orders",
                             screen: "problem",
-                            args: ["sellerOrderId": row.id.uuidString]
+                            args: ["sellerOrderId": row.id.apiString]
                         ))
                     }
                 }
                 // Flutter links to the returns and disputes already open on this part (`orders_screens.dart:351-358`).
                 ForEach(row.returns) { entry in
                     Button {
-                        router.push(.feature(feature: "returns", screen: "detail", args: ["returnId": entry.id.uuidString]))
+                        router.push(.feature(feature: "returns", screen: "detail", args: ["returnId": entry.id.apiString]))
                     } label: {
                         Text(verbatim: String(localized: "returnLabel") + " #" + entry.number)
                             .font(AzmnCairo.footnote(.semibold))
@@ -571,7 +571,7 @@ struct OrderDetailView: View {
                 }
                 ForEach(row.disputes) { entry in
                     Button {
-                        router.push(.feature(feature: "disputes", screen: "detail", args: ["disputeId": entry.id.uuidString]))
+                        router.push(.feature(feature: "disputes", screen: "detail", args: ["disputeId": entry.id.apiString]))
                     } label: {
                         Text(verbatim: String(localized: "disputeLabel") + " #" + entry.number)
                             .font(AzmnCairo.footnote(.semibold))
@@ -583,7 +583,7 @@ struct OrderDetailView: View {
                         router.push(.feature(
                             feature: "orders",
                             screen: "confirmReceipt",
-                            args: ["sellerOrderId": row.id.uuidString]
+                            args: ["sellerOrderId": row.id.apiString]
                         ))
                     }
                     .accessibilityIdentifier("order.confirmReceipt")
@@ -751,7 +751,7 @@ private struct ReorderCard: View {
                         _ = try await model.gateway.addToCart(
                             variantId: item.variantId,
                             quantity: item.quantity,
-                            idempotencyKey: UUID().uuidString
+                            idempotencyKey: UUID().apiString
                         )
                         added += 1
                     } catch {

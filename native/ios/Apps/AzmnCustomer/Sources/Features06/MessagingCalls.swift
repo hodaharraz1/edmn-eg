@@ -122,7 +122,7 @@ extension GeneratedGateway: MessagingCalling {
     func openOrderConversation(_ sellerOrderId: UUID) async throws -> String {
         try await Problem.guarded {
             let response = try await client.openOrderConversation(
-                .init(path: .init(sellerOrderId: sellerOrderId.uuidString))
+                .init(path: .init(sellerOrderId: sellerOrderId.apiString))
             )
             guard case .ok(let ok) = response else { throw Problem.failure(response) }
             return try ok.body.json.conversationId
@@ -133,7 +133,7 @@ extension GeneratedGateway: MessagingCalling {
     func openStoreOrderConversation(_ sellerOrderId: UUID) async throws -> String {
         try await Problem.guarded {
             let response = try await client.openStoreOrderConversation(
-                .init(path: .init(sellerOrderId: sellerOrderId.uuidString))
+                .init(path: .init(sellerOrderId: sellerOrderId.apiString))
             )
             guard case .ok(let ok) = response else { throw Problem.failure(response) }
             return try ok.body.json.conversationId

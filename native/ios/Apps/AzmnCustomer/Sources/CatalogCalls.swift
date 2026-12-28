@@ -44,7 +44,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.searchProducts(.init(query: .init(
                 q: query.q,
-                categoryId: query.categoryId?.uuidString,
+                categoryId: query.categoryId?.apiString,
                 condition: query.condition.flatMap { .init(rawValue: $0) },
                 storeSlug: query.storeSlug,
                 sort: query.sort.flatMap { .init(rawValue: $0) },
@@ -134,7 +134,7 @@ extension GeneratedGateway {
 
     func questions(productId: UUID, page: Int) async throws -> QuestionsPage {
         try await Problem.guarded {
-            let response = try await client.listProductQuestions(.init(path: .init(productId: productId.uuidString), query: .init(page: page)))
+            let response = try await client.listProductQuestions(.init(path: .init(productId: productId.apiString), query: .init(page: page)))
             if case .ok(let ok) = response {
                 let body = try ok.body.json
                 return QuestionsPage(
@@ -219,7 +219,7 @@ extension GeneratedGateway {
     func recordRecentlyViewed(productId: UUID, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.recordRecentlyViewed(.init(
-                path: .init(productId: productId.uuidString),
+                path: .init(productId: productId.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok = response { return }

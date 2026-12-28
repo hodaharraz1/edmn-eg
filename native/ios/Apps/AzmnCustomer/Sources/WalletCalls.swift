@@ -274,7 +274,7 @@ extension GeneratedGateway {
     /// One entry by its id: the reference the support desk asks for (`wallet_screens.dart:567-571`).
     func walletActivityEntry(id: UUID) async throws -> WalletActivityData {
         try await Problem.guarded {
-            let response = try await client.getWalletActivity(path: .init(activityId: id.uuidString))
+            let response = try await client.getWalletActivity(path: .init(activityId: id.apiString))
             if case .ok(let ok) = response {
                 let item = try ok.body.json
                 return walletActivityRow(

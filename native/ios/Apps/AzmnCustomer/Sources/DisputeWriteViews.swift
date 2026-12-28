@@ -112,7 +112,7 @@ struct OpenDisputeView: View {
             router.push(.feature(
                 feature: "disputes",
                 screen: "detail",
-                args: ["disputeId": created.id.uuidString]
+                args: ["disputeId": created.id.apiString]
             ))
         } catch let code as AuthFailure {
             intent.onFailure(code: AppModel.problemCode(code))

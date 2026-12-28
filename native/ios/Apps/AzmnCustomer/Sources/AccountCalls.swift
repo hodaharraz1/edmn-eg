@@ -95,7 +95,7 @@ extension GeneratedGateway {
     func removeWishlistItem(_ productId: UUID, idempotencyKey: String) async throws -> [WishItemData] {
         try await Problem.guarded {
             let response = try await client.removeWishlistItem(.init(
-                path: .init(productId: productId.uuidString),
+                path: .init(productId: productId.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok(let ok) = response {
@@ -121,7 +121,7 @@ extension GeneratedGateway {
     func addWishlistItem(_ productId: UUID, idempotencyKey: String) async throws -> [WishItemData] {
         try await Problem.guarded {
             let response = try await client.addWishlistItem(.init(
-                path: .init(productId: productId.uuidString),
+                path: .init(productId: productId.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok(let ok) = response {
@@ -193,7 +193,7 @@ extension GeneratedGateway {
     ) async throws {
         try await Problem.guarded {
             let response = try await client.updateAddress(.init(
-                path: .init(addressId: addressId.uuidString),
+                path: .init(addressId: addressId.apiString),
                 body: .json(.init(
                     label: label,
                     recipientName: recipientName,
@@ -218,7 +218,7 @@ extension GeneratedGateway {
     func deleteAddress(_ addressId: UUID, idempotencyKey: String) async throws {
         try await Problem.guarded {
             let response = try await client.deleteAddress(.init(
-                path: .init(addressId: addressId.uuidString),
+                path: .init(addressId: addressId.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))
             if case .ok = response { return }
@@ -249,7 +249,7 @@ extension GeneratedGateway {
             let response = try await client.removeBlock(.init(
                 path: .init(
                     targetType: kind.uppercased() == "SELLER" ? .SELLER : .USER,
-                    targetId: targetId.uuidString
+                    targetId: targetId.apiString
                 ),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey)
             ))

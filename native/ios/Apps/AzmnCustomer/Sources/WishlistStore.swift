@@ -25,7 +25,7 @@ final class WishlistStore: ObservableObject {
     }
 
     func isSaved(_ productId: UUID) -> Bool {
-        ids.contains(productId.uuidString)
+        ids.contains(productId.apiString)
     }
 
     /// Read when a session appears: signed out there is no list, and an empty set is the right answer.
@@ -52,7 +52,7 @@ final class WishlistStore: ObservableObject {
     /// server's PUT is idempotent, so this can never remove anything. Answers whether the product is saved now.
     @discardableResult
     func add(productId: UUID) async -> Bool {
-        let target = productId.uuidString
+        let target = productId.apiString
         if ids.contains(target) { return true }
         guard !inFlight.contains(target) else { return false }
         let intent = intents["add:\(target)"] ?? IdempotencyIntent()
@@ -79,7 +79,7 @@ final class WishlistStore: ObservableObject {
     /// Saves or removes the product and answers the state it now has, or nil when the tap was ignored or refused.
     @discardableResult
     func toggle(productId: UUID) async -> Bool? {
-        let target = productId.uuidString
+        let target = productId.apiString
         guard !inFlight.contains(target) else { return nil }
         let saved = ids.contains(target)
         let intent = intents[target] ?? IdempotencyIntent()

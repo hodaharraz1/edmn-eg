@@ -385,7 +385,7 @@ struct CheckoutView: View {
 
     /// The quote is read again whenever the place changes, the same rule Flutter's provider key applies.
     private var quoteKey: String {
-        "\(addressId?.uuidString ?? "none")|\(provinceId.map(String.init) ?? "none")"
+        "\(addressId?.apiString ?? "none")|\(provinceId.map(String.init) ?? "none")"
     }
 
     var body: some View {
@@ -442,7 +442,7 @@ struct CheckoutView: View {
                                 // screen is drawn without its accessibility contents.
                                 Task { @MainActor in
                                     try? await Task.sleep(nanoseconds: 600_000_000)
-                                    router.push(.feature(feature: "orders", screen: "detail", args: ["orderId": id.uuidString]))
+                                    router.push(.feature(feature: "orders", screen: "detail", args: ["orderId": id.apiString]))
                                 }
                             }
                         }

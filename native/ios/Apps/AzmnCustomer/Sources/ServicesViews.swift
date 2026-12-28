@@ -81,7 +81,7 @@ struct ServicesHubView: View {
                 } else {
                     ForEach(serviceDeals) { deal in
                         Button {
-                            router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.uuidString]))
+                            router.push(.feature(feature: "deals", screen: "detail", args: ["dealId": deal.id.apiString]))
                         } label: {
                             ServiceDealRow(deal: deal)
                         }

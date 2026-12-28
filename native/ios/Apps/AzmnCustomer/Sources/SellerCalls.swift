@@ -279,7 +279,7 @@ extension GeneratedGateway {
 
     func sellerOrder(_ sellerOrderId: UUID) async throws -> SellerOrderData {
         try await Problem.guarded {
-            let response = try await client.getSellerOrder(.init(path: .init(sellerOrderId: sellerOrderId.uuidString)))
+            let response = try await client.getSellerOrder(.init(path: .init(sellerOrderId: sellerOrderId.apiString)))
             if case .ok(let ok) = response {
                 return Self.sellerOrderData(try ok.body.json)
             }
@@ -300,7 +300,7 @@ extension GeneratedGateway {
         guard SellerSteps.order.contains(step) else { throw AuthFailure.refused(code: "validation") }
         return try await Problem.guarded {
             let response = try await client.runSellerOrderStep(.init(
-                path: .init(sellerOrderId: sellerOrderId.uuidString),
+                path: .init(sellerOrderId: sellerOrderId.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
                     step: .init(rawValue: step) ?? .init(rawValue: "CONFIRM_ORDER")!,
@@ -333,7 +333,7 @@ extension GeneratedGateway {
                 parts.append(.trackingNumber(.init(payload: .init(body: HTTPBody(tracking)))))
             }
             let response = try await client.saveSellerShipment(.init(
-                path: .init(sellerOrderId: sellerOrderId.uuidString),
+                path: .init(sellerOrderId: sellerOrderId.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .multipartForm(MultipartBody(parts))
             ))

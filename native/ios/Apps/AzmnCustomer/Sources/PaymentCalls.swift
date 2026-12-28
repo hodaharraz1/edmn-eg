@@ -63,7 +63,7 @@ extension GeneratedGateway {
     /// `Components.Schemas` name, only the generated `Operations.getPayment.Output.Ok.Body.JsonPayload`.
     func payment(_ paymentId: UUID) async throws -> PaymentData {
         try await Problem.guarded {
-            let response = try await client.getPayment(.init(path: .init(paymentId: paymentId.uuidString)))
+            let response = try await client.getPayment(.init(path: .init(paymentId: paymentId.apiString)))
             guard case .ok(let ok) = response else { throw Problem.failure(response) }
             let body = try ok.body.json
             return PaymentData(
@@ -128,7 +128,7 @@ extension GeneratedGateway {
                 parts.append(.payerName(.init(payload: .init(body: HTTPBody(payerName)))))
             }
             let response = try await client.submitPaymentProof(.init(
-                path: .init(paymentId: paymentId.uuidString),
+                path: .init(paymentId: paymentId.apiString),
                 body: .multipartForm(MultipartBody(parts))
             ))
             if case .created = response { return }

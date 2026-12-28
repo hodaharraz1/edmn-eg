@@ -134,7 +134,7 @@ struct NewServiceDealView: View {
     @State private var acceptsTerms = false
     @State private var saving = false
     @State private var failure: String?
-    @State private var key = UUID().uuidString
+    @State private var key = UUID().apiString
 
     var body: some View {
         NavigationStack {

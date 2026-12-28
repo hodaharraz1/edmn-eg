@@ -83,7 +83,7 @@ extension GeneratedGateway {
     func answerSellerQuestion(_ questionId: UUID, text: String, idempotencyKey: String) async throws -> String {
         try await Problem.guarded {
             let response = try await client.answerProductQuestion(.init(
-                path: .init(questionId: questionId.uuidString),
+                path: .init(questionId: questionId.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(answerText: text))
             ))
@@ -117,7 +117,7 @@ extension GeneratedGateway {
 
     func storeReturn(_ returnId: UUID) async throws -> ReturnData {
         try await Problem.guarded {
-            let response = try await client.getStoreReturn(.init(path: .init(returnId: returnId.uuidString)))
+            let response = try await client.getStoreReturn(.init(path: .init(returnId: returnId.apiString)))
             if case .ok(let ok) = response {
                 return try Self.returnCase(try ok.body.json)
             }
@@ -129,7 +129,7 @@ extension GeneratedGateway {
     func runStoreReturnStep(_ returnId: UUID, step: String, reason: String? = nil, idempotencyKey: String) async throws -> ReturnData {
         try await Problem.guarded {
             let response = try await client.runStoreReturnStep(.init(
-                path: .init(returnId: returnId.uuidString),
+                path: .init(returnId: returnId.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .json(.init(
                     // An unknown step used to go out as APPROVE. One the contract does not know is refused here.
@@ -173,7 +173,7 @@ extension GeneratedGateway {
 
     func storeDispute(_ disputeId: UUID) async throws -> DisputeData {
         try await Problem.guarded {
-            let response = try await client.getStoreDispute(.init(path: .init(disputeId: disputeId.uuidString)))
+            let response = try await client.getStoreDispute(.init(path: .init(disputeId: disputeId.apiString)))
             if case .ok(let ok) = response {
                 return try Self.disputeCase(try ok.body.json)
             }
@@ -184,7 +184,7 @@ extension GeneratedGateway {
     func replyStoreDispute(_ disputeId: UUID, body text: String, idempotencyKey: String) async throws -> DisputeData {
         try await Problem.guarded {
             let response = try await client.replyStoreDispute(.init(
-                path: .init(disputeId: disputeId.uuidString),
+                path: .init(disputeId: disputeId.apiString),
                 headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                 body: .multipartForm([
                     .body(.init(payload: .init(body: HTTPBody(text))))
