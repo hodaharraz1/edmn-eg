@@ -203,11 +203,11 @@ class LocalPurchaseTourTest {
         val cairo = hasText("القاهرة") and hasClickAction()
         if (!waitFor(cairo, 45_000)) {
             // The list did not come: the sheet is closed and opened again once, as a buyer would.
-            note("no Cairo in the governorate sheet; opening it again")
+            note("no Cairo in the governorate sheet; trying again")
             noteScreen()
-            back()
-            sleep(2)
-            tap(pill)
+            // The sheet's own retry when the load failed; a back press here would leave the app if the sheet is gone.
+            val retry = text(s(R.string.retry))
+            if (exists(retry)) tap(retry) else if (exists(pill)) tap(pill)
         }
         if (waitFor(cairo, 45_000)) tapNth(cairo, 0) else note("no Cairo in the governorate sheet")
         sleep(2)

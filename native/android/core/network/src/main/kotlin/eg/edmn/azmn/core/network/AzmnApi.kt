@@ -138,6 +138,7 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
         ): OkHttpClient = http.newBuilder()
             // Unset optional fields are left out rather than sent as null, which the server refuses (RequestNulls).
             .addInterceptor(RequestNulls.interceptor)
+            .addInterceptor(traceInterceptor)
             .addInterceptor { chain ->
                 // The refresh call must not go through the session: asking for a token there would wait on the very
                 // refresh it is making (the session's single-flight lock), and a 401 from it must never start another
@@ -203,6 +204,31 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
         }
 
         private const val HTTP_LOG_TAG = "AzmnHttp"
+
+        /**
+         * Every request's start, answer and time under the same debug-only tag: a call that never answers shows as a
+         * start with no end, which a log of refusals alone cannot show. Off unless the tag is set to DEBUG.
+         */
+        private val traceInterceptor = okhttp3.Interceptor { chain ->
+            val request = chain.request()
+            val line = "${request.method} ${request.url.encodedPath}"
+            trace("-> $line")
+            val started = System.nanoTime()
+            try {
+                chain.proceed(request).also { trace("<- $line ${it.code} ${(System.nanoTime() - started) / 1_000_000}ms") }
+            } catch (failure: java.io.IOException) {
+                trace("!! $line ${failure.javaClass.simpleName} ${(System.nanoTime() - started) / 1_000_000}ms")
+                throw failure
+            }
+        }
+
+        private fun trace(message: String) {
+            try {
+                if (android.util.Log.isLoggable(HTTP_LOG_TAG, android.util.Log.DEBUG)) android.util.Log.d(HTTP_LOG_TAG, message)
+            } catch (_: RuntimeException) {
+                // Plain JVM unit tests have no android.util.Log; there is nothing to log there.
+            }
+        }
 
         /** The refused answer, with its body kept so the caller can still read it. */
         private class Peeked(val response: okhttp3.Response, val text: String?)
