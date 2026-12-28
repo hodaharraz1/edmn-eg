@@ -24,7 +24,6 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -180,7 +179,7 @@ class LocalPurchaseTourTest {
         tap(text(s(R.string.confirm_receipt)) and hasClickAction())
         sleep(5)
         shoot("purchase 27 receipt confirmed")
-        Espresso.pressBack()
+        back()
         sleep(4)
         shoot("purchase 28 order after receipt")
 
@@ -285,7 +284,7 @@ class LocalPurchaseTourTest {
         val header = desc(s(R.string.account)) and hasClickAction()
         for (i in 0 until 8) {
             if (exists(header)) return
-            Espresso.pressBack()
+            back()
             sleep(1)
         }
         if (!exists(header)) tap(desc(s(R.string.home)))
@@ -425,6 +424,12 @@ class LocalPurchaseTourTest {
             walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
         }
         note("screen: " + lines.joinToString(" | ").take(4000))
+    }
+
+    /** System back, as the app's BackHandler receives it. */
+    private fun back() {
+        scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
     }
 
     private fun sleep(seconds: Int) = Thread.sleep(seconds * 1000L)
