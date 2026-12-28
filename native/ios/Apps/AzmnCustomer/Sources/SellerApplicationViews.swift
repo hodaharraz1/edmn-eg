@@ -401,7 +401,7 @@ struct IdentityView: View {
                                 AzmnKeyValue(name: String(localized: "recipientHint"), value: name)
                             }
                             if let last4 = identity.last4 {
-                                Text(String(localized: "identityLast4") + ": " + last4)
+                                Text(String(format: String(localized: "identityLast4"), last4))
                                     .font(AzmnCairo.subheadline)
                                     .foregroundStyle(AzmnColors.textSecondary)
                             }

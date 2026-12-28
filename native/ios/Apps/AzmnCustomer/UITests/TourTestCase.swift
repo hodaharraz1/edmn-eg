@@ -93,6 +93,7 @@ class TourTestCase: XCTestCase {
             sleep(1)
             shoot("\(prefix) 09 checkout shipping from stores")
         } else {
+            note("tree for missing checkout.governorate: " + String(app.debugDescription.prefix(8000)))
             shoot("missing checkout.governorate")
         }
         tap("checkout.continue")
@@ -129,6 +130,7 @@ class TourTestCase: XCTestCase {
         if target.waitForExistence(timeout: 20) {
             target.tap()
         } else {
+            note("tree for missing \(id): " + String(app.debugDescription.prefix(8000)))
             shoot("missing \(id)")
         }
     }

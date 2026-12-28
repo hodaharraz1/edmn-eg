@@ -287,7 +287,7 @@ private struct SellerOrderRow: View {
         AzmnCard {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
-                    Text(String(localized: "orderRef") + " " + order.number)
+                    Text(String(format: String(localized: "orderRef"), order.number))
                         .font(AzmnCairo.subheadline(.semibold))
                         .foregroundStyle(AzmnColors.textPrimary)
                     Text(sellerOrderStatusText(order.status))
@@ -353,7 +353,7 @@ struct SellerOrderView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AzmnSpacing.sm) {
                 HStack {
-                    Text(String(localized: "orderRef") + " " + order.number)
+                    Text(String(format: String(localized: "orderRef"), order.number))
                         .font(AzmnCairo.subheadline(.semibold))
                         .foregroundStyle(AzmnColors.textPrimary)
                     Spacer()
@@ -433,7 +433,7 @@ struct SellerOrderView: View {
                                 .font(AzmnCairo.subheadline(.semibold))
                                 .foregroundStyle(AzmnColors.textPrimary)
                             if let tracking = shipment.trackingNumber {
-                                Text(String(localized: "trackingNumber") + ": " + tracking)
+                                Text(String(format: String(localized: "trackingNumber"), tracking))
                                     .font(AzmnCairo.subheadline)
                                     .foregroundStyle(AzmnColors.textSecondary)
                             }
