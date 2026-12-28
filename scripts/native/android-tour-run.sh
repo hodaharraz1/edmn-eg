@@ -24,12 +24,14 @@ adb logcat -c || true
 # The emulator's own launcher hung under the tour's load and its "isn't responding" dialog covered the app in the
 # screenshots (run 52276906085): system error dialogs are hidden for the run.
 adb shell settings put global hide_error_dialogs 1 || true
+# The app's refused calls (method, path, status, problem code) go to logcat for this run only.
+adb shell setprop log.tag.AzmnHttp DEBUG || true
 
 adb shell am instrument -w -r \
   -e class eg.edmn.azmn.customer.LocalPurchaseTourTest \
   "$APP_ID.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/instrument.txt"
 
-adb logcat -d -s AzmnTour:I TestRunner:I AndroidRuntime:E > "$OUT/logcat.txt" 2>&1 || true
+adb logcat -d -s AzmnTour:I TestRunner:I AndroidRuntime:E AzmnHttp:D > "$OUT/logcat.txt" 2>&1 || true
 adb pull "/sdcard/Android/data/$APP_ID/files/tour" "$OUT/" >/dev/null 2>&1 \
   || adb pull "/storage/emulated/0/Android/data/$APP_ID/files/tour" "$OUT/" >/dev/null 2>&1 \
   || echo "android-tour: no screenshots pulled"

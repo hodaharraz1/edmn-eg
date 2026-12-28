@@ -158,6 +158,7 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
                 // screens act on survives (the admin spec declares no content on its error answers).
                 val peeked = peek(answer)
                 ProblemCodes.record(problemCodeIn(peeked.text), peeked.text)
+                logRefusal(chain.request().method, path, answer.code, problemCodeIn(peeked.text))
                 if (answer.code != 401 || sent == null || refresh == null) return@addInterceptor peeked.response
                 if (!isExpiredToken(peeked.text)) return@addInterceptor peeked.response
                 val fresh = try {
@@ -185,6 +186,23 @@ class AzmnApi(val baseUrl: String, val http: OkHttpClient) {
                 second.response
             }
             .build()
+
+        /**
+         * A refused call, for whoever drives the app from a test: the method, the path, the status and the problem code,
+         * never a header or a body. Silent unless the tag is switched on (`adb shell setprop log.tag.AzmnHttp DEBUG`),
+         * which only a developer or the purchase tour does.
+         */
+        private fun logRefusal(method: String, path: String, status: Int, code: String?) {
+            try {
+                if (android.util.Log.isLoggable(HTTP_LOG_TAG, android.util.Log.DEBUG)) {
+                    android.util.Log.d(HTTP_LOG_TAG, "$method $path -> $status ${code.orEmpty()}")
+                }
+            } catch (_: RuntimeException) {
+                // Plain JVM unit tests have no android.util.Log; there is nothing to log there.
+            }
+        }
+
+        private const val HTTP_LOG_TAG = "AzmnHttp"
 
         /** The refused answer, with its body kept so the caller can still read it. */
         private class Peeked(val response: okhttp3.Response, val text: String?)
