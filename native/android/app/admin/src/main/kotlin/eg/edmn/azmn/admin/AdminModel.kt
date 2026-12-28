@@ -175,7 +175,7 @@ class AdminModel(
                 device = Device(
                     installationId = sessions.installationId(),
                     platform = "ANDROID",
-                    deviceName = null,
+                    deviceName = eg.edmn.azmn.core.network.androidDeviceName(),
                     appVersion = appVersion,
                 ),
                 captchaToken = captchaToken,

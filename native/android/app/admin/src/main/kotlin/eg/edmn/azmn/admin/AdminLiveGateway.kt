@@ -87,7 +87,7 @@ class AdminLiveGateway(private val baseUrl: String, private val http: OkHttpClie
                     device = DeviceInfo(
                         installationId = installationId,
                         platform = DeviceInfo.Platform.ANDROID,
-                        deviceName = null,
+                        deviceName = eg.edmn.azmn.core.network.androidDeviceName(),
                         appVersion = appVersion,
                     ),
                     captchaToken = captchaToken,

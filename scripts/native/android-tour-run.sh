@@ -21,6 +21,9 @@ adb wait-for-device
 adb install -r -t "$app"
 adb install -r -t "$tests"
 adb logcat -c || true
+# The emulator's own launcher hung under the tour's load and its "isn't responding" dialog covered the app in the
+# screenshots (run 52276906085): system error dialogs are hidden for the run.
+adb shell settings put global hide_error_dialogs 1 || true
 
 adb shell am instrument -w -r \
   -e class eg.edmn.azmn.customer.LocalPurchaseTourTest \

@@ -33,6 +33,18 @@ private fun <T> unwrapAuth(response: ApiResponse<*>): T = when (response) {
     else -> throw AuthFailure("unexpected_response")
 }
 
+/**
+ * The phone's name for the device block: manufacturer and model, as the account's sessions list shows it. The server
+ * takes the name as a string of at most 80 characters or not at all, never null: the apps sent null, and every sign-up
+ * and sign-in from Android was refused with validation_failed on `device.deviceName` (the Android purchase tour).
+ */
+fun androidDeviceName(): String =
+    listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL)
+        .filter { !it.isNullOrBlank() }
+        .joinToString(" ")
+        .ifBlank { "Android" }
+        .take(80)
+
 /** The device block every auth call carries: the same installation id the session module already keeps. */
 fun deviceInfo(
     installationId: String,
