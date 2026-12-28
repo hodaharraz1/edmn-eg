@@ -139,9 +139,17 @@ function parsePlural(key: string, text: string): { arg: string; cases: Record<st
 const xmlEscape = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, "\\'");
 
+/**
+ * A string that is formatted (it has placeholders, or is a plural) reads a literal % as the start of a conversion:
+ * «خصم {percent}%» became `خصم %1$d%`, and Android's formatter threw UnknownFormatConversionException on the bare % at
+ * the end, so the home screen crashed on the first discounted product (the Android purchase tour, run 52273230038).
+ * Such a % is written %%. A string with no placeholders is never formatted and keeps its % as typed.
+ */
+const escapePercent = (text: string, formatted: boolean) => (formatted ? text.replace(/%/g, '%%') : text);
+
 /** {name} → %n$s / %n$d, in the order the placeholders are declared. */
-function androidFormat(text: string, phs: Placeholder[]): string {
-  return text.replace(/\{\s*(\w+)\s*\}/g, (_m, name: string) => {
+function androidFormat(text: string, phs: Placeholder[], formatted = phs.length > 0): string {
+  return escapePercent(text, formatted).replace(/\{\s*(\w+)\s*\}/g, (_m, name: string) => {
     const idx = phs.findIndex((p) => p.name === name);
     if (idx < 0) fail(`placeholder {${name}} is used but not declared`);
     const p = phs[idx];
@@ -149,8 +157,8 @@ function androidFormat(text: string, phs: Placeholder[]): string {
   });
 }
 
-function iosFormat(text: string, phs: Placeholder[]): string {
-  return text.replace(/\{\s*(\w+)\s*\}/g, (_m, name: string) => {
+function iosFormat(text: string, phs: Placeholder[], formatted = phs.length > 0): string {
+  return escapePercent(text, formatted).replace(/\{\s*(\w+)\s*\}/g, (_m, name: string) => {
     const idx = phs.findIndex((p) => p.name === name);
     if (idx < 0) fail(`placeholder {${name}} is used but not declared`);
     const p = phs[idx];
@@ -193,7 +201,7 @@ function androidXml(entries: Entry[], lang: 'ar' | 'en'): string {
     if (plural) {
       body.push(`  <plurals name="${e.name}">`);
       for (const [cat, text] of Object.entries(plural.cases)) {
-        body.push(`    <item quantity="${cat}">${xmlEscape(androidFormat(text, e.placeholders))}</item>`);
+        body.push(`    <item quantity="${cat}">${xmlEscape(androidFormat(text, e.placeholders, true))}</item>`);
       }
       body.push('  </plurals>');
     } else {
@@ -213,7 +221,7 @@ function xcstrings(): string {
       if (plural) {
         const variations: Record<string, unknown> = {};
         for (const [cat, body] of Object.entries(plural.cases)) {
-          variations[cat] = { stringUnit: { state: 'translated', value: iosFormat(body, e.placeholders) } };
+          variations[cat] = { stringUnit: { state: 'translated', value: iosFormat(body, e.placeholders, true) } };
         }
         loc[lang] = { variations: { plural: variations } };
       } else {
