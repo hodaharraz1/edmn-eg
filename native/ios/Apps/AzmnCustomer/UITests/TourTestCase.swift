@@ -68,7 +68,7 @@ class TourTestCase: XCTestCase {
         tap("product.addToCart")
         sleep(3)
         shoot("\(prefix) 05 added to cart")
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack()
         sleep(2)
     }
 
@@ -175,11 +175,21 @@ class TourTestCase: XCTestCase {
     /// Pops pushed screens until the home header shows again.
     func backToRoot() {
         for _ in 0..<4 where !element("home.search").isHittable {
-            let back = app.navigationBars.buttons.firstMatch
-            guard back.exists else { break }
-            back.tap()
+            guard backButton.exists else { break }
+            backButton.tap()
             sleep(1)
         }
+    }
+
+    /// The navigation bar's back button. The bar's first button is not always it: a screen with a «؟» help button
+    /// lists that one first, and tapping it opened the help instead of going back (purchase tour, second checkout).
+    var backButton: XCUIElement {
+        let back = app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["رجوع", "Back"])).firstMatch
+        return back.exists ? back : app.navigationBars.buttons.firstMatch
+    }
+
+    func goBack() {
+        backButton.tap()
     }
 
     /// A secure field's value is one dot per character.

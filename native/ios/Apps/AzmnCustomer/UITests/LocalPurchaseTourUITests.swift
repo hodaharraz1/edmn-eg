@@ -51,7 +51,7 @@ final class LocalPurchaseTourUITests: TourTestCase {
         // The operator approves within seconds; the screen is opened again until the server says so.
         var approved = false
         for _ in 0..<10 where !approved {
-            app.navigationBars.buttons.firstMatch.tap()
+            goBack()
             sleep(2)
             let row = app.buttons["توثيق الهوية"].firstMatch
             if row.waitForExistence(timeout: 5) { row.tap() } else { openIdentityFromAccount() }
@@ -62,9 +62,11 @@ final class LocalPurchaseTourUITests: TourTestCase {
         shoot("purchase 18 identity approved")
         XCTAssertTrue(approved, "the identity was not approved")
 
-        // Back to the cart, and this time the order goes through.
-        backToRoot()
+        // Back to the cart, and this time the order goes through. The identity screen may have been reopened from the
+        // account page, so the home tab is chosen first and then emptied back to its root.
         tap("tab.0")
+        sleep(1)
+        backToRoot()
         sleep(2)
         checkoutToConfirm(prefix: "purchase again", methodCode: "INSTAPAY")
         fillIfEmpty("checkout.street", "شارع التحرير ١٢")
@@ -116,7 +118,7 @@ final class LocalPurchaseTourUITests: TourTestCase {
         tap("receipt.confirm")
         sleep(5)
         shoot("purchase 27 receipt confirmed")
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack()
         sleep(4)
         shoot("purchase 28 order after receipt")
 

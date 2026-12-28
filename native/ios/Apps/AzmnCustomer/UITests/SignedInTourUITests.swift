@@ -42,7 +42,7 @@ final class SignedInTourUITests: TourTestCase {
                 row.tap()
                 sleep(4)
                 shoot("signed-in \(19 + index) \(title)")
-                app.navigationBars.buttons.firstMatch.tap()
+                goBack()
                 sleep(2)
             } else {
                 shoot("missing \(title)")
