@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
@@ -271,6 +272,8 @@ fun AzmnProductCard(
             .background(AzmnColors.surface)
             .border(1.dp, AzmnColors.border, RoundedCornerShape(AzmnRadii.card))
             .clickable(onClick = onTap)
+            // The instrumented purchase tour opens the first product by this tag (src/androidTest).
+            .testTag("product.card")
             .padding(AzmnSpacing.xs),
     ) {
         Box(

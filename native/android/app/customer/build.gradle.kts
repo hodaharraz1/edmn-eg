@@ -46,6 +46,9 @@ android {
         // enum does not recognise falls back to LOCAL, so a typo cannot point a build at production.
         val apiFlavor = (project.findProperty("azmnApiFlavor") as String?) ?: "staging"
         buildConfigField("String", "API_FLAVOR", "\"$apiFlavor\"")
+        // The instrumented purchase tour (src/androidTest/.../LocalPurchaseTourTest.kt), run by native-ci.yml's
+        // android-tour job on an emulator against the tour's own local server.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -107,6 +110,12 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.junit)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 }

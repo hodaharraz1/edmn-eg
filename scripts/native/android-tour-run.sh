@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# The Android purchase tour on a booted emulator (native-ci.yml, android-tour job): installs the debug app built with
+# -PazmnApiFlavor=local and its instrumented tests, runs LocalPurchaseTourTest, and pulls its screenshots and notes into
+# $1 whatever the result. The server it talks to (10.0.2.2:3000 from the emulator) is started first by
+# scripts/native/tour-server.sh. Not Gradle's connectedAndroidTest: that uninstalls the app when the run ends, and the
+# screenshots live in the app's own external files folder.
+set -uo pipefail
+
+OUT="${1:?usage: android-tour-run.sh <output dir>}"
+APP_ID=com.edmneg.edmn_customer
+mkdir -p "$OUT"
+cd "$(dirname "$0")/../../native/android"
+
+app=$(find app/customer/build/outputs/apk/debug -name '*.apk' | head -1)
+tests=$(find app/customer/build/outputs/apk/androidTest/debug -name '*.apk' | head -1)
+test -n "$app" && test -n "$tests" || { echo "android-tour: the debug or androidTest APK is missing"; exit 1; }
+
+# A root shell reads the app's external files folder on every image version.
+adb root >/dev/null 2>&1 || true
+adb wait-for-device
+adb install -r -t "$app"
+adb install -r -t "$tests"
+adb logcat -c || true
+
+adb shell am instrument -w -r \
+  -e class eg.edmn.azmn.customer.LocalPurchaseTourTest \
+  "$APP_ID.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/instrument.txt"
+
+adb logcat -d -s AzmnTour:I TestRunner:I AndroidRuntime:E > "$OUT/logcat.txt" 2>&1 || true
+adb pull "/sdcard/Android/data/$APP_ID/files/tour" "$OUT/" >/dev/null 2>&1 \
+  || adb pull "/storage/emulated/0/Android/data/$APP_ID/files/tour" "$OUT/" >/dev/null 2>&1 \
+  || echo "android-tour: no screenshots pulled"
+ls "$OUT/tour" 2>/dev/null | head -60
+
+grep -q "^OK (1 test)" "$OUT/instrument.txt"

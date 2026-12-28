@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import java.io.ByteArrayOutputStream
@@ -62,6 +63,7 @@ class PhotoPicker internal constructor(
 @Composable
 fun rememberPhotoPicker(onPicked: (PickedFile) -> Unit): PhotoPicker {
     val context = LocalContext.current
+    val latest = rememberUpdatedState(onPicked)
     val target = remember { mutableStateOf<File?>(null) }
     val captureLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val file = target.value
@@ -79,12 +81,19 @@ fun rememberPhotoPicker(onPicked: (PickedFile) -> Unit): PhotoPicker {
     }
     return remember(context) {
         PhotoPicker(
-            capture = {
+            capture = capture@{
+                if (UiTestFiles.enabled) return@capture latest.value(UiTestFiles.sample("camera.jpg"))
                 val file = File.createTempFile("capture", ".jpg", context.cacheDir)
                 target.value = file
                 captureLauncher.launch(FileProvider.getUriForFile(context, context.packageName + ".files", file))
             },
-            gallery = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            gallery = {
+                if (UiTestFiles.enabled) {
+                    latest.value(UiTestFiles.sample("gallery.jpg"))
+                } else {
+                    galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+            },
         )
     }
 }
@@ -96,6 +105,7 @@ fun rememberPhotoPicker(onPicked: (PickedFile) -> Unit): PhotoPicker {
 @Composable
 fun rememberFilePicker(allowPdf: Boolean = true, onPicked: (PickedFile) -> Unit): () -> Unit {
     val context = LocalContext.current
+    val latest = rememberUpdatedState(onPicked)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val bytes = readBytes(context, uri) ?: return@rememberLauncherForActivityResult
@@ -106,7 +116,9 @@ fun rememberFilePicker(allowPdf: Boolean = true, onPicked: (PickedFile) -> Unit)
     } else {
         arrayOf("image/jpeg", "image/png", "image/webp")
     }
-    return remember(mime) { { launcher.launch(mime) } }
+    return remember(mime) {
+        { if (UiTestFiles.enabled) latest.value(UiTestFiles.sample("receipt.jpg")) else launcher.launch(mime) }
+    }
 }
 
 /** Saving a private attachment is an explicit user action; nothing is written to disk while merely viewing. */

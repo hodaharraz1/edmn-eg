@@ -188,7 +188,10 @@ fun HomeHeader(state: AppState, nav: AzmnNavigator) {
                         if (signedIn) nav.push(Route.Feature("account", "addresses")) else picking = true
                     },
                 )
-                CircleIcon(AzmnIcons.PersonOutlineRounded, AzmnColors.primary) { nav.push(Route.Account) }
+                // The account button had no label, so TalkBack read it as an unnamed button.
+                CircleIcon(AzmnIcons.PersonOutlineRounded, AzmnColors.primary, label = stringResource(R.string.account)) {
+                    nav.push(Route.Account)
+                }
                 // CART-TOP-01: the cart left the bottom bar and sits beside the account button, with its count.
                 CircleIcon(
                     AzmnIcons.CartRounded,

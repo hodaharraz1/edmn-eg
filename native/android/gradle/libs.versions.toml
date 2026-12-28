@@ -9,6 +9,9 @@ activityCompose = "1.13.0"
 # FileProvider, for the camera capture target of the photo picker.
 androidxCore = "1.19.1"
 junit = "4.13.2"
+# The instrumented purchase tour (app/customer/src/androidTest): the AndroidX test runner and its JUnit4 rules.
+androidxTestRunner = "1.7.0"
+androidxTestExtJunit = "1.3.0"
 # NATIVE-01 (0.2): the session module and the generated API client.
 coroutines = "1.11.0"
 # Kotlin 2.2.10 is the compiler AGP 9.5 pins, so the serialization runtime is the 1.9 line built for it.
@@ -56,6 +59,11 @@ androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 junit = { module = "junit:junit", version.ref = "junit" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
+androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExtJunit" }
+# Compose's test rule and its host activity manifest; versions come from the Compose BOM.
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serializationJson" }

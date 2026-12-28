@@ -1,5 +1,6 @@
 package eg.edmn.azmn.core.design
 
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -8,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -100,10 +100,13 @@ fun AzmnSpinner(
     color: Color = AzmnColors.primary,
 ) {
     var elapsed by remember { mutableStateOf(0.0) }
+    // An endless animation's frames go through withInfiniteAnimationFrameNanos, not withFrameNanos: the same frames on a
+    // phone, but they honour Compose's InfiniteAnimationPolicy, so a UI test is not held busy for as long as a spinner
+    // shows (the instrumented purchase tour waits for the app to be idle between its steps).
     LaunchedEffect(Unit) {
-        val started = withFrameNanos { it }
+        val started = withInfiniteAnimationFrameNanos { it }
         while (true) {
-            withFrameNanos { now -> elapsed = (now - started) / 1_000_000_000.0 }
+            withInfiniteAnimationFrameNanos { now -> elapsed = (now - started) / 1_000_000_000.0 }
         }
     }
     Canvas(modifier = modifier.size(size)) {
