@@ -80,6 +80,7 @@ final class LocalPurchaseTourUITests: TourTestCase {
         tap("checkout.continue")
         let placed = element("checkout.orderDetails").waitForExistence(timeout: 30)
         shoot("purchase 19 order placed")
+        if !placed { noteScreen() }
         XCTAssertTrue(placed, "the order was not placed")
         guard placed else { return }
         tap("checkout.orderDetails")

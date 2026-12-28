@@ -128,7 +128,14 @@ class TourTestCase: XCTestCase {
             }
         }
         if target.waitForExistence(timeout: 20) {
-            target.tap()
+            if target.isHittable {
+                target.tap()
+            } else {
+                // A screen's fixed bottom button (checkout's «تأكيد الطلب») sits outside its scroll view, and XCTest's
+                // "scroll to visible" then computes no hit point and taps nothing (run 52224712493). A tap at the
+                // button's own centre is the tap a person makes.
+                target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            }
         } else {
             note("tree for missing \(id): " + String(app.debugDescription.prefix(8000)))
             shoot("missing \(id)")
