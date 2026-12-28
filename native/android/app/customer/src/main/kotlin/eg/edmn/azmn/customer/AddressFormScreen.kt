@@ -221,7 +221,7 @@ fun AddressFormScreen(state: AppState, nav: AzmnNavigator) {
                             // The create call answers with no id, so the saved address is found in the list the server
                             // returns and handed to checkout; a failed lookup still closes the form.
                             val saved = runCatching { state.api.addresses().items }.getOrNull().orEmpty()
-                                .firstOrNull { it.street.trim() == street.trim() && it.phone == phone.trim() && it.governorateId == chosen }
+                                .firstOrNull { it.street.trim() == street.trim() && CheckoutRules.samePhone(it.phone, phone) && it.governorateId == chosen }
                             AddressHandoff.createdId = saved?.id
                             nav.pop()
                         } catch (cancelled: CancellationException) {

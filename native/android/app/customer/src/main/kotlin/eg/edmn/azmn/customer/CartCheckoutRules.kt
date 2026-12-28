@@ -16,6 +16,19 @@ object CartQuantity {
 
 /** What the checkout screen asks before it lets the buyer place the order. */
 object CheckoutRules {
+    /**
+     * Whether two Egyptian mobile numbers are the same line. The server stores a phone in international form
+     * (+201012345678) while the buyer types the local one (01012345678), so a plain string comparison never matched:
+     * the address created at confirmation was never found again and the order was refused with "choose a delivery
+     * location" (Android purchase tour). The national number (the last ten digits) is compared instead.
+     */
+    fun samePhone(a: String?, b: String?): Boolean {
+        fun national(phone: String?): String? =
+            phone?.filter { it.isDigit() }?.takeIf { it.length >= 10 }?.takeLast(10)
+        val left = national(a) ?: return false
+        return left == national(b)
+    }
+
     fun canPlaceOrder(addressId: UUID?, method: CheckoutPaymentMethodsInner.Code?): Boolean =
         addressId != null && method != null
 

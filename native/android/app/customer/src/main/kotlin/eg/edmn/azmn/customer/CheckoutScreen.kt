@@ -171,7 +171,7 @@ fun CheckoutScreen(state: AppState, nav: AzmnNavigator) {
         val typedPhone = phone.trim()
         val typedStreet = street.trim()
         current.addresses.firstOrNull {
-            it.governorateId == governorate.id && it.street.trim() == typedStreet && it.phone == typedPhone
+            it.governorateId == governorate.id && it.street.trim() == typedStreet && CheckoutRules.samePhone(it.phone, typedPhone)
         }?.let { return it.id }
         try {
             state.api.createAddress(
@@ -204,7 +204,7 @@ fun CheckoutScreen(state: AppState, nav: AzmnNavigator) {
         }
         checkout = fresh
         return fresh.addresses.firstOrNull {
-            it.governorateId == governorate.id && it.street.trim() == typedStreet && it.phone == typedPhone
+            it.governorateId == governorate.id && it.street.trim() == typedStreet && CheckoutRules.samePhone(it.phone, typedPhone)
         }?.id
     }
 

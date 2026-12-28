@@ -17,6 +17,16 @@ import java.util.UUID
  * compile time catches it.
  */
 class CartCheckoutRulesTest {
+    @Test
+    fun `the stored international phone is the same line as the local one the buyer typed`() {
+        assertTrue(CheckoutRules.samePhone("+201012345678", "01012345678"))
+        assertTrue(CheckoutRules.samePhone("201012345678", " 01012345678 "))
+        assertTrue(CheckoutRules.samePhone("01012345678", "01012345678"))
+        assertFalse(CheckoutRules.samePhone("+201012345678", "01112345678"))
+        assertFalse(CheckoutRules.samePhone(null, "01012345678"))
+        assertFalse(CheckoutRules.samePhone("", ""))
+    }
+
     private val instapay = CheckoutPaymentMethodsInner.Code.INSTAPAY
     private val cod = CheckoutPaymentMethodsInner.Code.COD
 

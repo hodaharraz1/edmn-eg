@@ -874,6 +874,18 @@ struct CheckoutView: View {
             .range(of: "^(?:\\+?20|0)?1[0125][0-9]{8}$", options: .regularExpression) != nil
     }
 
+    /// Whether two Egyptian mobiles are the same line. The server stores +201012345678 while the buyer types
+    /// 01012345678, so a plain comparison never matched and every order saved a duplicate address; the national
+    /// number (the last ten digits) is compared instead.
+    static func samePhone(_ a: String?, _ b: String?) -> Bool {
+        func national(_ phone: String?) -> String? {
+            let digits = (phone ?? "").filter(\.isNumber)
+            return digits.count >= 10 ? String(digits.suffix(10)) : nil
+        }
+        guard let left = national(a) else { return false }
+        return left == national(b)
+    }
+
     /// Turns the recipient typed at confirmation into the delivery address of THIS order. An address the buyer already
     /// saved for the same governorate, street and phone is reused instead of saving a duplicate. Nil means no address, and
     /// then nothing is ordered.
@@ -884,7 +896,7 @@ struct CheckoutView: View {
         if let existing = current.addresses.first(where: {
             $0.governorateId == provinceId
                 && $0.street.trimmingCharacters(in: .whitespaces) == typedStreet
-                && $0.phone == typedPhone
+                && Self.samePhone($0.phone, typedPhone)
         }) {
             return existing.id
         }
