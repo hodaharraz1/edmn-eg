@@ -148,6 +148,14 @@ fun HomeHeader(state: AppState, nav: AzmnNavigator) {
     var defaultTitle by remember(signedIn) { mutableStateOf<String?>(null) }
     var quick by remember { mutableStateOf(QuickGovernorate.read(context)) }
     var picking by remember { mutableStateOf(false) }
+    // The governorates are fetched with the header, not when the sheet opens: the sheet then opens with its list
+    // already drawn. Loaded inside the sheet, the list sometimes never replaced the loading rows on the CI emulator
+    // although the server had answered (runs 52302149064, 52311610600, 52503749794). The sheet still loads it, with
+    // its retry, if this one has not come back.
+    var governorates by remember { mutableStateOf<List<Pair<Int, String>>?>(null) }
+    LaunchedEffect(Unit) {
+        governorates = loadGovernorates(state)
+    }
 
     LaunchedEffect(signedIn) {
         defaultTitle = if (!signedIn) {
@@ -210,6 +218,7 @@ fun HomeHeader(state: AppState, nav: AzmnNavigator) {
     if (picking) {
         GovernorateSheet(
             state = state,
+            preloaded = governorates,
             onPick = { chosen ->
                 QuickGovernorate.save(context, chosen)
                 quick = chosen
@@ -219,6 +228,17 @@ fun HomeHeader(state: AppState, nav: AzmnNavigator) {
         )
     }
 }
+
+/** The governorates as (id, name in the app's language), or null when they could not be loaded. */
+private suspend fun loadGovernorates(state: AppState): List<Pair<Int, String>>? =
+    try {
+        state.api.governorates(state.installationId()).items
+            .map { it.id to eg.edmn.azmn.core.design.AzmnLocale.pick(it.nameAr, it.nameEn) }
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
 
 @Composable
 private fun LocationPill(title: String, modifier: Modifier = Modifier, onTap: () -> Unit) {
@@ -412,19 +432,23 @@ fun HomeDealBanner(modifier: Modifier = Modifier, onTap: () -> Unit) {
 /** The governorate list the guest picks from: the same 27 names the address form and the shipping price use. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GovernorateSheet(state: AppState, onPick: (QuickGovernorate) -> Unit, onDismiss: () -> Unit) {
-    val installation = state.installationId()
-    var rows by remember { mutableStateOf<List<Pair<Int, String>>?>(null) }
+private fun GovernorateSheet(
+    state: AppState,
+    preloaded: List<Pair<Int, String>>?,
+    onPick: (QuickGovernorate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var fetched by remember { mutableStateOf<List<Pair<Int, String>>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
+    val rows = fetched ?: preloaded
 
     // A failed load used to leave an empty sheet with no way to try again; it now says so and offers the retry.
     LaunchedEffect(attempt) {
+        if (attempt == 0 && preloaded != null) return@LaunchedEffect
         failed = false
-        rows = null
-        runCatching { state.api.governorates(installation).items.map { it.id to eg.edmn.azmn.core.design.AzmnLocale.pick(it.nameAr, it.nameEn) } }
-            .onSuccess { rows = it }
-            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it else failed = true }
+        val loaded = loadGovernorates(state)
+        if (loaded == null) failed = rows == null else fetched = loaded
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {

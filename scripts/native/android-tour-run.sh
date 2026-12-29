@@ -38,7 +38,9 @@ adb pull "/sdcard/Android/data/$APP_ID/files/tour" "$OUT/" >/dev/null 2>&1 \
 ls "$OUT/tour" 2>/dev/null | head -60
 
 # The signed-out screens in Arabic and then English (ScreensTourTest), so the two languages can be compared screen by
-# screen. It changes no data, so it runs after the purchase whatever the purchase's result.
+# screen. It changes no data, so it runs after the purchase whatever the purchase's result. The purchase left a buyer
+# signed in, so the app's data is cleared first (its screenshots were pulled above).
+adb shell pm clear "$APP_ID" >/dev/null || true
 adb shell am instrument -w -r \
   -e class eg.edmn.azmn.customer.ScreensTourTest \
   "$APP_ID.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/instrument-screens.txt"
