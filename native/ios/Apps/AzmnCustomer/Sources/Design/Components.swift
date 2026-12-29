@@ -776,16 +776,21 @@ struct AzmnQuantityStepper: View {
     var max: Int = 99
     var onChange: (Int) -> Void = { _ in }
 
+    @Environment(\.layoutDirection) private var direction
+
     private func canStep(_ next: Int) -> Bool { enabled && next >= min && next <= max }
 
+    /// Minus on the left and plus on the right in both languages: in Arabic that is [+] value [-] from the start, as
+    /// Flutter draws it; in English the start is the left, so the order turns round ("+ 1 -" read wrongly).
     var body: some View {
+        let rightToLeft = direction == .rightToLeft
         HStack(spacing: 0) {
-            button(AzmnIcons.addRounded, next: value + 1)
+            button(rightToLeft ? AzmnIcons.addRounded : AzmnIcons.removeRounded, next: rightToLeft ? value + 1 : value - 1)
             Text(String(value))
                 .font(AzmnCairo.font(size: 14, weight: .semibold))
                 .foregroundStyle(AzmnColors.textPrimary)
                 .frame(width: 28)
-            button(AzmnIcons.removeRounded, next: value - 1)
+            button(rightToLeft ? AzmnIcons.removeRounded : AzmnIcons.addRounded, next: rightToLeft ? value - 1 : value + 1)
         }
         .background(AzmnColors.surface)
         .clipShape(RoundedRectangle(cornerRadius: AzmnRadii.chip))

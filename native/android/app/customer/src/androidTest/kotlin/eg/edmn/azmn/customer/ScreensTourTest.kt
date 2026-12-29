@@ -113,7 +113,7 @@ class ScreensTourTest {
         shoot("cart empty")
         backToHome()
 
-        search("شاحن", "search results")
+        search("سامسونج", "search results")
         search("zzqqxxnothing", "search no results")
 
         for ((label, name) in listOf(

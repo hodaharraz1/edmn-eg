@@ -399,7 +399,16 @@ fun AzmnQuantityStepper(
             .border(1.dp, AzmnColors.border, RoundedCornerShape(AzmnRadii.chip)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AzmnStepperButton(AzmnIcons.AddRounded, enabled = enabled && value + 1 in min..max) { onChange(value + 1) }
+        // Minus on the left and plus on the right in both languages: in Arabic that is [+] value [-] from the start,
+        // as Flutter draws it; in English the start is the left, so the order turns round ("+ 1 -" read wrongly).
+        val rightToLeft = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        val plus: @Composable () -> Unit = {
+            AzmnStepperButton(AzmnIcons.AddRounded, enabled = enabled && value + 1 in min..max) { onChange(value + 1) }
+        }
+        val minus: @Composable () -> Unit = {
+            AzmnStepperButton(AzmnIcons.RemoveRounded, enabled = enabled && value - 1 in min..max) { onChange(value - 1) }
+        }
+        if (rightToLeft) plus() else minus()
         Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
             Text(
                 text = value.toString(),
@@ -408,7 +417,7 @@ fun AzmnQuantityStepper(
                 textAlign = TextAlign.Center,
             )
         }
-        AzmnStepperButton(AzmnIcons.RemoveRounded, enabled = enabled && value - 1 in min..max) { onChange(value - 1) }
+        if (rightToLeft) minus() else plus()
     }
 }
 
