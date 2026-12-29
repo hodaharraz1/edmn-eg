@@ -256,7 +256,9 @@ private fun LocationPill(title: String, modifier: Modifier = Modifier, onTap: ()
         Glyph(AzmnIcons.HomeRounded, AzmnSizes.icon, AzmnColors.sunburstText)
         Text(
             text = title,
-            style = TextStyle(fontFamily = AzmnIcons.fontFamily, fontSize = 12.sp, fontWeight = FontWeight.W700),
+            // The brand face, not the icon font: in the icon font English came out as its first letter only ("C" for
+            // "Choose governorate") and Arabic fell back to the system face.
+            style = TextStyle(fontFamily = eg.edmn.azmn.core.design.AzmnCairo, fontSize = 12.sp, fontWeight = FontWeight.W700),
             color = AzmnColors.sunburstText,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

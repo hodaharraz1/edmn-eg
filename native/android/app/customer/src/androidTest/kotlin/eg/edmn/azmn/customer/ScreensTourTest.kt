@@ -90,7 +90,12 @@ class ScreensTourTest {
             tap(pill)
             sleep(5)
             shoot("governorate sheet")
-            back()
+            // The sheet is its own window: a back press reaches the activity under it and leaves the app, so the
+            // sheet is closed the way a buyer closes it, by picking Cairo.
+            val cairo = hasText(if (code == AppLanguage.ENGLISH) "Cairo" else "القاهرة") and hasClickAction()
+            if (waitFor(cairo, 20_000)) tapNth(cairo, 0) else note("[$code] no Cairo in the governorate sheet")
+            sleep(2)
+            shoot("home with governorate")
         }
 
         val card = hasTestTag("product.card")
