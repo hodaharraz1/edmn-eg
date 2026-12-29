@@ -31,10 +31,20 @@ adb shell am instrument -w -r \
   -e class eg.edmn.azmn.customer.LocalPurchaseTourTest \
   "$APP_ID.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/instrument.txt"
 
-adb logcat -d -s AzmnTour:I TestRunner:I AndroidRuntime:E AzmnHttp:D > "$OUT/logcat.txt" 2>&1 || true
+adb logcat -d -s AzmnTour:I AzmnScreens:I TestRunner:I AndroidRuntime:E AzmnHttp:D > "$OUT/logcat.txt" 2>&1 || true
 adb pull "/sdcard/Android/data/$APP_ID/files/tour" "$OUT/" >/dev/null 2>&1 \
   || adb pull "/storage/emulated/0/Android/data/$APP_ID/files/tour" "$OUT/" >/dev/null 2>&1 \
   || echo "android-tour: no screenshots pulled"
 ls "$OUT/tour" 2>/dev/null | head -60
 
-grep -q "^OK (1 test)" "$OUT/instrument.txt"
+# The signed-out screens in Arabic and then English (ScreensTourTest), so the two languages can be compared screen by
+# screen. It changes no data, so it runs after the purchase whatever the purchase's result.
+adb shell am instrument -w -r \
+  -e class eg.edmn.azmn.customer.ScreensTourTest \
+  "$APP_ID.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/instrument-screens.txt"
+adb pull "/sdcard/Android/data/$APP_ID/files/tour-screens" "$OUT/" >/dev/null 2>&1 \
+  || adb pull "/storage/emulated/0/Android/data/$APP_ID/files/tour-screens" "$OUT/" >/dev/null 2>&1 \
+  || echo "android-tour: no language screenshots pulled"
+ls "$OUT/tour-screens" 2>/dev/null | head -60
+
+grep -q "^OK (1 test)" "$OUT/instrument.txt" && grep -q "^OK (2 tests)" "$OUT/instrument-screens.txt"

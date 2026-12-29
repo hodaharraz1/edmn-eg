@@ -97,7 +97,7 @@ fun AppShell(state: AppState, startAtLogin: Boolean = false) {
         val categories = runCatching { state.api.categories(state.installationId()).items }.getOrNull()
             ?: return@LaunchedEffect
         val category = find(categories) ?: return@LaunchedEffect
-        nav.push(Route.Category(category.id.toString(), category.slug, category.nameAr))
+        nav.push(Route.Category(category.id.toString(), category.slug, eg.edmn.azmn.core.design.AzmnLocale.pick(category.nameAr, category.nameEn)))
     }
 
     // The floating bar's hide-on-scroll state. Compose's answer to Flutter's `NotificationListener<ScrollNotification>`

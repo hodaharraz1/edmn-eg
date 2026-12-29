@@ -178,7 +178,7 @@ struct NewServiceDealView: View {
                             Picker("safeDealsFieldGovernorate", selection: $provinceId) {
                                 Text("fieldRequired").tag(Int?.none)
                                 ForEach(provinces) { province in
-                                    Text(province.nameAr).tag(Int?.some(province.id))
+                                    Text(verbatim: province.displayName).tag(Int?.some(province.id))
                                 }
                             }
                         }

@@ -486,7 +486,7 @@ struct CheckoutView: View {
                         // A governorate is what this order is priced on now, so a saved address stops applying.
                         addressId = nil
                     } label: {
-                        Text(province.nameAr)
+                        Text(verbatim: province.displayName)
                             .font(AzmnType.body.font)
                             .foregroundStyle(AzmnColors.textPrimary)
                             .padding(AzmnSpacing.sm)
@@ -1017,7 +1017,7 @@ struct AddressFormView: View {
                         Button {
                             provinceId = province.id
                         } label: {
-                            Text(province.nameAr)
+                            Text(verbatim: province.displayName)
                                 .font(AzmnCairo.subheadline)
                                 .foregroundStyle(AzmnColors.textPrimary)
                                 .padding(AzmnSpacing.sm)

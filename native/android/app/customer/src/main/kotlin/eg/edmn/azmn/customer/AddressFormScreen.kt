@@ -144,7 +144,7 @@ fun AddressFormScreen(state: AppState, nav: AzmnNavigator) {
                                 .clickable { provinceId = province.id }
                                 .padding(AzmnSpacing.sm),
                         ) {
-                            Text(province.nameAr, style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
+                            Text(eg.edmn.azmn.core.design.AzmnLocale.pick(province.nameAr, province.nameEn), style = AzmnType.body.toTextStyle(), color = AzmnColors.textPrimary)
                         }
                     }
                     if (tried && provinceId == null) {

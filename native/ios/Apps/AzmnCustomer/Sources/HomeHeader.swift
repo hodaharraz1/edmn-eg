@@ -327,10 +327,10 @@ struct HomeGovernoratePicker: View {
                 } else {
                     ForEach(items) { item in
                         Button {
-                            onPick(AzmnQuickGovernorate(id: item.id, name: item.nameAr))
+                            onPick(AzmnQuickGovernorate(id: item.id, name: item.displayName))
                             dismiss()
                         } label: {
-                            Text(verbatim: item.nameAr)
+                            Text(verbatim: item.displayName)
                                 .font(AzmnCairo.font(size: 15, weight: .regular))
                                 .foregroundStyle(AzmnColors.textPrimary)
                         }

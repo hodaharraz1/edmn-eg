@@ -187,7 +187,7 @@ fun HomeScreen(state: AppState, nav: AzmnNavigator) {
                             horizontalArrangement = Arrangement.spacedBy(AzmnSpacing.sm),
                         ) {
                             items(c.value, key = { it.id.toString() }) { category ->
-                                CategoryCircle(category, onClick = { nav.push(Route.Category(category.id.toString(), category.slug, category.nameAr)) })
+                                CategoryCircle(category, onClick = { nav.push(Route.Category(category.id.toString(), category.slug, eg.edmn.azmn.core.design.AzmnLocale.pick(category.nameAr, category.nameEn))) })
                             }
                             item(key = "all") { AllCategoriesCircle { nav.push(Route.Categories) } }
                         }
@@ -330,7 +330,7 @@ fun CategoryCircle(category: Category, onClick: () -> Unit) {
                 .border(3.dp, AzmnColors.surface, CircleShape),
         )
         Text(
-            text = category.nameAr,
+            text = eg.edmn.azmn.core.design.AzmnLocale.pick(category.nameAr, category.nameEn),
             style = AzmnType.caption.toTextStyle().copy(fontWeight = FontWeight.SemiBold),
             color = AzmnColors.textPrimary,
             maxLines = 1,
@@ -367,7 +367,7 @@ private fun AllCategoriesCircle(onClick: () -> Unit) {
 @Composable
 fun CategoryChip(category: Category, onClick: () -> Unit) {
     Text(
-        text = category.nameAr,
+        text = eg.edmn.azmn.core.design.AzmnLocale.pick(category.nameAr, category.nameEn),
         style = AzmnType.bodyStrong.toTextStyle(),
         color = AzmnColors.textPrimary,
         modifier = Modifier
@@ -401,12 +401,12 @@ fun CategoriesScreen(state: AppState, nav: AzmnNavigator) {
                             .aspectRatio(1f / 0.82f)
                             .clip(RoundedCornerShape(AzmnRadii.tile))
                             .background(AzmnColors.primaryLight)
-                            .clickable { nav.push(Route.Category(category.id.toString(), category.slug, category.nameAr)) }
+                            .clickable { nav.push(Route.Category(category.id.toString(), category.slug, eg.edmn.azmn.core.design.AzmnLocale.pick(category.nameAr, category.nameEn))) }
                             .padding(AzmnSpacing.xs),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = category.nameAr,
+                            text = eg.edmn.azmn.core.design.AzmnLocale.pick(category.nameAr, category.nameEn),
                             style = AzmnType.bodyStrong.toTextStyle(),
                             color = AzmnColors.textPrimary,
                             textAlign = TextAlign.Center,

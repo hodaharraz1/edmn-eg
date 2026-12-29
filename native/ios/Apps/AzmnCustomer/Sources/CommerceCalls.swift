@@ -199,6 +199,10 @@ struct WalletData: Sendable {
 struct GovernorateData: Identifiable, Sendable {
     let id: Int
     let nameAr: String
+    let nameEn: String
+
+    /// The name in the language the app speaks now (`AppLanguage`).
+    var displayName: String { AppLanguage.pick(nameAr, nameEn) }
 }
 
 /// A generated enum case as the word the server uses. The type is never named here, so a spec that adds a case cannot
@@ -494,7 +498,7 @@ extension GeneratedGateway {
         try await Problem.guarded {
             let response = try await client.listGovernorates(.init(headers: .init(X_hyphen_EDMN_hyphen_Installation: installationId)))
             if case .ok(let ok) = response {
-                return try ok.body.json.items.map { GovernorateData(id: $0.id, nameAr: $0.nameAr) }
+                return try ok.body.json.items.map { GovernorateData(id: $0.id, nameAr: $0.nameAr, nameEn: $0.nameEn) }
             }
             throw Problem.failure(response)
         }

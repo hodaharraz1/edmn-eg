@@ -422,7 +422,7 @@ private fun GovernorateSheet(state: AppState, onPick: (QuickGovernorate) -> Unit
     LaunchedEffect(attempt) {
         failed = false
         rows = null
-        runCatching { state.api.governorates(installation).items.map { it.id to it.nameAr } }
+        runCatching { state.api.governorates(installation).items.map { it.id to eg.edmn.azmn.core.design.AzmnLocale.pick(it.nameAr, it.nameEn) } }
             .onSuccess { rows = it }
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it else failed = true }
     }

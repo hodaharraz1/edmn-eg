@@ -104,7 +104,7 @@ struct AppShell: View {
     /// answer. A slug the server does not know opens nothing, which is the same rule every other unknown link follows.
     private func openCategory(_ slug: String) async {
         guard let category = await model.category(slug: slug) else { return }
-        router.open(.category(id: category.id, slug: category.slug, name: category.nameAr))
+        router.open(.category(id: category.id, slug: category.slug, name: category.displayName))
     }
 
     /// The five tabs. The cart and its badge moved to the home header, beside the account button (CART-TOP-01).

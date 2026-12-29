@@ -309,9 +309,9 @@ private struct CategoryChips: View {
                     LazyHStack(alignment: .top, spacing: AzmnSpacing.sm) {
                         ForEach(categories) { category in
                             Button {
-                                router.push(.category(id: category.id, slug: category.slug, name: category.nameAr))
+                                router.push(.category(id: category.id, slug: category.slug, name: category.displayName))
                             } label: {
-                                circle(name: Text(verbatim: category.nameAr)) {
+                                circle(name: Text(verbatim: category.displayName)) {
                                     CategoryPhoto(slug: category.slug)
                                 }
                             }
@@ -906,9 +906,9 @@ struct CategoriesView: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AzmnSpacing.sm), count: 3), spacing: AzmnSpacing.sm) {
                         ForEach(categories) { category in
                             Button {
-                                router.push(.category(id: category.id, slug: category.slug, name: category.nameAr))
+                                router.push(.category(id: category.id, slug: category.slug, name: category.displayName))
                             } label: {
-                                Text(category.nameAr)
+                                Text(verbatim: category.displayName)
                                     .font(AzmnCairo.subheadline(.semibold))
                                     .foregroundStyle(AzmnColors.textPrimary)
                                     .multilineTextAlignment(.center)

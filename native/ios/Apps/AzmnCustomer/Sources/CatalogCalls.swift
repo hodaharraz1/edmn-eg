@@ -19,6 +19,7 @@ extension GeneratedGateway {
             id: try parsedId(c.id),
             slug: c.slug,
             nameAr: c.nameAr,
+            nameEn: c.nameEn,
             children: try c.children.map(category)
         )
     }

@@ -6,7 +6,11 @@ struct CategoryData: Identifiable, Hashable, Sendable {
     let id: UUID
     let slug: String
     let nameAr: String
+    let nameEn: String
     let children: [CategoryData]
+
+    /// The name in the language the app speaks now (`AppLanguage`), so switching to English renames the circles at once.
+    var displayName: String { AppLanguage.pick(nameAr, nameEn) }
 }
 
 struct ProductCardData: Identifiable, Hashable, Sendable {

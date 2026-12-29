@@ -36,6 +36,13 @@ fun AzmnTextStyle.toTextStyle(): TextStyle = TextStyle(
  */
 object AzmnLocale {
     var languageCode: String = "ar"
+
+    /**
+     * A name the server sends in both languages (a governorate, a category): the English one when the app speaks
+     * English and the server has one, the Arabic one otherwise.
+     */
+    fun pick(arabic: String, english: String?): String =
+        if (languageCode == "en" && !english.isNullOrBlank()) english else arabic
 }
 
 object AzmnMoney {

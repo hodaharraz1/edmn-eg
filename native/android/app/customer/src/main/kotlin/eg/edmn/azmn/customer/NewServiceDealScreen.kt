@@ -126,7 +126,7 @@ fun NewServiceDealScreen(state: AppState, nav: AzmnNavigator, initialType: Strin
     }
     LaunchedEffect(Unit) {
         provinces = try {
-            state.api.governorates(state.installationId()).items.map { it.id to it.nameAr }
+            state.api.governorates(state.installationId()).items.map { it.id to eg.edmn.azmn.core.design.AzmnLocale.pick(it.nameAr, it.nameEn) }
         } catch (_: Exception) {
             emptyList()
         }

@@ -343,7 +343,7 @@ fun ShippingRatesScreen(state: AppState, nav: AzmnNavigator) {
                     AzmnCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                byId[row.governorateId]?.nameAr ?: row.governorateId.toString(),
+                                byId[row.governorateId]?.let { eg.edmn.azmn.core.design.AzmnLocale.pick(it.nameAr, it.nameEn) } ?: row.governorateId.toString(),
                                 style = AzmnType.bodyStrong.toTextStyle(),
                                 color = AzmnColors.textPrimary,
                                 modifier = Modifier.weight(1f),

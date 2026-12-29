@@ -41,7 +41,7 @@ struct SellerProductCreateView: View {
                             VStack(alignment: .leading, spacing: AzmnSpacing.xxs) {
                                 ForEach(Self.flatten(categories), id: \.category.id) { row in
                                     Button { categoryId = row.category.id } label: {
-                                        Text(row.category.nameAr)
+                                        Text(verbatim: row.category.displayName)
                                             .font(AzmnCairo.subheadline(row.depth == 0 ? .semibold : .regular))
                                             .foregroundStyle(
                                                 categoryId == row.category.id ? AzmnColors.primary : AzmnColors.textPrimary

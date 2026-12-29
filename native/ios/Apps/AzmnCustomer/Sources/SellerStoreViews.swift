@@ -373,7 +373,7 @@ struct ShippingRatesView: View {
     }
 
     private func provinceName(_ id: Int) -> String {
-        provinces.first { $0.id == id }?.nameAr ?? String(id)
+        provinces.first { $0.id == id }?.displayName ?? String(id)
     }
 
     private func enabled(_ row: ShippingRowData) -> Binding<Bool> {

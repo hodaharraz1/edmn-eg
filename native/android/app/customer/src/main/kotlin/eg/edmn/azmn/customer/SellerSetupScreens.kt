@@ -460,7 +460,7 @@ internal fun GovernoratePicker(
     ) {
         provinces.forEach { province ->
             Text(
-                province.nameAr,
+                eg.edmn.azmn.core.design.AzmnLocale.pick(province.nameAr, province.nameEn),
                 style = AzmnType.bodyStrong.toTextStyle(),
                 color = if (province.id == selected) AzmnColors.primary else AzmnColors.textSecondary,
                 modifier = Modifier.clickable { onSelect(province.id) },

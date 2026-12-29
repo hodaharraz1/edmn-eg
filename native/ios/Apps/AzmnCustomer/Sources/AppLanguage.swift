@@ -49,6 +49,13 @@ enum AppLanguage {
         UINavigationBar.appearance().semanticContentAttribute = attribute
     }
 
+    /// A name the server sends in both languages (a governorate, a category): the English one when the app speaks
+    /// English and the server has one, the Arabic one otherwise.
+    static func pick(_ arabic: String, _ english: String?) -> String {
+        if current == AppLanguage.english, let english, !english.isEmpty { return english }
+        return arabic
+    }
+
     /// The language's own name, so the row never carries a hard-coded word.
     static func displayName(_ code: String) -> String {
         Locale(identifier: code).localizedString(forIdentifier: code) ?? code

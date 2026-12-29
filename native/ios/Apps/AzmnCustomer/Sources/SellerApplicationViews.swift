@@ -367,7 +367,7 @@ struct GovernoratePicker: View {
             HStack(spacing: AzmnSpacing.sm) {
                 ForEach(provinces) { province in
                     Button { onSelect(province.id) } label: {
-                        Text(province.nameAr)
+                        Text(verbatim: province.displayName)
                             .font(AzmnCairo.subheadline(.semibold))
                             .foregroundStyle(province.id == selected ? AzmnColors.primary : AzmnColors.textSecondary)
                     }
