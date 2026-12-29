@@ -212,7 +212,9 @@ jobs:
 
   ios:
     name: ios (packages + both apps, simulator)
-    runs-on: macos-15
+    # macos-15 (arm64) went unacquired on four runs in a row on Dec 28-29 ("The job was not acquired by Runner of type
+    # hosted even after multiple attempts"); ios-testflight.yml moved to the Intel image for the same reason.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
