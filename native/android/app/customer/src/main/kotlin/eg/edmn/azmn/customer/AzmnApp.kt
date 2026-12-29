@@ -53,7 +53,11 @@ fun AzmnApp(sessions: SessionManager, api: AzmnApi, appVersion: String) {
     // The gate is read on the first frame, before anyone signs in: the server decides, the app only obeys.
     LaunchedEffect(state) { state.loadAppConfig() }
 
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    // Right to left in Arabic, left to right in English. Always right to left, English screens came out mirrored:
+    // text on the right, the back arrow pointing away, the tabs in reverse and "?Forgot your password"
+    // (the English screens tour, run 52512071433). The language is the one AppLanguage.wrap gave the activity.
+    val direction = if (eg.edmn.azmn.core.design.AzmnLocale.languageCode == AppLanguage.ENGLISH) LayoutDirection.Ltr else LayoutDirection.Rtl
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
         AzmnTheme {
             Surface(modifier = Modifier.fillMaxSize()) {
                 when {

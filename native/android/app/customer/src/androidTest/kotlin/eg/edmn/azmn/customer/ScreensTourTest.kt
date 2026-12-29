@@ -124,6 +124,8 @@ class ScreensTourTest {
             openTab(s(label))
             sleep(3)
             shoot(name)
+            // A signed-out tab can open the sign-in screen over the bar; one back press returns to the tabs.
+            if (!exists(desc(s(R.string.home)) and hasClickAction())) back()
         }
         openTab(s(R.string.home))
         sleep(2)
@@ -160,7 +162,10 @@ class ScreensTourTest {
         if (!waitFor(field, 10_000)) return note("[$language] the search box took no text")
         compose.onAllNodes(field)[0].performTextInput(query)
         compose.onAllNodes(field)[0].performImeAction()
-        sleep(5)
+        // Results, or the empty state, replace the loading rows; the shot is taken either way.
+        val settled = poll(hasTestTag("product.card") or hasText(s(R.string.no_products_title)), 20_000)
+        if (!settled) note("[$language] search \"$query\" still loading after 20 s")
+        sleep(2)
         shoot(name)
     }
 

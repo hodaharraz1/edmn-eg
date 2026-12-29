@@ -48,5 +48,6 @@ adb pull "/sdcard/Android/data/$APP_ID/files/tour-screens" "$OUT/" >/dev/null 2>
   || adb pull "/storage/emulated/0/Android/data/$APP_ID/files/tour-screens" "$OUT/" >/dev/null 2>&1 \
   || echo "android-tour: no language screenshots pulled"
 ls "$OUT/tour-screens" 2>/dev/null | head -60
+adb logcat -d -s AzmnScreens:I TestRunner:I AndroidRuntime:E AzmnHttp:D > "$OUT/logcat-screens.txt" 2>&1 || true
 
 grep -q "^OK (1 test)" "$OUT/instrument.txt" && grep -q "^OK (2 tests)" "$OUT/instrument-screens.txt"
