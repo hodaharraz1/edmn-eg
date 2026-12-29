@@ -218,7 +218,12 @@ final class ReportedProblemsUITests: XCTestCase {
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 20), "the search screen shows no text field")
         field.tap()
-        field.typeText(text)
+        // One key at a time, like a person and like the sign-in test above: on the slower Intel simulator a whole
+        // Arabic word sent in one typeText lost its last keys («ايفون» arrived as «ايف», Dec 29), while the field
+        // itself only holds local state and never rewrites what is typed. The check below still wants every letter.
+        for key in text {
+            field.typeText(String(key))
+        }
         XCTAssertEqual(field.value as? String, text, "the search field does not hold what was typed")
         field.typeText("\n")
     }
