@@ -1,0 +1,1 @@
+CREATE INDEX "products_recommended_idx" ON "products" USING btree ("status",("total_available" > 0),(("rating_avg"::numeric * ln("rating_count" + 2)) + ln("sales_count" + 1)),coalesce("published_at", to_timestamp(0)),"id" DESC NULLS FIRST);
