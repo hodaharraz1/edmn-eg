@@ -17,9 +17,24 @@ DB_NAME=edmn_tour
 
 pg_bin() {
   if command -v initdb >/dev/null 2>&1; then dirname "$(command -v initdb)"; return; fi
-  if command -v brew >/dev/null 2>&1; then
-    brew list postgresql@16 >/dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 brew install postgresql@16 >/dev/null
+  if command -v brew >/dev/null 2>&1 && brew list postgresql@16 >/dev/null 2>&1; then
     echo "$(brew --prefix postgresql@16)/bin"
+    return
+  fi
+  if [ "$(uname -s)" = Darwin ]; then
+    # Homebrew builds no bottles for Intel macOS (Tier 3), so `brew install postgresql@16` compiles it and its
+    # dependencies from source, which ran past an hour on the Intel runner. EnterpriseDB's macOS zip holds universal
+    # (x86_64 + arm64) binaries with pg_trgm; it is pinned by sha256 and unpacked once per machine.
+    local dir="${TOUR_PG_CACHE:-$HOME/.cache/edmn-tour}/pgsql-16.10-1"
+    if [ ! -x "$dir/pgsql/bin/initdb" ]; then
+      mkdir -p "$dir"
+      curl -fsSL --retry 3 -o "$dir/pg.zip" "https://get.enterprisedb.com/postgresql/postgresql-16.10-1-osx-binaries.zip"
+      echo "769e9f362e169f89195ed0e17e20d222adfb59133dc95d0e964e334adfa7eba0  $dir/pg.zip" | shasum -a 256 -c - >/dev/null \
+        || { echo "tour-server: Postgres download does not match its pinned sha256" >&2; rm -f "$dir/pg.zip"; exit 1; }
+      unzip -q -o "$dir/pg.zip" 'pgsql/bin/*' 'pgsql/lib/*' 'pgsql/share/*' -d "$dir"
+      rm -f "$dir/pg.zip"
+    fi
+    echo "$dir/pgsql/bin"
     return
   fi
   echo "tour-server: no Postgres found" >&2
