@@ -212,10 +212,12 @@ jobs:
 
   ios:
     name: ios (packages + both apps, simulator)
-    # macos-15 (arm64) went unacquired on four runs in a row on Dec 28-29 ("The job was not acquired by Runner of type
-    # hosted even after multiple attempts"); ios-testflight.yml moved to the Intel image for the same reason.
-    runs-on: macos-15-intel
-    # A hang (e.g. a Homebrew build from source) fails the job here instead of holding CI for the 6-hour default.
+    # Back on arm64 (Dec 29). The Intel image could not carry the simulator, XCUITest and the tour's Next.js + Postgres
+    # at once: app requests timed out at 60 s (NSURLErrorDomain -1001) in one run and an XCUITest query timed out in
+    # the re-run, while the same code passed every test on arm64. arm64 went unacquired on some runs on Dec 28-29;
+    # that is a queue to wait out, not a failing test.
+    runs-on: macos-15
+    # A hang fails the job here instead of holding CI for the 6-hour default.
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
