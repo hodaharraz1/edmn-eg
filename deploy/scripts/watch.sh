@@ -8,6 +8,7 @@
 #   host         disk usage (/, Docker root, backups), available RAM, load vs CPUs
 #   app          /api/ready through the loopback port
 #   worker       heartbeat age, failing schedules, latest ledger-health status, dead letters (worker-health.mjs)
+#   usage        SMS / email sent in 24 h, stored files, database size against USAGE_* lines (usage-probe.mjs)
 #   backups      latest backup age ≤ 26 h AND off-server copy; restore drill ≤ 35 days old
 #   legacy       api.edmneg.com config files unchanged since the preflight baseline (sha256)
 # Overall: HEALTHY (all OK) | DEGRADED (warnings) | UNKNOWN (missing evidence) | CRITICAL (failures).
@@ -67,6 +68,20 @@ else
   [ -n "$fails" ] && res WARN schedules "failing: $fails" || { [ $wrc -ne 2 ] && res OK schedules "none failing"; }
   case "$lstat" in OK) res OK ledger-health OK;; WARNING) res WARN ledger-health WARNING;; CRITICAL) res CRIT ledger-health CRITICAL;; *) [ $wrc -ne 2 ] && res UNKNOWN ledger-health "no recent check";; esac
   [ -n "$dead" ] && { [ "$dead" -gt 0 ] && res WARN outbox "dead letters: $dead" || res OK outbox "no dead letters"; }
+fi
+
+# usage that costs money (read-only probe): SMS and email sent in 24 h, stored files, database size. A critical line is
+# alerted through WATCH_ALERT_URL like any other; thresholds are USAGE_*_WARN / USAGE_*_CRIT (scripts/usage-probe.mjs).
+uj="$(dc exec -T worker node scripts/usage-probe.mjs --json 2>/dev/null)"; urc=$?
+[ -z "$uj" ] && { uj="$(dc exec -T web node scripts/usage-probe.mjs --json 2>/dev/null)"; urc=$?; }
+if [ -z "$uj" ] || [ $urc -eq 2 ]; then res UNKNOWN usage "probe did not run"
+else
+  for m in sms24h email24h storageGb databaseGb; do
+    part="$(printf '%s' "$uj" | sed -n "s/.*\"$m\":{\([^}]*\)}.*/\1/p")"
+    v="$(printf '%s' "$part" | sed -n 's/.*"value":\([0-9.]*\).*/\1/p')"
+    l="$(printf '%s' "$part" | sed -n 's/.*"level":"\([A-Z]*\)".*/\1/p')"
+    case "$l" in OK) res OK "usage:$m" "$v";; WARN) res WARN "usage:$m" "$v (above warning line)";; CRIT) res CRIT "usage:$m" "$v (above critical line)";; *) res UNKNOWN "usage:$m" "no value";; esac
+  done
 fi
 
 # backups

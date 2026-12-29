@@ -25,3 +25,5 @@ Rules that every runbook inherits: never reset staging/production, never truncat
 - `PRODUCTION_INFRASTRUCTURE.md` — connecting providers (cron, region, email delivery webhook, error tracking, private ClamAV scanner, Web Push) with every OWNER ACTION marked.
 - `SELF_HOSTED_DEPLOYMENT.md` — self-hosted production on the existing EDMN server (`deploy/`): first vs normal deploy, roles, backups/restore drill, worker/watchdog, proxies/TLS, ClamAV, hardening, monitoring, acceptance.
 - `SELF_HOSTED_DNS_CUTOVER.md` — www/admin/apex cutover only (api.edmneg.com, MX, SPF/DKIM/DMARC and mail records untouched), TTL, verification, rollback.
+- `PRODUCTION_SHEET.md` — the launch plan's stage 5 in one page: production kept apart from staging (checked), Sentry steps for the owner, the worker as its own service, cost alerts, the timed staging rollback drill, and what waits for the owner's word.
+- `COST_ALERTS.md` — the platform's own usage watch (`scripts/usage-probe.mjs` in `watch.sh`) and the provider billing alerts the owner switches on.
