@@ -232,7 +232,17 @@ fun RemoteImage(
     if (url.isNullOrBlank()) {
         Box(modifier.background(AzmnColors.subtle))
     } else {
-        AsyncImage(model = url, contentDescription = contentDescription, modifier = modifier, contentScale = contentScale)
+        // The tile colour shows until the photo arrives (or if it never does), as the missing-url case above, instead
+        // of an empty white box. A debug build logs why a photo failed (logcat tag AzmnImage; the Android tour keeps it).
+        AsyncImage(
+            model = url,
+            contentDescription = contentDescription,
+            modifier = modifier.background(AzmnColors.subtle),
+            contentScale = contentScale,
+            onError = { failed ->
+                if (BuildConfig.DEBUG) android.util.Log.w("AzmnImage", "failed $url: ${failed.result.throwable}")
+            },
+        )
     }
 }
 

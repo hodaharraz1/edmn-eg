@@ -37,6 +37,9 @@ class TourTestCase: XCTestCase {
         // The Arabic keyboard drops Latin letters (see ReportedProblemsUITests): Arabic letters and digits, key by key.
         typeKeys("register.password", "كلمةسرقوية12")
         typeKeys("register.confirm", "كلمةسرقوية12")
+        // The confirmation's typing can still have touched the password (focus moving under the tap): both are
+        // checked, and a short password is typed again.
+        if length("register.password") != 12 { typeKeys("register.password", "كلمةسرقوية12") }
         // A secure field hides its text in screenshots, so the lengths go in the bundle (typeKeys already retried).
         note("password \(length("register.password")) · confirm \(length("register.confirm")) · expected 12")
         shoot("\(prefix) 02 sign-up filled")
@@ -162,24 +165,29 @@ class TourTestCase: XCTestCase {
         guard field.waitForExistence(timeout: 10) else { return shoot("missing \(id)") }
         // The first key after a tap was sometimes lost (11 of 12 in run 51804829115): a field that comes out short is
         // cleared and typed again, up to three times.
+        // Keys and deletes go out only while this field holds the keyboard: when the confirmation's tap did not take
+        // focus, its keys went into the password and the clean-up deletes then emptied the password (run 52739866668:
+        // "password 0 · confirm 12").
         for _ in 0..<3 {
-            focus(field)
+            guard focus(field) else { continue }
             for key in text { field.typeText(String(key)) }
             if length(id) == text.count { return }
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40))
+            if focus(field) { field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40)) }
         }
     }
 
     /// Taps until the field really holds the keyboard. Right after the password field, the confirmation's tap landed
     /// while focus was still moving, and its keys went into the password: the confirmation stayed empty.
-    func focus(_ field: XCUIElement) {
+    @discardableResult
+    func focus(_ field: XCUIElement) -> Bool {
         for _ in 0..<5 {
             field.tap()
             for _ in 0..<10 {
-                if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { return }
+                if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { return true }
                 usleep(200_000)
             }
         }
+        return false
     }
 
     /// Pops pushed screens until the home header shows again.

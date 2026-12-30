@@ -14,6 +14,12 @@ final class ScreenTourUITests: XCTestCase {
     private func launch() {
         app = XCUIApplication()
         app.launchArguments += ["-onboarded", "YES"]
+        // The App Store screenshot step (native-ci.yml) runs this tour once per language: TOUR_LANGUAGE=en (passed as
+        // TEST_RUNNER_TOUR_LANGUAGE) starts the app in English through the same stored key the account screen's
+        // language row writes (AppLanguage.storageKey). Unset, the app starts in Arabic, as it always has.
+        if ProcessInfo.processInfo.environment["TOUR_LANGUAGE"] == "en" {
+            app.launchArguments += ["-locale", "en", "-AppleLanguages", "(en)"]
+        }
         app.launch()
         XCTAssertTrue(element("home.search").waitForExistence(timeout: 60), "the home screen never appeared")
         sleep(4)

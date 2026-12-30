@@ -16,10 +16,20 @@ Taken from the CI emulator tours (real screens, demo data), padded to 1080×2160
 - **Arabic (5):** home · product · services · checkout payment methods · order details after the receipt.
 - **English (2):** home · services.
 
-## Before upload (not done yet)
-1. **Product images were blank** on the emulator (the tour ran without the image host). Recapture with images loaded.
-2. **No keyboard on screen:** both search captures had it open and were dropped.
-3. **More English screens:** the English tour stops at the signed-out tabs. Recapture product, checkout and order in English.
-4. **iOS:** capture the same screens on a 6.9-inch simulator in Arabic and English.
-5. **Feature graphic** (1024×500) and the 512×512 Play icon from the approved brand assets (`native/brand-assets.lock`).
-6. Every image follows `docs/BRAND_EGYPT_MARKET_IDENTITY.md`: EGP prices, Egyptian places, no people, nothing Gulf.
+## Before upload
+Done (30 Dec 2026):
+- **Product images load in the tours.** They were blank because the tour server is a hosted environment (https image
+  links) running on plain HTTP; `scripts/native/tour-front.mjs` answers https with a certificate made for each run.
+- **No keyboard** in the search captures: the Android tour puts it away once the search is sent.
+- **Feature graphic** (1024×500: the brand logo on the app's blue) and the **512×512 Play icon** (from the app's
+  1024 icon) are made, outside the repository like the screenshots.
+- The Android **order details** screen no longer shows «حصلت مشكلة» while the order is loading (seen in the tour).
+
+Still open:
+1. **Android product page photo:** the gallery stayed empty in the Android tour while iOS shows it from the same server.
+   A debug build now logs why a photo fails (logcat tag `AzmnImage`); the next tour says which.
+2. **iOS 6.9-inch:** a Pro Max simulator failed the purchase tour where the 6.3-inch one passes (run 52732592874), so
+   the main CI stays on the 6.3-inch. The App Store set needs its own capture step on a Pro Max simulator, signed-out
+   screens only (home, product, search, services, in Arabic and English).
+3. **English beyond sign-in** (checkout, order) is not captured; the English set uses home, product, search, services.
+4. Every image follows `docs/BRAND_EGYPT_MARKET_IDENTITY.md`: EGP prices, Egyptian places, no people, nothing Gulf.

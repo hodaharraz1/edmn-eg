@@ -340,6 +340,39 @@ jobs:
           name: AzmnCustomerUITests.xcresult
           path: ${{ runner.temp }}/AzmnCustomerUITests.xcresult
           if-no-files-found: ignore
+      # App Store screenshots: the signed-out screen tour on a 6.9-inch iPhone (1320x2868, the size the App Store
+      # requires), once in Arabic and once in English. A capture, not a gate: the same tests are gated above on the
+      # 6.3-inch simulator, and a Pro Max run of the purchase tour was not stable (run 52732592874).
+      - name: App Store screenshots (6.9-inch, Arabic and English)
+        if: always()
+        continue-on-error: true
+        run: |
+          cd native/ios/Apps/AzmnCustomer
+          max=$(xcrun simctl list devices available | sed -n 's/^ *iPhone[^(]*Pro Max[^(]*(\([0-9A-F-]\{36\}\)) (.*/\1/p' | head -1)
+          [ -n "$max" ] || { echo "no Pro Max simulator on this image"; exit 0; }
+          for lang in ar en; do
+            TEST_RUNNER_TOUR_LANGUAGE=$lang xcodebuild \
+              -skipPackagePluginValidation \
+              -project AzmnCustomer.xcodeproj \
+              -scheme AzmnCustomer \
+              -destination "id=$max" \
+              -resultBundlePath "$RUNNER_TEMP/store-shots/AzmnCustomer-$lang.xcresult" \
+              -only-testing:AzmnCustomerUITests/ScreenTourUITests \
+              CODE_SIGN_STYLE=Manual \
+              CODE_SIGN_IDENTITY=- \
+              DEVELOPMENT_TEAM= \
+              PROVISIONING_PROFILE_SPECIFIER= \
+              CURRENT_PROJECT_VERSION=100001 \
+              test > "$RUNNER_TEMP/store-shots-$lang.log" 2>&1 || echo "store screenshots ($lang): some screens failed"
+            grep -E "Executed [0-9]+ tests" "$RUNNER_TEMP/store-shots-$lang.log" | tail -1 || true
+          done
+      - name: Keep the App Store screenshots
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v4
+        with:
+          name: app-store-screenshots-6.9
+          path: ${{ runner.temp }}/store-shots
+          if-no-files-found: ignore
       - name: Build AzmnAdmin for the simulator
         if: always()
         run: |
