@@ -239,6 +239,8 @@ fun RemoteImage(
             contentDescription = contentDescription,
             modifier = modifier.background(AzmnColors.subtle),
             contentScale = contentScale,
+            onLoading = { if (BuildConfig.DEBUG) android.util.Log.i("AzmnImage", "loading $url") },
+            onSuccess = { if (BuildConfig.DEBUG) android.util.Log.i("AzmnImage", "loaded $url") },
             onError = { failed ->
                 if (BuildConfig.DEBUG) android.util.Log.w("AzmnImage", "failed $url: ${failed.result.throwable}")
             },
