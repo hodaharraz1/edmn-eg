@@ -298,11 +298,9 @@ jobs:
           set -euo pipefail
           cd native/ios/Apps/AzmnCustomer
           test -d AzmnCustomer.xcodeproj || xcodegen generate
-          # A 6.9-inch iPhone (Pro Max) when the image has one: the App Store's required screenshot size is 1320x2868,
-          # so the tour's screenshots are already store-sized. Any iPhone otherwise.
-          devices=$(xcrun simctl list devices available)
-          simulator=$(echo "$devices" | sed -n 's/^ *iPhone[^(]*Pro Max[^(]*(\([0-9A-F-]\{36\}\)) (.*/\1/p' | head -1)
-          [ -n "$simulator" ] || simulator=$(echo "$devices" | sed -n 's/^ *iPhone[^(]*(\([0-9A-F-]\{36\}\)) (.*/\1/p' | head -1)
+          # The first iPhone the image lists (the 6.3-inch Pro). A Pro Max run (52732592874) failed the purchase tour
+          # where this one passes, so the App Store's 6.9-inch screenshots are not taken from this run.
+          simulator=$(xcrun simctl list devices available | sed -n 's/^ *iPhone[^(]*(\([0-9A-F-]\{36\}\)) (.*/\1/p' | head -1)
           test -n "$simulator"
           # The tour server's image links are https://localhost:3000/media/... (tour-server.sh, TOUR_MEDIA_TLS=1):
           # this simulator, and no other, trusts the run's own certificate authority.

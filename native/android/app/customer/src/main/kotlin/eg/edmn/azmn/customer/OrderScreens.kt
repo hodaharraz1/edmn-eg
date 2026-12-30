@@ -46,6 +46,7 @@ import eg.edmn.azmn.core.design.AzmnColors
 import eg.edmn.azmn.core.design.AzmnDate
 import eg.edmn.azmn.core.design.AzmnIconGlyph
 import eg.edmn.azmn.core.design.AzmnIcons
+import eg.edmn.azmn.core.design.AzmnLoading
 import eg.edmn.azmn.core.design.AzmnMessageState
 import eg.edmn.azmn.core.design.AzmnNotice
 import eg.edmn.azmn.core.design.AzmnPrimaryButton
@@ -338,7 +339,11 @@ fun OrderDetailScreen(state: AppState, nav: AzmnNavigator, orderId: String) {
             ScreenTitle(stringResource(R.string.order_details), help = stringResource(R.string.order_details_help))
         }
         val current = order
-        if (current == null) {
+        if (current == null && failure == null) {
+            // Still loading: before the first answer the screen showed «حصلت مشكلة» with no reason under it (the
+            // Android tour's "order after receipt" screenshot). The wallet's entry screen waits the same way.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AzmnLoading() }
+        } else if (current == null) {
             AzmnMessageState(
                 title = stringResource(R.string.state_error_title),
                 body = failure?.let { stringResource(errorText(it)) },

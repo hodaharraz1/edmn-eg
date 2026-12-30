@@ -82,7 +82,10 @@ class ScreensTourTest {
         assertTrue("[$code] the home screen never appeared", waitFor(desc(s(R.string.cart_title)), 90_000))
         // The app draws in the language it was told, not the emulator's.
         assertTrue("[$code] the app is not speaking $code", res.configuration.locales[0].language == code)
-        sleep(5)
+        // The rails load after the header: the shot waits for the first product card (run 52732592874's Arabic home
+        // was all loading placeholders).
+        if (!poll(hasTestTag("product.card"), 30_000)) note("[$code] home had no product card after 30 s")
+        sleep(3)
         shoot("home")
 
         val pill = text(s(R.string.select_governorate))
@@ -101,7 +104,8 @@ class ScreensTourTest {
         val card = hasTestTag("product.card")
         if (waitFor(card, 30_000)) {
             tapNth(card, 0)
-            sleep(5)
+            // The product's own call answered in 0.4 s but the shot at 5 s still showed placeholders in Arabic.
+            sleep(8)
             shoot("product")
             backToHome()
         } else {
@@ -165,6 +169,12 @@ class ScreensTourTest {
         // Results, or the empty state, replace the loading rows; the shot is taken either way.
         val settled = poll(hasTestTag("product.card") or hasText(s(R.string.no_products_title)), 20_000)
         if (!settled) note("[$language] search \"$query\" still loading after 20 s")
+        // The search is sent, so the keyboard has done its job: a buyer looking at the results has put it away, and
+        // with it open it covered half the results in the screenshot.
+        scenario.onActivity {
+            androidx.core.view.WindowCompat.getInsetsController(it.window, it.window.decorView)
+                .hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+        }
         sleep(2)
         shoot(name)
     }
