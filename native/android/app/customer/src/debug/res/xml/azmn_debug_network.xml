@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Debug builds only. The instrumented purchase tour (src/androidTest) runs against the tour's own server on the CI
-  machine, which the emulator reaches as 10.0.2.2 over plain HTTP (ApiEnvironment.LOCAL). Every other host keeps the
-  platform default, HTTPS only, and a release build never carries this file.
+  machine, which the emulator reaches as 10.0.2.2 over plain HTTP (ApiEnvironment.LOCAL). The tour server's images are
+  https://localhost:3000/media/... (scripts/native/tour-server.sh, TOUR_MEDIA_TLS=1): the emulator's localhost is mapped
+  to the machine with `adb reverse`, and that run's own certificate authority is added to the emulator's user store by
+  scripts/native/android-tour-run.sh, so localhost alone also trusts user certificates. Every other host keeps the
+  platform default, HTTPS with the system store only, and a release build never carries this file.
 -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+    <domain-config>
+        <domain includeSubdomains="false">localhost</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
     </domain-config>
 </network-security-config>

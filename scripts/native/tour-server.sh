@@ -41,6 +41,22 @@ pg_bin() {
   exit 1
 }
 
+# A certificate authority and a localhost certificate, valid for this run's day only (well inside Apple's 398-day
+# limit), with the serverAuth usage iOS requires. tour-ca.pem is the only file a device is given.
+make_certificate() {
+  local d="$TOUR_DIR/tls"
+  mkdir -p "$d" && chmod 700 "$d"
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj "/CN=EDMN tour CA" \
+    -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign" \
+    -keyout "$d/ca.key" -out "$d/ca.pem" 2>/dev/null
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj "/CN=localhost" \
+    -keyout "$d/server.key" -out "$d/server.csr" 2>/dev/null
+  printf 'subjectAltName=DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n' > "$d/ext.cnf"
+  openssl x509 -req -in "$d/server.csr" -CA "$d/ca.pem" -CAkey "$d/ca.key" -CAcreateserial -days 2 \
+    -extfile "$d/ext.cnf" -out "$d/server.pem" 2>/dev/null
+  cp "$d/ca.pem" "$TOUR_DIR/tour-ca.pem"
+}
+
 start() {
   mkdir -p "$TOUR_DIR"
   # TOUR_DATABASE_URL reuses an existing, empty local database (a developer's own Postgres) instead of starting one.
@@ -84,7 +100,19 @@ start() {
   # The server itself runs as the web E2E suite runs it (playwright.config.ts): a hosted environment on plain HTTP.
   export APP_URL="https://localhost:$PORT" EDMN_ENVIRONMENT=staging
   if [ -z "${TOUR_SKIP_BUILD:-}" ]; then npx next build > "$TOUR_DIR/build.log" 2>&1 || { tail -40 "$TOUR_DIR/build.log"; exit 1; }; fi
-  nohup npx next start -p "$PORT" -H 127.0.0.1 > "$TOUR_DIR/server.log" 2>&1 &
+  # TOUR_MEDIA_TLS=1: APP_URL is https, so the API's image links are https://localhost:$PORT/media/... A front on
+  # $PORT (scripts/native/tour-front.mjs) answers TLS with this run's certificate and passes plain HTTP through, and
+  # the server itself moves to the next port. The certificate authority is made here, for this run only, and only the
+  # tour's simulator or emulator is told to trust it (tour-ca.pem); its key never leaves $TOUR_DIR.
+  local inner="$PORT"
+  if [ -n "${TOUR_MEDIA_TLS:-}" ]; then
+    inner=$((PORT + 1))
+    make_certificate
+    nohup node scripts/native/tour-front.mjs "$PORT" "$inner" "$TOUR_DIR/tls/server.key" "$TOUR_DIR/tls/server.pem" \
+      > "$TOUR_DIR/front.log" 2>&1 &
+    echo $! > "$TOUR_DIR/front.pid"
+  fi
+  nohup npx next start -p "$inner" -H 127.0.0.1 > "$TOUR_DIR/server.log" 2>&1 &
   echo $! > "$TOUR_DIR/server.pid"
   for _ in $(seq 1 60); do
     curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break
@@ -122,7 +150,7 @@ kill_tree() {
 }
 
 stop() {
-  for name in operator server; do
+  for name in operator server front; do
     [ -f "$TOUR_DIR/$name.pid" ] && kill_tree "$(cat "$TOUR_DIR/$name.pid")"
     rm -f "$TOUR_DIR/$name.pid"
   done

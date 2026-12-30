@@ -156,7 +156,7 @@ jobs:
           export PATH="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1):$PATH"
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
-          TOUR_STAFF=web bash scripts/native/tour-server.sh start
+          TOUR_STAFF=web TOUR_MEDIA_TLS=1 bash scripts/native/tour-server.sh start
           d="$RUNNER_TEMP/edmn-tour"
           # Its own session, so it outlives this step; the keys file is read inside it and never printed.
           D="$d" SHOTS="$RUNNER_TEMP/android-tour/staff" setsid nohup bash -c '
@@ -286,7 +286,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
-          bash scripts/native/tour-server.sh start
+          TOUR_MEDIA_TLS=1 bash scripts/native/tour-server.sh start
       # The phone report "the keyboard comes up but nothing is typed" needs a running app to see, so the customer app's
       # UI tests run on a simulator against staging. The result bundle carries the screenshots either way.
       # Signed ad hoc ("Sign to Run Locally": no team, no certificate), not unsigned: an unsigned app has no
@@ -298,8 +298,20 @@ jobs:
           set -euo pipefail
           cd native/ios/Apps/AzmnCustomer
           test -d AzmnCustomer.xcodeproj || xcodegen generate
-          simulator=$(xcrun simctl list devices available | sed -n 's/^ *iPhone[^(]*(\([0-9A-F-]\{36\}\)) (.*/\1/p' | head -1)
+          # A 6.9-inch iPhone (Pro Max) when the image has one: the App Store's required screenshot size is 1320x2868,
+          # so the tour's screenshots are already store-sized. Any iPhone otherwise.
+          devices=$(xcrun simctl list devices available)
+          simulator=$(echo "$devices" | sed -n 's/^ *iPhone[^(]*Pro Max[^(]*(\([0-9A-F-]\{36\}\)) (.*/\1/p' | head -1)
+          [ -n "$simulator" ] || simulator=$(echo "$devices" | sed -n 's/^ *iPhone[^(]*(\([0-9A-F-]\{36\}\)) (.*/\1/p' | head -1)
           test -n "$simulator"
+          # The tour server's image links are https://localhost:3000/media/... (tour-server.sh, TOUR_MEDIA_TLS=1):
+          # this simulator, and no other, trusts the run's own certificate authority.
+          ca="$RUNNER_TEMP/edmn-tour/tour-ca.pem"
+          if [ -f "$ca" ]; then
+            xcrun simctl boot "$simulator" 2>/dev/null || true
+            xcrun simctl bootstatus "$simulator" -b > /dev/null
+            xcrun simctl keychain "$simulator" add-root-cert "$ca"
+          fi
           xcodebuild \
             -skipPackagePluginValidation \
             -project AzmnCustomer.xcodeproj \

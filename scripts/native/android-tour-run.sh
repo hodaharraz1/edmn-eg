@@ -18,6 +18,19 @@ test -n "$app" && test -n "$tests" || { echo "android-tour: the debug or android
 # A root shell reads the app's external files folder on every image version.
 adb root >/dev/null 2>&1 || true
 adb wait-for-device
+# The tour server's image links are https://localhost:3000/media/... (tour-server.sh, TOUR_MEDIA_TLS=1). The emulator's
+# localhost is mapped to the machine's, and the run's own certificate authority goes into the emulator's user store
+# (named by its old-style subject hash, as Android expects), which only the debug build's localhost entry trusts.
+CA="${TOUR_CA:-${RUNNER_TEMP:-/tmp}/edmn-tour/tour-ca.pem}"
+adb reverse tcp:3000 tcp:3000 || echo "android-tour: adb reverse failed; product images will not load"
+if [ -f "$CA" ]; then
+  hash=$(openssl x509 -subject_hash_old -noout -in "$CA")
+  adb shell mkdir -p /data/misc/user/0/cacerts-added
+  adb push "$CA" "/data/misc/user/0/cacerts-added/$hash.0" >/dev/null
+  adb shell "chown system:system /data/misc/user/0/cacerts-added/$hash.0; chmod 644 /data/misc/user/0/cacerts-added/$hash.0" || true
+else
+  echo "android-tour: no tour CA at $CA; product images will not load"
+fi
 adb install -r -t "$app"
 adb install -r -t "$tests"
 adb logcat -c || true
