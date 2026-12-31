@@ -20,6 +20,14 @@ on:
   push:
     branches: [claude/instinct-integration]
   workflow_dispatch:
+    inputs:
+      server:
+        # Which server the uploaded build talks to. A push always builds staging; production is picked by hand, and
+        # only once the production server answers (docs/runbooks/PRODUCTION_GO_LIVE.md).
+        description: 'Server the build talks to'
+        type: choice
+        options: [staging, production]
+        default: staging
 
 permissions:
   contents: read
@@ -135,6 +143,7 @@ jobs:
           gradle --no-daemon --stacktrace \
             -PazmnVersionCode="$BUILD_NUMBER" \
             -PazmnVersionName="1.0.0" \
+            -PazmnApiFlavor="${{ inputs.server == 'production' && 'production' || 'staging' }}" \
             :app:${{ matrix.module }}:bundleRelease
       - name: Verify the bundle (D4 build number)
         # Read the number out of the release merged manifest instead of trusting that -PazmnVersionCode was spelled
