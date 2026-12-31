@@ -31,7 +31,11 @@ export type KillSwitch = keyof typeof KILL_SWITCHES;
  */
 export async function assertFinancialSafety(conn: DbOrTx): Promise<void> {
   const { ensureFingerprint } = await import('@/server/db/fingerprint');
-  const fp = await ensureFingerprint();
+  // On the caller's connection, not a fresh one from the pool. The money paths call this inside their transaction,
+  // after taking row locks; when the cached fingerprint needed a refresh, the pool call waited for a free connection
+  // while every other connection waited on this transaction's lock, and the callers failed with a lock timeout
+  // (tests/integration/money-races.test.ts: 10 confirmations of one payment on a pool of 10).
+  const fp = await ensureFingerprint(conn);
   if (fp.status === 'VIOLATION' || (fp.status === 'UNVERIFIED' && fp.runtime === 'PRODUCTION')) {
     throw new DomainError('INVALID_STATE', 'الحركات المالية موقوفة: إعدادات البيئة (قاعدة البيانات/التخزين/مفاتيح التشفير) غير متطابقة. مفيش أي حركة اتعملت.');
   }

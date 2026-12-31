@@ -66,6 +66,8 @@ const schema = z.object({
   SMS_MISR_USERNAME: z.string().optional(),
   SMS_MISR_PASSWORD: z.string().optional(),
   SMS_MISR_BASE_URL: z.string().default('https://smsmisr.com'),
+  /** SMS Misr's own test environment (environment=2): the provider answers as for a real send but delivers and charges nothing. Refused in production. */
+  SMS_MISR_TEST_MODE: bool,
   SMS_FALLBACK_DRIVER: z.enum(['none', 'log', 'http']).default('none'),
   SMS_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(60),
   // NOTIFY-01: device-push keys from env so staging works the moment the keys are set. The admin-managed

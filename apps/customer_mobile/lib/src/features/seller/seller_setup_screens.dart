@@ -12,6 +12,7 @@ import '../../common/ui.dart';
 import '../../providers.dart';
 import '../catalog/catalog_providers.dart';
 import 'seller_screens.dart';
+import 'seller_status_tone.dart';
 
 /// Seller setup screens: identity (KYC), seller application wizard, product editor, shipping rates, store settings
 /// and payout REQUESTS. Every form posts to the server, which validates and decides; the app only shows results.
@@ -373,6 +374,12 @@ class _SheetFormState extends ConsumerState<_SheetForm> {
           loading: _busy,
           onPressed: () async {
             if (!_form.currentState!.validate()) return;
+            // FIX-OWNERGOV-01: the governorate picker is not a FormField, so nothing stopped an empty
+            // selection; the value then reached the save callback as the string "null" and threw.
+            if (widget.governorate != null && _gov == null) {
+              showEdmnMessage(context, t.fieldRequired, error: true);
+              return;
+            }
             setState(() => _busy = true);
             final values = {for (final e in _c.entries) e.key: e.value.text.trim(), if (widget.governorate != null) widget.governorate!.$1: '$_gov'};
             final ok = await runAction(context, () => widget.save(values), success: t.saved);
@@ -403,7 +410,11 @@ class _OwnerForm extends ConsumerWidget {
         ('city', t.cityHint, seller.city ?? '', true, null),
       ],
       governorate: ('governorateId', seller.governorateId),
-      save: (v) => ref.read(mobileApiProvider).saveApplicationIdentity({...v, 'type': seller.type, 'governorateId': int.parse(v['governorateId']!)}),
+      save: (v) {
+        final gov = int.tryParse(v['governorateId'] ?? '');
+        if (gov == null) throw const FormatException('governorateId');
+        return ref.read(mobileApiProvider).saveApplicationIdentity({...v, 'type': seller.type, 'governorateId': gov});
+      },
     );
   }
 }
@@ -632,6 +643,12 @@ class ProductEditorScreen extends ConsumerStatefulWidget {
 class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
   final _imgIntent = IntentKey();
   final _submitIntent = IntentKey();
+  // FIX-EDITORKEY-01: `newKey()` minted a fresh key on every build/tap, so a retry after a retryable
+  // failure looked like a brand new action. Each editor action keeps one key for the life of the screen.
+  final _deleteImageIntent = IntentKey();
+  final _listedIntent = IntentKey();
+  final _outOfStockIntent = IntentKey();
+  final _archiveIntent = IntentKey();
   bool _busy = false;
 
   Future<bool> _confirm(String title, String body) async {
@@ -642,20 +659,23 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
             title: Text(title),
             content: Text(body),
             actions: [
-              TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(t.adminCancel)),
-              FilledButton(key: const Key('confirm'), onPressed: () => Navigator.of(c).pop(true), child: Text(t.confirmAction)),
+              // FIX-CUSTSTRINGS-01: the customer app was showing admin-worded buttons; both keys are the
+              // customer app's own strings now (the admin copy stays untouched for the admin app).
+              TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(t.cancel)),
+              FilledButton(key: const Key('confirm'), onPressed: () => Navigator.of(c).pop(true), child: Text(t.confirm)),
             ],
           ),
         ) ??
         false;
   }
 
-  Future<void> _run(Future<Object?> Function() f, {String? success}) async {
+  Future<bool> _run(Future<Object?> Function() f, {String? success}) async {
     setState(() => _busy = true);
-    await runAction(context, () async => f(), success: success);
+    final ok = await runAction(context, () async => f(), success: success);
     ref.invalidate(sellerProductEditorProvider(widget.id));
     ref.invalidate(sellerProductsProvider);
     if (mounted) setState(() => _busy = false);
+    return ok;
   }
 
   @override
@@ -673,10 +693,24 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
           return ListView(padding: const EdgeInsetsDirectional.all(EdmnSpacing.screen), children: [
             Row(children: [
               Expanded(child: Text(e.titleAr, style: EdmnType.section.copyWith(color: EdmnColors.textPrimary, fontWeight: FontWeight.w800))),
-              EdmnStatusChip(label: productStatusLabel(t, e.status), tone: e.status == 'LIVE' ? EdmnTone.success : (e.status == 'REJECTED' ? EdmnTone.danger : EdmnTone.warning)),
+              EdmnStatusChip(label: productStatusLabel(t, e.status), tone: productStatusTone(e.status)),
             ]),
             if (e.moderationNote != null) ...[_gap(), EdmnNotice(title: t.moderationNote, message: e.moderationNote!, tone: EdmnTone.danger)],
             if (e.pendingRevision) ...[_gap(), EdmnNotice(message: t.revisionPending, tone: EdmnTone.warning)],
+            // FIX-SUSPENDEDPATH-01: a suspended listing is read-only for the seller (the server refuses edits and
+            // listing toggles in that state) and only staff can reinstate it, so the editor says so and gives the
+            // one path the seller has: ask support, or archive the listing.
+            if (e.status == 'SUSPENDED') ...[
+              _gap(),
+              EdmnNotice(key: const Key('suspended-notice'), message: t.productSuspendedNotice, tone: EdmnTone.danger),
+              _gap(),
+              EdmnSecondaryButton(
+                key: const Key('suspended-support'),
+                label: t.helpSupport,
+                icon: Icons.support_agent_rounded,
+                onPressed: () => context.push('/support/new?type=PRODUCT&relatedType=PRODUCT&relatedId=${e.id}'),
+              ),
+            ],
             if (e.submissionProblems.isNotEmpty) ...[
               _gap(),
               EdmnNotice(key: const Key('submission-problems'), title: t.beforeSubmit, message: e.submissionProblems.map((x) => '• $x').join('\n'), tone: EdmnTone.warning),
@@ -698,7 +732,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                           child: IconButton(
                             tooltip: t.delete,
                             icon: Icon(Icons.cancel_rounded, color: EdmnColors.error, semanticLabel: t.delete),
-                            onPressed: _busy ? null : () => _run(() => api.deleteProductImage(e.id, img.fileId, idempotencyKey: newKey())),
+                            onPressed: _busy ? null : () => _run(() => api.deleteProductImage(e.id, img.fileId, idempotencyKey: _deleteImageIntent.value)),
                           ),
                         ),
                     ]),
@@ -711,8 +745,10 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                         : () async {
                             final f = await pickPhoto(context, ref);
                             if (f == null) return;
-                            await _run(() => api.addProductImages(e.id, [(f.bytes, f.name)], actualItem: e.condition == 'USED', idempotencyKey: _imgIntent.value));
-                            _imgIntent.reset();
+                            // FIX-IMGKEY-01: the key was reset after every attempt, so a retry after a
+                            // network failure could upload the same photo twice. Keep it until it succeeds.
+                            final ok = await _run(() => api.addProductImages(e.id, [(f.bytes, f.name)], actualItem: e.condition == 'USED', idempotencyKey: _imgIntent.value));
+                            if (ok) _imgIntent.reset();
                           },
                     child: Container(
                       width: 88,
@@ -766,7 +802,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                 key: const Key('toggle-visibility'),
                 label: e.isListed ? t.hideProduct : t.showProduct,
                 loading: _busy,
-                onPressed: () => _run(() => api.setProductListed(e.id, !e.isListed, idempotencyKey: newKey())),
+                onPressed: () => _run(() => api.setProductListed(e.id, !e.isListed, idempotencyKey: _listedIntent.value)),
               ),
             if (e.status == 'LIVE') ...[_gap(), EdmnSecondaryButton(label: t.viewAsBuyer, onPressed: () => context.push('/products/${Uri.encodeComponent(e.slug)}'))],
             // S18/S22: stop sales now, or archive (server rules: not under review, not while unpaid orders reserve stock).
@@ -777,7 +813,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                 label: t.markOutOfStock,
                 loading: _busy,
                 onPressed: () async {
-                  if (await _confirm(t.markOutOfStock, t.markOutOfStockConfirm)) await _run(() => api.markProductOutOfStock(e.id, idempotencyKey: newKey()), success: t.markedOutOfStock);
+                  if (await _confirm(t.markOutOfStock, t.markOutOfStockConfirm)) await _run(() => api.markProductOutOfStock(e.id, idempotencyKey: _outOfStockIntent.value), success: t.markedOutOfStock);
                 },
               ),
             ],
@@ -791,7 +827,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                 onPressed: _busy
                     ? null
                     : () async {
-                        if (await _confirm(t.archiveProduct, t.archiveProductConfirm)) await _run(() => api.archiveProduct(e.id, idempotencyKey: newKey()), success: t.productArchivedDone);
+                        if (await _confirm(t.archiveProduct, t.archiveProductConfirm)) await _run(() => api.archiveProduct(e.id, idempotencyKey: _archiveIntent.value), success: t.productArchivedDone);
                       },
               ),
             ],
@@ -900,7 +936,9 @@ class _VariantForm extends ConsumerWidget {
             'compareAtPrice': ?compare,
             'stockOnHand': stock,
             'lowStockThreshold': v?.lowStockThreshold ?? 2,
-            'isActive': true,
+            // FIX-VAR-01: keep the variant's current active flag; a hardcoded true re-listed an inactive
+            // variant (and a product with no active variants) as soon as any price or stock edit was saved.
+            'isActive': v?.isActive ?? true,
           },
         ]);
         ref.invalidate(sellerProductEditorProvider(p.id));
@@ -925,8 +963,8 @@ class _LogisticsFormState extends ConsumerState<_LogisticsForm> {
     final t = EdmnLocalizations.of(context);
     final p = widget.p;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SwitchListTile(key: const Key('override-policy'), contentPadding: EdgeInsets.zero, value: _override, onChanged: (v) => setState(() => _override = v), title: Text(t.customReturnPolicy)),
-      if (_override) SwitchListTile(contentPadding: EdgeInsets.zero, value: _accepts, onChanged: (v) => setState(() => _accepts = v), title: Text(t.acceptsReturns)),
+      EdmnInkSwitchListTile(key: const Key('override-policy'), contentPadding: EdgeInsets.zero, value: _override, onChanged: (v) => setState(() => _override = v), title: Text(t.customReturnPolicy)),
+      if (_override) EdmnInkSwitchListTile(contentPadding: EdgeInsets.zero, value: _accepts, onChanged: (v) => setState(() => _accepts = v), title: Text(t.acceptsReturns)),
       _SheetForm(
         key: ValueKey('$_override$_accepts'),
         fields: [
@@ -982,6 +1020,9 @@ class _ShippingRatesScreenState extends ConsumerState<ShippingRatesScreen> {
               label: t.save,
               loading: _busy,
               onPressed: () async {
+                // FIX-SHIPRATES-01: the route carries no idempotency key (server side), so a second tap before
+                // the rebuild could send the save twice. The guard makes the button single-shot.
+                if (_busy) return;
                 final items = <Map<String, dynamic>>[];
                 final active = {for (final g in govs) g.id};
                 // Only governorates in the authoritative active list are sent; a deactivated one can't be offered.
@@ -1058,7 +1099,7 @@ class _ShippingRatesScreenState extends ConsumerState<ShippingRatesScreen> {
                       // The switch carries the governorate's name so a screen reader says what it turns on.
                       Semantics(
                         label: en ? g.nameEn : g.nameAr,
-                        child: Switch(key: Key('rate-on-$id'), value: e.$1, onChanged: (v) => setState(() => _edit![id] = (v, e.$2, e.$3, e.$4))),
+                        child: EdmnInkSwitchCompact(key: Key('rate-on-$id'), value: e.$1, onChanged: (v) => setState(() => _edit![id] = (v, e.$2, e.$3, e.$4))),
                       ),
                     ]),
                     if (e.$1)
@@ -1109,6 +1150,10 @@ class _StoreMediaCard extends ConsumerStatefulWidget {
 }
 
 class _StoreMediaCardState extends ConsumerState<_StoreMediaCard> {
+  // FIX-EDITORKEY-02: one stable key per field, so a retry after a retryable failure repeats the same
+  // upload instead of looking like a new one.
+  final _logoIntent = IntentKey();
+  final _bannerIntent = IntentKey();
   String? _busy;
 
   Future<void> _change(String field) async {
@@ -1119,7 +1164,7 @@ class _StoreMediaCardState extends ConsumerState<_StoreMediaCard> {
     final file = (f.bytes, f.name);
     await runAction(
       context,
-      () => ref.read(mobileApiProvider).saveStoreMedia(logo: field == 'logo' ? file : null, banner: field == 'banner' ? file : null, idempotencyKey: newKey()),
+      () => ref.read(mobileApiProvider).saveStoreMedia(logo: field == 'logo' ? file : null, banner: field == 'banner' ? file : null, idempotencyKey: field == 'logo' ? _logoIntent.value : _bannerIntent.value),
       success: t.storeMediaSaved,
     );
     ref.invalidate(storeSettingsProvider);
@@ -1177,7 +1222,7 @@ class _StoreSettingsFormState extends ConsumerState<_StoreSettingsForm> {
     final s = widget.s;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       // Own Material so the tile's ink and background show on the rounded page surface.
-      Material(type: MaterialType.transparency, child: SwitchListTile(key: const Key('store-accepts-returns'), contentPadding: EdgeInsets.zero, value: _accepts, onChanged: (v) => setState(() => _accepts = v), title: Text(t.acceptsReturns))),
+      Material(type: MaterialType.transparency, child: EdmnInkSwitchListTile(key: const Key('store-accepts-returns'), contentPadding: EdgeInsets.zero, value: _accepts, onChanged: (v) => setState(() => _accepts = v), title: Text(t.acceptsReturns))),
       _SheetForm(
         key: ValueKey(_accepts),
         fields: [
@@ -1223,11 +1268,20 @@ final storePayoutAccountProvider = FutureProvider.autoDispose<GetSellerPayoutAcc
       _ => (s, EdmnTone.neutral),
     };
 
-class PayoutRequestsScreen extends ConsumerWidget {
+class PayoutRequestsScreen extends ConsumerStatefulWidget {
   const PayoutRequestsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PayoutRequestsScreen> createState() => _PayoutRequestsScreenState();
+}
+
+class _PayoutRequestsScreenState extends ConsumerState<PayoutRequestsScreen> {
+  // FIX-EDITORKEY-02: cancelling a payout minted a fresh key on every tap; one key per request id keeps a
+  // retry of the same cancellation idempotent.
+  final Map<String, IntentKey> _cancelKeys = {};
+
+  @override
+  Widget build(BuildContext context) {
     final t = EdmnLocalizations.of(context);
     final list = ref.watch(payoutRequestsProvider);
     final funds = ref.watch(sellerFundsProvider);
@@ -1295,7 +1349,7 @@ class PayoutRequestsScreen extends ConsumerWidget {
                         onPressed: () async {
                           if (!await showEdmnConfirmation(context, title: t.cancelRequest, message: t.cancelPayoutConfirm, confirmLabel: t.cancelRequest, destructive: true)) return;
                           if (!context.mounted) return;
-                          await runAction(context, () => ref.read(mobileApiProvider).cancelPayoutRequest(w.id, idempotencyKey: newKey()));
+                          await runAction(context, () => ref.read(mobileApiProvider).cancelPayoutRequest(w.id, idempotencyKey: (_cancelKeys[w.id] ??= IntentKey()).value));
                           ref.invalidate(payoutRequestsProvider);
                           ref.invalidate(sellerFundsProvider);
                         },

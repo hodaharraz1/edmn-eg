@@ -198,6 +198,16 @@ export const products = pgTable(
     index('products_status_idx').on(t.status, t.submittedAt),
     index('products_live_price_idx').on(t.minPrice).where(sql`${t.status} = 'LIVE'`),
     index('products_live_new_idx').on(t.publishedAt).where(sql`${t.status} = 'LIVE'`),
+    // The default «recommended» order (search-cursor.ts keySpecs, no search text): a browse page is a backward walk of
+    // this index instead of a sort of every live product. Measured on 20,000 live products: 58 ms → 0.4 ms
+    // (perf/README.md §4). The expressions must stay identical to keySpecs for the planner to match them.
+    index('products_recommended_idx').on(
+      t.status,
+      sql`(${t.totalAvailable} > 0)`,
+      sql`((${t.ratingAvg}::numeric * ln(${t.ratingCount} + 2)) + ln(${t.salesCount} + 1))`,
+      sql`coalesce(${t.publishedAt}, to_timestamp(0))`,
+      t.id.desc().nullsFirst(),
+    ),
     index('products_search_gin').using('gin', t.searchVector),
     index('products_search_trgm').using('gin', sql`${t.searchText} gin_trgm_ops`),
     enumCheck('products_status_chk', t.status, PRODUCT_STATUSES),

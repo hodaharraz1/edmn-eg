@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resetSettings } from '../helpers/settings';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/server/db/client';
-import { customerWalletEntries, financialApprovals, financialMovementRequests, journalEntries, journalLines, ledgerAccounts, walletTopups } from '@/server/db/schema';
+import { customerWalletEntries, financialApprovals, financialMovementRequests, journalEntries, journalLines, ledgerAccounts, notifications, walletTopups } from '@/server/db/schema';
 import { requestMovement } from '@/server/modules/finance/movements';
 import { financialInvariants } from '@/server/modules/finance/controls';
 import { accountBalance, reconcile } from '@/server/modules/finance/ledger';
@@ -263,6 +263,21 @@ describe('PKG-WALLET-01 — reject, finality, cancel', () => {
     await expect(creditTopup(admin, t.id)).rejects.toThrow();
     await expect(makerRequestCredit(t.id, t.amount)).rejects.toThrow();
     expect((await myTopups(c.actor)).items[0]).toMatchObject({ status: 'REJECTED', rejectReason: 'الإيصال غير مطابق لكشف الحساب' });
+  });
+
+  it('every top-up notice links the wallet page that exists (/account/wallet), never the missing /wallet', async () => {
+    const c = await makeCustomer();
+    const credited = await deposit(c, '300');
+    await makerRequestCredit(credited.id, credited.amount);
+    await creditTopup(admin, credited.id);
+    const rejected = await deposit(c, '200');
+    await rejectTopup(admin, rejected.id, 'الإيصال غير مطابق لكشف الحساب');
+    const notes = await db
+      .select({ event: notifications.event, link: notifications.link })
+      .from(notifications)
+      .where(and(eq(notifications.userId, c.user.id), sql`${notifications.event} like 'WALLET_TOPUP_%'`));
+    expect(new Set(notes.map((n) => n.event))).toEqual(new Set(['WALLET_TOPUP_SUBMITTED', 'WALLET_TOPUP_CREDITED', 'WALLET_TOPUP_REJECTED']));
+    for (const n of notes) expect(n.link).toBe('/account/wallet');
   });
 
   it('the Maker cannot reject the deposit they requested (they withdraw the request instead)', async () => {

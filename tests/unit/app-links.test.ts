@@ -29,6 +29,26 @@ describe('app links config', () => {
   });
 });
 
+describe('app links follow the native apps (LINKS-NATIVE-01)', () => {
+  it('covers every customer screen the server links to in a notification', () => {
+    for (const p of ['/account/deals/*', '/account/returns/*', '/account/disputes/*', '/account/support/*']) {
+      expect(APP_LINK_PATHS).toContain(p);
+    }
+  });
+
+  it('covers the other paths the native link maps open', () => {
+    for (const p of ['/category/*', '/classifieds/*', '/messages/*', '/notifications', '/store/*']) {
+      expect(APP_LINK_PATHS).toContain(p);
+    }
+  });
+
+  it('claims no seller, admin, checkout or cart path (those stay on the website)', () => {
+    for (const p of APP_LINK_PATHS) {
+      expect(p).not.toMatch(/^\/(seller|admin|checkout|cart|api)\b/);
+    }
+  });
+});
+
 describe('assetlinks.json (Android App Links)', () => {
   it('is an empty array while no publish fingerprint is configured (fails safe)', () => {
     expect(androidAssetLinks(appLinksConfig(base))).toEqual([]);

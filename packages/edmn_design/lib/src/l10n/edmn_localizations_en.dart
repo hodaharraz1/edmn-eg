@@ -522,6 +522,9 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get buyerFee => 'Service fee';
 
   @override
+  String get codFee => 'Cash on delivery fee';
+
+  @override
   String get discount => 'Discount';
 
   @override
@@ -3752,6 +3755,9 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get copyPhone => 'Copy phone number';
 
   @override
+  String get copiedToClipboard => 'Copied';
+
+  @override
   String get copyTrackingNumber => 'Copy tracking number';
 
   @override
@@ -3962,6 +3968,9 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get adminFieldEmail => 'Email';
+
+  @override
+  String get adminFieldUserId => 'User ID';
 
   @override
   String get adminFieldPhone => 'Mobile';
@@ -4418,6 +4427,53 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
       'Filled from the map — add the building, floor and apartment numbers';
 
   @override
+  String get adminSafetyReasonDuplicate => 'Duplicate report';
+
+  @override
+  String get adminSafetyReasonNotFound => 'Listing not found';
+
+  @override
+  String get socialGoogleFailed => 'Google sign-in failed. Try again or sign in with your email.';
+
+  @override
+  String get socialAppleFailed => 'Apple sign-in failed. Try again or sign in with your email.';
+
+  @override
+  String get socialLinkFailed => 'Could not link the account. Try again.';
+
+  @override
+  String get socialEmailRegisteredTitle => 'This email is already registered';
+
+  @override
+  String socialEmailRegisteredBody(String email) {
+    return '$email\nEnter your account password so we can link the two accounts.';
+  }
+
+  @override
+  String get socialLinkAccount => 'Link account';
+
+  @override
+  String get socialPhoneTitle => 'Mobile number';
+
+  @override
+  String get socialPhoneBody => 'We need your mobile number for orders and delivery.';
+
+  @override
+  String get socialPhoneInvalid => 'The number is not valid or is already used by another account.';
+
+  @override
+  String get socialSignInGoogle => 'Continue with Google';
+
+  @override
+  String get socialSignInApple => 'Continue with Apple';
+
+  @override
+  String get later => 'Later';
+
+  @override
+  String get productSuspendedNotice => 'This product is suspended by EDMN and editing is locked until the review is done.';
+
+  @override
   String shareProductText(String name, String price, String link) {
     return 'Check this on EDMN: $name for $price $link';
   }
@@ -4841,6 +4897,9 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
   String get classifiedsUnsavedToast => 'Removed from saved ads';
 
   @override
+  String get classifiedsDiscardDraftConfirm => 'Leave and discard this ad? The draft will be lost.';
+
+  @override
   String get classifiedsReport => 'Report ad';
 
   @override
@@ -5214,4 +5273,27 @@ class EdmnLocalizationsEn extends EdmnLocalizations {
 
   @override
   String get retInspecting => 'Being inspected by the seller';
+
+  @override
+  String get checkoutLocationChange => 'Change location';
+
+  @override
+  String get checkoutLocationMissing =>
+      'Pick the delivery location so we can show the shipping cost.';
+
+  @override
+  String get checkoutSavedAddresses => 'Or pick a saved address';
+
+  @override
+  String get recipientDetailsTitle => 'Recipient details';
+
+  @override
+  String get recipientDetailsHint =>
+      'We ask for the recipient\'s name and phone here, at confirmation only — never to see a shipping cost.';
+
+  @override
+  String get checkoutExtraDetails => 'More details (optional)';
+
+  @override
+  String get checkoutHideExtra => 'Hide details';
 }

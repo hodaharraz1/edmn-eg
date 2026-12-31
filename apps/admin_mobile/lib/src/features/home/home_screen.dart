@@ -32,8 +32,19 @@ class AdminHomeScreen extends ConsumerWidget {
           onPressed: () async {
             // PKG-APP-ESSENTIALS-01: forget this staff device's push token BEFORE the session ends.
             await ref.read(pushSyncProvider).onSignedOut().catchError((_) {});
-            await ref.read(adminApiProvider).logout().catchError((_) {});
+            // FIX-SIGNOUT-01: the local session is cleared in every case (the API clears it even when the
+            // server call fails). A server failure is no longer swallowed: the user is told the server
+            // session may still be open, instead of a silent sign-out that looks complete.
+            Object? failure;
+            try {
+              await ref.read(adminApiProvider).logout();
+            } catch (e) {
+              failure = e;
+            }
             ref.read(adminSessionProvider.notifier).set(AdminSessionState.signedOut);
+            if (failure != null && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(context, failure))));
+            }
           },
         ),
       ]),

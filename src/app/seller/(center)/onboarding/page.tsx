@@ -6,6 +6,7 @@ import { db } from '@/server/db/client';
 import { sellerDocuments, sellerPayoutMethods, stores } from '@/server/db/schema';
 import { applicationChecklist, sellerContextForUser } from '@/server/modules/sellers/service';
 import { getSetting } from '@/server/modules/settings';
+import { smsProviderConfigured } from '@/server/core/runtime-env';
 import { allGovernorates } from '@/server/web/context';
 import { requireUser } from '@/server/web/session';
 import { label } from '@/lib/i18n/labels';
@@ -46,7 +47,7 @@ export default async function OnboardingPage(props: PageProps<'/seller/onboardin
         <section className="card space-y-3 p-4">
           <h2 className="font-bold">تأكيد بيانات التواصل</h2>
           <p className="text-sm text-muted">تأكيد رقم الموبايل مطلوب قبل إرسال الطلب. سيصلك رمز من 6 أرقام.</p>
-          {process.env.SMS_DRIVER !== 'http' && <Alert tone="info">بيئة تجريبية: لا يوجد مزوّد رسائل مفعّل بعد، لذلك لا تُرسل الرسائل فعلياً. يمكن لفريق اضمن قراءة الرمز من «الإشعارات» في لوحة الإدارة وإبلاغك به.</Alert>}
+          {!smsProviderConfigured() && <Alert tone="info">بيئة تجريبية: لا يوجد مزوّد رسائل مفعّل بعد، لذلك لا تُرسل الرسائل فعلياً. يمكن لفريق اضمن قراءة الرمز من «الإشعارات» في لوحة الإدارة وإبلاغك به.</Alert>}
           <ContactVerification user={user} />
         </section>
       )}

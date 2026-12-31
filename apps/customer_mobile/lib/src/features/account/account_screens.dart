@@ -179,7 +179,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             EdmnCard(
               margin: const EdgeInsetsDirectional.only(top: EdmnSpacing.sm),
               padding: const EdgeInsetsDirectional.all(EdmnSpacing.sm),
-              child: SwitchListTile(
+              child: EdmnInkSwitchListTile(
                 key: const Key('marketing-consent-toggle'),
                 contentPadding: EdgeInsets.zero,
                 value: p.marketingOptIn,
@@ -516,7 +516,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
           // Wrapped in a Material so the ListTile ink has somewhere to paint (debug assertion).
           Material(
             type: MaterialType.transparency,
-            child: SwitchListTile(
+            child: EdmnInkSwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: _default,
             title: Text(t.defaultAddress, style: EdmnType.bodyStrong.copyWith(color: EdmnColors.textPrimary)),

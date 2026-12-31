@@ -7,6 +7,7 @@ import { clientIp } from '@/server/web/client-ip';
 import { authenticate, type AuthMode } from './authenticate';
 import { ApiError, toProblem, type ApiErrorCode } from './errors';
 import { abandonIdempotent, beginIdempotent, completeIdempotent, type IdemClaim } from './idempotency';
+import { boundaryOf, nameFirstDispositions } from './multipart-compat';
 import { enforceApiRateLimit, installationIdFrom, type RateTier } from './rate-limit';
 
 /**
@@ -112,11 +113,24 @@ async function readMultipart(req: Request, spec: NonNullable<RouteDef['multipart
   if (!/^multipart\/form-data\b/i.test(req.headers.get('content-type') ?? '')) throw new ApiError('validation_failed', undefined, { issues: [{ path: '', code: 'unsupported_media_type' }] });
   const declared = Number(req.headers.get('content-length') ?? 0);
   if (declared > MAX_UPLOAD_BYTES) throw new ApiError('validation_failed', undefined, { issues: [{ path: '', code: 'too_big' }] });
+  const contentType = req.headers.get('content-type') ?? '';
+  const raw = Buffer.from(await req.arrayBuffer());
+  // A chunked upload declares no length: the body itself is held to the same ceiling.
+  if (raw.length > MAX_UPLOAD_BYTES + 64 * 1024) throw new ApiError('validation_failed', undefined, { issues: [{ path: '', code: 'too_big' }] });
+  const parse = (bytes: Buffer) => new Response(new Uint8Array(bytes), { headers: { 'content-type': contentType } }).formData();
   let form: FormData;
   try {
-    form = await req.formData();
+    form = await parse(raw);
   } catch {
-    throw new ApiError('validation_failed', undefined, { issues: [{ path: '', code: 'invalid_multipart' }] });
+    // The iOS client writes `filename` before `name`, which this parser rejects; the same body with `name` first is
+    // read normally (multipart-compat.ts).
+    const boundary = boundaryOf(contentType);
+    try {
+      if (!boundary) throw new Error('no boundary');
+      form = await parse(nameFirstDispositions(raw, boundary));
+    } catch {
+      throw new ApiError('validation_failed', undefined, { issues: [{ path: '', code: 'invalid_multipart' }] });
+    }
   }
   const fields: Record<string, string> = {};
   const files: Record<string, UploadedFile[]> = {};

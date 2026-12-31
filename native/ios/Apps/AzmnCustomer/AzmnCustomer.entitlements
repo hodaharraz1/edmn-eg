@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  PUSH-ENTITLEMENT-01: the push entitlement. It has to be declared in the project because the .xcodeproj is
+	  generated from project.yml on every build, so a capability added by hand in Xcode would be lost on the next
+	  generate. The value comes from the APS_ENVIRONMENT build setting: development for a local or debug build,
+	  production for the App Store archive (the workflow passes it on the archive step).
+	-->
+	<key>aps-environment</key>
+	<string>$(APS_ENVIRONMENT)</string>
+	<!--
+	  LINK-ASSOC-01: without this entitlement iOS does not deliver an https://edmneg.com/... link to the app at all, so
+	  every "app link" the server prints opened Safari instead. It needs two things that live outside this repo and are
+	  the owner's: the App ID has Associated Domains enabled in the developer portal, and the domain serves
+	  https://edmneg.com/.well-known/apple-app-site-association with this bundle id (com.edmneg.edmnCustomer).
+	-->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:edmneg.com</string>
+		<string>applinks:www.edmneg.com</string>
+	</array>
+</dict>
+</plist>

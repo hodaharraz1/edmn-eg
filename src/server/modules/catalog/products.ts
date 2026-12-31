@@ -118,20 +118,25 @@ export const detailsSchema = z.object({
 });
 export type DetailsInput = z.input<typeof detailsSchema>;
 
+/**
+ * Every key is optional: a save carries only what the seller changed, and a key that is absent keeps the value the
+ * product already has (FIX-LOGISTICS-PARTIAL-01). No field carries a default, because a default is indistinguishable
+ * from a value the client sent, and it would overwrite the stored one.
+ */
 export const logisticsSchema = z.object({
-  weightGrams: z.number().int().min(0).max(1_000_000).nullable(),
-  lengthCm: z.number().int().min(0).max(1000).nullable(),
-  widthCm: z.number().int().min(0).max(1000).nullable(),
-  heightCm: z.number().int().min(0).max(1000).nullable(),
-  processingDays: z.number().int().min(0).max(30).nullable(),
-  returnPolicyOverride: z.boolean(),
-  acceptsVoluntaryReturns: z.boolean().nullable(),
-  voluntaryReturnDays: z.number().int().min(1).max(365).nullable(),
-  returnConditionKeys: z.array(z.enum(RETURN_CONDITION_KEYS)).max(RETURN_CONDITION_KEYS.length).optional().default([]),
-  returnShippingPayer: z.enum(RETURN_SHIPPING_PAYERS).nullable().optional().default(null),
-  returnPolicyNotes: z.string().trim().max(1000).optional().default(''),
-  seoTitle: z.string().trim().max(120).optional().default(''),
-  seoDescription: z.string().trim().max(300).optional().default(''),
+  weightGrams: z.number().int().min(0).max(1_000_000).nullable().optional(),
+  lengthCm: z.number().int().min(0).max(1000).nullable().optional(),
+  widthCm: z.number().int().min(0).max(1000).nullable().optional(),
+  heightCm: z.number().int().min(0).max(1000).nullable().optional(),
+  processingDays: z.number().int().min(0).max(30).nullable().optional(),
+  returnPolicyOverride: z.boolean().optional(),
+  acceptsVoluntaryReturns: z.boolean().nullable().optional(),
+  voluntaryReturnDays: z.number().int().min(1).max(365).nullable().optional(),
+  returnConditionKeys: z.array(z.enum(RETURN_CONDITION_KEYS)).max(RETURN_CONDITION_KEYS.length).optional(),
+  returnShippingPayer: z.enum(RETURN_SHIPPING_PAYERS).nullable().optional(),
+  returnPolicyNotes: z.string().trim().max(1000).optional(),
+  seoTitle: z.string().trim().max(120).optional(),
+  seoDescription: z.string().trim().max(300).optional(),
 });
 
 async function writeAttributes(tx: DbOrTx, productId: string, categoryId: string, attrs: Record<string, string[]>) {
@@ -237,16 +242,44 @@ async function stageRevision(tx: Tx | DbOrTx, actor: Actor, p: Product, patch: R
 
 export async function updateLogistics(actor: Actor, productId: string, input: z.input<typeof logisticsSchema>) {
   const d = parse(logisticsSchema, input);
-  if (d.returnPolicyOverride && d.acceptsVoluntaryReturns && !d.voluntaryReturnDays) throw validation('حدد مدة الإرجاع الاختياري');
   await db.transaction(async (tx) => {
     const p = await loadOwned(tx, actor, productId);
     if (p.status === 'ARCHIVED') throw invalidState('المنتج مؤرشف');
+    // The rule is checked on the state the product would end up in, because the request may carry only part of it.
+    const override = d.returnPolicyOverride ?? p.returnPolicyOverride;
+    const voluntary = d.acceptsVoluntaryReturns !== undefined ? d.acceptsVoluntaryReturns : p.acceptsVoluntaryReturns;
+    const days = d.voluntaryReturnDays !== undefined ? d.voluntaryReturnDays : p.voluntaryReturnDays;
+    if (override && voluntary && !days) throw validation('حدد مدة الإرجاع الاختياري');
+    const returnPolicyTouched =
+      d.returnPolicyOverride !== undefined ||
+      d.acceptsVoluntaryReturns !== undefined ||
+      d.voluntaryReturnDays !== undefined ||
+      d.returnConditionKeys !== undefined ||
+      d.returnShippingPayer !== undefined ||
+      d.returnPolicyNotes !== undefined;
     // Logistics & return settings are operational (non-material) and apply immediately.
-    await tx
-      .update(products)
-      .set({ ...d, returnPolicyNotes: d.returnPolicyNotes || null, returnPolicyConfirmed: true, seoTitle: d.seoTitle || null, seoDescription: d.seoDescription || null })
-      .where(eq(products.id, p.id));
-    await audit(tx, actor, { action: 'product.logistics_updated', entityType: 'product', entityId: p.id, newValues: { returnPolicyOverride: d.returnPolicyOverride, acceptsVoluntaryReturns: d.acceptsVoluntaryReturns, voluntaryReturnDays: d.voluntaryReturnDays } });
+    // FIX-LOGISTICS-PARTIAL-01: only the keys the request carries are written. A save that carried just the return policy
+    // used to send explicit nulls for everything else and wipe the weight, the dimensions and the SEO of the product.
+    const set = {
+      ...(d.weightGrams !== undefined ? { weightGrams: d.weightGrams } : {}),
+      ...(d.lengthCm !== undefined ? { lengthCm: d.lengthCm } : {}),
+      ...(d.widthCm !== undefined ? { widthCm: d.widthCm } : {}),
+      ...(d.heightCm !== undefined ? { heightCm: d.heightCm } : {}),
+      ...(d.processingDays !== undefined ? { processingDays: d.processingDays } : {}),
+      ...(d.returnPolicyOverride !== undefined ? { returnPolicyOverride: d.returnPolicyOverride } : {}),
+      ...(d.acceptsVoluntaryReturns !== undefined ? { acceptsVoluntaryReturns: d.acceptsVoluntaryReturns } : {}),
+      ...(d.voluntaryReturnDays !== undefined ? { voluntaryReturnDays: d.voluntaryReturnDays } : {}),
+      ...(d.returnConditionKeys !== undefined ? { returnConditionKeys: d.returnConditionKeys } : {}),
+      ...(d.returnShippingPayer !== undefined ? { returnShippingPayer: d.returnShippingPayer } : {}),
+      ...(d.returnPolicyNotes !== undefined ? { returnPolicyNotes: d.returnPolicyNotes || null } : {}),
+      ...(d.seoTitle !== undefined ? { seoTitle: d.seoTitle || null } : {}),
+      ...(d.seoDescription !== undefined ? { seoDescription: d.seoDescription || null } : {}),
+      ...(returnPolicyTouched ? { returnPolicyConfirmed: true } : {}),
+    };
+    // An empty body changes nothing; asking the database to set no column would fail.
+    if (Object.keys(set).length === 0) return;
+    await tx.update(products).set(set).where(eq(products.id, p.id));
+    await audit(tx, actor, { action: 'product.logistics_updated', entityType: 'product', entityId: p.id, newValues: { returnPolicyOverride: override, acceptsVoluntaryReturns: voluntary, voluntaryReturnDays: days } });
   });
 }
 

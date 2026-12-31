@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { dealMachine, disputeMachine, returnMachine, sellerOrderMachine, type DisputeDecision, type DisputeStatus } from '@/domain/machines';
+import { buyerDisputeWindowOpen } from '@/domain/safe-deals';
 import { audit } from '@/server/audit/audit';
 import { hasPermission, requirePermission, requireStepUp, requireUser, type Actor } from '@/server/core/actor';
 import { assertNotSelfDealing } from '@/server/modules/finance/self-dealing';
@@ -80,6 +81,11 @@ export async function openDisputeTx(
     if (!isBuyer && !isSeller) throw forbidden();
     // Also after entitlement and before the Admin release: an eligible problem still enters the hold path.
     if (!['ACTIVE', 'DELIVERED', 'DELIVERY_HANDOVER_VERIFIED', 'BUYER_CONFIRMATION_PENDING', 'BUYER_CONFIRMED_RECEIPT', 'ENTITLED_AWAITING_RELEASE'].includes(deal.status)) throw invalidState('مش ممكن تفتح نزاع على الصفقة في حالتها دلوقتي');
+    // SAFE-DEALS: a SERVICE/ADVANCE buyer's objection window closes at buyerResponseDueAt, so a timeout
+    // entitlement cannot be reopened for ever. PRODUCT keeps its unrestricted dispute path.
+    if (isBuyer && !buyerDisputeWindowOpen({ dealType: deal.dealType, buyerResponseDueAt: deal.buyerResponseDueAt, now: new Date() })) {
+      throw invalidState('انتهت مهلة الاعتراض على التسليم');
+    }
     input.claimantUserId = actor.userId!;
     respondentUserId = isBuyer ? deal.sellerUserId : deal.buyerId;
     await transition(tx, actor, dealMachine, deal.id, deal.status, 'DISPUTED', input.description.slice(0, 200));

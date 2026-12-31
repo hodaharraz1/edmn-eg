@@ -67,12 +67,17 @@ const httpSms = (): OutboundProvider => ({
 // ── NOTIFY-01: SMS Misr (مزوّد مصري) ─────────────────────────────────────────────────────────────────────────
 // POST {base}/api/SMS/ (form fields per the provider's API docs). The base URL is configurable so a provider
 // endpoint change is a config change, not a deploy. لم يتم التحقق: لم تُجرَ مكالمة فعلية للمزوّد.
-const smsMisr = (): OutboundProvider => ({
-  name: 'smsmisr',
+export const SMS_MISR_ACCEPTED = '1901';
+
+export const smsMisr = (): OutboundProvider => ({
+  // In the test environment nothing reaches a phone, so the outbox treats it like the log driver: an account code
+  // stays readable in the notifications log (until the hourly redaction) and the tester can finish the flow.
+  name: env().SMS_MISR_TEST_MODE ? 'smsmisr-test' : 'smsmisr',
   async send(msg) {
     const e = env();
     const form = new URLSearchParams({
-      environment: '1', // live (2 = test)
+      // 1 = live, 2 = SMS Misr's test environment (answers as for a send, delivers and charges nothing).
+      environment: e.SMS_MISR_TEST_MODE ? '2' : '1',
       username: e.SMS_MISR_USERNAME!,
       password: e.SMS_MISR_PASSWORD!,
       sender: e.SMS_SENDER_ID,
@@ -88,7 +93,10 @@ const smsMisr = (): OutboundProvider => ({
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new Error(`SMS Misr responded ${res.status}`);
-    const json = (await res.json().catch(() => null)) as { SMSID?: unknown; id?: unknown } | null;
+    const json = (await res.json().catch(() => null)) as { code?: unknown; SMSID?: unknown; id?: unknown } | null;
+    // SMS Misr answers HTTP 200 for a refused message too (wrong credentials, unapproved sender, no credit, bad
+    // number) and puts the outcome in `code`; 1901 is the accepted send. A refusal must not be recorded as SENT.
+    if (json?.code != null && String(json.code) !== SMS_MISR_ACCEPTED) throw new Error(`SMS Misr refused the message (code ${String(json.code)})`);
     const id = json?.SMSID ?? json?.id;
     return id != null ? { providerMessageId: String(id) } : {};
   },
@@ -157,6 +165,10 @@ export async function providerFor(channel: string): Promise<OutboundProvider> {
   // Production never "delivers" through the log driver: the message fails visibly instead of being faked as SENT.
   if (process.env.EDMN_ENVIRONMENT === 'production' && ((channel === 'SMS' && e.SMS_DRIVER !== 'http' && e.SMS_DRIVER !== 'smsmisr') || (channel === 'EMAIL' && e.MAIL_DRIVER !== 'smtp'))) {
     throw new Error(`${channel} provider not configured in production`);
+  }
+  // Nor through SMS Misr's test environment, which delivers nothing (the boot check refuses it too).
+  if (process.env.EDMN_ENVIRONMENT === 'production' && channel === 'SMS' && e.SMS_DRIVER === 'smsmisr' && e.SMS_MISR_TEST_MODE) {
+    throw new Error('SMS Misr test mode is not allowed in production');
   }
   if (channel === 'SMS') return e.SMS_DRIVER === 'log' ? logProvider('SMS') : smsProvider();
   throw new Error(`unknown channel ${channel}`);

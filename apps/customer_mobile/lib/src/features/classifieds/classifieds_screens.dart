@@ -728,7 +728,15 @@ class _ListingBodyState extends ConsumerState<_ListingBody> {
 
   Future<void> _report() async {
     final t = EdmnLocalizations.of(context);
-    final reasons = [t.reportReasonScam, t.reportReasonWrongPrice, t.reportReasonDuplicate, t.reportReasonNotFound, t.reportReasonOther];
+    // FIX-CLSREASON-01: the report sent the translated label as the reason, so the same reason arrived as different
+    // strings per language and could not be counted or mapped. The app sends a stable code; the label is for the sheet.
+    final reasons = <(String, String)>[
+      ('SCAM', t.reportReasonScam),
+      ('WRONG_PRICE', t.reportReasonWrongPrice),
+      ('DUPLICATE', t.reportReasonDuplicate),
+      ('NOT_FOUND', t.reportReasonNotFound),
+      ('OTHER', t.reportReasonOther),
+    ];
     final note = TextEditingController();
     _reportReason = null;
     final sent = await showModalBottomSheet<bool>(
@@ -744,10 +752,10 @@ class _ListingBodyState extends ConsumerState<_ListingBody> {
             for (final r in reasons)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(_reportReason == r ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                    color: _reportReason == r ? EdmnColors.primary : EdmnColors.textSecondary),
-                title: Text(r),
-                onTap: () => setSheet(() => _reportReason = r),
+                leading: Icon(_reportReason == r.$1 ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    color: _reportReason == r.$1 ? EdmnColors.primary : EdmnColors.textSecondary),
+                title: Text(r.$2),
+                onTap: () => setSheet(() => _reportReason = r.$1),
               ),
             EdmnTextField(controller: note, hint: t.classifiedsReportNote, maxLines: 3),
             const SizedBox(height: EdmnSpacing.md),
@@ -896,21 +904,34 @@ class _ListingBodyState extends ConsumerState<_ListingBody> {
 
 // ───────────────────────────── my ads, saved, number requests ─────────────────────────────
 
-class ClassifiedsMineScreen extends ConsumerWidget {
+class ClassifiedsMineScreen extends ConsumerStatefulWidget {
   const ClassifiedsMineScreen({super.key});
 
-  Future<void> _status(BuildContext context, WidgetRef ref, String id, String status, String success) async {
+  @override
+  ConsumerState<ClassifiedsMineScreen> createState() => _ClassifiedsMineScreenState();
+}
+
+class _ClassifiedsMineScreenState extends ConsumerState<ClassifiedsMineScreen> {
+  // FIX-CLSSTATUS-01: marking a listing sold or removed had no in-flight guard, so a double tap sent two
+  // calls with different idempotency keys against the same listing.
+  final Set<String> _busy = {};
+
+  Future<void> _status(BuildContext context, String id, String status, String success) async {
+    if (_busy.contains(id)) return;
+    setState(() => _busy.add(id));
     try {
       await ref.read(mobileApiProvider).setClassifiedListingStatus(id, status, idempotencyKey: newIdempotencyKey());
       if (context.mounted) showEdmnMessage(context, success);
       refreshClassifieds(ref, listingId: id);
     } catch (e) {
       if (context.mounted) showEdmnMessage(context, apiErrorMessage(context, e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy.remove(id));
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = EdmnLocalizations.of(context);
     return EdmnAppScaffold(
       title: t.classifiedsMyAds,
@@ -999,7 +1020,7 @@ class ClassifiedsMineScreen extends ConsumerWidget {
                                   message: item.title,
                                   confirmLabel: t.confirm);
                               if (ok && context.mounted) {
-                                await _status(context, ref, item.id, item.section == 'vehicles' ? 'SOLD' : 'RENTED', t.classifiedsStatusUpdated);
+                                await _status(context, item.id, item.section == 'vehicles' ? 'SOLD' : 'RENTED', t.classifiedsStatusUpdated);
                               }
                             },
                           ),
@@ -1013,7 +1034,7 @@ class ClassifiedsMineScreen extends ConsumerWidget {
                             onPressed: () async {
                               final ok = await showEdmnConfirmation(context,
                                   title: t.classifiedsActionRemove, message: t.classifiedsRemoveConfirm, confirmLabel: t.confirm, destructive: true);
-                              if (ok && context.mounted) await _status(context, ref, item.id, 'REMOVED', t.classifiedsStatusUpdated);
+                              if (ok && context.mounted) await _status(context, item.id, 'REMOVED', t.classifiedsStatusUpdated);
                             },
                           ),
                         ),
@@ -1064,22 +1085,40 @@ class ClassifiedsFavoritesScreen extends ConsumerWidget {
   }
 }
 
-class ClassifiedsPhoneRequestsScreen extends ConsumerWidget {
+class ClassifiedsPhoneRequestsScreen extends ConsumerStatefulWidget {
   const ClassifiedsPhoneRequestsScreen({super.key});
 
-  Future<void> _decide(BuildContext context, WidgetRef ref, String id, String decision) async {
+  @override
+  ConsumerState<ClassifiedsPhoneRequestsScreen> createState() => _ClassifiedsPhoneRequestsScreenState();
+}
+
+class _ClassifiedsPhoneRequestsScreenState extends ConsumerState<ClassifiedsPhoneRequestsScreen> {
+  // FIX-PHONEREQ-01: declining was one unconfirmed tap and a double tap sent two requests with different
+  // keys; the row is now confirmed before it is declined and locked while its call is in flight.
+  final Set<String> _busy = {};
+
+  Future<void> _decide(BuildContext context, MyClassifiedPhoneRequestsResponseItemsItem r, String decision) async {
     final t = EdmnLocalizations.of(context);
+    if (_busy.contains(r.id)) return;
+    if (decision == 'DECLINED' &&
+        !await showEdmnConfirmation(context, title: t.classifiedsDecline, message: '${r.requesterName} · ${r.listingTitle}', confirmLabel: t.confirmAction, destructive: true)) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy.add(r.id));
     try {
-      await ref.read(mobileApiProvider).decideClassifiedPhoneRequest(id, decision, idempotencyKey: newIdempotencyKey());
+      await ref.read(mobileApiProvider).decideClassifiedPhoneRequest(r.id, decision, idempotencyKey: newIdempotencyKey());
       if (context.mounted) showEdmnMessage(context, t.classifiedsDecisionDone);
       refreshClassifieds(ref);
     } catch (e) {
       if (context.mounted) showEdmnMessage(context, apiErrorMessage(context, e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy.remove(r.id));
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = EdmnLocalizations.of(context);
     return EdmnAppScaffold(
       title: t.classifiedsPhoneRequests,
@@ -1110,7 +1149,7 @@ class ClassifiedsPhoneRequestsScreen extends ConsumerWidget {
                             label: t.classifiedsApprove,
                             icon: Icons.check,
                             compact: true,
-                            onPressed: () => _decide(context, ref, r.id, 'APPROVED'),
+                            onPressed: _busy.contains(r.id) ? null : () => _decide(context, r, 'APPROVED'),
                           ),
                         ),
                         const SizedBox(width: EdmnSpacing.xs),
@@ -1120,7 +1159,7 @@ class ClassifiedsPhoneRequestsScreen extends ConsumerWidget {
                             icon: Icons.close,
                             compact: true,
                             destructive: true,
-                            onPressed: () => _decide(context, ref, r.id, 'DECLINED'),
+                            onPressed: _busy.contains(r.id) ? null : () => _decide(context, r, 'DECLINED'),
                           ),
                         ),
                       ]),

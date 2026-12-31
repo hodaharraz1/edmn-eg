@@ -25,6 +25,8 @@ export default async function NewDealWizard(props: PageProps<'/account/deals/new
   const user = await requireUser('/account');
   const sp = await props.searchParams;
   const dealId = typeof sp.deal === 'string' ? sp.deal : '';
+  // SAFE-DEALS: the payer can start a SERVICE/ADVANCE deal from the same wizard.
+  const presetType = sp.type === 'SERVICE' || sp.type === 'ADVANCE' ? sp.type : 'PRODUCT';
   let step = Math.min(6, Math.max(1, Number(sp.step) || 1));
   const [deal] = dealId ? await db.select().from(externalDeals).where(eq(externalDeals.id, dealId)) : [];
   if (dealId && (!deal || deal.buyerId !== user.id)) notFound();
@@ -49,7 +51,8 @@ export default async function NewDealWizard(props: PageProps<'/account/deals/new
           <input type="hidden" name="step" value={step} />
           {step === 1 && (
             <>
-              <Field label="اسم المنتج" htmlFor="title" required><Input id="title" name="title" defaultValue={deal?.title} required /></Field>
+              <input type="hidden" name="dealType" value={deal?.dealType ?? presetType} />
+              <Field label={presetType === 'PRODUCT' ? 'اسم المنتج' : 'اسم الخدمة / الشغل المطلوب'} htmlFor="title" required><Input id="title" name="title" defaultValue={deal?.title} required /></Field>
               <Field label="وصف المنتج وحالته" htmlFor="description" required><Textarea id="description" name="description" defaultValue={deal?.description ?? ''} required rows={4} /></Field>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label="الحالة" htmlFor="condition"><Select id="condition" name="condition" defaultValue={deal?.condition ?? 'USED'}><option value="NEW">جديد</option><option value="USED">مستعمل</option></Select></Field>
@@ -83,9 +86,15 @@ export default async function NewDealWizard(props: PageProps<'/account/deals/new
               <p className="rounded-xl bg-brand-50 p-2 text-xs text-brand-900">دي توقعاتك بس. البائع هو اللي بيحدد طريقة ومدة التوصيل ومصاريف الشحن في عرضه، وانت توافق أو تطلب تعديل قبل أي دفع.</p>
               <Field label="طريقة التسليم المفضلة" htmlFor="deliveryMethod" required><Input id="deliveryMethod" name="deliveryMethod" defaultValue={deal?.deliveryMethod ?? ''} placeholder="شحن عبر شركة / تسليم إيد بإيد في…" required /></Field>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="آخر موعد تحب تستلم قبله" htmlFor="deliveryDeadline" required><Input id="deliveryDeadline" name="deliveryDeadline" type="date" defaultValue={deal?.deliveryDeadline?.toISOString().slice(0, 10)} required /></Field>
+                <Field label={(deal?.dealType ?? presetType) === 'PRODUCT' ? 'آخر موعد تحب تستلم قبله' : 'آخر ميعاد للتسليم'} htmlFor="deliveryDeadline" required><Input id="deliveryDeadline" name="deliveryDeadline" type="date" defaultValue={deal?.deliveryDeadline?.toISOString().slice(0, 10)} required /></Field>
                 <Field label="مدة الفحص بعد الاستلام (أيام)" htmlFor="inspectionDays" hint={used ? `للفئة دي: من ${used.policy.inspection.minDays} لـ ${used.policy.inspection.maxDays} أيام. فلوسك بتفضل محمية طول فترة الفحص.` : undefined}><Input id="inspectionDays" name="inspectionDays" type="number" min={used?.policy.inspection.minDays ?? 1} max={used?.policy.inspection.maxDays ?? 14} defaultValue={deal?.inspectionDays ?? 2} /></Field>
               </div>
+              {(deal?.dealType ?? presetType) === 'ADVANCE' && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="ميعاد الاستلام المتفق عليه" htmlFor="handoverAt" required><Input id="handoverAt" name="handoverAt" type="datetime-local" required /></Field>
+                  <Field label="مكان الاستلام" htmlFor="handoverPlace"><Input id="handoverPlace" name="handoverPlace" placeholder="مثال: فرع المهندسين" /></Field>
+                </div>
+              )}
             </>
           )}
           {step === 4 && (

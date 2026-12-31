@@ -64,7 +64,7 @@ function notBlockedByViewer(viewerId: string | null): SQL | undefined {
 
 async function loadLiveProduct(tx: DbOrTx, productId: string) {
   const [p] = await tx
-    .select({ id: products.id, sellerId: products.sellerId, titleAr: products.titleAr, condition: products.condition, status: products.status })
+    .select({ id: products.id, slug: products.slug, sellerId: products.sellerId, titleAr: products.titleAr, condition: products.condition, status: products.status })
     .from(products)
     .where(eq(products.id, productId));
   if (!p || p.status !== 'LIVE') throw notFound('المنتج');
@@ -169,7 +169,7 @@ export async function answerQuestion(actor: Actor, questionId: string, rawText: 
     if (!hit.held) {
       if (!q.firstAnsweredAt) await tx.update(productQuestions).set({ firstAnsweredAt: new Date() }).where(eq(productQuestions.id, q.id));
       if (q.askerUserId !== uid) {
-        await notify(tx, { event: 'QUESTION_ANSWERED', userIds: [q.askerUserId], vars: { product: p.titleAr }, link: `/product/${p.id}#qa`, dedupeKey: `qa:answered:${a.id}` });
+        await notify(tx, { event: 'QUESTION_ANSWERED', userIds: [q.askerUserId], vars: { product: p.titleAr }, link: `/product/${p.slug}#qa`, dedupeKey: `qa:answered:${a.id}` });
       }
     } else {
       await notifyReviewersOfHeldQa(tx, 'ANSWER', a.id);
@@ -414,8 +414,8 @@ export async function moderateQa(actor: Actor, target: { questionId: string } | 
         if (q) {
           if (!q.firstAnsweredAt) await tx.update(productQuestions).set({ firstAnsweredAt: new Date() }).where(eq(productQuestions.id, q.id));
           if (q.askerUserId !== a.answererUserId) {
-            const [p] = await tx.select({ titleAr: products.titleAr }).from(products).where(eq(products.id, q.productId));
-            await notify(tx, { event: 'QUESTION_ANSWERED', userIds: [q.askerUserId], vars: { product: p?.titleAr ?? '' }, link: `/product/${q.productId}#qa`, dedupeKey: `qa:answered:${a.id}` });
+            const [p] = await tx.select({ titleAr: products.titleAr, slug: products.slug }).from(products).where(eq(products.id, q.productId));
+            await notify(tx, { event: 'QUESTION_ANSWERED', userIds: [q.askerUserId], vars: { product: p?.titleAr ?? '' }, link: p ? `/product/${p.slug}#qa` : undefined, dedupeKey: `qa:answered:${a.id}` });
           }
         }
       }

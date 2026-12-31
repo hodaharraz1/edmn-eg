@@ -304,7 +304,10 @@ describe('rate limiting (CGNAT-safe)', () => {
   it('one installation that floods is limited (429 + Retry-After + stable code)', async () => {
     const installation = inst();
     let limited: Awaited<ReturnType<typeof call>> | null = null;
-    for (let i = 0; i < 125 && !limited; i++) {
+    // The limit is 120 per installation in a fixed window aligned to the minute (limit-store.ts). 125 calls could
+    // straddle a boundary and split into two windows that both stay under 120 (gates, run 52111670682, ended at
+    // 13:00:00.769), so the loop allows 2×120+5: one boundary can no longer hide the limit. It stops at the first 429.
+    for (let i = 0; i < 245 && !limited; i++) {
       const r = await call(appConfigRoute as Handler, '/app/config', { installation });
       if (r.status === 429) limited = r;
     }

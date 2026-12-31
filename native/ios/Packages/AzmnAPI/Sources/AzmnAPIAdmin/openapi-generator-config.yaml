@@ -1,0 +1,7 @@
+generate:
+  - types
+  - client
+
+# swift-openapi-generator defaults to `internal`, which makes the generated types invisible to the app targets that
+# import this package ("cannot find type 'Components'"). The clients are consumed across module boundaries, so public.
+accessModifier: public

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/server/db/client';
-import { contentReports, notifications, productAnswers, productQuestions, sellerOrders, userBlocks, users } from '@/server/db/schema';
+import { contentReports, notifications, productAnswers, productQuestions, products, sellerOrders, userBlocks, users } from '@/server/db/schema';
 import type { Actor } from '@/server/core/actor';
 import {
   adminHeldQueue,
@@ -118,6 +118,23 @@ describe('answering rules', () => {
     expect(row.firstAnsweredAt).not.toBeNull();
     const notes = await db.select().from(notifications).where(and(eq(notifications.userId, c.user.id), eq(notifications.event, 'QUESTION_ANSWERED')));
     expect(notes.length).toBe(1);
+    // The product page and the apps open a product by its slug; the id printed here opened "not found".
+    const [prod] = await db.select({ slug: products.slug }).from(products).where(eq(products.id, p.productId));
+    expect(notes[0].link).toBe(`/product/${prod.slug}#qa`);
+  });
+
+  it('links the answered notice to the product slug when a held answer is published', async () => {
+    const s = await makeSeller(admin);
+    const p = await makeProduct(s.actor, admin);
+    const c = await makeCustomer();
+    const q = await askQuestion(c.actor, p.productId, 'المقاس ده مناسب لطفل عنده خمس سنين؟');
+    const a = await answerQuestion(s.actor, q.id, 'كلمني على 01012345678 وأقولك');
+    expect(a.status).toBe('PENDING');
+    await moderateQa(admin, { answerId: a.id }, 'PUBLISH', 'سليم بعد المراجعة');
+    const notes = await db.select().from(notifications).where(and(eq(notifications.userId, c.user.id), eq(notifications.event, 'QUESTION_ANSWERED')));
+    expect(notes.length).toBe(1);
+    const [prod] = await db.select({ slug: products.slug }).from(products).where(eq(products.id, p.productId));
+    expect(notes[0].link).toBe(`/product/${prod.slug}#qa`);
   });
 
   it('refuses a random customer and accepts a verified buyer whose order was delivered', async () => {

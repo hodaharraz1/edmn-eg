@@ -60,9 +60,9 @@ class _State extends ConsumerState<RevokeUserSessionsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t.signOutOtherDevices)),
       body: ListView(padding: const EdgeInsetsDirectional.all(16), children: [
-        TextField(key: const Key('user-id'), controller: _userId, decoration: const InputDecoration(labelText: 'User ID'), textDirection: TextDirection.ltr),
+        TextField(key: const Key('user-id'), controller: _userId, decoration: InputDecoration(labelText: t.adminFieldUserId), textDirection: TextDirection.ltr),
         const SizedBox(height: 12),
-        TextField(key: const Key('reason'), controller: _reason, decoration: const InputDecoration(labelText: 'السبب / Reason'), maxLines: 2),
+        TextField(key: const Key('reason'), controller: _reason, decoration: InputDecoration(labelText: t.adminFieldReason), maxLines: 2),
         const SizedBox(height: 16),
         FilledButton(key: const Key('submit'), onPressed: _busy ? null : _submit, child: Text(_busy ? t.loading : t.confirm)),
         if (_result != null) Padding(padding: const EdgeInsetsDirectional.only(top: 12), child: Text(_result!, key: const Key('result'))),

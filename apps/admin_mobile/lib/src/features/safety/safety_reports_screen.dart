@@ -18,6 +18,11 @@ String safetyReason(EdmnLocalizations t, String code) => switch (code) {
       'INAPPROPRIATE' => t.adminSafetyReasonINAPPROPRIATE,
       'HARASSMENT' => t.adminSafetyReasonHARASSMENT,
       'WRONG_INFO' => t.adminSafetyReasonWRONG_INFO,
+      // FIX-CLSREASON-01: classifieds reports now arrive as codes; these two keep their meaning instead of
+      // collapsing into OTHER. An unknown code still shows as it is (the `_` branch below).
+      'WRONG_PRICE' => t.adminSafetyReasonWRONG_INFO,
+      'DUPLICATE' => t.adminSafetyReasonDuplicate,
+      'NOT_FOUND' => t.adminSafetyReasonNotFound,
       'OTHER' => t.adminSafetyReasonOTHER,
       _ => code,
     };
@@ -49,14 +54,17 @@ class _SafetyReportsState extends ConsumerState<SafetyReportsScreen> {
       if (e.code == ApiErrorCode.stepUpRequired && !afterStepUp && mounted) {
         if (await promptStepUp(context, ref)) return _run(action, done, afterStepUp: true);
       }
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(apiErrorMessage(context, e)),
+        action: SnackBarAction(label: EdmnLocalizations.of(context).retry, onPressed: () => _run(action, done)),
+      ));
     }
   }
 
   Future<void> _decide(AdminListSafetyReportsResponseItemsItem r, String decision) async {
     final t = EdmnLocalizations.of(context);
     final note = TextEditingController();
-    final key = newIdempotencyKey();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -70,6 +78,9 @@ class _SafetyReportsState extends ConsumerState<SafetyReportsScreen> {
     );
     final text = note.text.trim();
     if (ok != true || text.length < 3 || !mounted) return;
+    // FIX-NOTEKEY-01: the key was minted before the dialog; it now belongs to the decision note, and the
+    // retry action in the error snackbar replays it instead of deciding twice.
+    final key = newIdempotencyKey();
     await _run(() => ref.read(adminApiProvider).decideSafetyReport(r.id, decision: decision, note: text, idempotencyKey: key), t.adminSafetyDecided);
   }
 

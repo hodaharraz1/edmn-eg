@@ -180,7 +180,8 @@ class MainShell extends ConsumerWidget {
       body: EdmnFloatingNavShell(
         index: shell.currentIndex,
         body: shell,
-        navigation: EdmnFloatingNavigation(
+        // PKG-MOTION-02: Leaf Tabs motion. To revert to the previous bar, rename EdmnMotionNavigation back to EdmnFloatingNavigation.
+        navigation: EdmnMotionNavigation(
           key: const Key('floating-nav'),
           currentIndex: shell.currentIndex,
           onTap: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),

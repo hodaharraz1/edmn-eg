@@ -1,4 +1,4 @@
-import { ShoppingCart, User, UserPlus } from 'lucide-react';
+import { Plus, ShoppingCart, User, UserPlus } from 'lucide-react';
 import Link from '@/ui/link';
 import { CategoryMenu } from '@/app/_components/category-menu';
 import { DeliveryLocationPicker } from '@/app/_components/delivery-location';
@@ -67,6 +67,17 @@ export async function SiteHeader() {
         )}
 
         <div className="flex items-center justify-self-end gap-0.5 [grid-area:actions] sm:gap-1">
+          {/* SAFE-DEALS: one «+» with the three ways to start a protected deal. */}
+          <details className="group relative">
+            <summary className={`${ICON_BTN} cursor-pointer list-none [&::-webkit-details-marker]:hidden`} aria-label="اعمل صفقة محمية">
+              <Plus className="size-6" aria-hidden />
+            </summary>
+            <div className="absolute end-0 z-50 mt-1 w-56 overflow-hidden rounded-xl border border-line bg-white p-1 text-sm shadow-[var(--shadow-pop)]">
+              <Link href="/account/deals/new-service?type=SERVICE" className="block rounded-lg px-3 py-2 font-semibold text-brand-950 hover:bg-brand-50">خدمة أونلاين</Link>
+              <Link href="/account/deals/new-service?type=ADVANCE" className="block rounded-lg px-3 py-2 font-semibold text-brand-950 hover:bg-brand-50">دفع مقدم</Link>
+              <Link href="/account/deals/new" className="block rounded-lg px-3 py-2 font-semibold text-brand-950 hover:bg-brand-50">صفقة منتج</Link>
+            </div>
+          </details>
           {user && <LiveIconLink href="/account/messages" kind="messages" fallback={unreadMessages} testId="header-messages" className={ICON_BTN} />}
           {user && <LiveIconLink href="/account/notifications" kind="notifications" fallback={unread} testId="header-notifications" className={`hidden sm:grid ${ICON_BTN}`} />}
           <Link href="/cart" className={`relative ${ICON_BTN}`} aria-label={`السلة (${cartCount})`}>

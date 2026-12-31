@@ -55,7 +55,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           ? null
           : Padding(
               // The cart is a main tab: keep «إتمام الشراء» above the floating bar.
-              padding: const EdgeInsetsDirectional.only(bottom: EdmnFloatingNavigation.barHeight + EdmnSpacing.sm),
+              // FIX-CARTCLEARANCE-01: barHeight + sm is shorter than the bar's real footprint (it also carries the
+              // bottom safe-area inset), so on a phone with a home indicator the button sat under the bar. Every
+              // other screen reserves clearanceOf; the cart does now too.
+              padding: EdgeInsetsDirectional.only(bottom: EdmnFloatingNavigation.clearanceOf(context)),
               child: EdmnPrimaryButton(
                 key: const Key('checkout'),
                 label: t.checkoutCta,
@@ -209,7 +212,7 @@ class _CartLine extends StatelessWidget {
             for (final i in l.issues) Text(issue(i), style: EdmnType.secondary.copyWith(color: i == 'PRICE_CHANGED' ? EdmnColors.warning : EdmnColors.error, fontWeight: FontWeight.w700)),
             const SizedBox(height: EdmnSpacing.xs),
             Row(children: [
-              EdmnQuantityStepper(value: l.quantity, busy: busy, min: 1, onChanged: (v) => onQty(l.variantId, v)),
+              EdmnMotionQuantityStepper(value: l.quantity, busy: busy, min: 1, onChanged: (v) => onQty(l.variantId, v)),
               const SizedBox(width: EdmnSpacing.xs),
               Expanded(
                 child: Align(

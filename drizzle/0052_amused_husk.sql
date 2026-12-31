@@ -1,0 +1,2 @@
+ALTER TABLE "external_deals" ADD COLUMN "initiator_user_id" uuid;--> statement-breakpoint
+ALTER TABLE "external_deals" ADD CONSTRAINT "external_deals_initiator_user_id_users_id_fk" FOREIGN KEY ("initiator_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;

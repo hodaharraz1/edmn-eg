@@ -181,7 +181,10 @@ class MobileApi {
       client.sendJson('POST', MobileApiPaths.submitSellerFlashDeal.path, body: r.toJson(), idempotencyKey: idempotencyKey);
 
   // ── Checkout and orders ────────────────────────────────────────────────────────────────────────────────────
-  Future<Checkout> checkout({String? addressId}) async => Checkout.fromJson(await client.getJson(MobileApiPaths.getCheckout.path, query: {'addressId': ?addressId}));
+  /// PKG-LOCATION-03: [governorateId] prices the quote for a location picked WITHOUT an address (the buyer sees
+  /// the shipping cost before typing a name or a phone); it is ignored when [addressId] is sent.
+  Future<Checkout> checkout({String? addressId, int? governorateId}) async =>
+      Checkout.fromJson(await client.getJson(MobileApiPaths.getCheckout.path, query: {'addressId': ?addressId, 'governorateId': ?governorateId}));
 
   /// [checkoutKey] identifies THIS checkout: retries with the same key return the same order (never a second one).
   Future<PlaceOrderResponse> placeOrder(PlaceOrderRequest r) async => PlaceOrderResponse.fromJson(await client.sendJson('POST', MobileApiPaths.placeOrder.path, body: r.toJson()));

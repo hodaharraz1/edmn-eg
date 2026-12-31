@@ -90,6 +90,24 @@ describe('allowed_actions — Protected Deals', () => {
     expect(dealAllowedActions({ status: 'DELIVERED', role: 'SELLER', handoverVerified: false, otpGuessesExhausted: true })).not.toContain('REGENERATE_DELIVERY_CODE');
   });
 
+  it('SAFE-DEALS: a service delivery is the declaration, a product delivery is still the verified code', () => {
+    // SERVICE/ADVANCE have no hand-over code, so CONFIRM_RECEIPT hangs on the seller's declaration instead.
+    const service = { status: 'BUYER_CONFIRMATION_PENDING' as DealStatus, role: 'BUYER' as const, handoverVerified: false, dealType: 'SERVICE' as const };
+    expect(dealAllowedActions({ ...service, delivered: true })).toContain('CONFIRM_RECEIPT');
+    expect(dealAllowedActions({ ...service, delivered: false })).not.toContain('CONFIRM_RECEIPT');
+    // PRODUCT keeps the code: a declaration alone is never enough there.
+    expect(dealAllowedActions({ ...service, dealType: 'PRODUCT', delivered: true })).not.toContain('CONFIRM_RECEIPT');
+    expect(dealAllowedActions({ ...service, dealType: 'PRODUCT', delivered: true, handoverVerified: true })).toContain('CONFIRM_RECEIPT');
+  });
+
+  it('SAFE-DEALS: the buyer may escalate from ACTIVE only when the grace period has passed', () => {
+    const active = { status: 'ACTIVE' as DealStatus, role: 'BUYER' as const, handoverVerified: false, dealType: 'SERVICE' as const };
+    expect(dealAllowedActions({ ...active, canEscalateNotReceived: true })).toContain('REPORT_NOT_RECEIVED');
+    expect(dealAllowedActions({ ...active, canEscalateNotReceived: false })).not.toContain('REPORT_NOT_RECEIVED');
+    // The seller never gets it: the action belongs to the side waiting for the delivery.
+    expect(dealAllowedActions({ ...active, role: 'SELLER', canEscalateNotReceived: true })).not.toContain('REPORT_NOT_RECEIVED');
+  });
+
   it('no financial action is ever offered to a party', () => {
     for (const s of DEAL_STATUSES)
       for (const role of ['BUYER', 'SELLER'] as const) {

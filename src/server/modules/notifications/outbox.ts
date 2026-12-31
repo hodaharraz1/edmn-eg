@@ -100,9 +100,11 @@ export async function flushOutbound(limit = 50) {
         providerSendFailed = true; // only a real provider failure counts toward the breaker
         throw sendError;
       }
-      // Once a real provider has accepted it, a message carrying a code or secret link is redacted at rest.
+      // Once a real provider has accepted it, a message carrying a code or secret link is redacted at rest. A provider's
+      // test environment (`-test`, never allowed in production) delivers nothing, so it is kept like the log driver.
       // Delivery OTPs are never kept after hand-off to any driver (the buyer's staging display uses its own encrypted copy).
-      const redact = secret && (!p.name.startsWith('log') || m.event === 'DEAL_DELIVERY_OTP');
+      const delivers = !p.name.startsWith('log') && !p.name.endsWith('-test');
+      const redact = secret && (delivers || m.event === 'DEAL_DELIVERY_OTP');
       await db
         .update(outboundMessages)
         .set({ status: 'SENT', sentAt: new Date(), provider: p.name, attempts: m.attempts + 1, lockedAt: null, providerMessageId: res?.providerMessageId ?? null, bodyEnc: null, ...(redact ? { body: REDACTED_BODY } : {}) })

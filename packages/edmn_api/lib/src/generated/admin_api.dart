@@ -8,6 +8,8 @@ abstract final class AdminApiPaths {
   static const adminClassifiedQueue = (method: 'GET', path: '/api/v1/admin/classifieds/listings');
   static const adminCodMonitor = (method: 'GET', path: '/api/v1/admin/cod');
   static const adminCustomerDetail = (method: 'GET', path: '/api/v1/admin/customers/{userId}');
+  static const adminDealReleaseQueue = (method: 'GET', path: '/api/v1/admin/deals/queue');
+  static const adminDealReports = (method: 'GET', path: '/api/v1/admin/deals/reports');
   static const adminDecideClassified = (method: 'POST', path: '/api/v1/admin/classifieds/listings/{listingId}/decision');
   static const adminDecideSafetyReport = (method: 'POST', path: '/api/v1/admin/safety/reports/{reportId}/decision');
   static const adminDeleteMyPushToken = (method: 'DELETE', path: '/api/v1/admin/me/devices/push-token');
@@ -43,13 +45,16 @@ abstract final class AdminApiPaths {
   static const adminRefreshToken = (method: 'POST', path: '/api/v1/admin/auth/token/refresh');
   static const adminReplySupportTicket = (method: 'POST', path: '/api/v1/admin/support/tickets/{ticketId}/reply');
   static const adminReturnDetail = (method: 'GET', path: '/api/v1/admin/returns/{returnId}');
+  static const adminReviewDealReport = (method: 'POST', path: '/api/v1/admin/deals/reports/{reportId}/review');
   static const adminRevokeMyOtherSessions = (method: 'POST', path: '/api/v1/admin/me/sessions/revoke-others');
   static const adminRevokeMySession = (method: 'DELETE', path: '/api/v1/admin/me/sessions/{sessionId}');
   static const adminRevokeUserSessions = (method: 'POST', path: '/api/v1/admin/users/{userId}/sessions/revoke');
+  static const adminSafeDealsSettings = (method: 'GET', path: '/api/v1/admin/settings/safe-deals');
   static const adminSaveMyPushToken = (method: 'POST', path: '/api/v1/admin/me/devices/push-token');
   static const adminStartSafetyReview = (method: 'POST', path: '/api/v1/admin/safety/reports/{reportId}/review');
   static const adminStepUp = (method: 'POST', path: '/api/v1/admin/auth/step-up');
   static const adminSupportTicketDetail = (method: 'GET', path: '/api/v1/admin/support/tickets/{ticketId}');
+  static const adminUpdateSafeDealsSetting = (method: 'POST', path: '/api/v1/admin/settings/safe-deals');
 }
 
 class AdminAddDisputeNoteRequest {
@@ -292,6 +297,96 @@ class AdminCustomerDetailResponseRecentOrdersItem {
   final String? placedAt;
 
   Map<String, dynamic> toJson() => {'id': id, 'number': number, 'status': status, 'grandTotal': grandTotal, 'placedAt': placedAt};
+}
+
+class AdminDealReleaseQueueResponse {
+  const AdminDealReleaseQueueResponse({required this.kycThreshold, required this.items});
+
+  factory AdminDealReleaseQueueResponse.fromJson(Map<String, dynamic> json) => AdminDealReleaseQueueResponse(kycThreshold: (json['kycThreshold'] as num).toInt(), items: (json['items'] as List).map((e) => AdminDealReleaseQueueResponseItemsItem.fromJson(e as Map<String, dynamic>)).toList());
+
+  final int kycThreshold;
+
+  final List<AdminDealReleaseQueueResponseItemsItem> items;
+
+  Map<String, dynamic> toJson() => {'kycThreshold': kycThreshold, 'items': items.map((e) => e.toJson()).toList()};
+}
+
+class AdminDealReleaseQueueResponseItemsItem {
+  const AdminDealReleaseQueueResponseItemsItem({required this.dealId, required this.number, required this.dealType, required this.title, required this.buyerPays, required this.feeAmount, required this.feeBps, required this.feePayer, required this.buyerFeeAmount, required this.sellerFeeAmount, required this.payout, required this.receiptBasis, required this.entitledAt, required this.payeeName, required this.payeeIdentity, required this.releaseLocked, required this.lockReason});
+
+  factory AdminDealReleaseQueueResponseItemsItem.fromJson(Map<String, dynamic> json) => AdminDealReleaseQueueResponseItemsItem(dealId: json['dealId'] as String, number: (json['number'] as num).toInt(), dealType: json['dealType'] as String, title: json['title'] as String, buyerPays: (json['buyerPays'] as num).toInt(), feeAmount: (json['feeAmount'] as num).toInt(), feeBps: (json['feeBps'] as num).toInt(), feePayer: json['feePayer'] as String, buyerFeeAmount: (json['buyerFeeAmount'] as num).toInt(), sellerFeeAmount: (json['sellerFeeAmount'] as num).toInt(), payout: (json['payout'] as num).toInt(), receiptBasis: json['receiptBasis'] as String?, entitledAt: json['entitledAt'] as String?, payeeName: json['payeeName'] as String?, payeeIdentity: json['payeeIdentity'] as String, releaseLocked: json['releaseLocked'] as bool, lockReason: json['lockReason'] as String?);
+
+  final String dealId;
+
+  final int number;
+
+  final String dealType;
+
+  final String title;
+
+  final int buyerPays;
+
+  final int feeAmount;
+
+  final int feeBps;
+
+  final String feePayer;
+
+  final int buyerFeeAmount;
+
+  final int sellerFeeAmount;
+
+  final int payout;
+
+  final String? receiptBasis;
+
+  final String? entitledAt;
+
+  final String? payeeName;
+
+  final String payeeIdentity;
+
+  final bool releaseLocked;
+
+  final String? lockReason;
+
+  Map<String, dynamic> toJson() => {'dealId': dealId, 'number': number, 'dealType': dealType, 'title': title, 'buyerPays': buyerPays, 'feeAmount': feeAmount, 'feeBps': feeBps, 'feePayer': feePayer, 'buyerFeeAmount': buyerFeeAmount, 'sellerFeeAmount': sellerFeeAmount, 'payout': payout, 'receiptBasis': receiptBasis, 'entitledAt': entitledAt, 'payeeName': payeeName, 'payeeIdentity': payeeIdentity, 'releaseLocked': releaseLocked, 'lockReason': lockReason};
+}
+
+class AdminDealReportsResponse {
+  const AdminDealReportsResponse({required this.items});
+
+  factory AdminDealReportsResponse.fromJson(Map<String, dynamic> json) => AdminDealReportsResponse(items: (json['items'] as List).map((e) => AdminDealReportsResponseItemsItem.fromJson(e as Map<String, dynamic>)).toList());
+
+  final List<AdminDealReportsResponseItemsItem> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
+}
+
+class AdminDealReportsResponseItemsItem {
+  const AdminDealReportsResponseItemsItem({required this.id, required this.dealId, required this.number, required this.dealType, required this.reporterName, required this.reason, required this.note, required this.status, required this.createdAt});
+
+  factory AdminDealReportsResponseItemsItem.fromJson(Map<String, dynamic> json) => AdminDealReportsResponseItemsItem(id: json['id'] as String, dealId: json['dealId'] as String, number: (json['number'] as num).toInt(), dealType: json['dealType'] as String, reporterName: json['reporterName'] as String?, reason: json['reason'] as String, note: json['note'] as String?, status: json['status'] as String, createdAt: json['createdAt'] as String);
+
+  final String id;
+
+  final String dealId;
+
+  final int number;
+
+  final String dealType;
+
+  final String? reporterName;
+
+  final String reason;
+
+  final String? note;
+
+  final String status;
+
+  final String createdAt;
+
+  Map<String, dynamic> toJson() => {'id': id, 'dealId': dealId, 'number': number, 'dealType': dealType, 'reporterName': reporterName, 'reason': reason, 'note': note, 'status': status, 'createdAt': createdAt};
 }
 
 class AdminDecideClassifiedRequest {
@@ -1695,6 +1790,29 @@ class AdminReturnDetailResponseItemsItem {
   Map<String, dynamic> toJson() => {'orderItemId': orderItemId, 'quantity': quantity, 'unitPrice': unitPrice};
 }
 
+class AdminReviewDealReportRequest {
+  const AdminReviewDealReportRequest({required this.action, required this.note});
+
+  factory AdminReviewDealReportRequest.fromJson(Map<String, dynamic> json) => AdminReviewDealReportRequest(action: json['action'] as String, note: json['note'] as String);
+
+  /// One of: REVIEWED, CLOSED (kept as String for forward compatibility).
+  final String action;
+
+  final String note;
+
+  Map<String, dynamic> toJson() => {'action': action, 'note': note};
+}
+
+class AdminReviewDealReportResponse {
+  const AdminReviewDealReportResponse({required this.status});
+
+  factory AdminReviewDealReportResponse.fromJson(Map<String, dynamic> json) => AdminReviewDealReportResponse(status: json['status'] as String);
+
+  final String status;
+
+  Map<String, dynamic> toJson() => {'status': status};
+}
+
 class AdminRevokeMyOtherSessionsResponse {
   const AdminRevokeMyOtherSessionsResponse({required this.revoked});
 
@@ -1723,6 +1841,39 @@ class AdminRevokeUserSessionsResponse {
   final int revoked;
 
   Map<String, dynamic> toJson() => {'revoked': revoked};
+}
+
+class AdminSafeDealsSettingsResponse {
+  const AdminSafeDealsSettingsResponse({required this.items});
+
+  factory AdminSafeDealsSettingsResponse.fromJson(Map<String, dynamic> json) => AdminSafeDealsSettingsResponse(items: (json['items'] as List).map((e) => AdminSafeDealsSettingsResponseItemsItem.fromJson(e as Map<String, dynamic>)).toList());
+
+  final List<AdminSafeDealsSettingsResponseItemsItem> items;
+
+  Map<String, dynamic> toJson() => {'items': items.map((e) => e.toJson()).toList()};
+}
+
+class AdminSafeDealsSettingsResponseItemsItem {
+  const AdminSafeDealsSettingsResponseItemsItem({required this.key, required this.kind, required this.intValue, required this.enumValue, required this.min, required this.max, required this.options});
+
+  factory AdminSafeDealsSettingsResponseItemsItem.fromJson(Map<String, dynamic> json) => AdminSafeDealsSettingsResponseItemsItem(key: json['key'] as String, kind: json['kind'] as String, intValue: (json['intValue'] as num?)?.toInt(), enumValue: json['enumValue'] as String?, min: (json['min'] as num?)?.toInt(), max: (json['max'] as num?)?.toInt(), options: (json['options'] as List).map((e) => e as String).toList());
+
+  final String key;
+
+  /// One of: int, enum (kept as String for forward compatibility).
+  final String kind;
+
+  final int? intValue;
+
+  final String? enumValue;
+
+  final int? min;
+
+  final int? max;
+
+  final List<String> options;
+
+  Map<String, dynamic> toJson() => {'key': key, 'kind': kind, 'intValue': intValue, 'enumValue': enumValue, 'min': min, 'max': max, 'options': options.map((e) => e).toList()};
 }
 
 class AdminSaveMyPushTokenRequest {
@@ -1817,6 +1968,45 @@ class AdminSupportTicketDetailResponseMessagesItem {
   final String? createdAt;
 
   Map<String, dynamic> toJson() => {'id': id, 'isStaff': isStaff, 'isInternal': isInternal, 'author': author, 'body': body, 'hasAttachment': hasAttachment, 'createdAt': createdAt};
+}
+
+class AdminUpdateSafeDealsSettingRequest {
+  const AdminUpdateSafeDealsSettingRequest({required this.key, required this.intValue, required this.enumValue, required this.reason});
+
+  factory AdminUpdateSafeDealsSettingRequest.fromJson(Map<String, dynamic> json) => AdminUpdateSafeDealsSettingRequest(key: json['key'] as String, intValue: (json['intValue'] as num?)?.toInt(), enumValue: json['enumValue'] as String?, reason: json['reason'] as String);
+
+  final String key;
+
+  final int? intValue;
+
+  final String? enumValue;
+
+  final String reason;
+
+  Map<String, dynamic> toJson() => {'key': key, 'intValue': intValue, 'enumValue': enumValue, 'reason': reason};
+}
+
+class AdminUpdateSafeDealsSettingResponse {
+  const AdminUpdateSafeDealsSettingResponse({required this.key, required this.kind, required this.intValue, required this.enumValue, required this.min, required this.max, required this.options});
+
+  factory AdminUpdateSafeDealsSettingResponse.fromJson(Map<String, dynamic> json) => AdminUpdateSafeDealsSettingResponse(key: json['key'] as String, kind: json['kind'] as String, intValue: (json['intValue'] as num?)?.toInt(), enumValue: json['enumValue'] as String?, min: (json['min'] as num?)?.toInt(), max: (json['max'] as num?)?.toInt(), options: (json['options'] as List).map((e) => e as String).toList());
+
+  final String key;
+
+  /// One of: int, enum (kept as String for forward compatibility).
+  final String kind;
+
+  final int? intValue;
+
+  final String? enumValue;
+
+  final int? min;
+
+  final int? max;
+
+  final List<String> options;
+
+  Map<String, dynamic> toJson() => {'key': key, 'kind': kind, 'intValue': intValue, 'enumValue': enumValue, 'min': min, 'max': max, 'options': options.map((e) => e).toList()};
 }
 
 class DeviceInfo {

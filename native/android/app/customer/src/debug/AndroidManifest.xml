@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: the instrumented purchase tour talks to its own local server over plain HTTP (see the config). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:networkSecurityConfig="@xml/azmn_debug_network" />
+</manifest>

@@ -4,7 +4,9 @@ import { z } from 'zod';
 
 export const piastres = z.number().int().meta({ description: 'Amount in piastres (1 EGP = 100 piastres). Format with the shared money formatter, never as a float.' });
 export const isoDateTime = z.string().meta({ format: 'date-time' });
-export const uuid = z.uuid();
+// A UUID is compared as text in places (a quote's pricing version, an address in the list): iOS sends `UUID.uuidString`,
+// which is upper case, so every UUID the API reads is folded to lower case, the form Postgres returns.
+export const uuid = z.uuid().overwrite((s) => s.toLowerCase());
 export const slug = z.string().trim().min(1).max(200);
 
 export const deviceInfo = z

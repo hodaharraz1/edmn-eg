@@ -559,3 +559,29 @@ export async function promoAction(_p: ActionState, fd: FormData) {
     return done();
   }, ['/admin/promotions']);
 }
+
+/** SAFE-DEALS settings, entered in human units (% · hours · EGP) and stored as bps / hours / piastres. */
+export async function safeDealsSettingsAction(_p: ActionState, fd: FormData) {
+  return adminRun(fd, async (a) => {
+    const { updateSetting } = await import('@/server/modules/settings');
+    const reason = str(fd, 'reason');
+    const pct = (v: string) => Math.round(Number(v) * 100);
+    const egp = (v: string) => Math.round(Number(v) * 100);
+    await updateSetting(a, 'safeDeals.serviceCommissionBps', pct(str(fd, 'servicePct')), reason);
+    await updateSetting(a, 'safeDeals.advanceCommissionBps', pct(str(fd, 'advancePct')), reason);
+    await updateSetting(a, 'safeDeals.commissionPayer', str(fd, 'payer') as 'SELLER' | 'BUYER' | 'SPLIT', reason);
+    await updateSetting(a, 'safeDeals.responseWindowHours', Number(str(fd, 'windowHours')), reason);
+    await updateSetting(a, 'safeDeals.deliveryGraceHours', Number(str(fd, 'graceHours')), reason);
+    await updateSetting(a, 'safeDeals.kycReleaseThreshold', egp(str(fd, 'kycThresholdEgp')), reason);
+    return done('تم حفظ إعدادات SAFE-DEALS. الصفقات الشغالة مش بتتأثر — القيم بتتجمّد على كل صفقة وقت الاتفاق.');
+  }, ['/admin/deals/safe-settings', '/admin/settings']);
+}
+
+/** Close or mark reviewed a deal report (a record only — freezing is a separate audited action). */
+export async function dealReportAction(_p: ActionState, fd: FormData) {
+  return adminRun(fd, async (a) => {
+    const { reviewDealReport } = await import('@/server/modules/deals/service');
+    await reviewDealReport(a, str(fd, 'reportId'), str(fd, 'action') as 'REVIEWED' | 'CLOSED', str(fd, 'note'));
+    return done('تم تحديث البلاغ');
+  }, ['/admin/deals/reports']);
+}

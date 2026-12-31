@@ -85,7 +85,13 @@ export function catalogConditions(query: SearchQuery, except?: { brand?: boolean
   const q = query.q ? normalizeSearch(query.q).slice(0, 100) : '';
   if (q) {
     const tsq = searchTsQuery(q);
-    where.push(sql`(${products.searchVector} @@ to_tsquery('simple', ${tsq}) or word_similarity(${q}, ${products.searchText}) > 0.45 or ${products.searchText} ilike ${'%' + q + '%'})`);
+    // The typo arm is `q <% search_text AND word_similarity(…) > 0.45` so the trigram GIN index can serve it; `<%`
+    // reads pg_trgm.word_similarity_threshold, which every caller sets to the same 0.45 (withTrigramThreshold), so the
+    // result set is exactly the `word_similarity > 0.45` it has always been. Measured on 20,000 live products: 713 ms
+    // → 13 ms per search (perf/README.md §4).
+    where.push(
+      sql`(${products.searchVector} @@ to_tsquery('simple', ${tsq}) or (${q} <% ${products.searchText} and word_similarity(${q}, ${products.searchText}) > 0.45) or ${products.searchText} ilike ${'%' + q + '%'})`,
+    );
   }
   if (query.categoryId) where.push(sql`${products.categoryId} in (select id from categories where ${query.categoryId}::uuid = any(path))`);
   if (query.brandIds?.length && !except?.brand) where.push(inArray(products.brandId, query.brandIds));
@@ -106,6 +112,22 @@ export function catalogConditions(query: SearchQuery, except?: { brand?: boolean
       where pav.product_id = ${products.id} and a.code = ${code} and pav.values && ARRAY[${sql.join(values.slice(0, 20).map((v) => sql`${v}`), sql`, `)}]::text[])`);
   }
   return where;
+}
+
+/** The word-similarity threshold of the typo arm in catalogConditions; `<%` must read the same value. */
+export const TYPO_WORD_SIMILARITY = '0.45';
+
+/**
+ * Runs a catalog query with pg_trgm.word_similarity_threshold set to TYPO_WORD_SIMILARITY for its transaction only
+ * (set_config(…, true)), so the indexable `<%` arm matches exactly what `word_similarity > 0.45` matches, whatever the
+ * server's default. Queries without a search text run as before, outside any transaction.
+ */
+export async function withTrigramThreshold<T>(q: string | undefined, conn: DbOrTx, run: (c: DbOrTx) => Promise<T>): Promise<T> {
+  if (!q || !normalizeSearch(q)) return run(conn);
+  return conn.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('pg_trgm.word_similarity_threshold', ${TYPO_WORD_SIMILARITY}, true)`);
+    return run(tx);
+  });
 }
 
 function searchTsQuery(q: string) {
@@ -134,6 +156,10 @@ function filterFingerprint(query: SearchQuery, q: string): string {
 }
 
 export async function searchProducts(query: SearchQuery, conn: DbOrTx = db) {
+  return withTrigramThreshold(query.q, conn, (c) => searchProductsIn(query, c));
+}
+
+async function searchProductsIn(query: SearchQuery, conn: DbOrTx) {
   const pageSize = Math.min(Math.max(query.pageSize ?? 24, 1), 60);
   const page = Math.max(query.page ?? 1, 1);
   const where = catalogConditions(query);
@@ -209,6 +235,10 @@ export async function searchWithCoverage(query: SearchQuery, conn: DbOrTx = db):
 
 /** Brand facet: counts within the current result set (every active filter except the brand selection itself). */
 export async function brandFacets(query: SearchQuery = {}, conn: DbOrTx = db) {
+  return withTrigramThreshold(query.q, conn, (c) => brandFacetsIn(query, c));
+}
+
+async function brandFacetsIn(query: SearchQuery, conn: DbOrTx) {
   return conn
     .select({ id: brands.id, name: brands.name, nameAr: brands.nameAr, slug: brands.slug, count: sql<number>`count(*)::int` })
     .from(products)
@@ -232,6 +262,10 @@ export async function brandsByIds(ids: string[], conn: DbOrTx = db) {
 }
 
 export async function filterableAttributes(categoryId: string, query: SearchQuery = {}, conn: DbOrTx = db) {
+  return withTrigramThreshold(query.q, conn, (c) => filterableAttributesIn(categoryId, query, c));
+}
+
+async function filterableAttributesIn(categoryId: string, query: SearchQuery, conn: DbOrTx) {
   const [cat] = await conn.select({ path: categories.path }).from(categories).where(eq(categories.id, categoryId));
   if (!cat) return [];
   // Products matching everything except attribute filters…

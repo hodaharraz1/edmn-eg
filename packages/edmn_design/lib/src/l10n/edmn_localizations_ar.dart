@@ -516,6 +516,9 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get buyerFee => 'رسوم الخدمة';
 
   @override
+  String get codFee => 'رسوم الدفع عند الاستلام';
+
+  @override
   String get discount => 'الخصم';
 
   @override
@@ -3716,6 +3719,9 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get copyPhone => 'نسخ رقم الهاتف';
 
   @override
+  String get copiedToClipboard => 'تم النسخ';
+
+  @override
   String get copyTrackingNumber => 'نسخ رقم التتبع';
 
   @override
@@ -3923,6 +3929,9 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get adminFieldEmail => 'البريد الإلكتروني';
+
+  @override
+  String get adminFieldUserId => 'معرف المستخدم';
 
   @override
   String get adminFieldPhone => 'الموبايل';
@@ -4376,6 +4385,53 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
       'اتملت من الخريطة — كمّل رقم العمارة والدور والشقة';
 
   @override
+  String get adminSafetyReasonDuplicate => 'بلاغ مكرر';
+
+  @override
+  String get adminSafetyReasonNotFound => 'الإعلان مش موجود';
+
+  @override
+  String get socialGoogleFailed => 'تعذّر الدخول بجوجل. جرّب تاني أو ادخل بالإيميل.';
+
+  @override
+  String get socialAppleFailed => 'تعذّر الدخول بآبل. جرّب تاني أو ادخل بالإيميل.';
+
+  @override
+  String get socialLinkFailed => 'تعذّر ربط الحساب. جرّب تاني.';
+
+  @override
+  String get socialEmailRegisteredTitle => 'الإيميل ده متسجل عندنا';
+
+  @override
+  String socialEmailRegisteredBody(String email) {
+    return '$email\nاكتب كلمة مرور حسابك عشان نربط الحسابين.';
+  }
+
+  @override
+  String get socialLinkAccount => 'ربط الحساب';
+
+  @override
+  String get socialPhoneTitle => 'رقم الموبايل';
+
+  @override
+  String get socialPhoneBody => 'محتاجين رقم موبايلك عشان الطلبات والتوصيل.';
+
+  @override
+  String get socialPhoneInvalid => 'الرقم مش صحيح أو متسجل على حساب تاني.';
+
+  @override
+  String get socialSignInGoogle => 'الدخول بحساب Google';
+
+  @override
+  String get socialSignInApple => 'الدخول بحساب Apple';
+
+  @override
+  String get later => 'بعدين';
+
+  @override
+  String get productSuspendedNotice => 'المنتج موقوف من فريق أضمن، والتعديل عليه مقفول لحد ما المراجعة تخلص.';
+
+  @override
   String shareProductText(String name, String price, String link) {
     return 'شوف ده على أضمن: $name بـ $price $link';
   }
@@ -4796,6 +4852,9 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
   String get classifiedsUnsavedToast => 'اتشال من المحفوظة';
 
   @override
+  String get classifiedsDiscardDraftConfirm => 'لو خرجت هتفقد الإعلان اللي بدأته. تخرج؟';
+
+  @override
   String get classifiedsReport => 'بلّغ عن الإعلان';
 
   @override
@@ -5167,4 +5226,27 @@ class EdmnLocalizationsAr extends EdmnLocalizations {
 
   @override
   String get retInspecting => 'قيد الفحص لدى البائع';
+
+  @override
+  String get checkoutLocationChange => 'تغيير الموقع';
+
+  @override
+  String get checkoutLocationMissing =>
+      'اختار مكان التوصيل عشان نحدد مصاريف الشحن.';
+
+  @override
+  String get checkoutSavedAddresses => 'أو اختار عنوان محفوظ';
+
+  @override
+  String get recipientDetailsTitle => 'بيانات المستلم';
+
+  @override
+  String get recipientDetailsHint =>
+      'اسم المستلم ورقمه بنطلبهم هنا بس، وقت تأكيد الطلب — مش محتاجينهم عشان تعرف الشحن.';
+
+  @override
+  String get checkoutExtraDetails => 'تفاصيل إضافية (اختياري)';
+
+  @override
+  String get checkoutHideExtra => 'إخفاء التفاصيل';
 }

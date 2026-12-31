@@ -7,6 +7,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../providers.dart';
 
+/// FIX-MONITORCAST-01: the coupon loader read the payload with `as String` / `as num?`, so any change in the
+/// server shape threw at runtime instead of showing a row. These two readers never throw.
+String _str(Object? v) => v == null ? '' : '$v';
+
+num? _num(Object? v) => v is num ? v : (v is String ? num.tryParse(v) : null);
+
 /// One row of any monitoring list, already mapped from the server payload. Nothing here is computed from money or
 /// status on the device: amounts are server piastres, statuses are server codes mapped to a label and a tone.
 class MonitorRow {
@@ -191,16 +197,18 @@ final monitorSpecs = <MonitorSpec>[
     load: (api, tab, _) async => MonitorPage([
       for (final c in (await api.adminCoupons(status: tab == 'all' ? null : tab)).items)
         MonitorRow(
-          id: c['id'] as String,
-          title: c['code'] as String,
+          id: _str(c['id']),
+          title: _str(c['code']),
+          // FIX-COUPONTYPE-01: the row carried the raw server tokens (FIXED / FREE_SHIPPING) into an Arabic
+          // screen. The loader keeps a token and _RowTile turns it into the localized label.
           subtitle: switch (c['type']) {
-            'PERCENT' => '${((c['percentBps'] as num?) ?? 0) / 100}%',
+            'PERCENT' => 'PERCENT:${(_num(c['percentBps']) ?? 0) / 100}',
             'FIXED' => 'FIXED',
             _ => 'FREE_SHIPPING',
           },
-          status: c['status'] as String,
-          amount: c['type'] == 'FIXED' ? (c['fixedPiastres'] as num?)?.toInt() : null,
-          at: (c['endsAt'] as String?)?.substring(0, 10),
+          status: _str(c['status']),
+          amount: c['type'] == 'FIXED' ? _num(c['fixedPiastres'])?.toInt() : null,
+          at: c['endsAt'] == null ? null : _str(c['endsAt']).split('T').first,
         ),
     ]),
   ),
@@ -413,7 +421,12 @@ class _MonitorListScreenState extends ConsumerState<MonitorListScreen> {
         _next = p.next;
       });
     } catch (e) {
-      if (mounted && gen == _generation) setState(() => _error = e);
+      if (mounted && gen == _generation) {
+        setState(() => _error = e);
+        // FIX-LOADMORE-01: the error view only renders while the list is empty, so a failed "load more" was
+        // silent. Report it and keep the rows already on screen.
+        if (_rows.isNotEmpty) showEdmnMessage(context, apiErrorMessage(context, e), error: true);
+      }
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }
@@ -499,6 +512,15 @@ class _MonitorListScreenState extends ConsumerState<MonitorListScreen> {
   }
 }
 
+/// FIX-COUPONTYPE-01: coupon rows arrive with a discount-type token instead of English copy.
+String? _couponTypeLabel(EdmnLocalizations t, String? raw) {
+  if (raw == null) return null;
+  if (raw == 'FIXED') return t.typeFixed;
+  if (raw == 'FREE_SHIPPING') return t.typeFreeShipping;
+  if (raw.startsWith('PERCENT:')) return t.discountPercentLabel(int.tryParse(raw.substring(8).split('.').first) ?? 0);
+  return null;
+}
+
 class _RowTile extends StatelessWidget {
   const _RowTile({required this.row, this.onOpen});
   final MonitorRow row;
@@ -508,6 +530,7 @@ class _RowTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EdmnLocalizations.of(context);
     final (label, tone) = adminStatus(t, row.status);
+    final subtitle = _couponTypeLabel(t, row.subtitle) ?? row.subtitle;
     final badge = switch (row.badge) {
       'docs-ok' => t.adminDocsComplete,
       'docs-missing' => t.adminDocsMissing,
@@ -527,9 +550,9 @@ class _RowTile extends StatelessWidget {
             const SizedBox(width: EdmnSpacing.xs),
             EdmnStatusChip(label: label, tone: tone),
           ]),
-          if (row.subtitle != null && row.subtitle!.isNotEmpty) ...[
+          if (subtitle != null && subtitle.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(row.subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: EdmnType.secondary.copyWith(color: EdmnColors.textSecondary)),
+            Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: EdmnType.secondary.copyWith(color: EdmnColors.textSecondary)),
           ],
           const SizedBox(height: 4),
           Row(children: [
